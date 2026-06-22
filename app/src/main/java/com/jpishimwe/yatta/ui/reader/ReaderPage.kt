@@ -3,7 +3,10 @@ package com.jpishimwe.yatta.ui.reader
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
@@ -18,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.reader.PageResult
@@ -27,10 +31,10 @@ import me.saket.telephoto.zoomable.rememberZoomableState
 import me.saket.telephoto.zoomable.zoomable
 
 /**
- * One full-bleed reader page. Loads its [PageResult] off-thread via [loadPage] (keyed by [index] and
- * a retry counter), then renders a tile-decoded [SubSamplingImage] — pinch and double-tap zoom and
- * tap-to-toggle chrome come from telephoto's `zoomable` modifier. A [PageResult.Failed] page shows a
- * retry tile instead of an image; the pager keeps working past it.
+ * One full-bleed reader page (single-page and spread pager). Loads its [PageResult] off-thread via
+ * [loadPage] (keyed by [index] and a retry counter), then renders a tile-decoded [SubSamplingImage]
+ * with pinch / double-tap zoom from telephoto. A [PageResult.Failed] page shows a retry tile; paging
+ * past it keeps working because each page loads independently.
  */
 @Composable
 fun ReaderPage(
@@ -52,17 +56,101 @@ fun ReaderPage(
                 PageImageSurface(
                     page = current.page,
                     onToggleChrome = onToggleChrome,
+                    modifier = Modifier.fillMaxSize(),
                 )
-
             is PageResult.Failed -> PageErrorTile(onRetry = { retryKey++ })
         }
     }
 }
 
+/**
+ * A spread page: stitches [leftIndex] and [rightIndex] via [loadSpread] into one zoom canvas.
+ * Either index may be -1 (cover-alone or odd-count final page); [loadSpread] falls back to a single
+ * page in that case, which is displayed centred.
+ */
 @Composable
-private fun PageImageSurface(
+fun SpreadPage(
+    leftIndex: Int,
+    rightIndex: Int,
+    loadSpread: suspend (Int, Int) -> PageResult,
+    onToggleChrome: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var retryKey by remember(leftIndex, rightIndex) { mutableIntStateOf(0) }
+    val result by produceState<PageResult?>(initialValue = null, leftIndex, rightIndex, retryKey) {
+        value = null
+        value = loadSpread(leftIndex, rightIndex)
+    }
+
+    Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        when (val current = result) {
+            null -> CircularProgressIndicator()
+            is PageResult.Image ->
+                PageImageSurface(
+                    page = current.page,
+                    onToggleChrome = onToggleChrome,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            is PageResult.Failed -> PageErrorTile(onRetry = { retryKey++ })
+        }
+    }
+}
+
+/**
+ * One webtoon page: fills the column width and sizes height to the image's intrinsic aspect ratio
+ * once loaded (falls back to [defaultHeight] while loading or if size is unknown).
+ */
+@Composable
+fun WebtoonPage(
+    index: Int,
+    loadPage: suspend (Int) -> PageResult,
+    onToggleChrome: () -> Unit,
+    defaultHeight: Dp,
+    modifier: Modifier = Modifier,
+) {
+    var retryKey by remember(index) { mutableIntStateOf(0) }
+    val result by produceState<PageResult?>(initialValue = null, index, retryKey) {
+        value = null
+        value = loadPage(index)
+    }
+
+    when (val current = result) {
+        null ->
+            Box(
+                modifier = modifier.fillMaxWidth().height(defaultHeight),
+                contentAlignment = Alignment.Center,
+            ) { CircularProgressIndicator() }
+
+        is PageResult.Image -> {
+            val intrinsic = current.page.intrinsicSize
+            val pageModifier =
+                if (intrinsic != null && intrinsic.height > 0) {
+                    modifier
+                        .fillMaxWidth()
+                        .aspectRatio(intrinsic.width.toFloat() / intrinsic.height.toFloat())
+                } else {
+                    modifier.fillMaxWidth().height(defaultHeight)
+                }
+            PageImageSurface(
+                page = current.page,
+                onToggleChrome = onToggleChrome,
+                modifier = pageModifier,
+            )
+        }
+
+        is PageResult.Failed ->
+            Box(
+                modifier = modifier.fillMaxWidth().height(defaultHeight),
+                contentAlignment = Alignment.Center,
+            ) { PageErrorTile(onRetry = { retryKey++ }) }
+    }
+}
+
+@Composable
+internal fun PageImageSurface(
     page: com.jpishimwe.yatta.model.PageImage,
     onToggleChrome: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val zoomableState = rememberZoomableState()
     val imageState = rememberSubSamplingImageState(page.source, zoomableState)
@@ -70,15 +158,12 @@ private fun PageImageSurface(
         state = imageState,
         contentDescription =
             stringResource(R.string.reader_page_content_description, page.index + 1),
-        modifier =
-            Modifier
-                .fillMaxSize()
-                .zoomable(state = zoomableState, onClick = { onToggleChrome() }),
+        modifier = modifier.zoomable(state = zoomableState, onClick = { onToggleChrome() }),
     )
 }
 
 @Composable
-private fun PageErrorTile(onRetry: () -> Unit) {
+internal fun PageErrorTile(onRetry: () -> Unit) {
     Column(
         modifier = Modifier.padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,

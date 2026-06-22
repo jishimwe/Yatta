@@ -30,6 +30,7 @@ fun ReaderScreen(
         state = state,
         onEvent = viewModel::onEvent,
         loadPage = viewModel::loadPage,
+        loadSpread = viewModel::loadSpread,
         onBack = onBack,
         modifier = modifier,
     )

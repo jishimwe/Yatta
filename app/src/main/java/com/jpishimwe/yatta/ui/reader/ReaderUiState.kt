@@ -13,14 +13,8 @@ import com.jpishimwe.yatta.reader.ComicInput
  * without leaving [Loaded].
  */
 sealed interface ReaderUiState {
-    /** A comic open is in progress (reading the central directory / enumerating the folder). */
     data object Loading : ReaderUiState
 
-    /**
-     * A comic is open and pageable. 1a-ii ships single-page paged mode, LTR, fit-screen; the mode/
-     * direction/fit fields carry the eventual settings so later sub-milestones extend without a
-     * state reshape.
-     */
     data class Loaded(
         val pageCount: Int,
         val currentPage: Int,
@@ -30,7 +24,6 @@ sealed interface ReaderUiState {
         val chromeVisible: Boolean = true,
     ) : ReaderUiState
 
-    /** The source could not be opened at all. [messageRes] is a user-facing reason. */
     data class Error(
         @param:StringRes val messageRes: Int,
     ) : ReaderUiState
@@ -38,16 +31,21 @@ sealed interface ReaderUiState {
 
 /** Everything the UI can ask the reader to do. State flows down; these events flow up. */
 sealed interface ReaderEvent {
-    /** Open (or replace) the comic the temporary picker handed us. */
     data class Open(
         val input: ComicInput,
     ) : ReaderEvent
 
-    /** The pager settled on a new page. */
     data class PageChanged(
         val index: Int,
     ) : ReaderEvent
 
-    /** A tap on the page toggled the chrome (top bar + page slider). */
     data object ToggleChrome : ReaderEvent
+
+    data class SetReadingMode(
+        val mode: ReadingMode,
+    ) : ReaderEvent
+
+    data class SetDirection(
+        val direction: ReadingDirection,
+    ) : ReaderEvent
 }

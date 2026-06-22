@@ -4,10 +4,13 @@ import android.content.Context
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import com.jpishimwe.yatta.di.IoDispatcher
+import com.jpishimwe.yatta.reader.decode.MemoryBudget
 import com.jpishimwe.yatta.reader.decode.PageExtractionCache
 import com.jpishimwe.yatta.reader.decode.SubSamplingSourceFactory
+import com.jpishimwe.yatta.reader.source.AndroidPdfDocumentRenderer
 import com.jpishimwe.yatta.reader.source.ContentResolverFolderProvider
 import com.jpishimwe.yatta.reader.source.FolderComicSource
+import com.jpishimwe.yatta.reader.source.PdfComicSource
 import com.jpishimwe.yatta.reader.source.SeekableChannelOpener
 import com.jpishimwe.yatta.reader.source.ZipComicSource
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -18,15 +21,15 @@ import java.nio.channels.SeekableByteChannel
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** A picked comic was a recognised format the engine can't read yet (e.g. PDF before Phase 1b). */
+/** A picked comic was a recognised format the engine can't read yet (CBR/CB7/CBT — Phase 5). */
 class UnsupportedComicFormatException(
     message: String,
 ) : Exception(message)
 
 /**
  * Picks and assembles the right [ComicSource] for a [ComicInput], wiring the Android-coupled seams
- * (SAF PFD channel for archives, `ContentResolver` enumeration for folders). The reader never sees
- * which format it got. Opening runs off the main thread (reads the ZIP central directory).
+ * (SAF PFD channel for archives and PDFs, `ContentResolver` enumeration for folders). The reader
+ * never sees which format it got. Opening runs off the main thread.
  */
 @Singleton
 class ComicSourceFactory
@@ -35,6 +38,7 @@ class ComicSourceFactory
         @param:ApplicationContext private val context: Context,
         private val cache: PageExtractionCache,
         private val sourceFactory: SubSamplingSourceFactory,
+        private val budget: MemoryBudget,
         @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     ) {
         suspend fun open(input: ComicInput): ComicSource =
@@ -72,8 +76,20 @@ class ComicSourceFactory
                         title = title,
                     )
 
-                ArchiveFormat.Pdf ->
-                    throw UnsupportedComicFormatException("PDF support arrives in Phase 1b")
+                ArchiveFormat.Pdf -> {
+                    val pfd =
+                        context.contentResolver.openFileDescriptor(uri, "r")
+                            ?: throw FileNotFoundException(uri.toString())
+                    PdfComicSource(
+                        comicId = comicId,
+                        renderer = AndroidPdfDocumentRenderer(pfd),
+                        cache = cache,
+                        sourceFactory = sourceFactory,
+                        budget = budget,
+                        ioDispatcher = ioDispatcher,
+                        title = title,
+                    )
+                }
 
                 ArchiveFormat.Rar ->
                     throw UnsupportedComicFormatException("CBR/RAR support arrives in Phase 5")
@@ -87,7 +103,6 @@ class ComicSourceFactory
                 val pfd =
                     context.contentResolver.openFileDescriptor(uri, "r")
                         ?: throw FileNotFoundException(uri.toString())
-                // Closing the channel closes the stream, which closes the PFD (and its fd).
                 ParcelFileDescriptor.AutoCloseInputStream(pfd).channel as SeekableByteChannel
             }
 
@@ -95,14 +110,12 @@ class ComicSourceFactory
             uri: Uri,
             title: String?,
         ): ArchiveFormat {
-            // Trust the bytes first; the extension is frequently wrong (e.g. a RAR named .cbz).
             archiveFormatFromMagic(readMagic(uri))?.let { return it }
-            // Header unreadable/unrecognised: fall back to extension + MIME.
             val mime = context.contentResolver.getType(uri)
             val ext = title?.substringAfterLast('.', "")?.lowercase()
             return when {
                 ext == "pdf" || mime == "application/pdf" -> ArchiveFormat.Pdf
-                else -> ArchiveFormat.Zip // .cbz/.zip and anything else we try as a ZIP
+                else -> ArchiveFormat.Zip
             }
         }
 
@@ -122,9 +135,7 @@ class ComicSourceFactory
                         null,
                         null,
                     )?.use { cursor ->
-                        if (cursor.moveToFirst() &&
-                            cursor.columnCount > 0
-                        ) {
+                        if (cursor.moveToFirst() && cursor.columnCount > 0) {
                             cursor.getString(0)
                         } else {
                             null
@@ -133,7 +144,6 @@ class ComicSourceFactory
             }.getOrNull()
 
         private companion object {
-            /** Enough leading bytes to recognise ZIP / RAR / 7z / PDF signatures. */
             const val MAGIC_BYTE_COUNT = 8
         }
     }

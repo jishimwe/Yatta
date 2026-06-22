@@ -1,7 +1,7 @@
 ---
 type: plan
 feature: reader-engine
-status: in-progress
+status: in-progress  # 1a-i ✓ 1a-ii ✓ 1b ✓ — next: 1c
 tags:
   - type/plan
   - status/in-progress

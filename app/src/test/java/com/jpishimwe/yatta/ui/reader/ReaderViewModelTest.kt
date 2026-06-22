@@ -4,12 +4,18 @@ import android.net.Uri
 import app.cash.turbine.test
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.model.PageImage
+import com.jpishimwe.yatta.model.ReadingDirection
+import com.jpishimwe.yatta.model.ReadingMode
 import com.jpishimwe.yatta.reader.ComicInput
 import com.jpishimwe.yatta.reader.ComicSource
 import com.jpishimwe.yatta.reader.ComicSourceFactory
 import com.jpishimwe.yatta.reader.PageError
 import com.jpishimwe.yatta.reader.PageResult
 import com.jpishimwe.yatta.reader.UnsupportedComicFormatException
+import com.jpishimwe.yatta.reader.decode.MemoryBudget
+import com.jpishimwe.yatta.reader.decode.PageExtractionCache
+import com.jpishimwe.yatta.reader.decode.SpreadCompositor
+import com.jpishimwe.yatta.reader.decode.SubSamplingSourceFactory
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -26,16 +32,33 @@ import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.io.File
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ReaderViewModelTest {
+    @TempDir
+    lateinit var tempDir: File
+
     private val dispatcher = UnconfinedTestDispatcher()
     private val factory = mockk<ComicSourceFactory>()
     private val input = ComicInput.Archive(mockk<Uri>())
+    private lateinit var cache: PageExtractionCache
+    private lateinit var spreadCompositor: SpreadCompositor
 
     @BeforeEach
     fun setUp() {
         Dispatchers.setMain(dispatcher)
+        val budget = MemoryBudget(maxPageDimensionPx = 1024, maxDiskCacheBytes = 8L * 1024 * 1024)
+        cache = PageExtractionCache(root = tempDir, maxBytes = budget.maxDiskCacheBytes)
+        val sourceFactory = mockk<SubSamplingSourceFactory>()
+        spreadCompositor =
+            SpreadCompositor(
+                cache = cache,
+                budget = budget,
+                sourceFactory = sourceFactory,
+                ioDispatcher = dispatcher,
+            )
     }
 
     @AfterEach
@@ -43,7 +66,7 @@ class ReaderViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel() = ReaderViewModel(factory, dispatcher)
+    private fun viewModel() = ReaderViewModel(factory, cache, spreadCompositor, dispatcher)
 
     private fun fakeSource(pages: Int): ComicSource =
         mockk(relaxed = true) {
@@ -107,6 +130,63 @@ class ReaderViewModelTest {
         }
 
     @Test
+    fun `SetReadingMode updates reading mode`() =
+        runTest(dispatcher) {
+            coEvery { factory.open(input) } returns fakeSource(pages = 10)
+            val vm = viewModel()
+            vm.onEvent(ReaderEvent.Open(input))
+
+            vm.uiState.test {
+                val initial = assertInstanceOf(ReaderUiState.Loaded::class.java, awaitItem())
+                assertEquals(ReadingMode.Single, initial.readingMode)
+
+                vm.onEvent(ReaderEvent.SetReadingMode(ReadingMode.Spread))
+                assertEquals(
+                    ReadingMode.Spread,
+                    assertInstanceOf(ReaderUiState.Loaded::class.java, awaitItem()).readingMode,
+                )
+
+                vm.onEvent(ReaderEvent.SetReadingMode(ReadingMode.WebtoonVertical))
+                assertEquals(
+                    ReadingMode.WebtoonVertical,
+                    assertInstanceOf(ReaderUiState.Loaded::class.java, awaitItem()).readingMode,
+                )
+            }
+        }
+
+    @Test
+    fun `SetDirection updates reading direction`() =
+        runTest(dispatcher) {
+            coEvery { factory.open(input) } returns fakeSource(pages = 5)
+            val vm = viewModel()
+            vm.onEvent(ReaderEvent.Open(input))
+
+            vm.uiState.test {
+                val initial = assertInstanceOf(ReaderUiState.Loaded::class.java, awaitItem())
+                assertEquals(ReadingDirection.Ltr, initial.direction)
+
+                vm.onEvent(ReaderEvent.SetDirection(ReadingDirection.Rtl))
+                assertEquals(
+                    ReadingDirection.Rtl,
+                    assertInstanceOf(ReaderUiState.Loaded::class.java, awaitItem()).direction,
+                )
+            }
+        }
+
+    @Test
+    fun `SetReadingMode and SetDirection ignored when not Loaded`() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            vm.uiState.test {
+                assertEquals(ReaderUiState.Loading, awaitItem())
+                // No crash; still Loading
+                vm.onEvent(ReaderEvent.SetReadingMode(ReadingMode.Spread))
+                vm.onEvent(ReaderEvent.SetDirection(ReadingDirection.Rtl))
+                expectNoEvents()
+            }
+        }
+
+    @Test
     fun `open failure emits generic error`() =
         runTest(dispatcher) {
             coEvery { factory.open(input) } throws IllegalStateException("boom")
@@ -156,5 +236,38 @@ class ReaderViewModelTest {
                 PageError.MissingEntry,
                 assertInstanceOf(PageResult.Failed::class.java, result).reason,
             )
+        }
+
+    @Test
+    fun `loadSpread returns Failed when no source is open`() =
+        runTest(dispatcher) {
+            val result = viewModel().loadSpread(0, 1)
+            assertInstanceOf(PageResult.Failed::class.java, result)
+        }
+
+    @Test
+    fun `loadSpread delegates to loadPage when left index is -1`() =
+        runTest(dispatcher) {
+            val source = fakeSource(pages = 5)
+            coEvery { factory.open(input) } returns source
+            val vm = viewModel()
+            vm.onEvent(ReaderEvent.Open(input))
+
+            val result = vm.loadSpread(-1, 0)
+            assertInstanceOf(PageResult.Image::class.java, result)
+            assertEquals(0, (result as PageResult.Image).page.index)
+        }
+
+    @Test
+    fun `loadSpread delegates to loadPage when right index is -1`() =
+        runTest(dispatcher) {
+            val source = fakeSource(pages = 5)
+            coEvery { factory.open(input) } returns source
+            val vm = viewModel()
+            vm.onEvent(ReaderEvent.Open(input))
+
+            val result = vm.loadSpread(4, -1)
+            assertInstanceOf(PageResult.Image::class.java, result)
+            assertEquals(4, (result as PageResult.Image).page.index)
         }
 }

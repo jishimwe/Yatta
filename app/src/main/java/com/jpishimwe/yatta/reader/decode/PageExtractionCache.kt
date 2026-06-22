@@ -108,6 +108,38 @@ class PageExtractionCache(
         root.listFiles()?.forEach { it.delete() }
     }
 
+    /**
+     * Raw-key variant for composite entries (e.g. spread pages) not indexed by a single page
+     * integer. Same atomic temp→rename + per-key de-dup semantics as [getOrPut].
+     */
+    suspend fun getOrPutRaw(
+        rawKey: String,
+        extract: suspend (File) -> Unit,
+    ): File {
+        val file = File(root, rawKey)
+        val lock = keyLocks.getOrPut(rawKey) { Mutex() }
+        lock.withLock {
+            if (file.isValidEntry()) {
+                file.touch()
+                return file
+            }
+            val tmp = File(root, "$rawKey.${System.nanoTime()}.tmp")
+            try {
+                extract(tmp)
+                check(tmp.isValidEntry()) { "extraction produced no bytes for $rawKey" }
+                file.delete()
+                if (!tmp.renameTo(file)) {
+                    tmp.copyTo(file, overwrite = true)
+                }
+            } finally {
+                tmp.delete()
+            }
+            file.touch()
+        }
+        evictIfOverBudget()
+        return file
+    }
+
     private suspend fun evictIfOverBudget() {
         if (sizeBytes() <= maxBytes) return
         evictionLock.withLock {

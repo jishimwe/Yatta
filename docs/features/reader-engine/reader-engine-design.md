@@ -168,3 +168,110 @@ telephoto's `SubSamplingImageSource` mocks fine with `mockk(relaxed = true)`.
 - **No resume / per-comic settings** (DataStore store) — **1c (task 22)**. Each open starts at page 0.
 - **`metadata()` isn't consulted** to seed reading direction yet (would be a no-op for Zip/Folder in
   1a-i anyway); wired with the LTR/RTL work in **1b**.
+
+## Sub-milestone 1b — PDF + all reading modes + LTR/RTL (complete)
+
+### Overview
+
+PDF source via Android's built-in `PdfRenderer`, all four reading modes (Single, Spread, WebtoonVertical,
+ContinuousHorizontal), LTR/RTL reversal, and the webtoon aspect-ratio heuristic. `assembleDebug`,
+`ktlintCheck`, and `test` are green.
+
+### What was built
+
+**PDF source** (`reader/source/`)
+- `PdfDocumentRenderer.kt`: interface (`pageCount`, `pageDimensions`, `render`, `close`) that decouples
+  `PdfComicSource` from Android's `PdfRenderer`, enabling pure-JVM unit tests with MockK.
+- `PdfComicSource.kt`: renders pages at 3× PDF user-space scale (~216 DPI), capped by
+  `MemoryBudget.maxPageDimensionPx`, written to the disk page-cache as lossless PNG. Uses a `Mutex`
+  to serialise `PdfRenderer.Page` access (Android only allows one open page at a time). `intrinsicSize`
+  is `null` (dimensions are baked at render time, and the webtoon heuristic skips PDF pages intentionally).
+- `AndroidPdfDocumentRenderer` (internal, in `PdfComicSource.kt`): production `PdfDocumentRenderer`
+  wrapping Android's `PdfRenderer`; closes both renderer and PFD in `close()`.
+
+**Why built-in `PdfRenderer` instead of a pdfium fork:** at min SDK 34 the built-in renderer is
+solid, and adding a JitPack pdfium fork introduces AGP-9 compatibility risk without a quality gain for
+the capped-bitmap approach used in 1b. Upgrade path: swap `AndroidPdfDocumentRenderer` for a
+pdfium-backed impl in Phase 1c if profiling shows softness on large BD scans.
+
+**Spread compositor** (`reader/decode/`)
+- `SpreadCompositor.kt` (`@Singleton`): pre-stitches two adjacent page cache files into a single
+  landscape PNG, stored under a spread-specific raw key (`${comicId}_sp_${left}_${right}`) via the
+  new `PageExtractionCache.getOrPutRaw`. Each page is decoded at `maxPageDimensionPx / 2` (half the
+  per-page budget per side) so the combined bitmap stays within budget. Black background; recycled
+  immediately after PNG write. Subsequent visits are instant (cache hit).
+- `PageExtractionCache.getOrPutRaw(rawKey, extract)`: added alongside `getOrPut` — same atomic
+  temp→rename + per-key de-dup semantics but keyed by an arbitrary string (for spread entries).
+
+**Phase 1c upgrade path for spread:** the stitch-to-cache approach correctly achieves "one gesture
+drives the whole spread" (single telephoto source) without a custom `SubSamplingImageSource`. The
+upgrade to a custom tile source that dispatches tile requests to individual page files (no full-page
+decode) is noted for Phase 1c if memory profiling shows pressure on large BD scans.
+
+**ViewModel** (`ui/reader/`)
+- `ReaderViewModel`: added `cache: PageExtractionCache` and `spreadCompositor: SpreadCompositor`
+  dependencies. `loadSpread(leftIndex, rightIndex)` pre-populates both cache entries via `openPage`,
+  then delegates to `SpreadCompositor.stitch`; -1 indices fall back to `loadPage` (cover-alone /
+  odd-count last page).
+- `currentComicId: String?` stored at open time via `comicIdFor(input.uri)` — the same hash used by
+  the engine's cache, so resume and spread-cache keys are always consistent.
+- Webtoon heuristic: `inferAndApplyReadingMode` peeks at the first 3 pages' `intrinsicSize` after
+  open (asynchronously). If >50% are taller than 2.5× their width, mode switches to
+  `WebtoonVertical`. PDF pages (null `intrinsicSize`) are skipped; PDF comics always start in Single.
+- New events: `SetReadingMode(mode)` and `SetDirection(direction)` update `Loaded.readingMode` /
+  `Loaded.direction` respectively.
+
+**UI** (`ui/reader/`)
+- `ReaderUiState`: added `SetReadingMode` and `SetDirection` sealed event variants.
+- `ReaderPage.kt`: added `SpreadPage(leftIndex, rightIndex, loadSpread, …)` for spread pager items,
+  and `WebtoonPage(index, loadPage, defaultHeight, …)` that sizes to `intrinsicSize` aspect ratio
+  once loaded (falls back to `defaultHeight` while loading or when size is unknown).
+- `ReaderScreenContent.kt`: `LoadedReader` dispatches to `SinglePager`, `SpreadPager`,
+  `WebtoonReader`, or `ContinuousHorizontalReader` based on `readingMode`. RTL is handled uniformly
+  via `reverseLayout = rtl` on `HorizontalPager` / `LazyRow`; within each spread item, left/right
+  indices are swapped for RTL by `spreadIndices()`. `ReaderChrome` is shared across all modes; the
+  page slider is hidden in webtoon mode (continuous scroll has no meaningful "current page" concept).
+  `ReaderScreenContent` now takes `loadSpread` as an additional parameter.
+- `ReaderScreen`: passes `viewModel::loadSpread` to content.
+
+**Factory & DI**
+- `ComicSourceFactory`: PDF path now opens a PFD and creates `PdfComicSource` via
+  `AndroidPdfDocumentRenderer`; takes `MemoryBudget` injection.
+- `ReaderModule`: `MemoryBudget` is now a `@Singleton` binding (shared between cache and factory);
+  `providePageExtractionCache` consumes it. `SpreadCompositor` is provided automatically via Hilt
+  `@Inject` + `@Singleton`.
+
+**Tests** (all green)
+- `PdfComicSourceTest`: mocks `PdfDocumentRenderer` (interface, no Android) and static
+  `Bitmap.createBitmap` via `mockkStatic`. Tests: `pageCount` delegation, `openPage` returns
+  `Image` and caches the file, out-of-range returns `MissingEntry`, `metadata`, `prefetch`.
+- `ReaderViewModelTest`: new tests for `SetReadingMode`, `SetDirection`, events ignored when not
+  `Loaded`, `loadSpread` returns `Failed` with no open source, and `loadSpread` fallbacks for
+  single-index spreads (-1 left / -1 right).
+
+### Design decisions
+
+- **PdfRenderer over pdfium fork** — see note above.
+- **Stitch-to-cache for spread** — pre-rendering to a single PNG avoids custom `SubSamplingImageSource`
+  implementation complexity while correctly achieving a single zoom canvas. Phase 1c upgrade noted.
+- **`intrinsicSize = null` for PDF pages** — dimensions are baked into the rendered bitmap; the
+  webtoon heuristic correctly skips PDFs (null → `checkedCount` stays 0 → no mode change).
+- **Webtoon heuristic is async and non-blocking** — the initial `Loaded` state emits with `Single`
+  mode; the mode switch to `WebtoonVertical` follows asynchronously after peeking 3 page headers.
+  For ZIP/folder sources, header reads are cheap (no full decode).
+- **`@param:IoDispatcher` pattern** — consistent with existing `@param:ApplicationContext` and
+  `@param:IoDispatcher` patterns in the codebase (avoids KT-73255 annotation-target friction).
+- **`PageExtractionCache.getOrPutRaw`** — raw-key variant for composite cache entries; same LRU
+  eviction semantics as the indexed variant.
+
+### Known gaps (resolved in later sub-milestones / phases)
+
+- **EXIF orientation not yet applied at display** — carried on `PageImage`, applied in **1c (task 21)**.
+- **No prefetch** — fast paging can still show spinners briefly; "zero jank" claimed at **1c (task 21)**.
+- **Fit modes (width / height / screen / smart)** — field exists in state; logic lands in **1c (task 20)**.
+- **Slider doesn't seek the spread pager** — the slider emits `PageChanged(contentIndex)` but the
+  spread pager doesn't listen to it (it has its own `pagerState`). Wiring the slider to the spread
+  pager is a Phase 1c chrome-polish item.
+- **No resume / per-comic settings** — DataStore store lands in **1c (task 22)**.
+- **Webtoon zoom** — webtoon pages are non-zoomable in Phase 1b (LazyColumn + non-zoomable
+  `SubSamplingImage`). Zoom-within-scroll or a custom scrollable zoom surface lands in Phase 1c polish.

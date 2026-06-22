@@ -3,6 +3,7 @@ package com.jpishimwe.yatta.di
 import android.app.ActivityManager
 import android.content.Context
 import com.jpishimwe.yatta.reader.decode.FileSubSamplingSourceFactory
+import com.jpishimwe.yatta.reader.decode.MemoryBudget
 import com.jpishimwe.yatta.reader.decode.PageExtractionCache
 import com.jpishimwe.yatta.reader.decode.SubSamplingSourceFactory
 import com.jpishimwe.yatta.reader.decode.computeMemoryBudget
@@ -16,7 +17,7 @@ import kotlinx.coroutines.Dispatchers
 import java.io.File
 import javax.inject.Singleton
 
-/** Reader-engine dependencies: dispatchers, the disk page-cache, and the telephoto source factory. */
+/** Reader-engine dependencies: dispatchers, memory budget, page cache, and telephoto source factory. */
 @Module
 @InstallIn(SingletonComponent::class)
 object ReaderModule {
@@ -34,13 +35,21 @@ object ReaderModule {
 
     @Provides
     @Singleton
-    fun providePageExtractionCache(
+    fun provideMemoryBudget(
         @ApplicationContext context: Context,
-    ): PageExtractionCache {
+    ): MemoryBudget {
         val metrics = context.resources.displayMetrics
         val heapClassMb =
             (context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).memoryClass
-        val budget = computeMemoryBudget(metrics.widthPixels, metrics.heightPixels, heapClassMb)
+        return computeMemoryBudget(metrics.widthPixels, metrics.heightPixels, heapClassMb)
+    }
+
+    @Provides
+    @Singleton
+    fun providePageExtractionCache(
+        @ApplicationContext context: Context,
+        budget: MemoryBudget,
+    ): PageExtractionCache {
         val dir = File(context.cacheDir, "pages")
         return PageExtractionCache(root = dir, maxBytes = budget.maxDiskCacheBytes)
     }
