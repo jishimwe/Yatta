@@ -1,0 +1,70 @@
+package com.jpishimwe.yatta.reader.source
+
+import com.jpishimwe.yatta.model.ComicMetadata
+import com.jpishimwe.yatta.reader.ComicSource
+import com.jpishimwe.yatta.reader.PageError
+import com.jpishimwe.yatta.reader.PageResult
+import com.jpishimwe.yatta.reader.decode.PageExtractionCache
+import com.jpishimwe.yatta.reader.decode.SubSamplingSourceFactory
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.withContext
+import java.io.File
+
+/**
+ * Reads a folder of images as a comic (an unpacked CBZ). Image children are natural-sorted by name;
+ * each page is opened via the [FolderPageProvider] and copied into the disk page-cache for a uniform
+ * file-backed telephoto path. Broken/missing/over-budget pages degrade to [PageResult.Failed].
+ *
+ * The page list is snapshotted at construction; cache keys ignore content changes within a session
+ * (a folder's children can change between sessions — full invalidation lands with the Phase 2 library).
+ */
+class FolderComicSource(
+    private val comicId: String,
+    private val provider: FolderPageProvider,
+    private val cache: PageExtractionCache,
+    private val sourceFactory: SubSamplingSourceFactory,
+    private val ioDispatcher: CoroutineDispatcher,
+    private val title: String? = null,
+) : ComicSource {
+    private val names: List<String> =
+        provider
+            .listNames()
+            .filter { isImageName(it) }
+            .sortedWith(NaturalOrderComparator)
+
+    override val pageCount: Int get() = names.size
+
+    /** Visible for testing: the resolved page order. */
+    internal fun pageNames(): List<String> = names
+
+    override suspend fun openPage(index: Int): PageResult =
+        withContext(ioDispatcher) {
+            val name =
+                names.getOrNull(index)
+                    ?: return@withContext PageResult.Failed(index, PageError.MissingEntry)
+            resolveCachedPage(comicId, index, cache, sourceFactory) { dest -> copyPage(name, dest) }
+        }
+
+    override suspend fun prefetch(index: Int) {
+        withContext(ioDispatcher) {
+            val name = names.getOrNull(index) ?: return@withContext
+            runCatching { cache.getOrPut(comicId, index) { dest -> copyPage(name, dest) } }
+        }
+    }
+
+    private fun copyPage(
+        name: String,
+        dest: File,
+    ) {
+        provider.open(name).use { input ->
+            dest.outputStream().use { output -> input.copyTo(output) }
+        }
+    }
+
+    override suspend fun metadata(): ComicMetadata =
+        ComicMetadata(pageCount = pageCount, title = title)
+
+    override suspend fun close() {
+        // Provider streams are opened per-page and closed in copyPage; nothing long-lived to release.
+    }
+}

@@ -1,0 +1,51 @@
+package com.jpishimwe.yatta.reader.source
+
+import androidx.compose.ui.unit.IntSize
+import com.jpishimwe.yatta.model.PageImage
+import com.jpishimwe.yatta.reader.PageError
+import com.jpishimwe.yatta.reader.PageResult
+import com.jpishimwe.yatta.reader.decode.ExifOrientationReader
+import com.jpishimwe.yatta.reader.decode.ImageHeaderReader
+import com.jpishimwe.yatta.reader.decode.MAX_SAFE_PAGE_EDGE_PX
+import com.jpishimwe.yatta.reader.decode.PageExtractionCache
+import com.jpishimwe.yatta.reader.decode.SubSamplingSourceFactory
+import java.io.File
+import java.io.IOException
+
+/**
+ * Shared tail for file-backed sources (ZIP, folder): extract one page to the disk cache via
+ * [extract], reject giant pages, read intrinsic size + EXIF, and build the telephoto-backed
+ * [PageImage]. Extraction/decode failures degrade to [PageResult.Failed] so one bad page never
+ * aborts the comic. Caller is responsible for the dispatcher context.
+ */
+internal suspend fun resolveCachedPage(
+    comicId: String,
+    index: Int,
+    cache: PageExtractionCache,
+    sourceFactory: SubSamplingSourceFactory,
+    extract: suspend (File) -> Unit,
+): PageResult {
+    val file =
+        try {
+            cache.getOrPut(comicId, index, extract)
+        } catch (e: IOException) {
+            return PageResult.Failed(index, PageError.Corrupt)
+        } catch (e: IllegalStateException) {
+            return PageResult.Failed(index, PageError.Corrupt)
+        }
+
+    val size = ImageHeaderReader.read(file)
+    if (size != null && size.longestEdge > MAX_SAFE_PAGE_EDGE_PX) {
+        cache.evictPage(comicId, index)
+        return PageResult.Failed(index, PageError.OverBudget)
+    }
+
+    return PageResult.Image(
+        PageImage(
+            index = index,
+            source = sourceFactory.create(file),
+            intrinsicSize = size?.let { IntSize(it.width, it.height) },
+            orientation = ExifOrientationReader.read(file),
+        ),
+    )
+}

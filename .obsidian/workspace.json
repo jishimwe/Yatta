@@ -1,0 +1,221 @@
+{
+  "main": {
+    "id": "9d845cbb442e3025",
+    "type": "split",
+    "children": [
+      {
+        "id": "7cf4f70d7f1d8cb0",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "3ed3e18dd76a7f6b",
+            "type": "leaf",
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "docs/features/reader-engine/reader-engine-plan.md",
+                "mode": "preview",
+                "source": false
+              },
+              "icon": "lucide-file",
+              "title": "reader-engine-plan"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "vertical"
+  },
+  "left": {
+    "id": "66f8d13e68b7e241",
+    "type": "split",
+    "children": [
+      {
+        "id": "a4cf4c5b1278ca32",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "f995252f73811ff5",
+            "type": "leaf",
+            "state": {
+              "type": "file-explorer",
+              "state": {
+                "sortOrder": "alphabetical",
+                "autoReveal": false
+              },
+              "icon": "lucide-folder-closed",
+              "title": "Files"
+            }
+          },
+          {
+            "id": "138dc75247dec2a6",
+            "type": "leaf",
+            "state": {
+              "type": "search",
+              "state": {
+                "query": "",
+                "matchingCase": false,
+                "explainSearch": false,
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical"
+              },
+              "icon": "lucide-search",
+              "title": "Search"
+            }
+          },
+          {
+            "id": "22490c38c3c46f26",
+            "type": "leaf",
+            "state": {
+              "type": "bookmarks",
+              "state": {},
+              "icon": "lucide-bookmark",
+              "title": "Bookmarks"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 300
+  },
+  "right": {
+    "id": "9d51b395aa971007",
+    "type": "split",
+    "children": [
+      {
+        "id": "e3ab790b25878e88",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "fc74c3f97e3f081c",
+            "type": "leaf",
+            "state": {
+              "type": "backlink",
+              "state": {
+                "file": "docs/features/reader-engine/reader-engine-plan.md",
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical",
+                "showSearch": false,
+                "searchQuery": "",
+                "backlinkCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-coming-in",
+              "title": "Backlinks for reader-engine-plan"
+            }
+          },
+          {
+            "id": "db2f7b2d57f81e5e",
+            "type": "leaf",
+            "state": {
+              "type": "outgoing-link",
+              "state": {
+                "file": "docs/features/reader-engine/reader-engine-plan.md",
+                "linksCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-going-out",
+              "title": "Outgoing links from reader-engine-plan"
+            }
+          },
+          {
+            "id": "0813bc98c0ae9ffe",
+            "type": "leaf",
+            "state": {
+              "type": "tag",
+              "state": {
+                "sortOrder": "frequency",
+                "useHierarchy": true,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-tags",
+              "title": "Tags"
+            }
+          },
+          {
+            "id": "9c4fc2b6c085de1f",
+            "type": "leaf",
+            "state": {
+              "type": "all-properties",
+              "state": {
+                "sortOrder": "frequency",
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-archive",
+              "title": "All properties"
+            }
+          },
+          {
+            "id": "5a448f470f4fcc0b",
+            "type": "leaf",
+            "state": {
+              "type": "outline",
+              "state": {
+                "file": "docs/features/reader-engine/reader-engine-plan.md",
+                "followCursor": false,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-list",
+              "title": "Outline of reader-engine-plan"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 300,
+    "collapsed": true
+  },
+  "left-ribbon": {
+    "hiddenItems": {
+      "switcher:Open quick switcher": false,
+      "graph:Open graph view": false,
+      "canvas:Create new canvas": false,
+      "daily-notes:Open today's daily note": false,
+      "templates:Insert template": false,
+      "command-palette:Open command palette": false,
+      "bases:Create new base": false
+    }
+  },
+  "active": "3ed3e18dd76a7f6b",
+  "lastOpenFiles": [
+    "app/build/test-results/testDebugUnitTest/binary/results.bin",
+    "app/build/test-results/testDebugUnitTest/binary/output.bin.idx",
+    "app/build/generated/ksp/debugUnitTest/resources",
+    "app/build/generated/ksp/debugUnitTest/kotlin",
+    "app/build/generated/ksp/debugUnitTest/java",
+    "app/build/generated/ksp/debugUnitTest/classes",
+    "app/build/generated/ksp/debugUnitTest",
+    "app/build/intermediates/hilt/copy/debug/com/jpishimwe/yatta/reader/decode/PageExtractionCache$1.class",
+    "app/build/kotlin/compileDebugKotlin/cacheable/dirty-sources.txt",
+    "app/build/intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes/META-INF/app.kotlin_module",
+    "app/build/intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes/com/jpishimwe/yatta/reader/decode/ExifOrientationReader.class",
+    "docs/features/reader-engine/reader-engine-design.md",
+    "app/build/intermediates/packaged_res/debug/packageDebugResources/mipmap-hdpi-v4/ic_launcher.webp",
+    "docs/comic-reader-android-plan.md",
+    "docs/features/reader-engine/reader-engine-plan.md",
+    "docs/coding-guidelines.md",
+    "docs/architecture.md",
+    "docs/Home.md",
+    "docs/token-optimization.md",
+    "docs/style-guide.md",
+    "docs/dependencies.md",
+    "docs/process.md",
+    "CLAUDE.md",
+    "app/build/intermediates/packaged_res/debug/packageDebugResources/mipmap-xxxhdpi-v4/ic_launcher_round.webp",
+    "app/build/intermediates/packaged_res/debug/packageDebugResources/mipmap-xxxhdpi-v4/ic_launcher.webp",
+    "app/build/intermediates/packaged_res/debug/packageDebugResources/mipmap-xhdpi-v4/ic_launcher_round.webp",
+    "app/build/intermediates/packaged_res/debug/packageDebugResources/mipmap-xhdpi-v4/ic_launcher.webp",
+    "app/build/intermediates/packaged_res/debug/packageDebugResources/mipmap-mdpi-v4/ic_launcher_round.webp",
+    "app/build/intermediates/packaged_res/debug/packageDebugResources/mipmap-mdpi-v4/ic_launcher.webp",
+    "app/build/intermediates/packaged_res/debug/packageDebugResources/mipmap-xxhdpi-v4/ic_launcher_round.webp",
+    "app/build/intermediates/packaged_res/debug/packageDebugResources/mipmap-xxhdpi-v4/ic_launcher.webp",
+    "app/build/intermediates/packaged_res/debug/packageDebugResources/mipmap-hdpi-v4/ic_launcher_round.webp"
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "WebSearch",
+      "Bash(./gradlew.bat assembleDebug --console=plain)",
+      "Bash(./gradlew.bat ktlintCheck --console=plain)",
+      "Bash(./gradlew.bat assembleDebug)",
+      "Bash(./gradlew.bat ktlintFormat ktlintCheck test)",
+      "Bash(./gradlew.bat ktlintCheck test)"
+    ]
+  }
+}

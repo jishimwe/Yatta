@@ -1,0 +1,216 @@
+# Yatta
+
+The most beautiful, fastest, highest-fidelity **local** comic reader on Android — tablet-first — that respects your files and your metadata. Reads CBZ/folders/PDF (Tier 1) with subsampled high-fidelity zoom, a gallery-like library, and proper `ComicInfo.xml` metadata.
+
+> Full product vision, market analysis, and phased roadmap: `docs/comic-reader-android-plan.md`.
+
+## Quick Reference
+
+**Before starting work, read the relevant docs:**
+- 🏗️ **New feature?** → Read [[process]] first
+- 📦 **Adding dependencies?** → Read [[dependencies]] first
+- 💻 **Writing code?** → Reference [[style-guide]] and [[coding-guidelines]]
+- 🏛️ **Architecture questions?** → Read [[architecture]]
+- 🗺️ **The product plan** → `docs/comic-reader-android-plan.md`
+
+## Project Essentials
+
+- **Package**: `com.jpishimwe.yatta`
+- **Min SDK**: 34 | **Target SDK**: 36
+- **Language**: Kotlin 2.2.10 (bundled by AGP 9)
+- **UI**: Jetpack Compose + Material 3 (Expressive) + Compose Adaptive
+- **Architecture**: MVVM, single Activity, package-by-feature
+- **Build**: AGP 9.0.1, Kotlin DSL, Gradle wrapper
+
+## Core Tech Stack
+
+| Category        | Library                            | Version    |
+|-----------------|------------------------------------|------------|
+| DI              | Hilt                               | 2.59       |
+| DB              | Room                               | 2.7.1      |
+| Preferences     | DataStore (preferences)            | 1.2.1      |
+| Background work | WorkManager                        | 2.11.2     |
+| Images          | Coil 3                             | 3.1.0      |
+| Zoom / fidelity | telephoto (sub-sampling image)     | 0.19.0     |
+| Adaptive UI     | material3-adaptive                 | 1.2.0      |
+| Color           | Palette KTX                        | 1.0.0      |
+| Navigation      | Navigation Compose                 | 2.9.0      |
+| KSP             | KSP                                | 2.3.5      |
+| Tests           | JUnit 5 + Turbine + MockK          | 5.11.4 / 1.2.1 / 1.14.9 |
+
+Format/decode libraries (PDFium for PDF, Commons Compress for CB7/CBT, junrar + native unrar for CBR) are added **behind the `ComicSource` interface** in the phase that needs them (PDF Phase 1; CBR/CB7/CBT Phase 5). **See `docs/dependencies.md` for full stack details and AGP 9 compatibility notes.**
+
+## Build Commands
+
+This is a Kotlin/Android comic-reader project. When making UI, rendering, or animation changes, always verify with a clean build (`.\gradlew.bat assembleDebug`) before reporting success.
+
+```bash
+.\gradlew.bat assembleDebug        # Build debug APK
+.\gradlew.bat test                 # Unit tests (JUnit 5)
+.\gradlew.bat connectedAndroidTest # Instrumented tests
+.\gradlew.bat ktlintFormat         # Auto-fix formatting
+.\gradlew.bat ktlintCheck          # Lint check
+.\gradlew.bat --stop               # Kill daemons (file locks)
+```
+
+## Project Structure
+
+Single-module, package-by-feature. The package layout below mirrors the eventual multi-module
+target in `docs/comic-reader-android-plan.md` §5, so features can be extracted into Gradle
+modules later without reshuffling code. (Multi-module split is a deliberate, deferred decision.)
+
+```
+app/src/main/java/com/jpishimwe/yatta/
+├── ui/                 # Screens, composables, ViewModels
+│   ├── theme/          # Color, Theme, Type (pure theme definitions)
+│   ├── designsystem/   # Reusable components, tokens, motion (→ :core:designsystem)
+│   ├── library/        # Cover grid, series, collections, search (→ :feature:library)
+│   ├── reader/         # The reading surface (→ :feature:reader)
+│   ├── metadata/       # ComicInfo.xml editor (→ :feature:metadata)
+│   ├── settings/       # Settings screen
+│   └── navigation/     # NavGraph, routes, adaptive scaffolding
+├── reader/             # Reader engine (→ :core:reader-engine)
+│   ├── ComicSource.kt  # The one interface the whole app reads through
+│   ├── source/         # ZipComicSource, FolderComicSource, PdfComicSource, ...
+│   └── decode/         # Off-thread decode, subsample, prefetch, memory caps
+├── data/               # Repositories, Room, DataStore, scanning (→ :core:data)
+│   ├── local/          # Room database, DAOs, entities
+│   └── scan/           # SAF tree enumeration, WorkManager scan
+├── domain/             # Models + use-cases, platform-agnostic (→ :core:domain)
+├── model/              # Data classes (Comic, Series, Page, ReadProgress, ...)
+└── di/                 # Hilt modules
+```
+
+## Quick Guidelines
+
+### Naming
+- Composables: `PascalCase` (e.g., `LibraryScreen`, `ReaderScreen`)
+- ViewModels: `FeatureViewModel` (e.g., `ReaderViewModel`)
+- Repositories: `FeatureRepository` (e.g., `LibraryRepository`)
+- State: `FeatureUiState` (e.g., `ReaderUiState`)
+- Comic sources: `<Format>ComicSource` (e.g., `ZipComicSource`)
+
+### Patterns
+- **State hoisting**: ViewModels own state, composables receive it
+- **Testable composables**: Every `FooScreen()` needs `FooScreenContent()` for testing
+- **StateFlow over LiveData**: Always use `StateFlow` for reactive state
+- **Sealed interfaces**: For state variants and events
+- **One interface to read through**: All formats implement `ComicSource`; the reader UI never knows which one it's using
+- **Decode off the main thread**: Never block paging; subsample then tile-zoom (telephoto)
+
+### File Organization
+- One top-level composable per file
+- ViewModels in same package as screen
+- Max 300 lines per file
+
+**See `docs/style-guide.md` for complete coding standards.**
+
+## Commit Format
+
+```
+<type>(<scope>): <subject>
+
+<body>
+```
+
+**Types**: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `build`
+**Scopes**: `reader`, `library`, `metadata`, `scan`, `decode`, `ui`, `designsystem`, `db`, `nav`, `settings`
+
+**Examples:**
+```
+feat(reader): add two-page spread mode for landscape tablets
+fix(decode): correct EXIF orientation on rotated pages
+docs(library): add SAF scanning feature plan
+```
+
+## Documentation Structure
+
+```
+CLAUDE.md              # This file
+docs/
+├── comic-reader-android-plan.md   # The product plan (vision, market, phases)
+├── process.md         # Implementation workflow
+├── architecture.md    # MVVM + reader-engine pattern details
+├── dependencies.md    # Tech stack & compatibility
+├── style-guide.md     # Coding conventions (project-specific)
+├── coding-guidelines.md # Official Android/Compose/Kotlin guidelines
+└── features/
+    └── <feature-name>/
+        ├── <feature-name>-plan.md    # Before implementation
+        └── <feature-name>-design.md  # After implementation
+```
+
+### Obsidian Doc Format
+
+All docs (except `CLAUDE.md`) start with YAML frontmatter. Use the correct `type` for each file:
+
+**Guide / reference docs** (`docs/*.md`):
+```yaml
+---
+type: guide          # or: reference, overview, home
+tags:
+  - type/guide
+---
+```
+
+**Feature plan / design docs** (`docs/features/<name>/*.md`):
+```yaml
+---
+type: plan           # or: design
+feature: <feature-name>
+status: planned      # planned | in-progress | complete | implemented
+tags:
+  - type/plan
+  - status/planned
+  - feature/<feature-name>
+---
+```
+
+Cross-references inside docs:
+- **`.md` files** → use `[[wikilinks]]` (filename without extension). Obsidian resolves these; Claude reads by real path.
+- **Non-`.md` files** (`.kt`, `.toml`, `.kts`, etc.) → use backtick inline code (e.g., `` `app/build.gradle.kts` ``).
+
+## AI Instructions
+
+### Start Here
+
+1. **Clarify first**: If a request is ambiguous, ask questions before proceeding
+2. **Read relevant docs**: Check the list at the top for what to read
+3. **Follow the process**: See `docs/process.md` for the step-by-step workflow
+
+### Key Principles
+
+- **Read before changing**: Always examine existing code first
+- **Incremental builds**: Build after each layer (deps → models → engine → repo → VM → UI → tests)
+- **Explain as you go**: Before each layer, briefly explain what and why
+- **Stay focused**: No drive-by refactors, only requested changes
+- **Use version catalog**: Never hardcode dependency versions
+- **Fidelity is the product**: For the reader, correctness of decode/scale/zoom beats cleverness. Never nearest-neighbor scale; never load a whole archive into memory.
+
+### When to Stop and Ask
+
+- Request is ambiguous or has multiple valid interpretations
+- Multiple approaches exist (present options with trade-offs)
+- A design decision will significantly affect future features (e.g., the `ComicSource` contract, the Room schema, reading-direction model)
+- Unsure about scope boundaries
+
+### Quality Checklist
+
+Before marking any work complete:
+- ✅ `ktlintFormat` / `ktlintCheck` clean
+- ✅ `assembleDebug` succeeds
+- ✅ `test` passes
+- ✅ Follows naming conventions
+- ✅ Testable composable pattern used
+- ✅ No hardcoded strings
+- ✅ Design doc complete (if applicable)
+
+## Current Status
+
+- **Phase**: Phase 0 (Foundations) — infrastructure bootstrap.
+- **Done**: Multi-module-ready package layout, version catalog, Compose + Hilt + Room + DataStore + WorkManager + Coil + telephoto + adaptive wired, themed empty home, dark/light + dynamic color.
+- **Next**: Phase 1 — `ComicSource` abstraction (`Zip` + `Folder` + `Pdf`) and the decode/zoom reading surface. *This is the make-or-break milestone: fidelity must beat Mihon before moving on.*
+
+---
+
+**📚 Remember**: This file is just the overview. Read the specific docs before starting work!

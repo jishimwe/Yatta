@@ -1,0 +1,189 @@
+---
+type: reference
+tags:
+  - type/reference
+---
+
+# Dependencies & Tech Stack
+
+Complete reference for Yatta's dependencies, versions, and compatibility requirements.
+
+## Version Catalog
+
+All dependencies are managed via the Gradle version catalog: `gradle/libs.versions.toml`.
+**Never hardcode versions in `build.gradle.kts` files.**
+
+## Current Tech Stack
+
+### Core Platform
+
+| Library               | Version | Group ID                | Notes                  |
+|-----------------------|---------|-------------------------|------------------------|
+| Android Gradle Plugin | 9.0.1   | com.android.tools.build | Bundles Kotlin 2.2.10  |
+| Kotlin                | 2.2.10  | org.jetbrains.kotlin    | Bundled by AGP 9       |
+| Kotlin Compose Plugin | 2.2.10  | org.jetbrains.kotlin.plugin.compose | Required alongside bundled Kotlin |
+| KSP                   | 2.3.5   | com.google.devtools.ksp | **Must be 2.3.4+ for AGP 9** |
+
+- **Min SDK**: 34 · **Target SDK**: 36 · **compileSdk**: 36 (minor API 1)
+
+### UI & Compose
+
+| Library                     | Version    | Group ID                            | Notes                                |
+|-----------------------------|------------|-------------------------------------|--------------------------------------|
+| Compose BOM                 | 2026.01.01 | androidx.compose                    | Manages all core Compose versions    |
+| Compose UI / Graphics       | BOM        | androidx.compose.ui                 |                                      |
+| Compose Material 3          | BOM        | androidx.compose.material3          | Use `PrimaryTabRow`, not `TabRow`    |
+| Material Icons Extended     | BOM        | androidx.compose.material           |                                      |
+| Material 3 Adaptive         | 1.2.0      | androidx.compose.material3.adaptive | `adaptive`, `-layout`, `-navigation` — tablet/phone/foldable |
+| Activity Compose            | 1.10.0     | androidx.activity                   | `enableEdgeToEdge()`                 |
+| Lifecycle Runtime KTX       | 2.9.1      | androidx.lifecycle                  |                                      |
+| Lifecycle Runtime Compose   | 2.10.0     | androidx.lifecycle                  | `collectAsStateWithLifecycle()`      |
+| Lifecycle ViewModel Compose | 2.9.1      | androidx.lifecycle                  | `hiltViewModel()` / `viewModel()`    |
+| Navigation Compose          | 2.9.0      | androidx.navigation                 |                                      |
+
+### Dependency Injection
+
+| Library                 | Version | Group ID          | Notes                       |
+|-------------------------|---------|-------------------|-----------------------------|
+| Hilt                    | 2.59    | com.google.dagger | **Must be 2.59+ for AGP 9** |
+| Hilt Navigation Compose | 1.2.0   | androidx.hilt     | For `hiltViewModel()`       |
+
+### Persistence
+
+| Library             | Version | Group ID          | Notes                          |
+|---------------------|---------|-------------------|--------------------------------|
+| Room Runtime / KTX  | 2.7.1   | androidx.room     |                                |
+| Room Compiler       | 2.7.1   | androidx.room     | KSP only                       |
+| Room Testing        | 2.7.1   | androidx.room     | In-memory DB for DAO tests     |
+| DataStore Prefs     | 1.2.1   | androidx.datastore| App + per-series/comic settings|
+
+### Background Work
+
+| Library      | Version | Group ID      | Notes                                                   |
+|--------------|---------|---------------|---------------------------------------------------------|
+| WorkManager  | 2.11.2  | androidx.work | Library scan, import, thumbnail gen. Note: coroutine APIs moved from `work-runtime-ktx` into `work-runtime`; depend on `work-runtime`. Hilt `HiltWorkerFactory` wiring added in Phase 2. |
+
+### Images & Rendering (the differentiator)
+
+| Library                       | Version | Group ID         | Notes                                              |
+|-------------------------------|---------|------------------|----------------------------------------------------|
+| Coil 3                        | 3.1.0   | io.coil-kt.coil3 | **Group changed in v3** (was `io.coil-kt`)         |
+| telephoto `zoomable-image-coil3` | 0.19.0 | me.saket.telephoto | Subsampled huge-image zoom; the core of fidelity |
+| telephoto `sub-sampling-image`   | 0.19.0 | me.saket.telephoto | Tile-based subsampling primitive                 |
+| Palette KTX                   | 1.0.0   | androidx.palette | Cover-driven theming (color extraction)            |
+
+### Testing
+
+| Library                  | Version | Group ID            | Notes                                               |
+|--------------------------|---------|---------------------|-----------------------------------------------------|
+| JUnit 5 Jupiter API      | 5.11.4  | org.junit.jupiter   | Unit tests                                          |
+| JUnit 5 Jupiter Engine   | 5.11.4  | org.junit.jupiter   | `testRuntimeOnly`                                   |
+| JUnit Platform Launcher  | —       | org.junit.platform  | **Required** for JUnit 5 to discover tests          |
+| Turbine                  | 1.2.1   | app.cash.turbine    | Flow/StateFlow testing                              |
+| MockK                    | 1.14.9  | io.mockk            | Mocking classes with Android deps                   |
+| Coroutines Test          | 1.10.2  | org.jetbrains.kotlinx | `runTest`, test dispatchers                        |
+| AndroidX JUnit / Espresso| 1.3.0 / 3.7.0 | androidx.test | Instrumented tests only                             |
+| Compose UI Test JUnit4   | BOM     | androidx.compose.ui | `createAndroidComposeRule`                          |
+
+### Code Quality
+
+| Library                | Version | Group ID                      | Notes                          |
+|------------------------|---------|-------------------------------|--------------------------------|
+| ktlint (Gradle plugin) | 14.2.0  | org.jlleitschuh.gradle.ktlint | `ktlintFormat` / `ktlintCheck` |
+
+## Format / Decode Libraries — added when their phase arrives
+
+These are **not in the catalog yet**. They slot in behind the `ComicSource` interface so the rest of
+the app is untouched. Verify exact versions via web search when adding them.
+
+| Library            | For        | Phase | Notes                                                                 |
+|--------------------|------------|-------|-----------------------------------------------------------------------|
+| PDFium (`mupdf` / `AndroidPdfViewer`) | PDF | 1 | Sharper than the stock `PdfRenderer`; better large-page handling      |
+| Apache Commons Compress | CB7 / CBT | 5 | 7-Zip / TAR archives                                                |
+| junrar             | CBR (RAR4) | 5     | **RAR5 is the known gap** — bundle native unrar *and* offer convert-on-import to CBZ |
+| Bundled AVIF / JXL decoder | image codecs | 1 | AVIF decodes natively only on API 31+; JXL has no native decoder — bundle a Coil decoder to honor min SDK |
+
+## AGP 9 Compatibility Notes
+
+### Critical Requirements
+
+**Hilt 2.59+ Required** — older Hilt fails with `BaseExtension not found in AGP 9`.
+
+**KSP 2.3.4+ Required** — older KSP fails with `kotlin.sourceSets DSL is not supported in AGP 9`.
+Use the **independent** version format (e.g. `2.3.5`), **not** the old `{kotlin}-{ksp}` format.
+
+### Kotlin Bundling
+
+AGP 9 bundles Kotlin 2.2.10; you cannot downgrade below it. No separate `kotlin-android` plugin
+or explicit Kotlin stdlib is needed. The **`kotlin-compose` plugin is still required**.
+
+### Compose Compiler
+
+The Compose Compiler is now a Kotlin compiler plugin, applied via the `kotlin-compose` plugin —
+**not** a separate `androidx.compose.compiler` dependency.
+
+```kotlin
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.hilt)
+    alias(libs.plugins.ktlint)
+}
+android { buildFeatures { compose = true } }
+```
+
+## JUnit 5 Configuration
+
+JUnit 5 needs extra Gradle config. In `app/build.gradle.kts`:
+
+```kotlin
+android {
+    testOptions {
+        unitTests.all { it.useJUnitPlatform() }
+    }
+}
+dependencies {
+    testImplementation(libs.junit5.api)
+    testRuntimeOnly(libs.junit5.engine)
+    testRuntimeOnly(libs.junit5.launcher)   // Required, else "No tests found"
+}
+```
+
+## Library-Specific Gotchas
+
+### Coil 3.x
+- **Group ID changed**: `io.coil-kt` → `io.coil-kt.coil3`.
+- `AsyncImage` `fallback`/`error` take `Painter?`, not composable lambdas — use `SubcomposeAsyncImage`
+  for composable content in those slots.
+
+### telephoto
+- Use the **`zoomable-image-coil3`** artifact (Coil 3), not `zoomable-image-coil` (Coil 2).
+- `sub-sampling-image` is the primitive for tile-based subsampling used by the paged reader; it is
+  pulled in transitively but declared explicitly so the engine can use it directly.
+
+### Material 3
+- Use `PrimaryTabRow`, not the deprecated `TabRow`.
+
+### Room
+- `@Database(exportSchema = false)` unless schema versioning is needed.
+- **Migrations**: write explicit `Migration(from, to)` objects. **Never** use
+  `fallbackToDestructiveMigration()` — it wipes user library data.
+
+## Adding / Updating Dependencies
+
+1. Search the web for the latest stable version.
+2. Verify compatibility with AGP 9.0.1, Kotlin 2.2.10, min SDK 34, correct group/artifact.
+3. Add to `gradle/libs.versions.toml` (never hardcode).
+4. `.\gradlew.bat assembleDebug`, then `.\gradlew.bat test`. Fix issues before committing.
+5. Update this doc if compatibility notes change.
+
+## Common Build Issues
+
+| Symptom | Cause | Fix |
+|---------|-------|-----|
+| `BaseExtension not found` | Hilt < 2.59 with AGP 9 | Update Hilt to 2.59+ |
+| `kotlin.sourceSets DSL not supported` | KSP < 2.3.4 with AGP 9 | Update KSP to 2.3.5 |
+| `No tests found` | Missing `junit-platform-launcher` | Add `testRuntimeOnly(libs.junit5.launcher)` |
+| Coil images not loading | Old `io.coil-kt` group | Use `io.coil-kt.coil3` |
+| Compose compiler errors | Using the old compiler dependency | Apply the `kotlin-compose` plugin instead |

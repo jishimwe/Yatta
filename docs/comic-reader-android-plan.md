@@ -1,0 +1,426 @@
+# Comic Reader for Android — Complete Build Plan
+
+*Working title: **Yatta** . Local-first comic reader, built around the art. **Target device: personal Samsung Galaxy Tab S11** (see §1a) — tablet-only for now.*
+
+---
+
+## 1. The one-sentence vision
+
+A comic reader that treats the page as the product — pixel-perfect rendering, buttery zoom and paging, and a library UI that looks like a coffee-table shelf instead of a file manager — built for the tablet, because that is where comics actually want to be read.
+
+The thesis from the market scan below: the category is split between **manga power-tools that look dated** (Perfect Viewer, CDisplayEx, the Tachiyomi/Mihon family) and **a few genuinely beautiful readers that live on iOS** (Panels) or **on a server** (Kavita, Komga). On Android, *local, offline, beautiful, tablet-optimized* is an open lane.
+
+---
+
+## 1a. Target device — Galaxy Tab S11 (base, 11")
+
+This is a personal build for one device, which removes a lot of work — but **only the work that's genuinely device-specific**. The architecture, formats, engine, and rendering discipline are unchanged; we just stop paying for a device population we don't have.
+
+Device facts that matter: Android 16 / One UI 8, MediaTek Dimensity 9400+, 12 GB RAM, an 11″ Dynamic AMOLED 2X at 2560×1600, 1–120 Hz, and an included (non-Bluetooth) S Pen. What this legitimately changes:
+
+- **Single-developer distribution, no Play Store.** Sideload a signed APK via Android Studio/adb. The release phase collapses accordingly (see Phase 6).
+- **High min SDK.** No back-compat population to support, so target the device's own API level — which also means **native AVIF decoding** and no bundled image codecs (see §3).
+- **Phone work is optional.** No phone to support, so the phone/foldable phase is deferred indefinitely (see Phase 4). **But adaptivity is not optional:** the device rotates, runs split-screen multi-window, and drives DeX on an external monitor, so layouts stay responsive (dp + `WindowSizeClass`). We *tune* defaults (grid columns, spread behavior) to look their best at 2560×1600 — we do **not** hardcode pixel sizes to that resolution, which would break in any window that isn't full-screen.
+- **The panel rewards the fidelity work.** True-black OLED reader background, 120 Hz-smooth paging/scrolling (frame pacing + Baseline Profiles are *felt* here), and high-DPI crispness all land on this display.
+- **S Pen is a genuine opportunity** (annotation, hover preview, region-select) — optional, scoped into Phase 5, with one design constraint: this S Pen has no Bluetooth button, so don't build paging around a stylus button.
+
+What does **not** change: memory discipline stays exactly as designed. A 12 GB device does **not** give an app a 12 GB heap — each process gets a bounded heap, and a single 4K double-page bitmap can still OOM it. Subsampling, the bounded page cache, and memory caps remain in force; the only memory-related concession is dropping a low-RAM *test* device we don't own.
+
+---
+
+## 2. Market analysis (Play Store, mid-2026)
+
+### How the field breaks down
+
+**A. Local file readers (our direct competitors).**
+Perfect Viewer, CDisplayEx, Astonishing Comic Reader, ComicScreen, Comicat, "Comic Books – CBZ, CBR Reader." These read local CBZ/CBR/PDF, organize a bookshelf, support reading modes and gestures.
+
+**B. Manga-source clients.**
+The Tachiyomi lineage: Tachiyomi shut down in 2024 under legal pressure (Kakao), and the community migrated to **Mihon** (the official successor) plus forks (TachiyomiSY, Aniyomi, Kotatsu). Excellent reader engines and extensibility; distributed as APKs *off* the Play Store; focused on online sources rather than your local files.
+
+**C. Self-hosted ecosystem.**
+Kavita and Komga are server libraries with slick web UIs and OPDS. The best *clients* for them (e.g. Panels) are iOS-first. Android local-reading clients for these servers are comparatively weak.
+
+**D. Storefronts / subscriptions.**
+Marvel Unlimited, DC Universe Infinite, MANGA Plus, VIZ, Google Play Books, Libby. Closed catalogs, not relevant to local reading.
+
+### What's good (the bar we must clear)
+
+- **Mihon's reader engine**: multiple reading directions, color filters, smooth paging, per-series settings, tracking, backup/restore. This is the gold standard for *reading feel* on Android.
+- **Panels (iOS)**: the gold standard for *design and library feel* — clean library, custom collection colors/logos, reading presets, guided panel-by-panel view, page filters (denoise, sharpen, de-moiré, auto-crop borders), OPDS, lock/incognito. It proves how good a comic reader can look. There is no equal on Android.
+- **Perfect Viewer's format breadth**: CBZ/ZIP, CBR/RAR, CB7/7z, CBT/TAR, LZH, PDF, EPUB, plus image folders. Functionality over polish.
+
+### What's consistently weak (our openings)
+
+1. **Dated, file-manager UI.** Reviewers repeatedly call the popular local readers "less than stellar," "traditional," "less intuitive." For a visual medium this is the cardinal sin.
+2. **Mediocre rendering quality.** Recurring complaints about aliasing, blurry text, and crude scaling. Many apps render "worthy" comics fine but mangle high-res or oddly-sized pages.
+3. **Slow, clunky library handling** on large collections — slow scans, sluggish cover grids, weak sorting/series grouping.
+4. **Phone-shaped layouts stretched onto tablets** instead of true large-screen layouts.
+5. **Format friction**, especially **CBR/RAR5** (the modern RAR format) which trips up many readers.
+6. **Thin metadata support.** Few read/write the `ComicInfo.xml` standard well, so series, reading direction, and credits are guesswork.
+7. **Abandonment risk.** ComicRack (the old "iTunes for comics") is dead; users distrust unmaintained tools. A modern, maintained, polished local reader is genuinely missing.
+
+### Our positioning
+
+> The most beautiful, fastest, highest-fidelity **local** comic reader on Android — designed for tablets first — that respects your files and your metadata.
+
+Differentiators, in priority order:
+1. **Rendering fidelity** — subsampled high-res zoom, high-quality downscaling, correct color and orientation. (Page *filters* — denoise/sharpen/auto-crop — are a related but separate power feature; see Phase 5.)
+2. **Design** — cover-art-driven theming, true large-screen layouts, a library that reads as a gallery.
+3. **Library feel** — fast scans, gorgeous cover grid, a real series/metadata model.
+4. **Responsiveness** — motion and animation throughout, nothing janky, generous gestures. This is *how* 1–3 feel in the hand, not a separate surface.
+
+---
+
+## 3. Format support — the decision
+
+Comics are almost always **a container archive full of ordered image files**, sometimes a PDF, sometimes a folder. The container is trivial; the *image decoding and metadata* is where quality lives.
+
+### Tiering
+
+**Tier 1 — first-class, day one**
+- **CBZ** (ZIP of images). The de-facto open standard. Read with `java.util.zip` / Apache Commons Compress. **This is the format we optimize everything around.**
+- **Folder of images** (a directory = an unpacked CBZ). Free once CBZ works.
+- **PDF.** Common for European/BD comics and scanned books. Render with **PDFium** (via `mupdf`/`AndroidPdfViewer`) rather than the stock `android.graphics.pdf.PdfRenderer` — PDFium gives sharper output and better large-page handling.
+- **Embedded images**: JPEG, PNG, **WebP**, GIF, and **AVIF** all decode natively on the target device (Android 16; platform AVIF support has existed since API 31), so no bundled image codecs are needed. **JPEG XL (JXL)** still has no native Android decoder — it's rare in comics, so we drop it rather than bundle a decoder. (If this ever ships to older devices, AVIF below API 31 would need a bundled Coil decoder; not a concern for a Tab S11 build.)
+
+**Tier 2 — supported, with care**
+- **CBR** (RAR of images). Users have huge CBR libraries, so we must read them — but RAR is proprietary. Use **junrar** for RAR4; **RAR5 is the known pain point** (junrar's RAR5 support is incomplete). Mitigations: bundle a native unrar reader, *and* offer **"convert CBR → CBZ on import"** so the library normalizes to ZIP and the problem disappears going forward.
+- **CB7** (7-Zip) and **CBT** (TAR) via Commons Compress. Cheap to add once the archive abstraction exists.
+
+**Tier 3 — later / optional**
+- **Comic EPUB** (fixed-layout image EPUB, *not* reflowable text ebooks). More parsing work; defer.
+- **MOBI/AZW3** — out of scope (that's an ebook app).
+
+### Metadata: support `ComicInfo.xml` properly (a real differentiator)
+
+`ComicInfo.xml` originated with ComicRack and is now stewarded by the **Anansi Project**, which publishes a versioned schema (target the stable **v2.0**; a **v2.1** draft is in progress). It lives inside many CBZ/CBR files and carries Series, Number, Volume, Title, Summary, Writer/Penciller/etc., PageCount, and reading direction via the `Manga` field — where `YesAndRightToLeft` means right-to-left. **Read it on import and write it back when the user edits metadata.** This puts us ahead of most local readers; fall back to filename parsing (series, issue number, year) when absent.
+
+One caveat that bites our webtoon mode: the stable `Manga` field only distinguishes LTR from RTL — it **cannot express vertical/continuous (top-to-bottom)** reading. The proposed v2.1 `ReadingDirection` element (LeftToRight/RightToLeft/TopToBottom/BottomToTop + a Continuous flag) is the fix, but until it's standard we detect webtoons heuristically (tall page aspect ratios, source hints) rather than trusting the metadata.
+
+### Net recommendation
+Ship **CBZ + folders + PDF + all common image codecs** as the polished core; **CBR (with convert-on-import)** and **CB7/CBT** as breadth; **ComicInfo.xml read/write** as the metadata backbone. Normalize everything internally to "an ordered list of decodable page sources + a metadata record."
+
+---
+
+## 4. Design direction — the "look better" answer
+
+The competitors look like utilities. We look like a gallery. Three principles:
+
+### Principle 1 — The art is the interface
+- **Cover-driven theming.** Extract a palette from each cover (Material `Palette` / content-based color) and let it tint that series' detail screen, headers, and progress accents. The library literally colors itself from the comics in it.
+- **Hero cover grid.** Large, crisp, edge-to-edge cover thumbnails with subtle depth (soft shadow, slight parallax on scroll). Covers are the navigation.
+- **Minimal chrome in the reader.** Full-bleed page, system bars hidden (immersive), controls fade in on tap and fade away. Nothing competes with the page.
+
+### Principle 2 — Motion makes it feel alive
+- **Shared-element transition** from a cover in the grid → the reader page (Compose shared-element transitions are stable now).
+- **Material 3 Expressive** motion (spring-based) for sheets, the controls overlay, page-mode switches.
+- Page changes: real curl/slide/cross-fade options, prefetched so they never stutter.
+
+### Principle 3 — Tablet layouts that earn the screen
+- **Canonical large-screen patterns** via `WindowSizeClass` + `ListDetailPaneScaffold`: persistent library rail/sidebar + content pane; series list + issue detail side-by-side; a reader that defaults to **two-page spreads** in landscape.
+- Phone collapses the same panes into a single-pane navigation flow (Phase 4).
+
+### Concrete visual system
+- **Type**: one characterful display face for titles + a clean neutral for UI (e.g. a humanist sans). Generous spacing; let covers breathe.
+- **Color**: dynamic (Material You) *plus* a strong default brand identity so we never look like a stock template; deep true-black reader background for OLED.
+- **Components**: custom cover card, reading-progress ring on covers, frosted control bar, polished empty states and scan progress, a "now reading" shelf on the home screen.
+- **Accessibility**: large tap targets, scalable type, high-contrast option, full TalkBack labels, reduced-motion setting.
+
+---
+
+## 5. Technical architecture
+
+### Stack (modern Android, 2026)
+- **Language**: Kotlin.
+- **UI**: **Jetpack Compose** + **Material 3 (Expressive)** + **Compose Adaptive** (`material3-adaptive`, `WindowSizeClass`). Even on one tablet this earns its keep: portrait/landscape rotation, split-screen multi-window, and DeX all produce different window sizes, so layouts stay responsive (in dp, never hardcoded pixels) and merely *tuned* for 2560×1600.
+- **Async**: Coroutines + Flow.
+- **DI**: Hilt.
+- **Persistence**: **Room** (library DB) + **DataStore** (preferences).
+- **Background work**: **WorkManager** (library scan, import, thumbnail generation; the CBR→CBZ conversion worker is added with CBR support in Phase 5).
+- **Min SDK**: high (e.g. 34/35) — it's a personal build for one Android 16 device, so there's no older population to support, and a high floor unlocks modern APIs and native AVIF with zero compat shims. **Target SDK**: the device's level (36 / Android 16).
+
+### Key libraries
+- **Image loading**: **Coil 3** (Compose-native, custom decoders, multiplatform-ready).
+- **Zoom + huge-image rendering**: **telephoto** (`SubSamplingImage`) — subsamples gigantic comic pages so they zoom sharply without OOM. This is the core of "rendering fidelity." (Fallback reference: the classic `SubsamplingScaleImageView`.)
+- **Archives**: Apache **Commons Compress** (ZIP/7z/TAR), **junrar** (RAR4) + native unrar (RAR5).
+- **PDF**: **PDFium** (`mupdf` or `AndroidPdfViewer`).
+- **Palette/color**: AndroidX Palette.
+- **Testing**: JUnit, Turbine (Flow), Compose UI tests, **Roborazzi/Paparazzi** (screenshot tests for the visual system).
+
+### Module structure (multi-module from the start)
+```
+:app                       // wiring, navigation, themes
+:core:designsystem         // Compose components, tokens, motion
+:core:domain               // models, use-cases (platform-agnostic)
+:core:data                 // repositories, Room, DataStore, scanning
+:core:reader-engine        // archive/PDF readers, page source abstraction, decode pipeline
+:feature:library           // grid, series, collections, search
+:feature:reader            // the reading surface
+:feature:metadata          // ComicInfo.xml read/write, editor
+:feature:settings
+```
+
+Module dependencies flow downward — features depend on core, never the reverse, and
+`:core:domain` is the platform-agnostic floor everything can see:
+
+```mermaid
+graph TD
+    app[":app"]
+    libF[":feature:library"]
+    readerF[":feature:reader"]
+    metaF[":feature:metadata"]
+    settingsF[":feature:settings"]
+    ds[":core:designsystem"]
+    data[":core:data"]
+    engine[":core:reader-engine"]
+    domain[":core:domain"]
+
+    app --> libF
+    app --> readerF
+    app --> metaF
+    app --> settingsF
+    app --> ds
+
+    libF --> data
+    libF --> ds
+    readerF --> engine
+    readerF --> ds
+    metaF --> engine
+    metaF --> ds
+    settingsF --> ds
+
+    data --> domain
+    engine --> domain
+    libF --> domain
+```
+
+### The reader engine (the heart)
+Define one interface the whole app reads through:
+```kotlin
+interface ComicSource {
+    val pageCount: Int
+    suspend fun openPage(index: Int): PageImage   // decoded/streamable bitmap source
+    suspend fun metadata(): ComicMetadata?         // from ComicInfo.xml / PDF info / filename
+}
+```
+Implementations: `ZipComicSource`, `FolderComicSource`, and `PdfComicSource` ship in Phase 1; `RarComicSource` and `SevenZipComicSource` slot in behind the same interface in Phase 5. The reader UI never knows which it's using — which is exactly why the deferred formats cost almost nothing to add later.
+
+```mermaid
+classDiagram
+    class ComicSource {
+        <<interface>>
+        +pageCount: Int
+        +openPage(index) PageImage
+        +metadata() ComicMetadata?
+    }
+    ComicSource <|.. ZipComicSource : Phase 1
+    ComicSource <|.. FolderComicSource : Phase 1
+    ComicSource <|.. PdfComicSource : Phase 1
+    ComicSource <|.. RarComicSource : Phase 5
+    ComicSource <|.. SevenZipComicSource : Phase 5
+```
+
+**Decode pipeline (where fidelity is won):**
+1. Decode **off the main thread**; never block paging.
+2. **Subsample** for the screen, then allow tile-based zoom (telephoto) for sharp pinch-zoom.
+3. **High-quality downscaling** (proper filtering — no nearest-neighbor aliasing).
+4. **Prefetch** ±2 pages; LRU-cache decoded pages; cap memory by `WindowMetrics`.
+5. Respect color profiles where possible; correct EXIF orientation.
+6. **Two rendering paths behind one engine:** paged modes use telephoto's single-image subsampling; continuous-vertical (webtoon) uses a lazy list of subsampled images so a long strip never loads every page at once. Both pull from the same `ComicSource`.
+
+```mermaid
+flowchart TD
+    src["ComicSource.openPage(index)"] --> decode["Decode off main thread"]
+    decode --> subsample["Subsample to screen<br>high-quality downscale"]
+    subsample --> exif["Correct EXIF orientation<br>honor color profile"]
+    exif --> mode{"Reading mode?"}
+    mode -->|Paged / spread| tele["telephoto single-image<br>tile zoom"]
+    mode -->|Continuous webtoon| lazy["Lazy list of<br>subsampled images"]
+    tele --> cache[("LRU page cache<br>memory cap via WindowMetrics")]
+    lazy --> cache
+    cache --> prefetch["Prefetch +/-2 pages"]
+```
+
+### Storage on modern Android (call out the gotcha)
+Scoped storage means you **cannot freely walk the filesystem**. Use the **Storage Access Framework**: user picks a comics folder with `ACTION_OPEN_DOCUMENT_TREE`, we **persist the tree URI permission**, and we enumerate children via `ContentResolver` queries on the tree (not `DocumentFile`, which is too slow for big libraries). Cache file metadata in Room so we don't re-walk on every launch; do incremental updates.
+
+### Data model (Room, simplified)
+`Library(rootUri)` → `Series(id, name, customCover, color, readingDirection, …)` → `Comic(id, seriesId, fileUri, format, pageCount, coverThumb, addedAt, …)` → `ReadProgress(comicId, page, completed, lastReadAt)`; plus `Collection`, `Tag`, `Bookmark`, `Credit`.
+
+Reading direction is read **per-file** from `ComicInfo.xml`, then defaulted at the `Series` level (issues in a series almost always share it) with a per-comic override for the odd exception.
+
+```mermaid
+erDiagram
+    Library ||--o{ Series : "groups"
+    Series ||--o{ Comic : "contains"
+    Comic ||--o| ReadProgress : "tracks"
+    Comic }o--o{ Collection : "organized into"
+    Comic }o--o{ Tag : "labeled"
+    Comic ||--o{ Bookmark : "has"
+    Comic ||--o{ Credit : "credits"
+
+    Library {
+        string rootUri
+    }
+    Series {
+        long id
+        string name
+        string customCover
+        int color
+        string readingDirection
+    }
+    Comic {
+        long id
+        long seriesId
+        string fileUri
+        string format
+        int pageCount
+        string coverThumb
+        long addedAt
+    }
+    ReadProgress {
+        long comicId
+        int page
+        bool completed
+        long lastReadAt
+    }
+```
+
+---
+
+## 6. The build plan — phased steps
+
+Two different axes are at play here, and they're easy to confuse. **Differentiator priority** (Section 2) is what wins users: fidelity, then design, then library. **Build order** below is dependency-driven: you can't design the library screen before the library exists, so library *plumbing* necessarily precedes the library's *design polish*. To keep this from quarantining design into one late phase — which would contradict the priority ranking — the **design system is built continuously from Phase 0**: every phase ships its surfaces using real design-system components, and Phase 3 is a *consolidation and motion* pass, not the first time the app looks good. Tablet-first throughout (see the note after Phase 4 for where that wall ends).
+
+### Phase 0 — Foundations *(setup)*
+- Repo, multi-module skeleton, Gradle version catalogs, CI (build + lint + tests).
+- Hilt, Room, DataStore, Coil, theming tokens, base navigation.
+- Design-system package stub + screenshot-test harness.
+- **Milestone:** app launches on a tablet emulator with a themed empty home and a working dark/light + dynamic color.
+
+### Phase 1 — Reader engine & reading surface *(the core)*
+- `ComicSource` abstraction; implement `Zip` + `Folder` + `Pdf` first.
+- Decode pipeline: off-thread decode, subsampling, telephoto zoom, prefetch, memory caps.
+- Reader UI (tablet): immersive full-bleed page, tap zones, pinch/double-tap zoom, page slider, fit modes (width/height/screen/smart), reading modes (single / **two-page spread** / continuous-vertical webtoon / continuous-horizontal), LTR & RTL.
+- Resume position; per-comic settings.
+- **Milestone:** open a CBZ/PDF/folder on a tablet and read it with sharp zoom, spreads, and zero jank. *This is the make-or-break milestone — do not move on until fidelity beats Mihon.*
+
+### Phase 2 — Library & metadata
+- SAF folder picker + persisted permissions; WorkManager scan with progress UI; incremental updates.
+- Cover extraction + thumbnail cache; `ComicInfo.xml` read; filename-parsing fallback; PDF info.
+- Room-backed library; series grouping; sort/filter; search; reading-status (unread/in-progress/read).
+- Series detail (tablet two-pane): cover, blurb, issue list, "continue reading."
+- **Milestone:** point at a folder of 500+ comics → fast scan → browse a real series-grouped library → tap to read.
+
+### Phase 3 — Design consolidation & motion pass
+- Elevate the surfaces already built in Phases 1–2 to the full visual system: hero cover grid, cover-driven theming, progress rings, frosted controls, refined empty states. (The components exist from Phase 0 onward; this is where they reach final fidelity, not where they first appear.)
+- Shared-element cover→reader transition; M3 Expressive motion throughout; page-turn animations.
+- Home screen ("now reading" shelf, recently added, collections).
+- Polish micro-interactions; reduced-motion + accessibility pass.
+- **Milestone:** side-by-side with Panels (iOS) and Mihon, ours is the best-looking *and* smoothest on a tablet.
+
+### Phase 4 — Window adaptivity for the Tab S11 *(phone/foldable: deferred)*
+- **Required even on one device:** handle the Tab S11's own configurations — portrait vs landscape, split-screen multi-window, and DeX on an external monitor — via responsive dp layouts and `WindowSizeClass`. The reader must survive being resized (don't assume full-screen); spreads collapse to a single page in narrow windows.
+- DeX / Book Cover Keyboard: wire up keyboard shortcuts for paging and navigation.
+- **Deferred:** compact-phone single-pane layouts and foldable hinge handling — not built unless the app ever targets those devices. The adaptive structure above means adding them later is cheap.
+- **Milestone:** flawless across rotation, split-screen, and DeX on the Tab S11.
+
+### Phase 5 — Breadth & power features
+- **CBR** (junrar + native unrar) with **convert-on-import**; **CB7/CBT** — all behind the existing `ComicSource` interface.
+- **Page filters** (auto-crop borders/whitespace, sharpen, denoise, grayscale, color/brightness/contrast, sepia/night).
+- Bookmarks, per-page bookmarks, collections, tags, metadata **editor** with `ComicInfo.xml` write-back.
+- **Backup/restore** (export DB + settings, Mihon-style).
+- App lock / incognito reading.
+- **Optional — S Pen (Tab S11):** page annotation/markup saved as an overlay, hover preview, and precise region-select for zoom. Constraint: this S Pen has no Bluetooth button, so all interactions are on-screen — no stylus-button paging.
+- **Milestone:** feature-complete **local** reader — the v1 we recommend shipping.
+
+### Phase 6 — Ship to the device (personal)
+- Build a **signed release APK** with a real release keystore (not debug) so R8/minification and Baseline Profiles are active — then sideload via Android Studio or `adb install`.
+- No Play Store, store listing, data-safety form, or review needed; iterate and re-install freely.
+- Keep crash/ANR visibility for yourself (e.g. local logcat or a lightweight self-hosted crash log).
+- **Milestone:** the reader runs as a proper release build on your Tab S11. *(If you later decide to publish, the Play Store track — AAB, Play App Signing, data-safety declaration, staged rollout — slots in here as added scope.)*
+
+### Phase 7 — Connectivity *(post-1.0, optional)*
+- **OPDS** + Kavita/Komga browsing and download; SMB/WebDAV.
+- Optional cross-device progress sync (own backend or file-based).
+- Ships as a 1.x update on its own release train — it does not gate the initial launch.
+- **Milestone:** cross-device / server-backed reading.
+
+---
+
+## 7. Reading-experience spec (detail)
+
+- **Reading modes:** single page; two-page spread (with "first page alone/cover" toggle and gap handling); continuous vertical (webtoon); continuous horizontal; **guided panel-by-panel** (a later nice-to-have — auto or manual panel hops).
+- **Direction:** LTR (western) / RTL (manga) auto-detected from the `ComicInfo.xml` `Manga` field; vertical/continuous (webtoon) detected heuristically since the stable schema can't encode it. Remembered per series.
+- **Fit:** fit-width, fit-height, fit-screen, smart-fit (fills without cropping art), free zoom.
+- **Navigation:** edge tap zones, swipe, volume-key paging, keyboard shortcuts (DeX / Book Cover Keyboard), pinch zoom, double-tap to fit/zoom, long-press (or S Pen) for panel actions.
+- **Comfort:** brightness slider, true-black/night, sepia, grayscale, keep-screen-on, page-number/% indicator, chapter/issue auto-advance within a series.
+- **Quality:** subsampled sharp zoom, high-quality downscale, EXIF orientation fix, no upscaling artifacts.
+
+## 8. Library spec (detail)
+
+- Multiple watched folders; fast initial + incremental scans; clear progress.
+- Beautiful cover grid; adjustable density; cover/title/list views.
+- Series auto-grouping; custom covers, colors, sort names.
+- Smart sort (added, title, series, last read, page count) and filters (status, format, tag, unread count).
+- Full-text search across titles/series/credits.
+- Collections & tags; reading status; "continue" rail; duplicate detection.
+- Metadata editor (write `ComicInfo.xml`); batch edit.
+- Backup/restore; per-library settings.
+
+---
+
+## 9. Risks & gotchas (plan around these now)
+
+| Risk | Mitigation |
+|---|---|
+| **RAR5 / CBR** decoding gaps | junrar (RAR4) + native unrar; **convert-on-import to CBZ**; clear messaging on unsupported files |
+| **SAF performance** on big libraries | Query tree URIs via ContentResolver (not DocumentFile); cache in Room; incremental scans |
+| **OOM on huge pages** (double-page 4K scans) | Subsampling + tiling (telephoto), memory caps from WindowMetrics, aggressive recycling |
+| **Scaling/quality complaints** (the #1 competitor weakness) | High-quality filters, subsample-then-tile, never nearest-neighbor; QA on awkward page sizes |
+| **Tablet layouts feeling like stretched phone UIs** | WindowSizeClass + canonical list-detail from day one, not retrofitted |
+| **Format zoo** | Single `ComicSource` abstraction; add formats behind it without touching UI |
+| **Color management** | Honor embedded profiles where feasible; sane sRGB default |
+| **Play policy / data-safety** | Local-first = minimal data collection; declare honestly; lean into privacy as marketing |
+| **Maintenance distrust** (ComicRack's fate) | Public roadmap, regular releases, consider open-sourcing the engine for trust |
+
+## 10. Testing & QA
+
+- Unit tests for each `ComicSource` against a corpus of weird real files (mixed image types, nested folders, broken archives, RAR5, giant pages, missing/odd `ComicInfo.xml`, RTL manga).
+- Flow tests (Turbine) for library/scan logic.
+- Compose UI tests for reader gestures and library navigation.
+- **Screenshot tests** (Roborazzi/Paparazzi) across size classes — the visual system is a feature, so regression-test it.
+- Performance: scan time on 1k+ comics, page-decode latency, scroll jank (Macrobenchmark + Baseline Profiles), memory under sustained zoom.
+- Device matrix: the **Galaxy Tab S11** in its real configurations — portrait, landscape, split-screen multi-window, and DeX. (No foldable/phone/low-RAM devices to test, but memory-under-zoom testing stays — per-app heap limits bite regardless of the device's 12 GB.)
+
+## 11. Sequencing summary
+
+**Phase 0** Foundations → **Phase 1** Reader engine + fidelity (prove it beats the field) → **Phase 2** Library + metadata → **Phase 3** Design consolidation + motion → **Phase 4** Window adaptivity (rotation/multi-window/DeX) → **Phase 5** Format breadth + power features → **Phase 6** Ship to the device → **Phase 7** Connectivity (post-1.0, optional).
+
+```mermaid
+flowchart TD
+    P0["Phase 0<br>Foundations"] --> P1["Phase 1<br>Reader engine<br>+ fidelity"]
+    P1 --> P2["Phase 2<br>Library<br>+ metadata"]
+    P2 --> P3["Phase 3<br>Design<br>+ motion"]
+    P3 --> P4["Phase 4<br>Window<br>adaptivity"]
+    P4 --> P5["Phase 5<br>Breadth<br>+ power"]
+    P5 --> P6["Phase 6<br>Ship to device<br>(usable v1)"]
+    P6 -.->|post-1.0, optional| P7["Phase 7<br>Connectivity"]
+
+    DS["Design system: built continuously from Phase 0"] -.-> P0
+    DS -.-> P1
+    DS -.-> P2
+    DS -.-> P3
+```
+
+Build the thing that's hardest to fake (rendering quality and feel) first; everything else is assembly around a great reading core. The usable v1 lands at **Phase 6**; Phase 7 is a later, optional add.
+
+---
+
+### Open choices for you to lock in
+- **Scope of v1**: pure-local reader at Phase 6 (recommended) vs. pulling Phase 7 connectivity (OPDS/Kavita/Komga) into the first usable build.
+- **S Pen**: include the optional annotation/region-select feature in Phase 5, or skip it for a leaner v1.
+- **Brand & name**: "Folio" is a placeholder; identity work can run in parallel with Phase 0 (only matters if you ever publish — irrelevant for a personal install).
+
+*(Engineering recommendations above are defaults; these can shift without changing the backbone. Business model / Play Store strategy only re-enter the picture if you later decide to publish beyond your own device.)*
