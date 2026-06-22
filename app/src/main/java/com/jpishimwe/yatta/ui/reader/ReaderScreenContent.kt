@@ -20,18 +20,24 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -85,6 +91,11 @@ fun ReaderScreenContent(
     }
 }
 
+/**
+ * The loaded reader surface. Each reading mode composable fills the screen and owns its bottom
+ * slider (where applicable) so it has direct access to [PagerState]. The top bar overlays on top
+ * and owns mode switching and direction controls.
+ */
 @Composable
 private fun LoadedReader(
     state: ReaderUiState.Loaded,
@@ -93,29 +104,29 @@ private fun LoadedReader(
     loadSpread: suspend (Int, Int) -> PageResult,
     onBack: () -> Unit,
 ) {
-    when (state.readingMode) {
-        ReadingMode.Single ->
-            SinglePager(state, onEvent, loadPage)
+    Box(modifier = Modifier.fillMaxSize()) {
+        when (state.readingMode) {
+            ReadingMode.Single ->
+                SinglePager(state, onEvent, loadPage)
 
-        ReadingMode.Spread ->
-            SpreadPager(state, onEvent, loadSpread)
+            ReadingMode.Spread ->
+                SpreadPager(state, onEvent, loadSpread)
 
-        ReadingMode.WebtoonVertical ->
-            WebtoonReader(state, onEvent, loadPage)
+            ReadingMode.WebtoonVertical ->
+                WebtoonReader(state, onEvent, loadPage)
 
-        ReadingMode.ContinuousHorizontal ->
-            ContinuousHorizontalReader(state, onEvent, loadPage)
+            ReadingMode.ContinuousHorizontal ->
+                ContinuousHorizontalReader(state, onEvent, loadPage)
+        }
+
+        // Top bar always overlays on top of the mode content.
+        ReaderTopBar(
+            state = state,
+            onBack = onBack,
+            onEvent = onEvent,
+            modifier = Modifier.align(Alignment.TopCenter),
+        )
     }
-
-    ReaderChrome(
-        visible = state.chromeVisible,
-        pageCount = state.pageCount,
-        currentPage = state.currentPage,
-        readingMode = state.readingMode,
-        direction = state.direction,
-        onBack = onBack,
-        onEvent = onEvent,
-    )
 }
 
 // -------------------------------------------------------------------------------------
@@ -131,6 +142,7 @@ private fun SinglePager(
     val rtl = state.direction == ReadingDirection.Rtl
     val pagerState =
         rememberPagerState(initialPage = state.currentPage, pageCount = { state.pageCount })
+    val scope = rememberCoroutineScope()
 
     LaunchedEffect(pagerState) {
         snapshotFlow { pagerState.settledPage }
@@ -148,22 +160,21 @@ private fun SinglePager(
             onToggleChrome = { onEvent(ReaderEvent.ToggleChrome) },
         )
     }
+
+    PageSlider(
+        visible = state.chromeVisible && state.pageCount > 1,
+        currentPage = pagerState.currentPage,
+        pageCount = state.pageCount,
+        onSeekTo = { scope.launch { pagerState.scrollToPage(it) } },
+    )
 }
 
 // -------------------------------------------------------------------------------------
 // Spread mode
 // -------------------------------------------------------------------------------------
 
-/**
- * For a comic of [pageCount] pages with cover-alone, the spread pager has this many items.
- * Spread 0 = cover alone; spread k ≥ 1 = content pages (2k-1) and 2k.
- */
 private fun spreadPageCount(pageCount: Int): Int = 1 + pageCount / 2
 
-/**
- * Returns (leftContentIndex, rightContentIndex) for a spread pager page. -1 means blank (no page).
- * [direction] swaps left/right for RTL (manga convention: higher page on the physical left).
- */
 private fun spreadIndices(
     spreadPage: Int,
     pageCount: Int,
@@ -171,9 +182,7 @@ private fun spreadIndices(
 ): Pair<Int, Int> {
     val ltrLeft = if (spreadPage == 0) 0 else 2 * spreadPage - 1
     val ltrRight =
-        if (spreadPage ==
-            0
-        ) {
+        if (spreadPage == 0) {
             -1
         } else {
             (2 * spreadPage).let { if (it < pageCount) it else -1 }
@@ -184,7 +193,6 @@ private fun spreadIndices(
     }
 }
 
-/** Maps a settled spread pager index back to the corresponding content page index. */
 private fun spreadToContentPage(
     spreadIndex: Int,
     pageCount: Int,
@@ -199,6 +207,7 @@ private fun SpreadPager(
     val rtl = state.direction == ReadingDirection.Rtl
     val spreadCount = spreadPageCount(state.pageCount)
     val pagerState = rememberPagerState(pageCount = { spreadCount })
+    val scope = rememberCoroutineScope()
 
     LaunchedEffect(pagerState) {
         snapshotFlow { pagerState.settledPage }
@@ -222,6 +231,13 @@ private fun SpreadPager(
             onToggleChrome = { onEvent(ReaderEvent.ToggleChrome) },
         )
     }
+
+    PageSlider(
+        visible = state.chromeVisible && state.pageCount > 1,
+        currentPage = pagerState.currentPage,
+        pageCount = spreadCount,
+        onSeekTo = { scope.launch { pagerState.scrollToPage(it) } },
+    )
 }
 
 // -------------------------------------------------------------------------------------
@@ -245,6 +261,7 @@ private fun WebtoonReader(
             )
         }
     }
+    // No slider — webtoon has continuous scroll with no discrete "current page" concept.
 }
 
 // -------------------------------------------------------------------------------------
@@ -272,30 +289,60 @@ private fun ContinuousHorizontalReader(
             )
         }
     }
+    // No slider for continuous scrolling.
 }
 
 // -------------------------------------------------------------------------------------
-// Chrome (top bar + page slider) — shared across all modes
+// Shared: bottom page slider
+// -------------------------------------------------------------------------------------
+
+@Composable
+private fun PageSlider(
+    visible: Boolean,
+    currentPage: Int,
+    pageCount: Int,
+    onSeekTo: (Int) -> Unit,
+) {
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+        AnimatedVisibility(
+            visible = visible,
+            enter = fadeIn() + slideInVertically { it },
+            exit = fadeOut() + slideOutVertically { it },
+        ) {
+            Slider(
+                value = currentPage.toFloat(),
+                onValueChange = { onSeekTo(it.toInt()) },
+                valueRange = 0f..(pageCount - 1).toFloat(),
+                steps = (pageCount - 2).coerceAtLeast(0),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(horizontal = 24.dp, vertical = 16.dp),
+            )
+        }
+    }
+}
+
+// -------------------------------------------------------------------------------------
+// Top bar — back, page indicator, direction toggle, mode menu
 // -------------------------------------------------------------------------------------
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ReaderChrome(
-    visible: Boolean,
-    pageCount: Int,
-    currentPage: Int,
-    readingMode: ReadingMode,
-    direction: ReadingDirection,
+private fun ReaderTopBar(
+    state: ReaderUiState.Loaded,
     onBack: () -> Unit,
     onEvent: (ReaderEvent) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    val scope = rememberCoroutineScope()
+    var modeMenuExpanded by remember { mutableStateOf(false) }
 
     AnimatedVisibility(
-        visible = visible,
+        visible = state.chromeVisible,
         enter = fadeIn() + slideInVertically { -it },
         exit = fadeOut() + slideOutVertically { -it },
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
     ) {
         TopAppBar(
             title = {
@@ -303,8 +350,8 @@ private fun ReaderChrome(
                     text =
                         stringResource(
                             R.string.reader_page_indicator,
-                            currentPage + 1,
-                            pageCount,
+                            state.currentPage + 1,
+                            state.pageCount,
                         ),
                 )
             },
@@ -316,37 +363,84 @@ private fun ReaderChrome(
                     )
                 }
             },
+            actions = {
+                // Direction toggle — not shown in webtoon (direction has no effect there).
+                if (state.readingMode != ReadingMode.WebtoonVertical) {
+                    TextButton(
+                        onClick = {
+                            onEvent(
+                                ReaderEvent.SetDirection(
+                                    if (state.direction == ReadingDirection.Ltr) {
+                                        ReadingDirection.Rtl
+                                    } else {
+                                        ReadingDirection.Ltr
+                                    },
+                                ),
+                            )
+                        },
+                    ) {
+                        Text(
+                            text =
+                                if (state.direction == ReadingDirection.Ltr) {
+                                    stringResource(R.string.reader_direction_ltr)
+                                } else {
+                                    stringResource(R.string.reader_direction_rtl)
+                                },
+                            color = Color.White,
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                    }
+                }
+
+                // Mode menu
+                Box {
+                    IconButton(onClick = { modeMenuExpanded = true }) {
+                        Icon(
+                            imageVector = Icons.Filled.MoreVert,
+                            contentDescription = stringResource(R.string.reader_menu_mode),
+                            tint = Color.White,
+                        )
+                    }
+                    DropdownMenu(
+                        expanded = modeMenuExpanded,
+                        onDismissRequest = { modeMenuExpanded = false },
+                    ) {
+                        ReadingMode.entries.forEach { mode ->
+                            DropdownMenuItem(
+                                text = { Text(modeName(mode)) },
+                                onClick = {
+                                    onEvent(ReaderEvent.SetReadingMode(mode))
+                                    modeMenuExpanded = false
+                                },
+                                leadingIcon = {
+                                    if (state.readingMode == mode) {
+                                        Text("✓", color = MaterialTheme.colorScheme.primary)
+                                    }
+                                },
+                            )
+                        }
+                    }
+                }
+            },
             colors =
                 TopAppBarDefaults.topAppBarColors(
                     containerColor = Color.Black.copy(alpha = 0.6f),
                     titleContentColor = Color.White,
                     navigationIconContentColor = Color.White,
+                    actionIconContentColor = Color.White,
                 ),
             modifier = Modifier.statusBarsPadding(),
         )
     }
-
-    if (pageCount > 1 && readingMode != ReadingMode.WebtoonVertical) {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-            AnimatedVisibility(
-                visible = visible,
-                enter = fadeIn() + slideInVertically { it },
-                exit = fadeOut() + slideOutVertically { it },
-            ) {
-                Slider(
-                    value = currentPage.toFloat(),
-                    onValueChange = { value ->
-                        scope.launch { onEvent(ReaderEvent.PageChanged(value.toInt())) }
-                    },
-                    valueRange = 0f..(pageCount - 1).toFloat(),
-                    steps = (pageCount - 2).coerceAtLeast(0),
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .navigationBarsPadding()
-                            .padding(horizontal = 24.dp, vertical = 16.dp),
-                )
-            }
-        }
-    }
 }
+
+@Composable
+private fun modeName(mode: ReadingMode): String =
+    stringResource(
+        when (mode) {
+            ReadingMode.Single -> R.string.reader_mode_single
+            ReadingMode.Spread -> R.string.reader_mode_spread
+            ReadingMode.WebtoonVertical -> R.string.reader_mode_webtoon
+            ReadingMode.ContinuousHorizontal -> R.string.reader_mode_horizontal
+        },
+    )
