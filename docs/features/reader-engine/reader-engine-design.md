@@ -84,6 +84,80 @@ valid image headers and CBZ archives in pure JVM.
 - Folder enumeration is top-level only (no nested-folder recursion).
 - The `KT-73255` annotation-target friction was resolved by pinning Hilt qualifiers with `@param:`.
 
-## Sub-milestone 1a-ii — Minimal paged reader UI (next)
+## Sub-milestone 1a-ii — Minimal paged reader UI (complete)
 
-Not yet started.
+### Overview
+
+The first surface that actually *renders* a comic: a Hilt `ReaderViewModel` that opens a source
+through `ComicSourceFactory` and hoists `ReaderUiState`, an immersive full-bleed `HorizontalPager`
+of telephoto-tiled pages with pinch / double-tap zoom and tap-to-toggle chrome, and a temporary SAF
+open entry point wired through a two-route nav graph. `assembleDebug`, `ktlintCheck`, and `test` are
+green.
+
+### What was built
+
+**State & ViewModel** (`ui/reader/`)
+- `ReaderUiState.kt`: sealed `Loading | Loaded | Error`. `Loaded` carries `pageCount`, `currentPage`,
+  and the eventual `readingMode` / `direction` / `fitMode` / `chromeVisible` fields (1a-ii uses
+  Single / Ltr / Screen). `Error` holds a `@StringRes` id, not a raw string. Plus `ReaderEvent`
+  (`Open` / `PageChanged` / `ToggleChrome`).
+- `ReaderViewModel.kt` (`@HiltViewModel`): opens via `ComicSourceFactory` off-thread, owns the open
+  `ComicSource`, serves pages on demand through `suspend fun loadPage(index)` (the UI calls it per
+  visible page; the disk cache makes repeats cheap). `close()` runs on a detached `NonCancellable`
+  scope in `onCleared` (viewModelScope is already cancelled there). Open failures map to a string id
+  (`UnsupportedComicFormatException` → unsupported; everything else → generic).
+
+**UI** (`ui/reader/`)
+- `ReaderScreen.kt`: stateful host — `hiltViewModel()`, `collectAsStateWithLifecycle`, fires `Open`
+  once per `input`.
+- `ReaderScreenContent.kt`: stateless/testable. Black full-bleed `Box`; spinner for `Loading`,
+  message for `Error`, and `LoadedReader` (the pager + chrome) for `Loaded`. Pager settle reports
+  `PageChanged` via `snapshotFlow { settledPage }`; the page `Slider` (shown only when `pageCount > 1`)
+  seeks the pager. Chrome (top bar + slider) is `AnimatedVisibility`-gated on `chromeVisible`.
+- `ReaderPage.kt`: one page. `produceState` keyed by `(index, retryKey)` calls `loadPage`; spinner
+  while null, `SubSamplingImage` + `rememberSubSamplingImageState` + `Modifier.zoomable` for
+  `Image`, and a retry tile for `Failed` (retry just bumps `retryKey`). Paging past a failed page
+  keeps working because each page loads independently.
+- `ComicPicker.kt`: the temporary open entry point. `Context`-bound SAF launchers
+  (`OpenDocument` for a file, `OpenDocumentTree` for a folder) — **not** in the ViewModel. Each pick
+  calls `takePersistableUriPermission` immediately, then hands a `ComicInput` up via `onPicked`.
+
+**Home & navigation**
+- `ui/home/HomeScreen.kt`: Phase-1 launcher — just the `ComicPicker`; routes a pick up.
+- `ui/navigation/YattaNavHost.kt`: two routes, `home` → `reader?uri=…&isFolder=…`. The picked,
+  permission-held URI is serialised into the reader route and rebuilt into a `ComicInput`.
+- `MainActivity.kt` now hosts `YattaNavHost()` instead of the Phase-0 empty home.
+
+**Tests** (`ReaderViewModelTest.kt`, Turbine + MockK, all green): open → `Loaded` (page count),
+page change, chrome toggle, generic open failure, unsupported-format failure, `loadPage` delegation,
+and `loadPage` → `Failed` when no source is open. `ComicSourceFactory` / `ComicSource` are mocked;
+telephoto's `SubSamplingImageSource` mocks fine with `mockk(relaxed = true)`.
+
+### Design decisions
+
+- **Picker on a home route, not an `Idle` reader state.** Keeping `ReaderUiState` exactly
+  `Loading | Loaded | Error` (as the plan specifies) meant the reader always has an `input`. The
+  temporary picker therefore lives on a `home` route that navigates into the reader with the
+  persisted URI — no extra idle state, and the entry point is trivially deleted when the Phase-2
+  library replaces it.
+- **`loadPage` is a suspend accessor, not state.** Per-page pixels don't belong in `ReaderUiState`
+  (it would force the VM to hold N decoded sources). The UI pulls each visible page via
+  `produceState`; retry is a local `retryKey` bump, so a `Failed` page recovers without touching VM
+  state or disturbing its neighbours.
+- **`@StringRes` id in `Error`, not a String.** Honours "no hardcoded strings" and keeps `Context`
+  out of the ViewModel; the content composable resolves it with `stringResource`.
+- **Zoom/tap come from telephoto.** `Modifier.zoomable(state, onClick = …)` already does pinch,
+  fling, and double-tap-to-zoom (cycle); `onClick` toggles chrome. No custom gesture code — fidelity
+  path stays telephoto's.
+
+### Known gaps (resolved in later sub-milestones / phases)
+
+- **EXIF orientation is carried but not yet applied at display.** `SubSamplingImage` doesn't
+  auto-orient; the display-time transform lands with the fit/zoom polish in **1c (task 21)**.
+- **No prefetch yet**, so fast paging can show the per-page spinner briefly — the "zero jank" bar is
+  claimed at **1c (task 21)**, as the plan states.
+- **Single / Ltr / Screen only.** Spread, webtoon, horizontal-continuous, and LTR/RTL are **1b**;
+  fit modes and smart-fit are **1c**. The `Loaded` fields exist now so those extend without a reshape.
+- **No resume / per-comic settings** (DataStore store) — **1c (task 22)**. Each open starts at page 0.
+- **`metadata()` isn't consulted** to seed reading direction yet (would be a no-op for Zip/Folder in
+  1a-i anyway); wired with the LTR/RTL work in **1b**.

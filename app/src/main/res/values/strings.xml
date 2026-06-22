@@ -1,3 +1,18 @@
 <resources>
     <string name="app_name">Yatta</string>
+
+    <!-- Home / temporary open entry point -->
+    <string name="home_open_prompt">Open a comic to start reading</string>
+    <string name="home_open_file">Open file</string>
+    <string name="home_open_folder">Open folder</string>
+
+    <!-- Reader -->
+    <string name="reader_loading">Opening comic…</string>
+    <string name="reader_back">Back</string>
+    <string name="reader_page_indicator">%1$d / %2$d</string>
+    <string name="reader_page_content_description">Page %1$d</string>
+    <string name="reader_page_failed">This page couldn\'t be loaded</string>
+    <string name="reader_retry">Retry</string>
+    <string name="reader_error_open_failed">Couldn\'t open this comic</string>
+    <string name="reader_error_unsupported">This format isn\'t supported yet</string>
 </resources>
