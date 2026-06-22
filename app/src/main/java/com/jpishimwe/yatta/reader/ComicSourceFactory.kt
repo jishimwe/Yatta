@@ -74,6 +74,12 @@ class ComicSourceFactory
 
                 ArchiveFormat.Pdf ->
                     throw UnsupportedComicFormatException("PDF support arrives in Phase 1b")
+
+                ArchiveFormat.Rar ->
+                    throw UnsupportedComicFormatException("CBR/RAR support arrives in Phase 5")
+
+                ArchiveFormat.SevenZip ->
+                    throw UnsupportedComicFormatException("CB7/7z support arrives in Phase 5")
             }
 
         private fun pfdChannelOpener(uri: Uri): SeekableChannelOpener =
@@ -89,6 +95,9 @@ class ComicSourceFactory
             uri: Uri,
             title: String?,
         ): ArchiveFormat {
+            // Trust the bytes first; the extension is frequently wrong (e.g. a RAR named .cbz).
+            archiveFormatFromMagic(readMagic(uri))?.let { return it }
+            // Header unreadable/unrecognised: fall back to extension + MIME.
             val mime = context.contentResolver.getType(uri)
             val ext = title?.substringAfterLast('.', "")?.lowercase()
             return when {
@@ -96,6 +105,12 @@ class ComicSourceFactory
                 else -> ArchiveFormat.Zip // .cbz/.zip and anything else we try as a ZIP
             }
         }
+
+        private fun readMagic(uri: Uri): ByteArray? =
+            runCatching {
+                val stream = context.contentResolver.openInputStream(uri) ?: return@runCatching null
+                stream.use { it.readNBytes(MAGIC_BYTE_COUNT) }
+            }.getOrNull()
 
         private fun displayName(uri: Uri): String? =
             runCatching {
@@ -117,5 +132,8 @@ class ComicSourceFactory
                     }
             }.getOrNull()
 
-        private enum class ArchiveFormat { Zip, Pdf }
+        private companion object {
+            /** Enough leading bytes to recognise ZIP / RAR / 7z / PDF signatures. */
+            const val MAGIC_BYTE_COUNT = 8
+        }
     }

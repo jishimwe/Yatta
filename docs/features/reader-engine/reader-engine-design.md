@@ -149,6 +149,13 @@ telephoto's `SubSamplingImageSource` mocks fine with `mockk(relaxed = true)`.
 - **Zoom/tap come from telephoto.** `Modifier.zoomable(state, onClick = …)` already does pinch,
   fling, and double-tap-to-zoom (cycle); `onClick` toggles chrome. No custom gesture code — fidelity
   path stays telephoto's.
+- **Format detection by magic bytes, not extension** (`reader/ArchiveFormat.kt`,
+  `archiveFormatFromMagic`). A `.cbz` is frequently a mislabelled RAR (found during 1a-ii testing: a
+  "Dragon Ball" `.cbz` was actually `Rar!…`). The factory sniffs the leading bytes first — a real
+  ZIP opens regardless of extension, and RAR/7z throw `UnsupportedComicFormatException` (→ the
+  "not supported yet" tile) instead of dying inside the ZIP parser with a generic "couldn't open".
+  Falls back to extension/MIME when the header is unreadable. Pure detection is unit-tested; the
+  open-failure path now logs the underlying exception.
 
 ### Known gaps (resolved in later sub-milestones / phases)
 

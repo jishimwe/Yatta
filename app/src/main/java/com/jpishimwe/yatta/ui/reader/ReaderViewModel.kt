@@ -1,5 +1,6 @@
 package com.jpishimwe.yatta.ui.reader
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jpishimwe.yatta.R
@@ -58,6 +59,7 @@ class ReaderViewModel
                 val opened =
                     runCatching { sourceFactory.open(input) }
                         .getOrElse { error ->
+                            Log.w(TAG, "Failed to open comic: $input", error)
                             _uiState.value = ReaderUiState.Error(errorMessageFor(error))
                             return@launch
                         }
@@ -105,4 +107,8 @@ class ReaderViewModel
                 is UnsupportedComicFormatException -> R.string.reader_error_unsupported
                 else -> R.string.reader_error_open_failed
             }
+
+        private companion object {
+            const val TAG = "ReaderViewModel"
+        }
     }
