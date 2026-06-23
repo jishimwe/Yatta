@@ -20,10 +20,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.jpishimwe.yatta.R
+import com.jpishimwe.yatta.model.FitMode
+import com.jpishimwe.yatta.model.resolveForSize
 import com.jpishimwe.yatta.reader.PageResult
 import me.saket.telephoto.subsamplingimage.SubSamplingImage
 import me.saket.telephoto.subsamplingimage.rememberSubSamplingImageState
@@ -39,6 +43,7 @@ import me.saket.telephoto.zoomable.zoomable
 @Composable
 fun ReaderPage(
     index: Int,
+    fitMode: FitMode,
     loadPage: suspend (Int) -> PageResult,
     onToggleChrome: () -> Unit,
     modifier: Modifier = Modifier,
@@ -55,6 +60,7 @@ fun ReaderPage(
             is PageResult.Image ->
                 PageImageSurface(
                     page = current.page,
+                    fitMode = fitMode,
                     onToggleChrome = onToggleChrome,
                     modifier = Modifier.fillMaxSize(),
                 )
@@ -72,6 +78,7 @@ fun ReaderPage(
 fun SpreadPage(
     leftIndex: Int,
     rightIndex: Int,
+    fitMode: FitMode,
     loadSpread: suspend (Int, Int) -> PageResult,
     onToggleChrome: () -> Unit,
     modifier: Modifier = Modifier,
@@ -88,6 +95,7 @@ fun SpreadPage(
             is PageResult.Image ->
                 PageImageSurface(
                     page = current.page,
+                    fitMode = fitMode,
                     onToggleChrome = onToggleChrome,
                     modifier = Modifier.fillMaxSize(),
                 )
@@ -103,6 +111,7 @@ fun SpreadPage(
 @Composable
 fun WebtoonPage(
     index: Int,
+    fitMode: FitMode,
     loadPage: suspend (Int) -> PageResult,
     onToggleChrome: () -> Unit,
     defaultHeight: Dp,
@@ -133,6 +142,7 @@ fun WebtoonPage(
                 }
             PageImageSurface(
                 page = current.page,
+                fitMode = fitMode,
                 onToggleChrome = onToggleChrome,
                 modifier = pageModifier,
             )
@@ -149,10 +159,12 @@ fun WebtoonPage(
 @Composable
 internal fun PageImageSurface(
     page: com.jpishimwe.yatta.model.PageImage,
+    fitMode: FitMode,
     onToggleChrome: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val zoomableState = rememberZoomableState()
+    zoomableState.contentScale = fitMode.toContentScale(page.intrinsicSize)
     val imageState = rememberSubSamplingImageState(page.source, zoomableState)
     SubSamplingImage(
         state = imageState,
@@ -161,6 +173,15 @@ internal fun PageImageSurface(
         modifier = modifier.zoomable(state = zoomableState, onClick = { onToggleChrome() }),
     )
 }
+
+/** Maps a [FitMode] to a telephoto [ContentScale]. Smart fit is resolved using [intrinsicSize]. */
+fun FitMode.toContentScale(intrinsicSize: IntSize?): ContentScale =
+    when (resolveForSize(intrinsicSize)) {
+        FitMode.Width -> ContentScale.FillWidth
+        FitMode.Height -> ContentScale.FillHeight
+        FitMode.Screen -> ContentScale.Fit
+        FitMode.Smart -> ContentScale.Fit // unreachable after resolve; Smart always resolves
+    }
 
 @Composable
 internal fun PageErrorTile(onRetry: () -> Unit) {

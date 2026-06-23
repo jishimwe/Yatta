@@ -48,4 +48,8 @@ sealed interface ReaderEvent {
     data class SetDirection(
         val direction: ReadingDirection,
     ) : ReaderEvent
+
+    data class SetFitMode(
+        val mode: FitMode,
+    ) : ReaderEvent
 }

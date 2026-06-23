@@ -1,6 +1,7 @@
 package com.jpishimwe.yatta.reader.source
 
 import android.graphics.Bitmap
+import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
 import androidx.compose.ui.unit.IntSize
@@ -88,6 +89,7 @@ class PdfComicSource(
         val (w, h) = renderDimensions(dims.width, dims.height)
         val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         try {
+            bitmap.eraseColor(Color.WHITE)
             renderLock.withLock { renderer.render(index, bitmap) }
             dest.outputStream().use { out ->
                 bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)

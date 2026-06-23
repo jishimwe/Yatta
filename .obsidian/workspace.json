@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "docs/features/reader-engine/reader-engine-plan.md",
+                "file": "docs/features/library/library-plan.md",
                 "mode": "preview",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "reader-engine-plan"
+              "title": "library-plan"
             }
           }
         ]
@@ -185,21 +185,22 @@
   },
   "active": "3ed3e18dd76a7f6b",
   "lastOpenFiles": [
-    "app/build/test-results/testDebugUnitTest/binary/results.bin",
-    "app/build/test-results/testDebugUnitTest/binary/output.bin.idx",
-    "app/build/generated/ksp/debugUnitTest/resources",
-    "app/build/generated/ksp/debugUnitTest/kotlin",
-    "app/build/generated/ksp/debugUnitTest/java",
-    "app/build/generated/ksp/debugUnitTest/classes",
-    "app/build/generated/ksp/debugUnitTest",
-    "app/build/intermediates/hilt/copy/debug/com/jpishimwe/yatta/reader/decode/PageExtractionCache$1.class",
-    "app/build/kotlin/compileDebugKotlin/cacheable/dirty-sources.txt",
-    "app/build/intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes/META-INF/app.kotlin_module",
-    "app/build/intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes/com/jpishimwe/yatta/reader/decode/ExifOrientationReader.class",
+    "docs/features/library/library-plan.md.tmp.4412.bf9fafc85f66",
+    "docs/features/library/library-plan.md.tmp.4412.95b8c596d6b9",
+    "docs/features/reader-engine/reader-engine-plan.md",
+    "docs/features/library/library-plan.md.tmp.4412.b39b8d80c297",
+    "docs/features/library/library-plan.md.tmp.4412.c6da7b66bdd8",
+    "docs/features/library/library-plan.md.tmp.4412.e0ce2ee2d0f4",
+    "docs/features/library/library-plan.md.tmp.4412.af7e8e0a34a2",
+    "docs/features/library/library-plan.md.tmp.4412.c24efcbcfb3a",
+    "docs/features/library/library-plan.md.tmp.4412.5efe5c8efc2b",
+    "docs/features/library/library-plan.md.tmp.4412.f667d2fca3ac",
+    "docs/features/library/library-plan.md.tmp.4412.6a570bb380d4",
+    "docs/features/library/library-plan.md.tmp.4412.538bb5ba6535",
+    "docs/features/library/library-plan.md",
     "docs/features/reader-engine/reader-engine-design.md",
     "app/build/intermediates/packaged_res/debug/packageDebugResources/mipmap-hdpi-v4/ic_launcher.webp",
     "docs/comic-reader-android-plan.md",
-    "docs/features/reader-engine/reader-engine-plan.md",
     "docs/coding-guidelines.md",
     "docs/architecture.md",
     "docs/Home.md",

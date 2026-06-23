@@ -3,6 +3,9 @@ package com.jpishimwe.yatta.ui.reader
 import android.net.Uri
 import app.cash.turbine.test
 import com.jpishimwe.yatta.R
+import com.jpishimwe.yatta.data.ComicSettings
+import com.jpishimwe.yatta.data.ComicSettingsStore
+import com.jpishimwe.yatta.model.FitMode
 import com.jpishimwe.yatta.model.PageImage
 import com.jpishimwe.yatta.model.ReadingDirection
 import com.jpishimwe.yatta.model.ReadingMode
@@ -42,6 +45,7 @@ class ReaderViewModelTest {
 
     private val dispatcher = UnconfinedTestDispatcher()
     private val factory = mockk<ComicSourceFactory>()
+    private val settingsStore = mockk<ComicSettingsStore>(relaxed = true)
     private val input = ComicInput.Archive(mockk<Uri>())
     private lateinit var cache: PageExtractionCache
     private lateinit var spreadCompositor: SpreadCompositor
@@ -59,6 +63,8 @@ class ReaderViewModelTest {
                 sourceFactory = sourceFactory,
                 ioDispatcher = dispatcher,
             )
+        // Default: no saved settings (first open)
+        coEvery { settingsStore.load(any()) } returns null
     }
 
     @AfterEach
@@ -66,7 +72,8 @@ class ReaderViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel() = ReaderViewModel(factory, cache, spreadCompositor, dispatcher)
+    private fun viewModel() =
+        ReaderViewModel(factory, cache, spreadCompositor, settingsStore, dispatcher)
 
     private fun fakeSource(pages: Int): ComicSource =
         mockk(relaxed = true) {
@@ -269,5 +276,126 @@ class ReaderViewModelTest {
             val result = vm.loadSpread(4, -1)
             assertInstanceOf(PageResult.Image::class.java, result)
             assertEquals(4, (result as PageResult.Image).page.index)
+        }
+
+    // -------------------------------------------------------------------------
+    // Sub-milestone 1c: fit mode, resume, prefetch
+    // -------------------------------------------------------------------------
+
+    @Test
+    fun `SetFitMode updates fit mode`() =
+        runTest(dispatcher) {
+            coEvery { factory.open(input) } returns fakeSource(pages = 5)
+            val vm = viewModel()
+            vm.onEvent(ReaderEvent.Open(input))
+
+            vm.uiState.test {
+                val initial = assertInstanceOf(ReaderUiState.Loaded::class.java, awaitItem())
+                assertEquals(FitMode.Screen, initial.fitMode)
+
+                vm.onEvent(ReaderEvent.SetFitMode(FitMode.Width))
+                assertEquals(
+                    FitMode.Width,
+                    assertInstanceOf(ReaderUiState.Loaded::class.java, awaitItem()).fitMode,
+                )
+
+                vm.onEvent(ReaderEvent.SetFitMode(FitMode.Smart))
+                assertEquals(
+                    FitMode.Smart,
+                    assertInstanceOf(ReaderUiState.Loaded::class.java, awaitItem()).fitMode,
+                )
+            }
+        }
+
+    @Test
+    fun `SetFitMode ignored when not Loaded`() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            vm.uiState.test {
+                assertEquals(ReaderUiState.Loading, awaitItem())
+                vm.onEvent(ReaderEvent.SetFitMode(FitMode.Width))
+                expectNoEvents()
+            }
+        }
+
+    @Test
+    fun `open restores saved settings from store`() =
+        runTest(dispatcher) {
+            val saved =
+                ComicSettings(
+                    page = 4,
+                    readingMode = ReadingMode.Spread,
+                    direction = ReadingDirection.Rtl,
+                    fitMode = FitMode.Height,
+                )
+            coEvery { settingsStore.load(any()) } returns saved
+            coEvery { factory.open(input) } returns fakeSource(pages = 10)
+            val vm = viewModel()
+
+            vm.uiState.test {
+                assertEquals(ReaderUiState.Loading, awaitItem())
+                vm.onEvent(ReaderEvent.Open(input))
+                val loaded = assertInstanceOf(ReaderUiState.Loaded::class.java, awaitItem())
+                assertEquals(4, loaded.currentPage)
+                assertEquals(ReadingMode.Spread, loaded.readingMode)
+                assertEquals(ReadingDirection.Rtl, loaded.direction)
+                assertEquals(FitMode.Height, loaded.fitMode)
+            }
+        }
+
+    @Test
+    fun `settings are saved when page changes`() =
+        runTest(dispatcher) {
+            coEvery { factory.open(input) } returns fakeSource(pages = 10)
+            val vm = viewModel()
+            vm.onEvent(ReaderEvent.Open(input))
+
+            vm.onEvent(ReaderEvent.PageChanged(3))
+
+            coVerify { settingsStore.save(any(), match { it.page == 3 }) }
+        }
+
+    @Test
+    fun `settings are saved when reading mode changes`() =
+        runTest(dispatcher) {
+            coEvery { factory.open(input) } returns fakeSource(pages = 10)
+            val vm = viewModel()
+            vm.onEvent(ReaderEvent.Open(input))
+
+            vm.onEvent(ReaderEvent.SetReadingMode(ReadingMode.WebtoonVertical))
+
+            coVerify {
+                settingsStore.save(
+                    any(),
+                    match {
+                        it.readingMode ==
+                            ReadingMode.WebtoonVertical
+                    },
+                )
+            }
+        }
+
+    @Test
+    fun `settings are saved when fit mode changes`() =
+        runTest(dispatcher) {
+            coEvery { factory.open(input) } returns fakeSource(pages = 10)
+            val vm = viewModel()
+            vm.onEvent(ReaderEvent.Open(input))
+
+            vm.onEvent(ReaderEvent.SetFitMode(FitMode.Smart))
+
+            coVerify { settingsStore.save(any(), match { it.fitMode == FitMode.Smart }) }
+        }
+
+    @Test
+    fun `settings are saved when direction changes`() =
+        runTest(dispatcher) {
+            coEvery { factory.open(input) } returns fakeSource(pages = 10)
+            val vm = viewModel()
+            vm.onEvent(ReaderEvent.Open(input))
+
+            vm.onEvent(ReaderEvent.SetDirection(ReadingDirection.Rtl))
+
+            coVerify { settingsStore.save(any(), match { it.direction == ReadingDirection.Rtl }) }
         }
 }

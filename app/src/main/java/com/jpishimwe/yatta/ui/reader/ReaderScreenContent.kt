@@ -26,6 +26,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -49,6 +50,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.jpishimwe.yatta.R
+import com.jpishimwe.yatta.model.FitMode
 import com.jpishimwe.yatta.model.ReadingDirection
 import com.jpishimwe.yatta.model.ReadingMode
 import com.jpishimwe.yatta.reader.PageResult
@@ -95,7 +97,7 @@ fun ReaderScreenContent(
 /**
  * The loaded reader surface. Each reading mode composable fills the screen and owns its bottom
  * slider (where applicable) so it has direct access to [PagerState]. The top bar overlays on top
- * and owns mode switching and direction controls.
+ * and owns mode switching, direction, and fit controls.
  */
 @Composable
 private fun LoadedReader(
@@ -105,8 +107,6 @@ private fun LoadedReader(
     loadSpread: suspend (Int, Int) -> PageResult,
     onBack: () -> Unit,
 ) {
-    // Auto-switch Single ↔ Spread on orientation change, but leave WebtoonVertical and
-    // ContinuousHorizontal alone — the user (or the webtoon heuristic) chose those explicitly.
     val isLandscape =
         LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     LaunchedEffect(isLandscape) {
@@ -133,7 +133,6 @@ private fun LoadedReader(
                 ContinuousHorizontalReader(state, onEvent, loadPage)
         }
 
-        // Top bar always overlays on top of the mode content.
         ReaderTopBar(
             state = state,
             onBack = onBack,
@@ -170,6 +169,7 @@ private fun SinglePager(
     ) { page ->
         ReaderPage(
             index = page,
+            fitMode = state.fitMode,
             loadPage = loadPage,
             onToggleChrome = { onEvent(ReaderEvent.ToggleChrome) },
         )
@@ -241,6 +241,7 @@ private fun SpreadPager(
         SpreadPage(
             leftIndex = left,
             rightIndex = right,
+            fitMode = state.fitMode,
             loadSpread = loadSpread,
             onToggleChrome = { onEvent(ReaderEvent.ToggleChrome) },
         )
@@ -269,13 +270,13 @@ private fun WebtoonReader(
         items(state.pageCount, key = { it }) { index ->
             WebtoonPage(
                 index = index,
+                fitMode = state.fitMode,
                 loadPage = loadPage,
                 onToggleChrome = { onEvent(ReaderEvent.ToggleChrome) },
                 defaultHeight = screenHeight,
             )
         }
     }
-    // No slider — webtoon has continuous scroll with no discrete "current page" concept.
 }
 
 // -------------------------------------------------------------------------------------
@@ -297,13 +298,13 @@ private fun ContinuousHorizontalReader(
         items(state.pageCount, key = { it }) { index ->
             ReaderPage(
                 index = index,
+                fitMode = state.fitMode,
                 loadPage = loadPage,
                 onToggleChrome = { onEvent(ReaderEvent.ToggleChrome) },
                 modifier = Modifier.width(screenWidth).fillMaxHeight(),
             )
         }
     }
-    // No slider for continuous scrolling.
 }
 
 // -------------------------------------------------------------------------------------
@@ -339,7 +340,7 @@ private fun PageSlider(
 }
 
 // -------------------------------------------------------------------------------------
-// Top bar — back, page indicator, direction toggle, mode menu
+// Top bar — back, page indicator, direction toggle, mode + fit menus
 // -------------------------------------------------------------------------------------
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -350,7 +351,7 @@ private fun ReaderTopBar(
     onEvent: (ReaderEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var modeMenuExpanded by remember { mutableStateOf(false) }
+    var menuExpanded by remember { mutableStateOf(false) }
 
     AnimatedVisibility(
         visible = state.chromeVisible,
@@ -378,7 +379,6 @@ private fun ReaderTopBar(
                 }
             },
             actions = {
-                // Direction toggle — not shown in webtoon (direction has no effect there).
                 if (state.readingMode != ReadingMode.WebtoonVertical) {
                     TextButton(
                         onClick = {
@@ -406,28 +406,68 @@ private fun ReaderTopBar(
                     }
                 }
 
-                // Mode menu
                 Box {
-                    IconButton(onClick = { modeMenuExpanded = true }) {
+                    IconButton(onClick = { menuExpanded = true }) {
                         Icon(
                             imageVector = Icons.Filled.MoreVert,
-                            contentDescription = stringResource(R.string.reader_menu_mode),
+                            contentDescription = stringResource(R.string.reader_menu_more),
                             tint = Color.White,
                         )
                     }
                     DropdownMenu(
-                        expanded = modeMenuExpanded,
-                        onDismissRequest = { modeMenuExpanded = false },
+                        expanded = menuExpanded,
+                        onDismissRequest = { menuExpanded = false },
                     ) {
+                        // Reading mode section
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    stringResource(R.string.reader_menu_mode),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            },
+                            onClick = {},
+                            enabled = false,
+                        )
                         ReadingMode.entries.forEach { mode ->
                             DropdownMenuItem(
                                 text = { Text(modeName(mode)) },
                                 onClick = {
                                     onEvent(ReaderEvent.SetReadingMode(mode))
-                                    modeMenuExpanded = false
+                                    menuExpanded = false
                                 },
                                 leadingIcon = {
                                     if (state.readingMode == mode) {
+                                        Text("✓", color = MaterialTheme.colorScheme.primary)
+                                    }
+                                },
+                            )
+                        }
+
+                        HorizontalDivider()
+
+                        // Fit mode section
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    stringResource(R.string.reader_menu_fit),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            },
+                            onClick = {},
+                            enabled = false,
+                        )
+                        FitMode.entries.forEach { fit ->
+                            DropdownMenuItem(
+                                text = { Text(fitModeName(fit)) },
+                                onClick = {
+                                    onEvent(ReaderEvent.SetFitMode(fit))
+                                    menuExpanded = false
+                                },
+                                leadingIcon = {
+                                    if (state.fitMode == fit) {
                                         Text("✓", color = MaterialTheme.colorScheme.primary)
                                     }
                                 },
@@ -456,5 +496,16 @@ private fun modeName(mode: ReadingMode): String =
             ReadingMode.Spread -> R.string.reader_mode_spread
             ReadingMode.WebtoonVertical -> R.string.reader_mode_webtoon
             ReadingMode.ContinuousHorizontal -> R.string.reader_mode_horizontal
+        },
+    )
+
+@Composable
+private fun fitModeName(fit: FitMode): String =
+    stringResource(
+        when (fit) {
+            FitMode.Width -> R.string.reader_fit_width
+            FitMode.Height -> R.string.reader_fit_height
+            FitMode.Screen -> R.string.reader_fit_screen
+            FitMode.Smart -> R.string.reader_fit_smart
         },
     )

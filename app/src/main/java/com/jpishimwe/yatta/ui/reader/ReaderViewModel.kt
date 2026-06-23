@@ -4,7 +4,11 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jpishimwe.yatta.R
+import com.jpishimwe.yatta.data.ComicSettings
+import com.jpishimwe.yatta.data.ComicSettingsStore
 import com.jpishimwe.yatta.di.IoDispatcher
+import com.jpishimwe.yatta.model.FitMode
+import com.jpishimwe.yatta.model.ReadingDirection
 import com.jpishimwe.yatta.model.ReadingMode
 import com.jpishimwe.yatta.reader.ComicInput
 import com.jpishimwe.yatta.reader.ComicSource
@@ -14,6 +18,7 @@ import com.jpishimwe.yatta.reader.PageResult
 import com.jpishimwe.yatta.reader.UnsupportedComicFormatException
 import com.jpishimwe.yatta.reader.comicIdFor
 import com.jpishimwe.yatta.reader.decode.PageExtractionCache
+import com.jpishimwe.yatta.reader.decode.Prefetcher
 import com.jpishimwe.yatta.reader.decode.SpreadCompositor
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
@@ -32,6 +37,9 @@ import javax.inject.Inject
  * via [loadPage] (the UI calls it per visible page; the engine's disk cache makes repeats cheap).
  * Two-page spreads are served by [loadSpread], which stitches adjacent cache files via [SpreadCompositor].
  *
+ * Per-comic settings (mode, direction, fit, last page) are persisted via [ComicSettingsStore] and
+ * restored on open. The [Prefetcher] warms the disk cache ±2 pages around the current page.
+ *
  * State flows down through [uiState]; the UI sends [ReaderEvent]s up via [onEvent].
  */
 @HiltViewModel
@@ -41,6 +49,7 @@ class ReaderViewModel
         private val sourceFactory: ComicSourceFactory,
         private val cache: PageExtractionCache,
         private val spreadCompositor: SpreadCompositor,
+        private val settingsStore: ComicSettingsStore,
         @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     ) : ViewModel() {
         private val _uiState = MutableStateFlow<ReaderUiState>(ReaderUiState.Loading)
@@ -49,6 +58,8 @@ class ReaderViewModel
         private var source: ComicSource? = null
         private var currentComicId: String? = null
 
+        private val prefetcher = Prefetcher(scope = viewModelScope, ioDispatcher = ioDispatcher)
+
         fun onEvent(event: ReaderEvent) {
             when (event) {
                 is ReaderEvent.Open -> open(event.input)
@@ -56,6 +67,7 @@ class ReaderViewModel
                 ReaderEvent.ToggleChrome -> toggleChrome()
                 is ReaderEvent.SetReadingMode -> setReadingMode(event.mode)
                 is ReaderEvent.SetDirection -> setDirection(event.direction)
+                is ReaderEvent.SetFitMode -> setFitMode(event.mode)
             }
         }
 
@@ -75,12 +87,10 @@ class ReaderViewModel
             val cId = currentComicId ?: return PageResult.Failed(0, PageError.MissingEntry)
             val src = source ?: return PageResult.Failed(0, PageError.MissingEntry)
 
-            // Single-page fallbacks (cover alone or odd-count final page).
             if (leftIndex < 0 && rightIndex >= 0) return loadPage(rightIndex)
             if (rightIndex < 0 && leftIndex >= 0) return loadPage(leftIndex)
             if (leftIndex < 0) return PageResult.Failed(0, PageError.MissingEntry)
 
-            // Pre-populate both cache entries; propagate page-level failures.
             val leftResult = src.openPage(leftIndex)
             if (leftResult is PageResult.Failed) return leftResult
             val rightResult = src.openPage(rightIndex)
@@ -104,22 +114,29 @@ class ReaderViewModel
                             return@launch
                         }
                 source = opened
-                currentComicId = comicIdFor(input.uri)
+                val comicId = comicIdFor(input.uri)
+                currentComicId = comicId
+
+                val saved = settingsStore.load(comicId)
 
                 _uiState.value =
                     ReaderUiState.Loaded(
                         pageCount = opened.pageCount,
-                        currentPage = 0,
+                        currentPage = saved?.page ?: 0,
+                        readingMode = saved?.readingMode ?: ReadingMode.Single,
+                        direction = saved?.direction ?: ReadingDirection.Ltr,
+                        fitMode = saved?.fitMode ?: FitMode.Screen,
                     )
 
-                inferAndApplyReadingMode(opened)
+                if (saved == null) inferAndApplyReadingMode(opened)
+                val currentPage = (_uiState.value as? ReaderUiState.Loaded)?.currentPage ?: 0
+                prefetcher.warmAround(opened, currentPage, opened.pageCount)
             }
         }
 
         /**
-         * Peeks at the first few pages' intrinsic sizes to infer webtoon mode. Very tall pages
-         * (height > [WEBTOON_RATIO] × width) suggest a vertical-strip webtoon. Skipped if no
-         * intrinsic sizes are available (e.g. PDF sources don't set them cheaply).
+         * Peeks at the first few pages' intrinsic sizes to infer webtoon mode. Only run when there
+         * are no saved settings (i.e. first open). Very tall pages suggest a vertical-strip webtoon.
          */
         private fun inferAndApplyReadingMode(src: ComicSource) {
             viewModelScope.launch {
@@ -150,6 +167,9 @@ class ReaderViewModel
             _uiState.update { state ->
                 if (state is ReaderUiState.Loaded) state.copy(currentPage = index) else state
             }
+            val current = _uiState.value as? ReaderUiState.Loaded ?: return
+            source?.let { prefetcher.warmAround(it, index, current.pageCount) }
+            persistSettings()
         }
 
         private fun toggleChrome() {
@@ -166,24 +186,67 @@ class ReaderViewModel
             _uiState.update { state ->
                 if (state is ReaderUiState.Loaded) state.copy(readingMode = mode) else state
             }
+            persistSettings()
         }
 
-        private fun setDirection(direction: com.jpishimwe.yatta.model.ReadingDirection) {
+        private fun setDirection(direction: ReadingDirection) {
             _uiState.update { state ->
                 if (state is ReaderUiState.Loaded) state.copy(direction = direction) else state
+            }
+            persistSettings()
+        }
+
+        private fun setFitMode(mode: FitMode) {
+            _uiState.update { state ->
+                if (state is ReaderUiState.Loaded) state.copy(fitMode = mode) else state
+            }
+            persistSettings()
+        }
+
+        private fun persistSettings() {
+            val state = _uiState.value as? ReaderUiState.Loaded ?: return
+            val comicId = currentComicId ?: return
+            viewModelScope.launch {
+                settingsStore.save(
+                    comicId,
+                    ComicSettings(
+                        page = state.currentPage,
+                        readingMode = state.readingMode,
+                        direction = state.direction,
+                        fitMode = state.fitMode,
+                    ),
+                )
             }
         }
 
         private suspend fun closeSource() {
+            prefetcher.cancel()
             source?.close()
             source = null
             currentComicId = null
         }
 
         override fun onCleared() {
-            val toClose = source ?: return
+            val toClose = source
+            val finalState = _uiState.value as? ReaderUiState.Loaded
+            val finalComicId = currentComicId
             source = null
-            CoroutineScope(ioDispatcher).launch(NonCancellable) { toClose.close() }
+            CoroutineScope(ioDispatcher).launch(NonCancellable) {
+                if (finalState != null && finalComicId != null) {
+                    runCatching {
+                        settingsStore.save(
+                            finalComicId,
+                            ComicSettings(
+                                page = finalState.currentPage,
+                                readingMode = finalState.readingMode,
+                                direction = finalState.direction,
+                                fitMode = finalState.fitMode,
+                            ),
+                        )
+                    }
+                }
+                toClose?.close()
+            }
         }
 
         private fun errorMessageFor(error: Throwable): Int =

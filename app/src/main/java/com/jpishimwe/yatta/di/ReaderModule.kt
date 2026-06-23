@@ -2,11 +2,14 @@ package com.jpishimwe.yatta.di
 
 import android.app.ActivityManager
 import android.content.Context
+import com.jpishimwe.yatta.data.ComicSettingsStore
+import com.jpishimwe.yatta.data.DataStoreComicSettingsStore
 import com.jpishimwe.yatta.reader.decode.FileSubSamplingSourceFactory
 import com.jpishimwe.yatta.reader.decode.MemoryBudget
 import com.jpishimwe.yatta.reader.decode.PageExtractionCache
 import com.jpishimwe.yatta.reader.decode.SubSamplingSourceFactory
 import com.jpishimwe.yatta.reader.decode.computeMemoryBudget
+import dagger.Binds
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -17,40 +20,47 @@ import kotlinx.coroutines.Dispatchers
 import java.io.File
 import javax.inject.Singleton
 
-/** Reader-engine dependencies: dispatchers, memory budget, page cache, and telephoto source factory. */
+/** Reader-engine dependencies: dispatchers, memory budget, page cache, source factory, and settings store. */
 @Module
 @InstallIn(SingletonComponent::class)
-object ReaderModule {
-    @Provides
-    @IoDispatcher
-    fun provideIoDispatcher(): CoroutineDispatcher = Dispatchers.IO
-
-    @Provides
-    @DefaultDispatcher
-    fun provideDefaultDispatcher(): CoroutineDispatcher = Dispatchers.Default
-
-    @Provides
+abstract class ReaderModule {
+    @Binds
     @Singleton
-    fun provideSubSamplingSourceFactory(): SubSamplingSourceFactory = FileSubSamplingSourceFactory()
+    abstract fun bindComicSettingsStore(impl: DataStoreComicSettingsStore): ComicSettingsStore
 
-    @Provides
-    @Singleton
-    fun provideMemoryBudget(
-        @ApplicationContext context: Context,
-    ): MemoryBudget {
-        val metrics = context.resources.displayMetrics
-        val heapClassMb =
-            (context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).memoryClass
-        return computeMemoryBudget(metrics.widthPixels, metrics.heightPixels, heapClassMb)
-    }
+    companion object {
+        @Provides
+        @IoDispatcher
+        fun provideIoDispatcher(): CoroutineDispatcher = Dispatchers.IO
 
-    @Provides
-    @Singleton
-    fun providePageExtractionCache(
-        @ApplicationContext context: Context,
-        budget: MemoryBudget,
-    ): PageExtractionCache {
-        val dir = File(context.cacheDir, "pages")
-        return PageExtractionCache(root = dir, maxBytes = budget.maxDiskCacheBytes)
+        @Provides
+        @DefaultDispatcher
+        fun provideDefaultDispatcher(): CoroutineDispatcher = Dispatchers.Default
+
+        @Provides
+        @Singleton
+        fun provideSubSamplingSourceFactory(): SubSamplingSourceFactory =
+            FileSubSamplingSourceFactory()
+
+        @Provides
+        @Singleton
+        fun provideMemoryBudget(
+            @ApplicationContext context: Context,
+        ): MemoryBudget {
+            val metrics = context.resources.displayMetrics
+            val heapClassMb =
+                (context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).memoryClass
+            return computeMemoryBudget(metrics.widthPixels, metrics.heightPixels, heapClassMb)
+        }
+
+        @Provides
+        @Singleton
+        fun providePageExtractionCache(
+            @ApplicationContext context: Context,
+            budget: MemoryBudget,
+        ): PageExtractionCache {
+            val dir = File(context.cacheDir, "pages")
+            return PageExtractionCache(root = dir, maxBytes = budget.maxDiskCacheBytes)
+        }
     }
 }

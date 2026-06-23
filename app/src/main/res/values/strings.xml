@@ -24,4 +24,10 @@
     <string name="reader_direction_ltr">LTR</string>
     <string name="reader_direction_rtl">RTL</string>
     <string name="reader_menu_mode">Reading mode</string>
+    <string name="reader_menu_fit">Fit mode</string>
+    <string name="reader_menu_more">More options</string>
+    <string name="reader_fit_width">Fit width</string>
+    <string name="reader_fit_height">Fit height</string>
+    <string name="reader_fit_screen">Fit screen</string>
+    <string name="reader_fit_smart">Smart fit</string>
 </resources>

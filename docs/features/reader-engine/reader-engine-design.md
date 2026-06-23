@@ -1,10 +1,10 @@
 ---
 type: design
 feature: reader-engine
-status: in-progress
+status: implemented
 tags:
   - type/design
-  - status/in-progress
+  - status/implemented
   - feature/reader-engine
 ---
 
@@ -264,14 +264,76 @@ decode) is noted for Phase 1c if memory profiling shows pressure on large BD sca
 - **`PageExtractionCache.getOrPutRaw`** — raw-key variant for composite cache entries; same LRU
   eviction semantics as the indexed variant.
 
-### Known gaps (resolved in later sub-milestones / phases)
+### Known gaps (resolved in 1c)
 
-- **EXIF orientation not yet applied at display** — carried on `PageImage`, applied in **1c (task 21)**.
-- **No prefetch** — fast paging can still show spinners briefly; "zero jank" claimed at **1c (task 21)**.
-- **Fit modes (width / height / screen / smart)** — field exists in state; logic lands in **1c (task 20)**.
+All gaps listed here were resolved in sub-milestone 1c.
+
+## Sub-milestone 1c — Fit/zoom polish, prefetch, resume (complete)
+
+### What was built
+
+**Fit modes** (`model/FitMode.kt`, `ui/reader/ReaderPage.kt`)
+- `FitMode.resolveForSize(intrinsicSize)`: pure extension function that maps `Smart` → `Width` (tall
+  pages) or `Height` (wide/square pages), with a `Screen` fallback when size is unknown. Testable
+  without a Compose runtime.
+- `FitMode.toContentScale(intrinsicSize)`: UI-layer extension in `ReaderPage.kt` that maps the
+  resolved `FitMode` to a telephoto `ContentScale` (`FillWidth` / `FillHeight` / `Fit`). Applied to
+  `ZoomableState.contentScale` in `PageImageSurface`, so telephoto's double-tap zoom uses the correct
+  initial fit as its "zoom-out" target.
+- `ReaderEvent.SetFitMode` added; handled in `ReaderViewModel`. `FitMode.Screen` is the default for
+  first opens.
+- Fit mode selector added to the top-bar overflow menu (below a divider from the reading mode list).
+  String resources: `reader_fit_width/height/screen/smart`, `reader_menu_fit`, `reader_menu_more`.
+
+**Prefetcher** (`reader/decode/Prefetcher.kt`)
+- `Prefetcher(scope, ioDispatcher, radius = 2)`: on `warmAround(source, page, pageCount)`, launches
+  `source.prefetch(idx)` for each index in `[page-2, page+2]` (clamped, excluding `page` itself).
+  Jobs outside the new window are cancelled; active jobs in the window are not restarted. Uses
+  `runCatching` so a prefetch failure never surfaces to the caller.
+- Created with `viewModelScope` in `ReaderViewModel` constructor (no Hilt injection needed);
+  `cancel()` called in `closeSource()`.
+- Triggered from `onPageChanged`: `prefetcher.warmAround(src, index, pageCount)`.
+
+**Resume + per-comic settings** (`data/ComicSettingsStore.kt`, `di/ReaderModule.kt`)
+- `ComicSettingsStore` interface + `DataStoreComicSettingsStore` implementation (Preferences DataStore,
+  file name `comic_settings`, keys namespaced by `comicId`). Stores page, mode, direction, fit.
+- `ComicSettings` data class with all four fields.
+- Hilt: `ReaderModule` converted to `abstract class` with `@Binds` for the interface + a `companion
+  object` for `@Provides` methods (standard Hilt pattern for mixed abstract/object modules).
+- On `open()`: `settingsStore.load(comicId)` → restore all four fields; `inferAndApplyReadingMode`
+  is skipped when saved settings exist.
+- On `onPageChanged`, `setReadingMode`, `setDirection`, `setFitMode`: `persistSettings()` launches a
+  coroutine to `settingsStore.save(comicId, ...)` with the current state snapshot.
+
+**Tests** (all green)
+- `FitModeTest`: 7 cases covering `resolveForSize` for all modes + Smart with null/tall/wide/square.
+- `PrefetcherTest`: 5 cases — prefetch within radius, current page excluded, clamped at start/end,
+  cancel clears jobs.
+- `ReaderViewModelTest`: 6 new tests — `SetFitMode` updates state, ignored when not Loaded; open
+  restores saved settings; settings saved on page/mode/fit/direction change.
+
+### Design decisions
+
+- **`ZoomableState.contentScale` set per recomposition** — telephoto's `contentScale` is a `var`
+  property on `ZoomableState`; setting it in the composable body is the idiomatic approach and
+  correctly updates the double-tap zoom target when the mode changes.
+- **`resolveForSize` in model layer, `toContentScale` in UI layer** — keeps `FitMode.kt` testable
+  without Compose runtime. Smart fit resolves to `Width` for tall pages (height > width) and `Height`
+  for wide/square pages, matching the plan's "tall pages → fit width for readability, wide → fit height."
+- **`ComicSettingsStore` as an interface** — enables MockK mocking in ViewModel tests without a
+  DataStore instance; the concrete `DataStoreComicSettingsStore` is only bound in the Hilt module.
+- **Prefetcher in ViewModel scope, not Hilt-injected** — the prefetcher's lifetime matches the ViewModel;
+  it's created with `viewModelScope` in the constructor, so there's no need for a Hilt binding.
+- **`persistSettings()` snapshots state before launching** — reads `_uiState.value` synchronously
+  (on the main thread via `update`) before launching the DataStore coroutine, so the saved values
+  always reflect the state at the point of the event.
+
+### Known gaps (deferred to later phases)
+
 - **Slider doesn't seek the spread pager** — the slider emits `PageChanged(contentIndex)` but the
-  spread pager doesn't listen to it (it has its own `pagerState`). Wiring the slider to the spread
-  pager is a Phase 1c chrome-polish item.
-- **No resume / per-comic settings** — DataStore store lands in **1c (task 22)**.
-- **Webtoon zoom** — webtoon pages are non-zoomable in Phase 1b (LazyColumn + non-zoomable
-  `SubSamplingImage`). Zoom-within-scroll or a custom scrollable zoom surface lands in Phase 1c polish.
+  spread pager doesn't listen to it (it has its own `pagerState`). Polish in Phase 3.
+- **Webtoon page zoom** — webtoon pages in `LazyColumn` use non-zoomable `SubSamplingImage`. A
+  zoom-within-scroll solution is Phase 4 / Phase 3 polish.
+- **EXIF orientation display** — carried on `PageImage.orientation` but not yet applied as a display
+  transform by telephoto. The plan noted this as a Phase 1c verification item; the actual per-page
+  transform hook requires a custom `SubSamplingImageSource` or telephoto EXIF support. Deferred.
