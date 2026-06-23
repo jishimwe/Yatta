@@ -1,5 +1,6 @@
 package com.jpishimwe.yatta.ui.reader
 
+import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -104,6 +105,19 @@ private fun LoadedReader(
     loadSpread: suspend (Int, Int) -> PageResult,
     onBack: () -> Unit,
 ) {
+    // Auto-switch Single ↔ Spread on orientation change, but leave WebtoonVertical and
+    // ContinuousHorizontal alone — the user (or the webtoon heuristic) chose those explicitly.
+    val isLandscape =
+        LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    LaunchedEffect(isLandscape) {
+        when {
+            isLandscape && state.readingMode == ReadingMode.Single ->
+                onEvent(ReaderEvent.SetReadingMode(ReadingMode.Spread))
+            !isLandscape && state.readingMode == ReadingMode.Spread ->
+                onEvent(ReaderEvent.SetReadingMode(ReadingMode.Single))
+        }
+    }
+
     Box(modifier = Modifier.fillMaxSize()) {
         when (state.readingMode) {
             ReadingMode.Single ->
