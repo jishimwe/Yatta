@@ -9,15 +9,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jpishimwe.yatta.reader.ComicInput
 
 /**
- * Stateful reader entry: hosts [ReaderViewModel], opens [input] once, and feeds the hoisted state
- * into the testable [ReaderScreenContent]. The actual UI lives in the content composable so it can
- * be tested without Hilt.
+ * Stateful reader entry. [coverThumbPath] and [comicHash] are optional: when present they provide
+ * the static cover overlay used as the shared-element landing surface during the enter transition.
  */
 @Composable
 fun ReaderScreen(
     input: ComicInput,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    coverThumbPath: String? = null,
+    comicHash: String? = null,
     viewModel: ReaderViewModel = hiltViewModel(),
 ) {
     LaunchedEffect(input) {
@@ -33,5 +34,7 @@ fun ReaderScreen(
         loadSpread = viewModel::loadSpread,
         onBack = onBack,
         modifier = modifier,
+        coverThumbPath = coverThumbPath,
+        sharedElementKey = if (comicHash != null) "comic-cover-$comicHash" else null,
     )
 }

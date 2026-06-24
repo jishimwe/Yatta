@@ -104,6 +104,10 @@ dependencies {
     implementation(libs.telephoto.sub.sampling.image)
     implementation(libs.androidx.palette)
 
+    // Haze — backdrop blur for reader chrome (SDK 34 → always hardware RenderEffect path)
+    implementation(libs.haze)
+    implementation(libs.haze.materials)
+
     // Archive formats — random-access ZIP (CBZ) behind ComicSource
     implementation(libs.commons.compress)
 

@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "docs/features/library/library-plan.md",
+                "file": "docs/features/design-motion/design-motion-plan.md",
                 "mode": "preview",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "library-plan"
+              "title": "design-motion-plan"
             }
           }
         ]
@@ -185,23 +185,25 @@
   },
   "active": "3ed3e18dd76a7f6b",
   "lastOpenFiles": [
-    "app/src/main/java/com/jpishimwe/yatta/data/ScanRepository.kt.tmp.4412.4ca8d1cf1eb5",
-    "app/src/main/java/com/jpishimwe/yatta/data/scan/LibraryScanWorker.kt.tmp.4412.423dd91c5ed1",
-    "app/src/main/java/com/jpishimwe/yatta/data/scan/LibraryScanWorker.kt.tmp.4412.eb15c7fbe50e",
-    "app/src/main/java/com/jpishimwe/yatta/data/scan/LibraryScanWorker.kt.tmp.4412.1b1931449413",
-    "app/src/main/java/com/jpishimwe/yatta/data/scan/LibraryScanWorker.kt.tmp.4412.ab151aeee559",
     "app/build/intermediates/apk/debug/output-metadata.json",
     "app/build/intermediates/apk/debug/app-debug.apk",
     "app/build/intermediates/apk/debug",
     "app/build/intermediates/apk",
-    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/data/local/ComicDao$upsertComic$1.dex",
-    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/data/LibraryRepository$searchSeries$$inlined$map$1$2$1.dex",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/data/LibraryRepository$getLibraries$$inlined$map$1$2.dex",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/ui/library/LibraryScreenContentKt.dex",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/data/local/ComicDao_Impl$Companion.dex",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/data/LibraryRepository$getRecentlyAdded$$inlined$map$1$2$1.dex",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/ui/reader/SinglePagerKt$SinglePager$1$1.dex",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/data/local/ComicDao_Impl$2.dex",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/DaggerYattaApplication_HiltComponents_SingletonC$Builder.dex",
+    "docs/features/design-motion/design-motion-design.md",
+    "docs/comic-reader-android-plan.md",
+    "docs/features/design-motion/design-motion-plan.md",
+    "docs/features/library/library-plan.md",
     "docs/features/library/library-design.md",
     "docs/features/reader-engine/reader-engine-plan.md",
-    "docs/features/library/library-plan.md",
     "docs/features/reader-engine/reader-engine-design.md",
     "app/build/intermediates/packaged_res/debug/packageDebugResources/mipmap-hdpi-v4/ic_launcher.webp",
-    "docs/comic-reader-android-plan.md",
     "docs/coding-guidelines.md",
     "docs/architecture.md",
     "docs/Home.md",

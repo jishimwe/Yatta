@@ -38,6 +38,9 @@ palette = "1.0.0"
 # Archive formats (CBZ random-access; pulled forward from Phase 5 per reader-engine plan)
 commonsCompress = "1.28.0"
 
+# Glass blur
+haze = "1.6.7"
+
 # Code quality
 ktlint = "14.2.0"
 
@@ -111,6 +114,10 @@ telephoto-sub-sampling-image = { group = "me.saket.telephoto", name = "sub-sampl
 
 # Palette — cover-driven theming
 androidx-palette = { group = "androidx.palette", name = "palette-ktx", version.ref = "palette" }
+
+# Haze — backdrop blur for the reader control surface (SDK 34 → hardware RenderEffect always)
+haze = { group = "dev.chrisbanes.haze", name = "haze", version.ref = "haze" }
+haze-materials = { group = "dev.chrisbanes.haze", name = "haze-materials", version.ref = "haze" }
 
 # Apache Commons Compress — random-access ZIP (CBZ) over a seekable channel; one entry at a time
 commons-compress = { group = "org.apache.commons", name = "commons-compress", version.ref = "commonsCompress" }

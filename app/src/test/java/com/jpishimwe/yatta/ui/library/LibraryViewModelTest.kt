@@ -3,6 +3,7 @@ package com.jpishimwe.yatta.ui.library
 import app.cash.turbine.test
 import com.jpishimwe.yatta.data.LibraryRepository
 import com.jpishimwe.yatta.data.ScanRepository
+import com.jpishimwe.yatta.model.ComicWithProgress
 import com.jpishimwe.yatta.model.Library
 import com.jpishimwe.yatta.model.ReadingStatus
 import com.jpishimwe.yatta.model.ScanState
@@ -49,6 +50,9 @@ class LibraryViewModelTest {
     @BeforeEach
     fun setUp() {
         Dispatchers.setMain(dispatcher)
+        val emptyComics = flowOf(emptyList<ComicWithProgress>())
+        every { libraryRepository.getContinueReading(any()) } returns emptyComics
+        every { libraryRepository.getRecentlyAdded(any()) } returns emptyComics
     }
 
     @AfterEach

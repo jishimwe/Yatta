@@ -69,6 +69,22 @@ class LibraryRepository
                 list.map { it.toDomain() }
             }
 
+        fun getContinueReading(
+            libraryId: Long,
+            limit: Int = 20,
+        ): Flow<List<ComicWithProgress>> =
+            comicDao.getInProgressComics(libraryId, limit).map { list ->
+                list.map { it.toDomain() }
+            }
+
+        fun getRecentlyAdded(
+            libraryId: Long,
+            limit: Int = 20,
+        ): Flow<List<ComicWithProgress>> =
+            comicDao.getRecentlyAddedComics(libraryId, limit).map { list ->
+                list.map { it.toDomain() }
+            }
+
         suspend fun getComicByUri(uri: String): Comic? = comicDao.getByUri(uri)?.toDomain()
 
         fun getSeriesById(seriesId: Long): Flow<Series?> =

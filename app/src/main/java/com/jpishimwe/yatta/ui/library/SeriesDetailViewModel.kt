@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.jpishimwe.yatta.data.LibraryRepository
 import com.jpishimwe.yatta.model.ComicWithProgress
 import com.jpishimwe.yatta.model.Series
+import com.jpishimwe.yatta.ui.designsystem.CoverPaletteCache
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -28,6 +29,7 @@ class SeriesDetailViewModel
     constructor(
         savedStateHandle: SavedStateHandle,
         private val libraryRepository: LibraryRepository,
+        val paletteCache: CoverPaletteCache,
     ) : ViewModel() {
         private val seriesId: Long = checkNotNull(savedStateHandle["seriesId"])
 

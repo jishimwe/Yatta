@@ -17,6 +17,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 @Composable
 fun LibraryScreen(
     onSeriesTap: (seriesId: Long) -> Unit,
+    onComicTap: (com.jpishimwe.yatta.model.ComicWithProgress) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: LibraryViewModel = hiltViewModel(),
 ) {
@@ -40,6 +41,7 @@ fun LibraryScreen(
     LibraryScreenContent(
         uiState = uiState,
         onSeriesTap = onSeriesTap,
+        onComicTap = onComicTap,
         onAddLibraryRoot = { treePicker.launch(null) },
         onRescan = viewModel::onStartScan,
         onSearchQueryChanged = viewModel::onSearchQueryChanged,

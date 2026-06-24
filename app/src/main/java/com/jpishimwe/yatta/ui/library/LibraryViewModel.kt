@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jpishimwe.yatta.data.LibraryRepository
 import com.jpishimwe.yatta.data.ScanRepository
+import com.jpishimwe.yatta.model.ComicWithProgress
 import com.jpishimwe.yatta.model.Library
 import com.jpishimwe.yatta.model.ScanState
 import com.jpishimwe.yatta.model.Series
@@ -29,6 +30,8 @@ sealed interface LibraryUiState {
         val series: List<Series>,
         val scanState: ScanState?,
         val searchQuery: String = "",
+        val continueReading: List<ComicWithProgress> = emptyList(),
+        val recentlyAdded: List<ComicWithProgress> = emptyList(),
     ) : LibraryUiState
 }
 
@@ -59,12 +62,16 @@ class LibraryViewModel
                             }
                         },
                         scanRepository.scanState(lib.id),
-                    ) { series, scanState ->
+                        libraryRepository.getContinueReading(lib.id),
+                        libraryRepository.getRecentlyAdded(lib.id),
+                    ) { series, scanState, continueReading, recentlyAdded ->
                         LibraryUiState.Loaded(
                             library = lib,
                             series = series,
                             scanState = scanState.takeIf { it.running || it.error != null },
                             searchQuery = searchQuery.value,
+                            continueReading = continueReading,
+                            recentlyAdded = recentlyAdded,
                         )
                     }
                 }.stateIn(

@@ -5,11 +5,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.jpishimwe.yatta.reader.ComicInput
+import com.jpishimwe.yatta.model.ComicWithProgress
 
 @Composable
 fun SeriesDetailScreen(
-    onComicTap: (ComicInput) -> Unit,
+    onComicTap: (ComicWithProgress) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SeriesDetailViewModel = hiltViewModel(),
@@ -19,6 +19,7 @@ fun SeriesDetailScreen(
         uiState = uiState,
         onComicTap = onComicTap,
         onBack = onBack,
+        paletteCache = viewModel.paletteCache,
         modifier = modifier,
     )
 }

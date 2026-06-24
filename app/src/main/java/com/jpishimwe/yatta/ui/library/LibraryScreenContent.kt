@@ -1,25 +1,19 @@
 package com.jpishimwe.yatta.ui.library
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Book
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DockedSearchBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
@@ -38,19 +32,21 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.window.core.layout.WindowWidthSizeClass
-import coil3.compose.AsyncImage
-import com.jpishimwe.yatta.model.ReadingStatus
+import com.jpishimwe.yatta.model.ComicWithProgress
 import com.jpishimwe.yatta.model.Series
+import com.jpishimwe.yatta.ui.designsystem.CoverCard
+import com.jpishimwe.yatta.ui.designsystem.CoverRail
+import com.jpishimwe.yatta.ui.designsystem.EmptyState
+import com.jpishimwe.yatta.ui.designsystem.SectionHeader
+import com.jpishimwe.yatta.ui.designsystem.Spacing
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LibraryScreenContent(
     uiState: LibraryUiState,
     onSeriesTap: (seriesId: Long) -> Unit,
+    onComicTap: (ComicWithProgress) -> Unit,
     onAddLibraryRoot: () -> Unit,
     onRescan: () -> Unit,
     onSearchQueryChanged: (String) -> Unit,
@@ -63,7 +59,7 @@ fun LibraryScreenContent(
         modifier = modifier,
         topBar = {
             TopAppBar(
-                title = { Text("Library") },
+                title = { Text("Library", style = MaterialTheme.typography.titleLarge) },
                 actions = {
                     if (uiState is LibraryUiState.Loaded) {
                         IconButton(onClick = onRescan) {
@@ -88,11 +84,17 @@ fun LibraryScreenContent(
                         text = "Scan failed: ${scanState.error}",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                        modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.xs),
                     )
                 } else if (scanState.running) {
                     val progress =
-                        if (scanState.total > 0) scanState.done.toFloat() / scanState.total else -1f
+                        if (scanState.total >
+                            0
+                        ) {
+                            scanState.done.toFloat() / scanState.total
+                        } else {
+                            -1f
+                        }
                     if (progress < 0) {
                         LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                     } else {
@@ -103,78 +105,55 @@ fun LibraryScreenContent(
                     }
                     Text(
                         text =
-                            if (scanState.total > 0) {
+                            if (scanState.total >
+                                0
+                            ) {
                                 "Scanning ${scanState.done}/${scanState.total} comics…"
                             } else {
                                 "Scanning…"
                             },
                         style = MaterialTheme.typography.labelSmall,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                        modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.xs),
                     )
                 }
-            }
-
-            // Search bar
-            if (uiState is LibraryUiState.Loaded) {
-                DockedSearchBar(
-                    query = searchQuery,
-                    onQueryChange = onSearchQueryChanged,
-                    onSearch = { searchActive = false },
-                    active = searchActive,
-                    onActiveChange = { searchActive = it },
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                    placeholder = { Text("Search series…") },
-                ) {}
             }
 
             when (uiState) {
                 LibraryUiState.Loading ->
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
+                        androidx.compose.material3.CircularProgressIndicator()
                     }
 
                 LibraryUiState.Empty ->
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Icon(
-                                Icons.Default.Book,
-                                contentDescription = null,
-                                modifier = Modifier.size(64.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            Text(
-                                "Tap + to add your comics folder",
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
+                        EmptyState(
+                            icon = Icons.Default.Book,
+                            title = "No library yet",
+                            subtitle = "Tap + to add your comics folder",
+                        )
                     }
 
                 is LibraryUiState.Loaded -> {
-                    val windowInfo = currentWindowAdaptiveInfo()
-                    val columns =
-                        when (windowInfo.windowSizeClass.windowWidthSizeClass) {
-                            WindowWidthSizeClass.EXPANDED -> 4
-                            WindowWidthSizeClass.MEDIUM -> 3
-                            else -> 2
-                        }
-                    LazyVerticalGrid(
-                        columns = GridCells.Fixed(columns),
-                        contentPadding = PaddingValues(16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                        modifier = Modifier.fillMaxSize(),
-                    ) {
-                        items(uiState.series, key = { it.id }) { series ->
-                            SeriesCoverCard(
-                                series = series,
-                                onClick = { onSeriesTap(series.id) },
-                            )
-                        }
-                    }
+                    // Search bar
+                    DockedSearchBar(
+                        query = searchQuery,
+                        onQueryChange = onSearchQueryChanged,
+                        onSearch = { searchActive = false },
+                        active = searchActive,
+                        onActiveChange = { searchActive = it },
+                        modifier =
+                            Modifier.fillMaxWidth().padding(
+                                horizontal = Spacing.lg,
+                                vertical = Spacing.sm,
+                            ),
+                        placeholder = { Text("Search series…") },
+                    ) {}
+
+                    LibraryGrid(
+                        uiState = uiState,
+                        onSeriesTap = onSeriesTap,
+                        onComicTap = onComicTap,
+                    )
                 }
             }
         }
@@ -182,57 +161,86 @@ fun LibraryScreenContent(
 }
 
 @Composable
-private fun SeriesCoverCard(
-    series: Series,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
+private fun LibraryGrid(
+    uiState: LibraryUiState.Loaded,
+    onSeriesTap: (Long) -> Unit,
+    onComicTap: (ComicWithProgress) -> Unit,
 ) {
-    Card(modifier = modifier.clickable(onClick = onClick)) {
-        Box {
-            if (series.coverThumbPath != null) {
-                AsyncImage(
-                    model = series.coverThumbPath,
-                    contentDescription = series.name,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxWidth().size(180.dp),
-                )
-            } else {
-                Box(
-                    modifier = Modifier.fillMaxWidth().size(180.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        Icons.Default.Book,
-                        contentDescription = null,
-                        modifier = Modifier.size(48.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
+    val windowInfo = currentWindowAdaptiveInfo()
+    val columns =
+        when (windowInfo.windowSizeClass.windowWidthSizeClass) {
+            WindowWidthSizeClass.EXPANDED -> 4
+            WindowWidthSizeClass.MEDIUM -> 3
+            else -> 2
+        }
 
-            if (series.readingStatus != ReadingStatus.Read) {
-                BadgedBox(
-                    badge = {
-                        Badge {
-                            Text(
-                                if (series.readingStatus == ReadingStatus.InProgress) {
-                                    "In Progress"
-                                } else {
-                                    "Unread"
-                                },
-                            )
-                        }
-                    },
-                    modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
-                ) {}
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(columns),
+        contentPadding = PaddingValues(bottom = Spacing.xl),
+        modifier = Modifier.fillMaxSize(),
+    ) {
+        // Continue Reading rail — full-width header slot
+        if (uiState.continueReading.isNotEmpty()) {
+            item(span = { GridItemSpan(columns) }) {
+                CoverRail(
+                    title = "Continue Reading",
+                    items = uiState.continueReading,
+                    onItemClick = onComicTap,
+                )
             }
         }
-        Text(
-            text = series.name,
-            style = MaterialTheme.typography.labelMedium,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(8.dp),
-        )
+
+        // Recently Added rail — full-width header slot
+        if (uiState.recentlyAdded.isNotEmpty()) {
+            item(span = { GridItemSpan(columns) }) {
+                CoverRail(
+                    title = "Recently Added",
+                    items = uiState.recentlyAdded,
+                    onItemClick = onComicTap,
+                )
+            }
+        }
+
+        // Series section header
+        item(span = { GridItemSpan(columns) }) {
+            SectionHeader(title = "Series")
+        }
+
+        if (uiState.series.isEmpty()) {
+            item(span = { GridItemSpan(columns) }) {
+                EmptyState(
+                    icon = Icons.Default.Book,
+                    title = "No series found",
+                    subtitle =
+                        if (uiState.searchQuery.isNotBlank()) {
+                            "Try a different search"
+                        } else {
+                            "Scan your library to find comics"
+                        },
+                )
+            }
+        } else {
+            items(
+                items = uiState.series,
+                key = { it.id },
+                contentType = { "series_card" },
+            ) { series ->
+                SeriesCoverCardItem(series = series, onClick = { onSeriesTap(series.id) })
+            }
+        }
     }
+}
+
+@Composable
+private fun SeriesCoverCardItem(
+    series: Series,
+    onClick: () -> Unit,
+) {
+    CoverCard(
+        coverPath = series.coverThumbPath,
+        title = series.name,
+        sharedElementKey = "series-cover-${series.id}",
+        onClick = onClick,
+        modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs),
+    )
 }

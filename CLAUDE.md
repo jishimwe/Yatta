@@ -207,9 +207,9 @@ Before marking any work complete:
 
 ## Current Status
 
-- **Phase**: Phase 0 (Foundations) — infrastructure bootstrap.
-- **Done**: Multi-module-ready package layout, version catalog, Compose + Hilt + Room + DataStore + WorkManager + Coil + telephoto + adaptive wired, themed empty home, dark/light + dynamic color.
-- **Next**: Phase 1 — `ComicSource` abstraction (`Zip` + `Folder` + `Pdf`) and the decode/zoom reading surface. *This is the make-or-break milestone: fidelity must beat Mihon before moving on.*
+- **Phase**: Phase 3 (Design & Motion) — complete.
+- **Done**: Phase 0 foundations, Phase 1 reader engine (CBZ/Folder/PDF, spreads, webtoon, fit modes, resume), Phase 2 library (Room DB, background scan worker, series-grouped cover grid, series detail, ComicInfo.xml parsing, cover thumbnails), Phase 3 design & motion (Bricolage Grotesque font, brand palette, design-system tokens, cover-driven palette theming, CoverCard/CoverRail home rails, SharedTransitionLayout cover→reader transition, Haze glass reader chrome, reduced-motion/high-contrast accessibility).
+- **Next**: Phase 4 — metadata editor (ComicInfo.xml read/write, batch editing).
 
 ---
 
