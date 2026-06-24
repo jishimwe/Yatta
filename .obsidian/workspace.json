@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "docs/features/design-motion/design-motion-plan.md",
+                "file": "docs/comic-reader-android-plan.md",
                 "mode": "preview",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "design-motion-plan"
+              "title": "comic-reader-android-plan"
             }
           }
         ]
@@ -189,16 +189,16 @@
     "app/build/intermediates/apk/debug/app-debug.apk",
     "app/build/intermediates/apk/debug",
     "app/build/intermediates/apk",
-    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/data/LibraryRepository$getLibraries$$inlined$map$1$2.dex",
-    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/ui/library/LibraryScreenContentKt.dex",
-    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/data/local/ComicDao_Impl$Companion.dex",
-    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/data/LibraryRepository$getRecentlyAdded$$inlined$map$1$2$1.dex",
-    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/ui/reader/SinglePagerKt$SinglePager$1$1.dex",
-    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/data/local/ComicDao_Impl$2.dex",
-    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/DaggerYattaApplication_HiltComponents_SingletonC$Builder.dex",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/data/scan/ComicCandidate.dex",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/data/local/ComicDao_Impl$upsertComic$2.dex",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/data/LibraryRepository$getSeriesForLibrary$$inlined$map$1$2$1.dex",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/77811abc4abec7692b8c8906b1d5298128dfbd77771e0df54dffe52343b241ae_6.jar",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/data/local/YattaDatabase.dex",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/data/local/SeriesWithStats.dex",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/data/local/SeriesEntity.dex",
+    "docs/features/design-motion/design-motion-plan.md",
     "docs/features/design-motion/design-motion-design.md",
     "docs/comic-reader-android-plan.md",
-    "docs/features/design-motion/design-motion-plan.md",
     "docs/features/library/library-plan.md",
     "docs/features/library/library-design.md",
     "docs/features/reader-engine/reader-engine-plan.md",

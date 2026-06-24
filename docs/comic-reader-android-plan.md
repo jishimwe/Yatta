@@ -81,7 +81,7 @@ Comics are almost always **a container archive full of ordered image files**, so
 **Tier 1 — first-class, day one**
 - **CBZ** (ZIP of images). The de-facto open standard. Read with `java.util.zip` / Apache Commons Compress. **This is the format we optimize everything around.**
 - **Folder of images** (a directory = an unpacked CBZ). Free once CBZ works.
-- **PDF.** Common for European/BD comics and scanned books. Render with **PDFium** (via `mupdf`/`AndroidPdfViewer`) rather than the stock `android.graphics.pdf.PdfRenderer` — PDFium gives sharper output and better large-page handling.
+- **PDF.** Common for European/BD comics and scanned books. Render with **PDFium** (via `mupdf`/`AndroidPdfViewer`) rather than the stock `android.graphics.pdf.PdfRenderer` — PDFium gives sharper output and better large-page handling. *(As built in Phase 1: shipped on the stock `PdfRenderer` at min SDK 34 — solid for the capped-bitmap path and free of AGP-9 JitPack risk — behind a `PdfDocumentRenderer` seam so PDFium can be swapped in if profiling shows softness. PDFium remains the upgrade path. See [[reader-engine-design]].)*
 - **Embedded images**: JPEG, PNG, **WebP**, GIF, and **AVIF** all decode natively on the target device (Android 16; platform AVIF support has existed since API 31), so no bundled image codecs are needed. **JPEG XL (JXL)** still has no native Android decoder — it's rare in comics, so we drop it rather than bundle a decoder. (If this ever ships to older devices, AVIF below API 31 would need a bundled Coil decoder; not a concern for a Tab S11 build.)
 
 **Tier 2 — supported, with care**
@@ -144,11 +144,14 @@ The competitors look like utilities. We look like a gallery. Three principles:
 - **Image loading**: **Coil 3** (Compose-native, custom decoders, multiplatform-ready).
 - **Zoom + huge-image rendering**: **telephoto** (`SubSamplingImage`) — subsamples gigantic comic pages so they zoom sharply without OOM. This is the core of "rendering fidelity." (Fallback reference: the classic `SubsamplingScaleImageView`.)
 - **Archives**: Apache **Commons Compress** (ZIP/7z/TAR), **junrar** (RAR4) + native unrar (RAR5).
-- **PDF**: **PDFium** (`mupdf` or `AndroidPdfViewer`).
+- **PDF**: **PDFium** (`mupdf` or `AndroidPdfViewer`). *(As built: Phase 1 ships on Android's built-in `PdfRenderer` at min SDK 34; PDFium is the noted upgrade path — see [[reader-engine-design]].)*
 - **Palette/color**: AndroidX Palette.
 - **Testing**: JUnit, Turbine (Flow), Compose UI tests, **Roborazzi/Paparazzi** (screenshot tests for the visual system).
 
 ### Module structure (multi-module from the start)
+
+> **As built:** the app currently ships **single-module, package-by-feature**, with the package layout mirroring the target below so features can be extracted into Gradle modules later without reshuffling code (see CLAUDE.md → Project Structure). The split is a deliberate, deferred decision.
+
 ```
 :app                       // wiring, navigation, themes
 :core:designsystem         // Compose components, tokens, motion
@@ -293,40 +296,42 @@ erDiagram
 
 Two different axes are at play here, and they're easy to confuse. **Differentiator priority** (Section 2) is what wins users: fidelity, then design, then library. **Build order** below is dependency-driven: you can't design the library screen before the library exists, so library *plumbing* necessarily precedes the library's *design polish*. To keep this from quarantining design into one late phase — which would contradict the priority ranking — the **design system is built continuously from Phase 0**: every phase ships its surfaces using real design-system components, and Phase 3 is a *consolidation and motion* pass, not the first time the app looks good. Tablet-first throughout (see the note after Phase 4 for where that wall ends).
 
-### Phase 0 — Foundations *(setup)*
-- Repo, multi-module skeleton, Gradle version catalogs, CI (build + lint + tests).
+> **Implementation status (2026-06-24):** Phases 0–3 are complete, each documented in `docs/features/` — reader engine ([[reader-engine-design]]), library + metadata ([[library-design]]), design + motion ([[design-motion-design]]). **Phase 4 (window adaptivity) is next.** Per-phase status and any deltas from this plan are flagged inline below (✅ complete · 🔜 next · ⬜ planned).
+
+### Phase 0 — Foundations *(setup)* ✅ Complete
+- Repo, multi-module skeleton **(shipped single-module, package-by-feature — the §5 split is deliberately deferred; the package layout already mirrors it)**, Gradle version catalogs, CI (build + lint + tests).
 - Hilt, Room, DataStore, Coil, theming tokens, base navigation.
 - Design-system package stub + screenshot-test harness.
-- **Milestone:** app launches on a tablet emulator with a themed empty home and a working dark/light + dynamic color.
+- **Milestone:** app launches on a tablet emulator with a themed empty home and a working dark/light + dynamic color. ✅ **Met.**
 
-### Phase 1 — Reader engine & reading surface *(the core)*
+### Phase 1 — Reader engine & reading surface *(the core)* ✅ Complete
 - `ComicSource` abstraction; implement `Zip` + `Folder` + `Pdf` first.
 - Decode pipeline: off-thread decode, subsampling, telephoto zoom, prefetch, memory caps.
 - Reader UI (tablet): immersive full-bleed page, tap zones, pinch/double-tap zoom, page slider, fit modes (width/height/screen/smart), reading modes (single / **two-page spread** / continuous-vertical webtoon / continuous-horizontal), LTR & RTL.
 - Resume position; per-comic settings.
-- **Milestone:** open a CBZ/PDF/folder on a tablet and read it with sharp zoom, spreads, and zero jank. *This is the make-or-break milestone — do not move on until fidelity beats Mihon.*
+- **Milestone:** open a CBZ/PDF/folder on a tablet and read it with sharp zoom, spreads, and zero jank. *This is the make-or-break milestone — do not move on until fidelity beats Mihon.* ✅ **Met** — shipped across sub-milestones 1a–1c (engine + paged reader, PDF + all four reading modes + LTR/RTL, then fit/zoom polish + prefetch + resume). See [[reader-engine-design]]. *Delta: PDF renders via Android's built-in `PdfRenderer` rather than PDFium (see §3); EXIF-orientation display transform is carried but deferred (telephoto's tiling path doesn't auto-orient).*
 
-### Phase 2 — Library & metadata
+### Phase 2 — Library & metadata ✅ Complete
 - SAF folder picker + persisted permissions; WorkManager scan with progress UI; incremental updates.
 - Cover extraction + thumbnail cache; `ComicInfo.xml` read; filename-parsing fallback; PDF info.
 - Room-backed library; series grouping; sort/filter; search; reading-status (unread/in-progress/read).
 - Series detail (tablet two-pane): cover, blurb, issue list, "continue reading."
-- **Milestone:** point at a folder of 500+ comics → fast scan → browse a real series-grouped library → tap to read.
+- **Milestone:** point at a folder of 500+ comics → fast scan → browse a real series-grouped library → tap to read. ✅ **Met** — SAF tree scan via a `@HiltWorker` (recursive `ContentResolver` walk, metadata pass, series grouping, semaphore-bounded cover extraction), Room-backed library, `ComicInfo.xml` read + filename-parsing fallback, cover-grid + series-detail UI. See [[library-design]]. *Deltas: one watched root for now (multi-root → Phase 5); series detail pushes a nav route rather than a `ListDetailPaneScaffold` two-pane (→ Phase 4 adaptivity).*
 
-### Phase 3 — Design consolidation & motion pass
+### Phase 3 — Design consolidation & motion pass ✅ Complete
 - Elevate the surfaces already built in Phases 1–2 to the full visual system: hero cover grid, cover-driven theming, progress rings, frosted controls, refined empty states. (The components exist from Phase 0 onward; this is where they reach final fidelity, not where they first appear.)
 - Shared-element cover→reader transition; M3 Expressive motion throughout; page-turn animations.
 - Home screen ("now reading" shelf, recently added, collections).
 - Polish micro-interactions; reduced-motion + accessibility pass.
-- **Milestone:** side-by-side with Panels (iOS) and Mihon, ours is the best-looking *and* smoothest on a tablet.
+- **Milestone:** side-by-side with Panels (iOS) and Mihon, ours is the best-looking *and* smoothest on a tablet. ✅ **Built** — Bricolage Grotesque display face, brand palette (light/dark/high-contrast), design-system tokens, cover-driven palette theming, `CoverCard`/`CoverRail` home rails, `SharedTransitionLayout` cover→reader transition, Haze glass reader chrome, reduced-motion + high-contrast accessibility. See [[design-motion-design]]. *Delta: M3 `MotionScheme.expressive()` is `internal` in material3 1.4.0, so motion uses the project's own spring specs (`designsystem/Motion.kt`).*
 
-### Phase 4 — Window adaptivity for the Tab S11 *(phone/foldable: deferred)*
+### Phase 4 — Window adaptivity for the Tab S11 *(phone/foldable: deferred)* 🔜 Next
 - **Required even on one device:** handle the Tab S11's own configurations — portrait vs landscape, split-screen multi-window, and DeX on an external monitor — via responsive dp layouts and `WindowSizeClass`. The reader must survive being resized (don't assume full-screen); spreads collapse to a single page in narrow windows.
 - DeX / Book Cover Keyboard: wire up keyboard shortcuts for paging and navigation.
 - **Deferred:** compact-phone single-pane layouts and foldable hinge handling — not built unless the app ever targets those devices. The adaptive structure above means adding them later is cheap.
 - **Milestone:** flawless across rotation, split-screen, and DeX on the Tab S11.
 
-### Phase 5 — Breadth & power features
+### Phase 5 — Breadth & power features ⬜ Planned
 - **CBR** (junrar + native unrar) with **convert-on-import**; **CB7/CBT** — all behind the existing `ComicSource` interface.
 - **Page filters** (auto-crop borders/whitespace, sharpen, denoise, grayscale, color/brightness/contrast, sepia/night).
 - Bookmarks, per-page bookmarks, collections, tags, metadata **editor** with `ComicInfo.xml` write-back.
@@ -335,13 +340,13 @@ Two different axes are at play here, and they're easy to confuse. **Differentiat
 - **Optional — S Pen (Tab S11):** page annotation/markup saved as an overlay, hover preview, and precise region-select for zoom. Constraint: this S Pen has no Bluetooth button, so all interactions are on-screen — no stylus-button paging.
 - **Milestone:** feature-complete **local** reader — the v1 we recommend shipping.
 
-### Phase 6 — Ship to the device (personal)
+### Phase 6 — Ship to the device (personal) ⬜ Planned
 - Build a **signed release APK** with a real release keystore (not debug) so R8/minification and Baseline Profiles are active — then sideload via Android Studio or `adb install`.
 - No Play Store, store listing, data-safety form, or review needed; iterate and re-install freely.
 - Keep crash/ANR visibility for yourself (e.g. local logcat or a lightweight self-hosted crash log).
 - **Milestone:** the reader runs as a proper release build on your Tab S11. *(If you later decide to publish, the Play Store track — AAB, Play App Signing, data-safety declaration, staged rollout — slots in here as added scope.)*
 
-### Phase 7 — Connectivity *(post-1.0, optional)*
+### Phase 7 — Connectivity *(post-1.0, optional)* ⬜ Planned
 - **OPDS** + Kavita/Komga browsing and download; SMB/WebDAV.
 - Optional cross-device progress sync (own backend or file-based).
 - Ships as a 1.x update on its own release train — it does not gate the initial launch.

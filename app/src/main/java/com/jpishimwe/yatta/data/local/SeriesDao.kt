@@ -80,6 +80,7 @@ interface SeriesDao {
         LEFT JOIN read_progress rp ON rp.comic_hash = c.comic_hash
         WHERE s.library_id = :libraryId
         GROUP BY s.id
+        HAVING COUNT(DISTINCT c.id) > 0
         ORDER BY s.name_key ASC
         """,
     )
@@ -99,6 +100,7 @@ interface SeriesDao {
         LEFT JOIN read_progress rp ON rp.comic_hash = c.comic_hash
         WHERE s.library_id = :libraryId AND s.name_key LIKE '%' || :query || '%'
         GROUP BY s.id
+        HAVING COUNT(DISTINCT c.id) > 0
         ORDER BY s.name_key ASC
         """,
     )

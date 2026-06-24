@@ -238,7 +238,7 @@ class LibraryScanWorker
                 candidate = candidate,
                 comicHash = comicIdFor(uri),
                 pageCount = source.pageCount,
-                title = metadata?.title ?: displayName.substringBeforeLast('.'),
+                title = metadata?.title,
                 seriesName = seriesName,
                 issueNumber = issueNumber,
                 format = formatOf(displayName, candidate.isFolder),
