@@ -5,6 +5,8 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.jpishimwe.yatta.data.local.ReadProgressDao
+import com.jpishimwe.yatta.data.local.ReadProgressEntity
 import com.jpishimwe.yatta.model.FitMode
 import com.jpishimwe.yatta.model.ReadingDirection
 import com.jpishimwe.yatta.model.ReadingMode
@@ -15,7 +17,8 @@ import javax.inject.Singleton
 
 /**
  * Per-comic reading settings persisted across app launches. Keyed by [comicId] (the SHA-256 hash
- * of the comic's content URI). Migrated to the Room ReadProgress table in Phase 2.
+ * prefix of the comic's content URI). Phase 2 implementation: [RoomComicSettingsStore] backed by
+ * Room with lazy fall-through to [DataStoreComicSettingsStore] for migration.
  */
 interface ComicSettingsStore {
     suspend fun load(comicId: String): ComicSettings?
@@ -26,16 +29,18 @@ interface ComicSettingsStore {
     )
 }
 
-/** The four per-comic settings persisted across restarts. */
+/** Per-comic settings persisted across restarts. [completed] is authoritative (set by the reader). */
 data class ComicSettings(
     val page: Int,
     val readingMode: ReadingMode,
     val direction: ReadingDirection,
     val fitMode: FitMode,
+    val completed: Boolean = false,
 )
 
 private val Context.comicSettingsDataStore by preferencesDataStore(name = "comic_settings")
 
+/** Phase-1 DataStore implementation; kept as the lazy-migration fallback for [RoomComicSettingsStore]. */
 @Singleton
 class DataStoreComicSettingsStore
     @Inject
@@ -57,7 +62,13 @@ class DataStoreComicSettingsStore
             val fit =
                 prefs[stringPreferencesKey("${comicId}_fit")]
                     ?.let { runCatching { FitMode.valueOf(it) }.getOrNull() } ?: return null
-            return ComicSettings(page = page, readingMode = mode, direction = dir, fitMode = fit)
+            return ComicSettings(
+                page = page,
+                readingMode = mode,
+                direction = dir,
+                fitMode = fit,
+                completed = false,
+            )
         }
 
         override suspend fun save(
@@ -70,5 +81,63 @@ class DataStoreComicSettingsStore
                 prefs[stringPreferencesKey("${comicId}_dir")] = settings.direction.name
                 prefs[stringPreferencesKey("${comicId}_fit")] = settings.fitMode.name
             }
+        }
+    }
+
+/**
+ * Room-backed [ComicSettingsStore]. On first load after upgrade, falls through to
+ * [DataStoreComicSettingsStore] and migrates the result into Room — nothing is lost.
+ */
+@Singleton
+class RoomComicSettingsStore
+    @Inject
+    constructor(
+        private val readProgressDao: ReadProgressDao,
+        private val fallback: DataStoreComicSettingsStore,
+    ) : ComicSettingsStore {
+        override suspend fun load(comicId: String): ComicSettings? {
+            val row = readProgressDao.getByHash(comicId)
+            if (row != null) {
+                return ComicSettings(
+                    page = row.page,
+                    readingMode =
+                        runCatching {
+                            ReadingMode.valueOf(
+                                row.readingMode,
+                            )
+                        }.getOrDefault(ReadingMode.Single),
+                    direction =
+                        runCatching {
+                            ReadingDirection.valueOf(row.direction)
+                        }.getOrDefault(ReadingDirection.Ltr),
+                    fitMode =
+                        runCatching {
+                            FitMode.valueOf(
+                                row.fitMode,
+                            )
+                        }.getOrDefault(FitMode.Screen),
+                    completed = row.completed,
+                )
+            }
+            val legacy = fallback.load(comicId) ?: return null
+            save(comicId, legacy)
+            return legacy
+        }
+
+        override suspend fun save(
+            comicId: String,
+            settings: ComicSettings,
+        ) {
+            readProgressDao.upsert(
+                ReadProgressEntity(
+                    comicHash = comicId,
+                    page = settings.page,
+                    readingMode = settings.readingMode.name,
+                    direction = settings.direction.name,
+                    fitMode = settings.fitMode.name,
+                    completed = settings.completed,
+                    lastReadAt = System.currentTimeMillis(),
+                ),
+            )
         }
     }

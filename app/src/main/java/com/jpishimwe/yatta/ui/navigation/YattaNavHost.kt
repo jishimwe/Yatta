@@ -9,16 +9,20 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.jpishimwe.yatta.reader.ComicInput
-import com.jpishimwe.yatta.ui.home.HomeScreen
+import com.jpishimwe.yatta.ui.library.LibraryScreen
+import com.jpishimwe.yatta.ui.library.SeriesDetailScreen
 import com.jpishimwe.yatta.ui.reader.ReaderScreen
 
-/** Route names + argument keys for the Phase-1 nav graph (home → reader). */
 private object Routes {
-    const val HOME = "home"
+    const val LIBRARY = "library"
+    const val SERIES = "library/series/{seriesId}"
     const val READER = "reader"
+    const val ARG_SERIES_ID = "seriesId"
     const val ARG_URI = "uri"
     const val ARG_IS_FOLDER = "isFolder"
     const val READER_PATTERN = "$READER?$ARG_URI={$ARG_URI}&$ARG_IS_FOLDER={$ARG_IS_FOLDER}"
+
+    fun series(seriesId: Long) = "library/series/$seriesId"
 
     fun reader(input: ComicInput): String {
         val isFolder = input is ComicInput.Folder
@@ -26,20 +30,32 @@ private object Routes {
     }
 }
 
-/**
- * The Phase-1 navigation graph: the temporary picker [HomeScreen] hands a [ComicInput] up, we route
- * it into [ReaderScreen] by serialising the persisted URI + a folder flag into the reader route.
- */
 @Composable
 fun YattaNavHost(navController: NavHostController = rememberNavController()) {
-    NavHost(navController = navController, startDestination = Routes.HOME) {
-        composable(Routes.HOME) {
-            HomeScreen(
-                onComicPicked = { input ->
-                    navController.navigate(Routes.reader(input))
+    NavHost(navController = navController, startDestination = Routes.LIBRARY) {
+        composable(Routes.LIBRARY) {
+            LibraryScreen(
+                onSeriesTap = { seriesId ->
+                    navController.navigate(Routes.series(seriesId))
                 },
             )
         }
+
+        composable(
+            route = Routes.SERIES,
+            arguments =
+                listOf(
+                    navArgument(Routes.ARG_SERIES_ID) { type = NavType.LongType },
+                ),
+        ) {
+            SeriesDetailScreen(
+                onComicTap = { input ->
+                    navController.navigate(Routes.reader(input))
+                },
+                onBack = { navController.popBackStack() },
+            )
+        }
+
         composable(
             route = Routes.READER_PATTERN,
             arguments =

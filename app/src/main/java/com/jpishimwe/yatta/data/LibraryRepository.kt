@@ -1,0 +1,208 @@
+package com.jpishimwe.yatta.data
+
+import com.jpishimwe.yatta.data.local.ComicDao
+import com.jpishimwe.yatta.data.local.ComicEntity
+import com.jpishimwe.yatta.data.local.ComicWithProgressData
+import com.jpishimwe.yatta.data.local.LibraryDao
+import com.jpishimwe.yatta.data.local.LibraryEntity
+import com.jpishimwe.yatta.data.local.SeriesDao
+import com.jpishimwe.yatta.data.local.SeriesWithStats
+import com.jpishimwe.yatta.model.Comic
+import com.jpishimwe.yatta.model.ComicWithProgress
+import com.jpishimwe.yatta.model.FitMode
+import com.jpishimwe.yatta.model.Library
+import com.jpishimwe.yatta.model.ReadProgress
+import com.jpishimwe.yatta.model.ReadingDirection
+import com.jpishimwe.yatta.model.ReadingMode
+import com.jpishimwe.yatta.model.ReadingStatus
+import com.jpishimwe.yatta.model.Series
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class LibraryRepository
+    @Inject
+    constructor(
+        private val libraryDao: LibraryDao,
+        private val seriesDao: SeriesDao,
+        private val comicDao: ComicDao,
+    ) {
+        suspend fun addLibraryRoot(
+            rootUri: String,
+            displayName: String,
+        ): Long {
+            val existing = libraryDao.getByUri(rootUri)
+            if (existing != null) return existing.id
+            return libraryDao.insert(
+                LibraryEntity(
+                    rootUri = rootUri,
+                    displayName = displayName,
+                    addedAt = System.currentTimeMillis(),
+                ),
+            )
+        }
+
+        fun getLibraries(): Flow<List<Library>> =
+            libraryDao.getAll().map { entities ->
+                entities.map { Library(it.id, it.rootUri, it.displayName, it.addedAt) }
+            }
+
+        fun getSeriesForLibrary(libraryId: Long): Flow<List<Series>> =
+            seriesDao.getSeriesWithStatsForLibrary(libraryId).map { list ->
+                list.map { it.toDomain() }
+            }
+
+        fun searchSeries(
+            libraryId: Long,
+            query: String,
+        ): Flow<List<Series>> =
+            seriesDao.searchSeriesWithStats(libraryId, query.lowercase()).map { list ->
+                list.map { it.toDomain() }
+            }
+
+        fun getComicsForSeries(seriesId: Long): Flow<List<ComicWithProgress>> =
+            comicDao.getComicsWithProgressForSeries(seriesId).map { list ->
+                list.map { it.toDomain() }
+            }
+
+        suspend fun getComicByUri(uri: String): Comic? = comicDao.getByUri(uri)?.toDomain()
+
+        fun getSeriesById(seriesId: Long): Flow<Series?> =
+            seriesDao.getSeriesWithStatsById(seriesId).map { it?.toDomain() }
+
+        suspend fun getContentSignatureFor(uri: String): Long? =
+            comicDao.getContentSignatureByUri(uri)
+
+        suspend fun upsertSeries(
+            libraryId: Long,
+            name: String,
+            readingDirection: String?,
+        ): Long {
+            val nameKey = name.trim().lowercase()
+            return seriesDao.upsertSeries(libraryId, nameKey, name, readingDirection)
+        }
+
+        suspend fun upsertComic(
+            seriesId: Long,
+            fileUri: String,
+            comicHash: String,
+            format: String,
+            pageCount: Int,
+            title: String?,
+            seriesName: String?,
+            issueNumber: Float?,
+            contentSignature: Long,
+        ): Long {
+            val now = System.currentTimeMillis()
+            return comicDao.upsertComic(
+                ComicEntity(
+                    seriesId = seriesId,
+                    fileUri = fileUri,
+                    comicHash = comicHash,
+                    format = format,
+                    pageCount = pageCount,
+                    title = title,
+                    seriesName = seriesName,
+                    issueNumber = issueNumber,
+                    contentSignature = contentSignature,
+                    addedAt = now,
+                    updatedAt = now,
+                ),
+            )
+        }
+
+        suspend fun updateCoverThumb(
+            comicId: Long,
+            path: String,
+        ) {
+            comicDao.updateCoverThumb(comicId, path)
+        }
+
+        suspend fun setSeriesCover(
+            seriesId: Long,
+            comicId: Long,
+        ) {
+            seriesDao.setCoverComicId(seriesId, comicId)
+        }
+
+        private fun SeriesWithStats.toDomain(): Series {
+            val status =
+                when {
+                    comicCount == 0 -> ReadingStatus.Unread
+                    completedCount >= comicCount && comicCount > 0 -> ReadingStatus.Read
+                    startedCount > 0 -> ReadingStatus.InProgress
+                    else -> ReadingStatus.Unread
+                }
+            return Series(
+                id = seriesId,
+                libraryId = libraryId,
+                name = name,
+                coverThumbPath = coverThumbPath,
+                readingDirection =
+                    readingDirection?.let {
+                        runCatching { ReadingDirection.valueOf(it) }.getOrNull()
+                    },
+                comicCount = comicCount,
+                readingStatus = status,
+            )
+        }
+
+        private fun ComicEntity.toDomain(): Comic =
+            Comic(
+                id = id,
+                seriesId = seriesId,
+                fileUri = fileUri,
+                comicHash = comicHash,
+                format = format,
+                pageCount = pageCount,
+                coverThumbPath = coverThumbPath,
+                title = title,
+                seriesName = seriesName,
+                issueNumber = issueNumber,
+                addedAt = addedAt,
+            )
+
+        private fun ComicWithProgressData.toDomain(): ComicWithProgress {
+            val comic =
+                Comic(
+                    id = comicId,
+                    seriesId = seriesId,
+                    fileUri = fileUri,
+                    comicHash = comicHash,
+                    format = format,
+                    pageCount = pageCount,
+                    coverThumbPath = coverThumbPath,
+                    title = title,
+                    seriesName = seriesName,
+                    issueNumber = issueNumber,
+                    addedAt = addedAt,
+                )
+            val page = progressPage
+            val mode = progressMode
+            val dir = progressDir
+            val fit = progressFit
+            val progress =
+                if (page != null && mode != null && dir != null && fit != null) {
+                    ReadProgress(
+                        comicHash = comicHash,
+                        page = page,
+                        readingMode =
+                            runCatching { ReadingMode.valueOf(mode) }
+                                .getOrDefault(ReadingMode.Single),
+                        direction =
+                            runCatching { ReadingDirection.valueOf(dir) }
+                                .getOrDefault(ReadingDirection.Ltr),
+                        fitMode =
+                            runCatching { FitMode.valueOf(fit) }
+                                .getOrDefault(FitMode.Screen),
+                        completed = progressCompleted ?: false,
+                        lastReadAt = progressLastReadAt ?: 0L,
+                    )
+                } else {
+                    null
+                }
+            return ComicWithProgress(comic, progress)
+        }
+    }

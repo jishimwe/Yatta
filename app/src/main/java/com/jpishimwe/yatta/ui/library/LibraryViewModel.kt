@@ -1,0 +1,96 @@
+package com.jpishimwe.yatta.ui.library
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.jpishimwe.yatta.data.LibraryRepository
+import com.jpishimwe.yatta.data.ScanRepository
+import com.jpishimwe.yatta.model.Library
+import com.jpishimwe.yatta.model.ScanState
+import com.jpishimwe.yatta.model.Series
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+sealed interface LibraryUiState {
+    data object Loading : LibraryUiState
+
+    data object Empty : LibraryUiState
+
+    data class Loaded(
+        val library: Library,
+        val series: List<Series>,
+        val scanState: ScanState?,
+        val searchQuery: String = "",
+    ) : LibraryUiState
+}
+
+@OptIn(ExperimentalCoroutinesApi::class)
+@HiltViewModel
+class LibraryViewModel
+    @Inject
+    constructor(
+        private val libraryRepository: LibraryRepository,
+        private val scanRepository: ScanRepository,
+    ) : ViewModel() {
+        private val searchQuery = MutableStateFlow("")
+
+        val uiState: StateFlow<LibraryUiState> =
+            libraryRepository
+                .getLibraries()
+                .flatMapLatest { libraries ->
+                    val lib =
+                        libraries.firstOrNull()
+                            ?: return@flatMapLatest flowOf(LibraryUiState.Empty)
+
+                    combine(
+                        searchQuery.flatMapLatest { q ->
+                            if (q.isBlank()) {
+                                libraryRepository.getSeriesForLibrary(lib.id)
+                            } else {
+                                libraryRepository.searchSeries(lib.id, q)
+                            }
+                        },
+                        scanRepository.scanState(lib.id),
+                    ) { series, scanState ->
+                        LibraryUiState.Loaded(
+                            library = lib,
+                            series = series,
+                            scanState = scanState.takeIf { it.running || it.error != null },
+                            searchQuery = searchQuery.value,
+                        )
+                    }
+                }.stateIn(
+                    scope = viewModelScope,
+                    started = SharingStarted.WhileSubscribed(5_000),
+                    initialValue = LibraryUiState.Loading,
+                )
+
+        fun onSearchQueryChanged(query: String) {
+            searchQuery.value = query
+        }
+
+        fun onAddLibraryRoot(
+            rootUri: String,
+            displayName: String,
+        ) {
+            viewModelScope.launch {
+                val libraryId = libraryRepository.addLibraryRoot(rootUri, displayName)
+                scanRepository.startScan(libraryId, rootUri)
+            }
+        }
+
+        fun onStartScan() {
+            val state = uiState.value as? LibraryUiState.Loaded ?: return
+            viewModelScope.launch {
+                scanRepository.startScan(state.library.id, state.library.rootUri)
+            }
+        }
+    }

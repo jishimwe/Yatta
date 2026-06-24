@@ -1,15 +1,18 @@
 package com.jpishimwe.yatta.model
 
 /**
- * Intentionally thin in Phase 1 (page count, optional title, optional reading direction). The rich
- * `ComicInfo.xml` model lands in Phase 2; this field set is **additive** so it won't break the
- * [ComicSource][com.jpishimwe.yatta.reader.ComicSource] contract.
- *
- * [readingDirection] is populated only when cheaply known (e.g. a ComicInfo `Manga` field read while
- * the archive is already open); `null` means "unknown — fall back to the per-comic manual setting".
+ * Comic metadata. Phase-1 fields are [pageCount], [title], and [readingDirection]. Phase-2 adds the
+ * rich `ComicInfo.xml` fields. All new fields are nullable and additive — the [ComicSource] contract
+ * is unchanged; sources that can't supply a field leave it null.
  */
 data class ComicMetadata(
     val pageCount: Int,
     val title: String? = null,
     val readingDirection: ReadingDirection? = null,
+    val series: String? = null,
+    val issueNumber: Float? = null,
+    val volume: Int? = null,
+    val summary: String? = null,
+    val writer: String? = null,
+    val penciller: String? = null,
 )

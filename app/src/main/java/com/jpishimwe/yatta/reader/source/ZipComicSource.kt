@@ -1,5 +1,6 @@
 package com.jpishimwe.yatta.reader.source
 
+import com.jpishimwe.yatta.data.scan.ComicInfoParser
 import com.jpishimwe.yatta.model.ComicMetadata
 import com.jpishimwe.yatta.reader.ComicSource
 import com.jpishimwe.yatta.reader.PageError
@@ -34,13 +35,20 @@ class ZipComicSource(
 ) : ComicSource {
     private val zip: ZipFile = ZipFile.builder().setSeekableByteChannel(channelOpener.open()).get()
 
+    private val allEntries: List<ZipArchiveEntry> = Collections.list(zip.entries)
+
     private val entries: List<ZipArchiveEntry> =
-        Collections
-            .list(zip.entries)
+        allEntries
             .asSequence()
             .filter { !it.isDirectory && isImageName(it.name) }
             .sortedWith(compareBy(NaturalOrderComparator) { it.name })
             .toList()
+
+    private val comicInfoEntry: ZipArchiveEntry? =
+        allEntries.firstOrNull {
+            !it.isDirectory &&
+                it.name.substringAfterLast('/').lowercase() == "comicinfo.xml"
+        }
 
     override val pageCount: Int get() = entries.size
 
@@ -76,8 +84,28 @@ class ZipComicSource(
         }
     }
 
-    override suspend fun metadata(): ComicMetadata =
-        ComicMetadata(pageCount = pageCount, title = title)
+    override suspend fun metadata(): ComicMetadata {
+        val parsed =
+            comicInfoEntry?.let { entry ->
+                runCatching {
+                    zip
+                        .getInputStream(
+                            entry,
+                        ).use { ComicInfoParser.parse(it) }
+                }.getOrNull()
+            }
+        return ComicMetadata(
+            pageCount = pageCount,
+            title = parsed?.title ?: title,
+            readingDirection = parsed?.readingDirection,
+            series = parsed?.series,
+            issueNumber = parsed?.issueNumber,
+            volume = parsed?.volume,
+            summary = parsed?.summary,
+            writer = parsed?.writer,
+            penciller = parsed?.penciller,
+        )
+    }
 
     override suspend fun close() {
         withContext(ioDispatcher) { runCatching { zip.close() } }

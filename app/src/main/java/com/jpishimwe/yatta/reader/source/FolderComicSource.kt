@@ -1,5 +1,6 @@
 package com.jpishimwe.yatta.reader.source
 
+import com.jpishimwe.yatta.data.scan.ComicInfoParser
 import com.jpishimwe.yatta.model.ComicMetadata
 import com.jpishimwe.yatta.reader.ComicSource
 import com.jpishimwe.yatta.reader.PageError
@@ -61,8 +62,25 @@ class FolderComicSource(
         }
     }
 
-    override suspend fun metadata(): ComicMetadata =
-        ComicMetadata(pageCount = pageCount, title = title)
+    override suspend fun metadata(): ComicMetadata {
+        val allNames = provider.listNames()
+        val comicInfoName = allNames.firstOrNull { it.lowercase() == "comicinfo.xml" }
+        val parsed =
+            comicInfoName?.let { name ->
+                runCatching { provider.open(name).use { ComicInfoParser.parse(it) } }.getOrNull()
+            }
+        return ComicMetadata(
+            pageCount = pageCount,
+            title = parsed?.title ?: title,
+            readingDirection = parsed?.readingDirection,
+            series = parsed?.series,
+            issueNumber = parsed?.issueNumber,
+            volume = parsed?.volume,
+            summary = parsed?.summary,
+            writer = parsed?.writer,
+            penciller = parsed?.penciller,
+        )
+    }
 
     override suspend fun close() {
         // Provider streams are opened per-page and closed in copyPage; nothing long-lived to release.

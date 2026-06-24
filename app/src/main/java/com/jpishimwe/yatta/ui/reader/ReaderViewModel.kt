@@ -214,6 +214,7 @@ class ReaderViewModel
                         readingMode = state.readingMode,
                         direction = state.direction,
                         fitMode = state.fitMode,
+                        completed = state.currentPage >= state.pageCount - 1,
                     ),
                 )
             }
@@ -241,6 +242,7 @@ class ReaderViewModel
                                 readingMode = finalState.readingMode,
                                 direction = finalState.direction,
                                 fitMode = finalState.fitMode,
+                                completed = finalState.currentPage >= finalState.pageCount - 1,
                             ),
                         )
                     }

@@ -6,6 +6,10 @@ plugins {
     alias(libs.plugins.ktlint)
 }
 
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
 android {
     namespace = "com.jpishimwe.yatta"
     compileSdk {
@@ -80,6 +84,8 @@ dependencies {
     implementation(libs.hilt.android)
     ksp(libs.hilt.android.compiler)
     implementation(libs.androidx.hilt.navigation.compose)
+    implementation(libs.androidx.hilt.work)
+    ksp(libs.androidx.hilt.compiler)
 
     // Room
     implementation(libs.androidx.room.runtime)
@@ -89,8 +95,8 @@ dependencies {
     // DataStore
     implementation(libs.androidx.datastore.preferences)
 
-    // WorkManager
-    implementation(libs.androidx.work.runtime)
+    // WorkManager (ktx for CoroutineWorker)
+    implementation(libs.androidx.work.runtime.ktx)
 
     // Images / rendering
     implementation(libs.coil.compose)
@@ -102,6 +108,8 @@ dependencies {
     implementation(libs.commons.compress)
 
     // Unit tests
+    // kxml2: XmlPullParser impl for ComicInfoParserTest (Android stubs don't include it)
+    testImplementation(libs.kxml2)
     testImplementation(libs.junit5.api)
     testRuntimeOnly(libs.junit5.engine)
     testRuntimeOnly(libs.junit5.launcher)

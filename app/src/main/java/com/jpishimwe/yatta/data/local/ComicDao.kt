@@ -1,0 +1,94 @@
+package com.jpishimwe.yatta.data.local
+
+import androidx.room.ColumnInfo
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Transaction
+import androidx.room.Update
+import kotlinx.coroutines.flow.Flow
+
+data class ComicWithProgressData(
+    @ColumnInfo(name = "id") val comicId: Long,
+    @ColumnInfo(name = "series_id") val seriesId: Long,
+    @ColumnInfo(name = "file_uri") val fileUri: String,
+    @ColumnInfo(name = "comic_hash") val comicHash: String,
+    @ColumnInfo(name = "format") val format: String,
+    @ColumnInfo(name = "page_count") val pageCount: Int,
+    @ColumnInfo(name = "cover_thumb_path") val coverThumbPath: String?,
+    @ColumnInfo(name = "title") val title: String?,
+    @ColumnInfo(name = "series_name") val seriesName: String?,
+    @ColumnInfo(name = "issue_number") val issueNumber: Float?,
+    @ColumnInfo(name = "added_at") val addedAt: Long,
+    @ColumnInfo(name = "rp_page") val progressPage: Int?,
+    @ColumnInfo(name = "rp_mode") val progressMode: String?,
+    @ColumnInfo(name = "rp_dir") val progressDir: String?,
+    @ColumnInfo(name = "rp_fit") val progressFit: String?,
+    @ColumnInfo(name = "rp_completed") val progressCompleted: Boolean?,
+    @ColumnInfo(name = "rp_last_read") val progressLastReadAt: Long?,
+)
+
+@Dao
+interface ComicDao {
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insert(comic: ComicEntity): Long
+
+    @Update
+    suspend fun update(comic: ComicEntity)
+
+    @Query("SELECT * FROM comics WHERE file_uri = :uri LIMIT 1")
+    suspend fun getByUri(uri: String): ComicEntity?
+
+    @Query("SELECT * FROM comics WHERE comic_hash = :hash LIMIT 1")
+    suspend fun getByHash(hash: String): ComicEntity?
+
+    @Query("UPDATE comics SET cover_thumb_path = :path WHERE id = :comicId")
+    suspend fun updateCoverThumb(
+        comicId: Long,
+        path: String,
+    )
+
+    @Query(
+        """
+        SELECT c.id, c.series_id, c.file_uri, c.comic_hash, c.format, c.page_count,
+               c.cover_thumb_path, c.title, c.series_name, c.issue_number, c.added_at,
+               rp.page AS rp_page, rp.reading_mode AS rp_mode, rp.direction AS rp_dir,
+               rp.fit_mode AS rp_fit, rp.completed AS rp_completed, rp.last_read_at AS rp_last_read
+        FROM comics c
+        LEFT JOIN read_progress rp ON rp.comic_hash = c.comic_hash
+        WHERE c.series_id = :seriesId
+        ORDER BY c.issue_number ASC NULLS LAST, c.title ASC
+        """,
+    )
+    fun getComicsWithProgressForSeries(seriesId: Long): Flow<List<ComicWithProgressData>>
+
+    @Query("SELECT content_signature FROM comics WHERE file_uri = :uri LIMIT 1")
+    suspend fun getContentSignatureByUri(uri: String): Long?
+
+    @Query("SELECT * FROM comics WHERE series_id = :seriesId ORDER BY issue_number ASC, title ASC")
+    fun getComicsForSeries(seriesId: Long): Flow<List<ComicEntity>>
+
+    @Transaction
+    suspend fun upsertComic(entity: ComicEntity): Long {
+        val existing = getByUri(entity.fileUri)
+        return if (existing == null) {
+            insert(entity)
+        } else {
+            update(
+                existing.copy(
+                    seriesId = entity.seriesId,
+                    comicHash = entity.comicHash,
+                    format = entity.format,
+                    pageCount = entity.pageCount,
+                    title = entity.title ?: existing.title,
+                    seriesName = entity.seriesName ?: existing.seriesName,
+                    issueNumber = entity.issueNumber ?: existing.issueNumber,
+                    contentSignature = entity.contentSignature,
+                    updatedAt = entity.updatedAt,
+                ),
+            )
+            existing.id
+        }
+    }
+}

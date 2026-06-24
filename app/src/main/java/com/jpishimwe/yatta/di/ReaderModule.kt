@@ -3,7 +3,7 @@ package com.jpishimwe.yatta.di
 import android.app.ActivityManager
 import android.content.Context
 import com.jpishimwe.yatta.data.ComicSettingsStore
-import com.jpishimwe.yatta.data.DataStoreComicSettingsStore
+import com.jpishimwe.yatta.data.RoomComicSettingsStore
 import com.jpishimwe.yatta.reader.decode.FileSubSamplingSourceFactory
 import com.jpishimwe.yatta.reader.decode.MemoryBudget
 import com.jpishimwe.yatta.reader.decode.PageExtractionCache
@@ -26,7 +26,7 @@ import javax.inject.Singleton
 abstract class ReaderModule {
     @Binds
     @Singleton
-    abstract fun bindComicSettingsStore(impl: DataStoreComicSettingsStore): ComicSettingsStore
+    abstract fun bindComicSettingsStore(impl: RoomComicSettingsStore): ComicSettingsStore
 
     companion object {
         @Provides

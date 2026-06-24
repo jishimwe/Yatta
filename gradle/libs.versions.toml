@@ -27,6 +27,9 @@ datastore = "1.2.1"
 # Background work
 work = "2.11.2"
 
+# AndroidX Hilt — worker factory (separate from Dagger hilt-android-compiler)
+androidxHilt = "1.2.0"
+
 # Images / rendering
 coil = "3.1.0"
 telephoto = "0.19.0"
@@ -37,6 +40,9 @@ commonsCompress = "1.28.0"
 
 # Code quality
 ktlint = "14.2.0"
+
+# kxml2 — XmlPullParser implementation for JVM unit tests (Android SDK bundles it but not in test stubs)
+kxml2 = "2.3.0"
 
 # Testing
 junit = "4.13.2"
@@ -89,8 +95,12 @@ androidx-room-testing = { group = "androidx.room", name = "room-testing", versio
 # DataStore (preferences)
 androidx-datastore-preferences = { group = "androidx.datastore", name = "datastore-preferences", version.ref = "datastore" }
 
-# WorkManager (library scan / import / thumbnail generation — Hilt worker factory wired in Phase 2)
-androidx-work-runtime = { group = "androidx.work", name = "work-runtime", version.ref = "work" }
+# WorkManager (library scan / import / thumbnail generation)
+androidx-work-runtime-ktx = { group = "androidx.work", name = "work-runtime-ktx", version.ref = "work" }
+
+# AndroidX Hilt worker factory (@HiltWorker processed by this, NOT by hilt-android-compiler)
+androidx-hilt-work = { group = "androidx.hilt", name = "hilt-work", version.ref = "androidxHilt" }
+androidx-hilt-compiler = { group = "androidx.hilt", name = "hilt-compiler", version.ref = "androidxHilt" }
 
 # Coil 3 (Compose-native image loading; note group changed to io.coil-kt.coil3 in v3)
 coil-compose = { group = "io.coil-kt.coil3", name = "coil-compose", version.ref = "coil" }
@@ -104,6 +114,9 @@ androidx-palette = { group = "androidx.palette", name = "palette-ktx", version.r
 
 # Apache Commons Compress — random-access ZIP (CBZ) over a seekable channel; one entry at a time
 commons-compress = { group = "org.apache.commons", name = "commons-compress", version.ref = "commonsCompress" }
+
+# kxml2 XmlPullParser impl (for unit tests that parse XML without the Android framework)
+kxml2 = { group = "net.sf.kxml", name = "kxml2", version.ref = "kxml2" }
 
 # Unit testing
 junit5-api = { group = "org.junit.jupiter", name = "junit-jupiter-api", version.ref = "junit5" }
