@@ -45,11 +45,13 @@ class FilenameParser
                 listOf(
                     // "- Issue 023" or "- Issue 23.5"
                     Regex("""(?i)\s*[-–]\s*issue\s+(\d+(?:\.\d+)?)\s*$"""),
-                    // "v01 #023" or "v1 #23.5"
+                    // "v01 #023" or "v1 #23.5" — volume + issue
                     Regex("""(?i)\s+v\d+\s+#(\d+(?:\.\d+)?)\s*$"""),
                     // "#023" or "#23.5"
                     Regex("""(?i)\s+#(\d+(?:\.\d+)?)\s*$"""),
-                    // bare " 023" or " 023.5" at end (3+ digits to avoid matching year-like numbers)
+                    // "V01(GroupName)", "Vol.03", "v1.5" — volume as issue, optional trailing group tag
+                    Regex("""(?i)\s+v(?:ol\.?\s*)?(\d+(?:\.\d+)?)(?:\s*\([^)]*\))?\s*$"""),
+                    // bare " 023" or " 023.5" at end
                     Regex("""(?i)\s+0*(\d{1,4}(?:\.\d+)?)\s*$"""),
                 )
         }

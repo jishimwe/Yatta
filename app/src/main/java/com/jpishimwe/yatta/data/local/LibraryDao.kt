@@ -19,4 +19,7 @@ interface LibraryDao {
 
     @Query("DELETE FROM libraries WHERE id = :id")
     suspend fun deleteById(id: Long)
+
+    @Query("DELETE FROM libraries")
+    suspend fun deleteAll()
 }

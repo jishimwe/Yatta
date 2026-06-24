@@ -33,8 +33,10 @@ class LibraryRepository
             rootUri: String,
             displayName: String,
         ): Long {
+            // Phase 2: single library root — re-scan same folder or replace with new folder.
             val existing = libraryDao.getByUri(rootUri)
             if (existing != null) return existing.id
+            libraryDao.deleteAll() // clear previous library (and cascade-deletes its series/comics)
             return libraryDao.insert(
                 LibraryEntity(
                     rootUri = rootUri,

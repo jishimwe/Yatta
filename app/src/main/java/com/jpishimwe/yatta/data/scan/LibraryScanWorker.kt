@@ -99,9 +99,10 @@ class LibraryScanWorker
                     done++
                     setProgress(workDataOf(KEY_DONE to done, KEY_TOTAL to total))
                 }
-                if (skippedUnsupported > 0) {
-                    Log.i(TAG, "doWork: skipped $skippedUnsupported unsupported-format files (CBR/CB7/CBT — Phase 5)")
-                }
+                Log.d(
+                    TAG,
+                    "doWork: Phase 2 produced ${scanned.size} scanned comics (skipped $skippedUnsupported unsupported)",
+                )
 
                 // ── Phase 3: group → upsert series → upsert comics ───────────────────
                 // Key: trimmed-lowercase series name
@@ -165,6 +166,13 @@ class LibraryScanWorker
                         }
                     }
                 }
+
+                Log.d(
+                    TAG,
+                    "doWork: Phase 3 wrote ${comicsBySeriesId.values.sumOf {
+                        it.size
+                    }} comics across ${comicsBySeriesId.size} series",
+                )
 
                 val successMsg =
                     if (scanned.isEmpty() && skippedUnsupported > 0) {
@@ -287,7 +295,12 @@ class LibraryScanWorker
             val children = mutableListOf<Child>()
             val cursor =
                 context.contentResolver.query(childrenUri, projection, null, null, null)
-            Log.d(TAG, "walkTree: cursor=${cursor?.let { "${it.count} rows, cols=${it.columnNames.toList()}" } ?: "null"}")
+            Log.d(
+                TAG,
+                "walkTree: cursor=${cursor?.let {
+                    "${it.count} rows, cols=${it.columnNames.toList()}"
+                } ?: "null"}",
+            )
             cursor?.use {
                 val idCol =
                     it.getColumnIndex(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
@@ -299,7 +312,10 @@ class LibraryScanWorker
                 val sizeCol =
                     it.getColumnIndex(DocumentsContract.Document.COLUMN_SIZE)
                 if (idCol < 0 || nameCol < 0 || mimeCol < 0) {
-                    Log.w(TAG, "walkTree: missing required columns idCol=$idCol nameCol=$nameCol mimeCol=$mimeCol")
+                    Log.w(
+                        TAG,
+                        "walkTree: missing required columns idCol=$idCol nameCol=$nameCol mimeCol=$mimeCol",
+                    )
                     return
                 }
                 while (it.moveToNext()) {
