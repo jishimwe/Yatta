@@ -112,8 +112,7 @@ fun CoverCard(
                                 Brush.verticalGradient(
                                     listOf(Color.Transparent, Color.Black.copy(alpha = 0.72f)),
                                 ),
-                            )
-                            .padding(horizontal = Spacing.sm, vertical = Spacing.sm),
+                            ).padding(horizontal = Spacing.sm, vertical = Spacing.sm),
                 ) {
                     Text(
                         text = title,

@@ -86,7 +86,9 @@ fun HeroBackdrop(
                     .fillMaxSize(0.4f)
                     .align(Alignment.TopCenter)
                     .background(
-                        Brush.verticalGradient(listOf(bgColor.copy(alpha = 0.6f), Color.Transparent)),
+                        Brush.verticalGradient(
+                            listOf(bgColor.copy(alpha = 0.6f), Color.Transparent),
+                        ),
                     ),
         )
 
