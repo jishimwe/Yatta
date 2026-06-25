@@ -19,20 +19,24 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.jpishimwe.yatta.ui.theme.BricolageGrotesque
 import com.jpishimwe.yatta.ui.theme.YattaTheme
 
 /**
  * Flat, cover-forward card for the library grid and rails. **No Material card chrome, no elevation**
- * — the art is the surface (design-language §6). A thin reading-progress bar sits on the bottom edge;
- * an optional single-line caption can appear beneath (used in rails, not the grid). Participates in
+ * — the art is the surface (design-language §6). A thin reading-progress bar sits on the bottom edge.
+ * When [overlayTitle] is true the title is rendered over the art with a gradient scrim (grid/rail
+ * mode); when false the optional [showCaption] renders it as a below-art label. Participates in
  * shared-element transitions when [sharedElementKey] and both transition scopes are present.
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
@@ -44,6 +48,7 @@ fun CoverCard(
     progressFraction: Float = 0f,
     progressColor: Color? = null,
     showCaption: Boolean = false,
+    overlayTitle: Boolean = false,
     sharedElementKey: Any? = null,
     onClick: () -> Unit = {},
 ) {
@@ -93,6 +98,34 @@ fun CoverCard(
                         contentDescription = null,
                         modifier = Modifier.size(40.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
+            if (overlayTitle) {
+                Box(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .align(Alignment.BottomCenter)
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(Color.Transparent, Color.Black.copy(alpha = 0.72f)),
+                                ),
+                            )
+                            .padding(horizontal = Spacing.sm, vertical = Spacing.sm),
+                ) {
+                    Text(
+                        text = title,
+                        style =
+                            MaterialTheme.typography.labelMedium.copy(
+                                fontFamily = BricolageGrotesque,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Color.White,
+                            ),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
             }

@@ -32,7 +32,7 @@ fun CoverRail(
                     coverPath = cwp.comic.coverThumbPath,
                     title = cwp.comic.title ?: cwp.comic.seriesName ?: "",
                     progressFraction = cwp.progressFraction,
-                    showCaption = true,
+                    overlayTitle = true,
                     onClick = { onItemClick(cwp) },
                     modifier = Modifier.width(132.dp),
                 )

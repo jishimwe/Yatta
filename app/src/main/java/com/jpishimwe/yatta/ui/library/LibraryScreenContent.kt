@@ -8,11 +8,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Book
 import androidx.compose.material.icons.filled.Refresh
@@ -21,31 +25,78 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DockedSearchBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.window.core.layout.WindowWidthSizeClass
 import com.jpishimwe.yatta.model.ComicWithProgress
 import com.jpishimwe.yatta.model.ScanState
+import com.jpishimwe.yatta.model.Series
 import com.jpishimwe.yatta.ui.designsystem.CoverCard
 import com.jpishimwe.yatta.ui.designsystem.CoverPaletteCache
 import com.jpishimwe.yatta.ui.designsystem.CoverRail
 import com.jpishimwe.yatta.ui.designsystem.EmptyState
-import com.jpishimwe.yatta.ui.designsystem.HeroSpotlight
+import com.jpishimwe.yatta.ui.designsystem.HeroCarousel
+import com.jpishimwe.yatta.ui.designsystem.HeroContent
+import com.jpishimwe.yatta.ui.designsystem.HeroKind
+import com.jpishimwe.yatta.ui.designsystem.HeroPage
 import com.jpishimwe.yatta.ui.designsystem.SectionHeader
 import com.jpishimwe.yatta.ui.designsystem.Spacing
-import com.jpishimwe.yatta.ui.designsystem.rememberCoverSeedColor
+import com.jpishimwe.yatta.ui.designsystem.YattaShapes
+
+/**
+ * Selects carousel content from the three library lists using the fallback chain:
+ * in-progress tomes → recently-added-deduped-to-series → full series list → null.
+ */
+fun selectHeroContent(
+    continueReading: List<ComicWithProgress>,
+    recentlyAdded: List<ComicWithProgress>,
+    series: List<Series>,
+): HeroContent? {
+    if (continueReading.isNotEmpty()) {
+        return HeroContent(
+            pages = continueReading.map { HeroPage.Tome(it) },
+            kind = HeroKind.ContinueReading,
+        )
+    }
+
+    val recentSeriesIds = recentlyAdded.map { it.comic.seriesId }.distinct()
+    val seriesById = series.associateBy { it.id }
+    val recentSeries = recentSeriesIds.mapNotNull { seriesById[it] }
+    if (recentSeries.isNotEmpty()) {
+        return HeroContent(
+            pages = recentSeries.map { HeroPage.SeriesPage(it) },
+            kind = HeroKind.RecentlyAdded,
+        )
+    }
+
+    if (series.isNotEmpty()) {
+        return HeroContent(
+            pages = series.map { HeroPage.SeriesPage(it) },
+            kind = HeroKind.Library,
+        )
+    }
+
+    return null
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -61,96 +112,159 @@ fun LibraryScreenContent(
 ) {
     var searchActive by rememberSaveable { mutableStateOf(false) }
 
-    Scaffold(
-        modifier = modifier,
-        containerColor = MaterialTheme.colorScheme.background,
-        floatingActionButton = {
-            FloatingActionButton(onClick = onAddLibraryRoot) {
-                Icon(Icons.Default.Add, contentDescription = "Add library folder")
-            }
-        },
-    ) { innerPadding ->
+    Box(modifier = modifier.fillMaxSize()) {
         when (uiState) {
             LibraryUiState.Loading ->
-                Box(
-                    Modifier.fillMaxSize().padding(innerPadding),
-                    contentAlignment = Alignment.Center,
-                ) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator()
                 }
 
-            LibraryUiState.Empty ->
-                Box(
-                    Modifier.fillMaxSize().padding(innerPadding),
-                    contentAlignment = Alignment.Center,
-                ) {
+            LibraryUiState.Empty -> {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     EmptyState(
                         icon = Icons.Default.Book,
                         title = "No library yet",
-                        subtitle = "Tap + to add your comics folder",
+                        subtitle = "Tap + (top right) to add your comics folder",
                     )
                 }
+                TopOverlay(
+                    searchActive = searchActive,
+                    searchQuery = "",
+                    onSearchActivate = { searchActive = true },
+                    onSearchClose = { searchActive = false },
+                    onSearchQuery = onSearchQueryChanged,
+                    onRescan = onRescan,
+                    onAddLibraryRoot = onAddLibraryRoot,
+                    clusterModifier = Modifier.align(Alignment.TopEnd),
+                )
+            }
 
-            is LibraryUiState.Loaded ->
-                Column(Modifier.fillMaxSize().padding(innerPadding)) {
-                    Masthead(
-                        onToggleSearch = { searchActive = !searchActive },
-                        onRescan = onRescan,
+            is LibraryUiState.Loaded -> {
+                val heroContent =
+                    selectHeroContent(
+                        uiState.continueReading,
+                        uiState.recentlyAdded,
+                        uiState.series,
                     )
 
-                    if (searchActive || uiState.searchQuery.isNotBlank()) {
-                        DockedSearchBar(
-                            query = uiState.searchQuery,
-                            onQueryChange = onSearchQueryChanged,
-                            onSearch = { searchActive = false },
-                            active = searchActive,
-                            onActiveChange = { searchActive = it },
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
-                            placeholder = { Text("Search series…") },
-                        ) {}
-                    }
+                var clusterHeightPx by remember { mutableIntStateOf(0) }
+                val clusterHeightDp =
+                    with(LocalDensity.current) { clusterHeightPx.toDp() }
 
-                    uiState.scanState?.let { ScanBanner(it) }
+                LibraryGrid(
+                    uiState = uiState,
+                    heroContent = heroContent,
+                    paletteCache = paletteCache,
+                    onSeriesTap = onSeriesTap,
+                    onComicTap = onComicTap,
+                    topPadding = clusterHeightDp + Spacing.sm,
+                    modifier = Modifier.fillMaxSize(),
+                )
 
-                    LibraryGrid(
-                        uiState = uiState,
-                        paletteCache = paletteCache,
-                        onSeriesTap = onSeriesTap,
-                        onComicTap = onComicTap,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
+                TopOverlay(
+                    searchActive = searchActive,
+                    searchQuery = uiState.searchQuery,
+                    onSearchActivate = { searchActive = true },
+                    onSearchClose = {
+                        searchActive = false
+                        onSearchQueryChanged("")
+                    },
+                    onSearchQuery = onSearchQueryChanged,
+                    onRescan = onRescan,
+                    onAddLibraryRoot = onAddLibraryRoot,
+                    clusterModifier =
+                        Modifier
+                            .align(Alignment.TopEnd)
+                            .onSizeChanged { clusterHeightPx = it.height },
+                )
+            }
         }
     }
 }
 
+/**
+ * The top-level overlay that is either the pinned cluster (search + menu + add) or, when
+ * [searchActive] is true, a full-width search bar. They are mutually exclusive — no z-fighting.
+ * [clusterModifier] receives alignment from the caller's BoxScope.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Masthead(
-    onToggleSearch: () -> Unit,
+private fun TopOverlay(
+    searchActive: Boolean,
+    searchQuery: String,
+    onSearchActivate: () -> Unit,
+    onSearchClose: () -> Unit,
+    onSearchQuery: (String) -> Unit,
     onRescan: () -> Unit,
+    onAddLibraryRoot: () -> Unit,
+    clusterModifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = "Library",
-            style = MaterialTheme.typography.displaySmall,
-            color = MaterialTheme.colorScheme.onBackground,
-        )
-        Row {
-            IconButton(onClick = onToggleSearch) {
-                Icon(Icons.Default.Search, contentDescription = "Search")
+    if (searchActive) {
+        DockedSearchBar(
+            query = searchQuery,
+            onQueryChange = onSearchQuery,
+            onSearch = { onSearchClose() },
+            active = true,
+            onActiveChange = { if (!it) onSearchClose() },
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(horizontal = Spacing.lg),
+            placeholder = { Text("Search series…") },
+            leadingIcon = {
+                IconButton(onClick = onSearchClose) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Close search")
+                }
+            },
+        ) {}
+    } else {
+        Row(
+            modifier =
+                clusterModifier
+                    .statusBarsPadding()
+                    .padding(Spacing.lg),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
+                shadowElevation = 2.dp,
+                onClick = onSearchActivate,
+            ) {
+                Icon(
+                    Icons.Default.Search,
+                    contentDescription = "Search",
+                    modifier = Modifier.padding(Spacing.sm),
+                    tint = MaterialTheme.colorScheme.onSurface,
+                )
             }
-            IconButton(onClick = onRescan) {
-                Icon(Icons.Default.Refresh, contentDescription = "Re-scan")
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
+                shadowElevation = 2.dp,
+                onClick = onRescan,
+            ) {
+                Icon(
+                    Icons.Default.Refresh,
+                    contentDescription = "Re-scan",
+                    modifier = Modifier.padding(Spacing.sm),
+                    tint = MaterialTheme.colorScheme.onSurface,
+                )
+            }
+            FloatingActionButton(
+                onClick = onAddLibraryRoot,
+                shape = YattaShapes.fab,
+                containerColor = MaterialTheme.colorScheme.primary,
+                elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 2.dp),
+                modifier = Modifier.size(40.dp),
+            ) {
+                Icon(
+                    Icons.Default.Add,
+                    contentDescription = "Add library folder",
+                    tint = MaterialTheme.colorScheme.onPrimary,
+                )
             }
         }
     }
@@ -194,17 +308,19 @@ private fun ScanBanner(scanState: ScanState) {
 @Composable
 private fun LibraryGrid(
     uiState: LibraryUiState.Loaded,
+    heroContent: HeroContent?,
     paletteCache: CoverPaletteCache,
     onSeriesTap: (Long) -> Unit,
     onComicTap: (ComicWithProgress) -> Unit,
+    topPadding: Dp,
     modifier: Modifier = Modifier,
 ) {
     val windowInfo = currentWindowAdaptiveInfo()
     val columns =
         when (windowInfo.windowSizeClass.windowWidthSizeClass) {
-            WindowWidthSizeClass.EXPANDED -> 6
-            WindowWidthSizeClass.MEDIUM -> 4
-            else -> 3
+            WindowWidthSizeClass.EXPANDED -> 5
+            WindowWidthSizeClass.MEDIUM -> 3
+            else -> 2
         }
 
     LazyVerticalGrid(
@@ -214,33 +330,28 @@ private fun LibraryGrid(
             PaddingValues(
                 start = Spacing.lg,
                 end = Spacing.lg,
-                top = Spacing.sm,
+                top = topPadding,
                 bottom = Spacing.xxl,
             ),
         horizontalArrangement = Arrangement.spacedBy(Spacing.lg),
-        verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+        verticalArrangement = Arrangement.spacedBy(Spacing.xl),
     ) {
-        // Hero spotlight — the most-recent in-progress comic
-        val hero = uiState.continueReading.firstOrNull()
-        if (hero != null) {
+        uiState.scanState?.let { scanState ->
+            item(span = { GridItemSpan(columns) }) { ScanBanner(scanState) }
+        }
+
+        if (heroContent != null) {
             item(span = { GridItemSpan(columns) }) {
-                val seed = rememberCoverSeedColor(hero.comic.coverThumbPath, paletteCache)
-                HeroSpotlight(item = hero, seedColor = seed, onResume = onComicTap)
-            }
-            val moreContinue = uiState.continueReading.drop(1)
-            if (moreContinue.isNotEmpty()) {
-                item(span = { GridItemSpan(columns) }) {
-                    CoverRail(
-                        title = "Continue reading",
-                        items = moreContinue,
-                        onItemClick = onComicTap,
-                    )
-                }
+                HeroCarousel(
+                    heroContent = heroContent,
+                    paletteCache = paletteCache,
+                    onComicTap = onComicTap,
+                    onSeriesTap = onSeriesTap,
+                )
             }
         }
 
-        // Recently added rail
-        if (uiState.recentlyAdded.isNotEmpty()) {
+        if (uiState.recentlyAdded.isNotEmpty() && heroContent?.kind != HeroKind.RecentlyAdded) {
             item(span = { GridItemSpan(columns) }) {
                 CoverRail(
                     title = "Recently added",
@@ -250,9 +361,8 @@ private fun LibraryGrid(
             }
         }
 
-        // Series section
         item(span = { GridItemSpan(columns) }) {
-            SectionHeader(title = "Series")
+            SectionHeader(title = "${uiState.series.size} series")
         }
 
         if (uiState.series.isEmpty()) {
@@ -277,6 +387,7 @@ private fun LibraryGrid(
                 CoverCard(
                     coverPath = series.coverThumbPath,
                     title = series.name,
+                    overlayTitle = true,
                     sharedElementKey = "series-cover-${series.id}",
                     onClick = { onSeriesTap(series.id) },
                 )
