@@ -19,13 +19,20 @@ val BricolageGrotesque =
         Font(R.font.bricolage_grotesque_variable, weight = FontWeight.ExtraBold),
     )
 
+/** Hanken Grotesk variable font — body/label styles. OFL license in licenses/hanken-grotesque-OFL.txt. */
+val HankenGrotesk =
+    FontFamily(
+        Font(R.font.hanken_grotesk_variable, weight = FontWeight.Normal),
+        Font(R.font.hanken_grotesk_variable, weight = FontWeight.Medium),
+        Font(R.font.hanken_grotesk_variable, weight = FontWeight.SemiBold),
+        Font(R.font.hanken_grotesk_variable, weight = FontWeight.Bold),
+    )
+
 private val base = Typography()
 
 /**
- * Yatta editorial type scale: Bricolage Grotesque at confident display sizes for
- * display/headline/title (louder than Material defaults — the masthead/hero read as designed);
- * system neutral for body/label so reading text stays comfortable. See
- * docs/features/design-language/design-language-plan.md §3.
+ * Yatta editorial type scale: Bricolage Grotesque for display/headline/title; Hanken Grotesk for
+ * body/label — grounded reading text paired with the editorial display face.
  */
 val YattaTypography =
     Typography(
@@ -95,14 +102,52 @@ val YattaTypography =
                 lineHeight = 20.sp,
                 letterSpacing = 0.1.sp,
             ),
-        bodyLarge = base.bodyLarge,
-        bodyMedium = base.bodyMedium,
-        bodySmall = base.bodySmall,
-        labelLarge = base.labelLarge,
-        labelMedium = base.labelMedium,
-        labelSmall =
-            base.labelSmall.copy(
+        bodyLarge =
+            TextStyle(
+                fontFamily = HankenGrotesk,
+                fontWeight = FontWeight.Normal,
+                fontSize = 16.sp,
+                lineHeight = 24.sp,
+                letterSpacing = 0.5.sp,
+            ),
+        bodyMedium =
+            TextStyle(
+                fontFamily = HankenGrotesk,
+                fontWeight = FontWeight.Normal,
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
+                letterSpacing = 0.25.sp,
+            ),
+        bodySmall =
+            TextStyle(
+                fontFamily = HankenGrotesk,
+                fontWeight = FontWeight.Normal,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
+                letterSpacing = 0.4.sp,
+            ),
+        labelLarge =
+            TextStyle(
+                fontFamily = HankenGrotesk,
                 fontWeight = FontWeight.Medium,
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
+                letterSpacing = 0.1.sp,
+            ),
+        labelMedium =
+            TextStyle(
+                fontFamily = HankenGrotesk,
+                fontWeight = FontWeight.Medium,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
+                letterSpacing = 0.5.sp,
+            ),
+        labelSmall =
+            TextStyle(
+                fontFamily = HankenGrotesk,
+                fontWeight = FontWeight.Medium,
+                fontSize = 11.sp,
+                lineHeight = 16.sp,
                 letterSpacing = 0.8.sp,
             ),
     )
