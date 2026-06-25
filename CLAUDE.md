@@ -207,8 +207,8 @@ Before marking any work complete:
 
 ## Current Status
 
-- **Phase**: Phase 3 (Design & Motion) — complete.
-- **Done**: Phase 0 foundations, Phase 1 reader engine (CBZ/Folder/PDF, spreads, webtoon, fit modes, resume), Phase 2 library (Room DB, background scan worker, series-grouped cover grid, series detail, ComicInfo.xml parsing, cover thumbnails), Phase 3 design & motion (Bricolage Grotesque font, brand palette, design-system tokens, cover-driven palette theming, CoverCard/CoverRail home rails, SharedTransitionLayout cover→reader transition, Haze glass reader chrome, reduced-motion/high-contrast accessibility).
+- **Phase**: Library Redesign (post-Phase 3) — complete.
+- **Done**: Phase 0 foundations, Phase 1 reader engine (CBZ/Folder/PDF, spreads, webtoon, fit modes, resume), Phase 2 library (Room DB, background scan worker, series-grouped cover grid, series detail, ComicInfo.xml parsing, cover thumbnails), Phase 3 design & motion (Bricolage Grotesque, brand palette, design-system tokens, cover-driven palette theming, CoverCard/CoverRail home rails, SharedTransitionLayout cover→reader transition, Haze glass reader chrome, reduced-motion/high-contrast accessibility), Library Redesign (HeroCarousel with crossfading blurred backdrop + auto-advance, Hanken Grotesk dual-typeface, overlay-title covers, pinned cluster FAB, selectHeroContent/selectFeaturedComic selectors, series detail HeroBackdrop header).
 - **Next**: Phase 4 — metadata editor (ComicInfo.xml read/write, batch editing).
 
 ---
