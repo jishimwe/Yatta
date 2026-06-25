@@ -23,6 +23,7 @@ import com.jpishimwe.yatta.reader.decode.SpreadCompositor
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -57,6 +58,16 @@ class ReaderViewModel
 
         private var source: ComicSource? = null
         private var currentComicId: String? = null
+
+        /**
+         * Per-page spread layout — wide pages (already-double spreads) stand alone. Held separately
+         * from [uiState] so the header scan can publish it without perturbing the page-event stream.
+         * `null` until the scan completes; the spread pager falls back to a provisional all-pairs
+         * layout in the meantime.
+         */
+        private val _spreadLayout = MutableStateFlow<List<SpreadSlot>?>(null)
+        val spreadLayout: StateFlow<List<SpreadSlot>?> = _spreadLayout.asStateFlow()
+        private var layoutJob: Job? = null
 
         private val prefetcher = Prefetcher(scope = viewModelScope, ioDispatcher = ioDispatcher)
 
@@ -131,7 +142,25 @@ class ReaderViewModel
                 if (saved == null) inferAndApplyReadingMode(opened)
                 val currentPage = (_uiState.value as? ReaderUiState.Loaded)?.currentPage ?: 0
                 prefetcher.warmAround(opened, currentPage, opened.pageCount)
+                computeSpreadLayout(opened)
             }
+        }
+
+        /**
+         * Scans every page's header dimensions (cheap — no decode) to build the spread layout, so a
+         * page that is already a two-page spread occupies its own slot instead of being paired. Runs
+         * off the main thread and publishes to [spreadLayout]; a failure to size a page leaves it as
+         * a normal portrait page.
+         */
+        private fun computeSpreadLayout(src: ComicSource) {
+            layoutJob =
+                viewModelScope.launch(ioDispatcher) {
+                    val wide =
+                        (0 until src.pageCount).map { i ->
+                            runCatching { src.pageDimensions(i) }.getOrNull()?.isWideSpread()
+                        }
+                    _spreadLayout.value = buildSpreadLayout(wide)
+                }
         }
 
         /**
@@ -222,6 +251,9 @@ class ReaderViewModel
 
         private suspend fun closeSource() {
             prefetcher.cancel()
+            layoutJob?.cancel()
+            layoutJob = null
+            _spreadLayout.value = null
             source?.close()
             source = null
             currentComicId = null

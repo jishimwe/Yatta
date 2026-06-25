@@ -1,5 +1,6 @@
 package com.jpishimwe.yatta.ui.reader
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
@@ -9,8 +10,10 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
@@ -41,96 +44,101 @@ internal fun SinglePager(
             .collect { onEvent(ReaderEvent.PageChanged(it)) }
     }
 
-    HorizontalPager(
-        state = pagerState,
-        reverseLayout = rtl,
-        modifier = Modifier.fillMaxSize().hazeSource(state = hazeState),
-    ) { page ->
-        ReaderPage(
-            index = page,
-            fitMode = state.fitMode,
-            loadPage = loadPage,
-            onToggleChrome = { onEvent(ReaderEvent.ToggleChrome) },
+    Box(modifier = Modifier.fillMaxSize()) {
+        HorizontalPager(
+            state = pagerState,
+            reverseLayout = rtl,
+            modifier = Modifier.fillMaxSize().hazeSource(state = hazeState),
+        ) { page ->
+            ReaderPage(
+                index = page,
+                fitMode = state.fitMode,
+                loadPage = loadPage,
+                onToggleChrome = { onEvent(ReaderEvent.ToggleChrome) },
+            )
+        }
+
+        ReaderBottomBar(
+            state = state,
+            hazeState = hazeState,
+            currentPage = pagerState.currentPage,
+            onSeekTo = { scope.launch { pagerState.scrollToPage(it) } },
+            modifier = Modifier.align(Alignment.BottomCenter),
         )
     }
-
-    ReaderBottomBar(
-        state = state,
-        hazeState = hazeState,
-        currentPage = pagerState.currentPage,
-        onSeekTo = { scope.launch { pagerState.scrollToPage(it) } },
-    )
 }
 
 // -------------------------------------------------------------------------------------
-// Spread mode helpers
+// Spread (side-by-side) mode
 // -------------------------------------------------------------------------------------
 
-internal fun spreadPageCount(pageCount: Int): Int = 1 + pageCount / 2
-
-internal fun spreadIndices(
-    spreadPage: Int,
-    pageCount: Int,
-    direction: ReadingDirection,
-): Pair<Int, Int> {
-    val ltrLeft = if (spreadPage == 0) 0 else 2 * spreadPage - 1
-    val ltrRight =
-        if (spreadPage == 0) {
-            -1
-        } else {
-            (2 * spreadPage).let { if (it < pageCount) it else -1 }
-        }
-    return when (direction) {
-        ReadingDirection.Ltr -> Pair(ltrLeft, ltrRight)
-        ReadingDirection.Rtl -> Pair(ltrRight, ltrLeft)
-    }
-}
-
-internal fun spreadToContentPage(
-    spreadIndex: Int,
-    pageCount: Int,
-): Int = if (spreadIndex == 0) 0 else (2 * spreadIndex - 1).coerceAtMost(pageCount - 1)
-
+/**
+ * Side-by-side pager driven by a precomputed [spreadLayout] (see [buildSpreadLayout]). A page that is
+ * already a two-page spread occupies its own slot instead of being paired with a neighbour. While the
+ * header scan is still running [spreadLayout] is `null`, so a provisional all-pairs layout is used and
+ * then re-seeked once the real layout lands.
+ */
 @Composable
 internal fun SpreadPager(
     state: ReaderUiState.Loaded,
+    spreadLayout: List<SpreadSlot>?,
     onEvent: (ReaderEvent) -> Unit,
     loadSpread: suspend (Int, Int) -> PageResult,
     hazeState: HazeState,
 ) {
     val rtl = state.direction == ReadingDirection.Rtl
-    val spreadCount = spreadPageCount(state.pageCount)
-    val pagerState = rememberPagerState(pageCount = { spreadCount })
+    val layout =
+        remember(spreadLayout, state.pageCount) {
+            spreadLayout ?: provisionalSpreadLayout(state.pageCount)
+        }
+    val pagerState =
+        rememberPagerState(
+            initialPage = layout.slotIndexForPage(state.currentPage),
+            pageCount = { layout.size },
+        )
     val scope = rememberCoroutineScope()
 
-    LaunchedEffect(pagerState) {
+    // When the refined layout lands after first composition (e.g. a deep resume past earlier wide
+    // pages), re-seek once to the slot that actually contains the saved page.
+    LaunchedEffect(spreadLayout) {
+        if (spreadLayout != null) {
+            val target = spreadLayout.slotIndexForPage(state.currentPage)
+            if (pagerState.currentPage != target) pagerState.scrollToPage(target)
+        }
+    }
+
+    LaunchedEffect(pagerState, layout) {
         snapshotFlow { pagerState.settledPage }
-            .collect { spreadIdx ->
-                onEvent(ReaderEvent.PageChanged(spreadToContentPage(spreadIdx, state.pageCount)))
+            .collect { slotIdx ->
+                onEvent(ReaderEvent.PageChanged(layout.getOrNull(slotIdx)?.leadPage ?: 0))
             }
     }
 
-    HorizontalPager(
-        state = pagerState,
-        reverseLayout = rtl,
-        modifier = Modifier.fillMaxSize().hazeSource(state = hazeState),
-    ) { spreadPage ->
-        val (left, right) = spreadIndices(spreadPage, state.pageCount, state.direction)
-        SpreadPage(
-            leftIndex = left,
-            rightIndex = right,
-            fitMode = state.fitMode,
-            loadSpread = loadSpread,
-            onToggleChrome = { onEvent(ReaderEvent.ToggleChrome) },
+    Box(modifier = Modifier.fillMaxSize()) {
+        HorizontalPager(
+            state = pagerState,
+            reverseLayout = rtl,
+            modifier = Modifier.fillMaxSize().hazeSource(state = hazeState),
+        ) { slotIdx ->
+            val slot = layout.getOrNull(slotIdx) ?: SpreadSlot.Single(0)
+            val (left, right) = slot.displayIndices(state.direction)
+            SpreadPage(
+                leftIndex = left,
+                rightIndex = right,
+                fitMode = state.fitMode,
+                loadSpread = loadSpread,
+                onToggleChrome = { onEvent(ReaderEvent.ToggleChrome) },
+            )
+        }
+
+        ReaderBottomBar(
+            state = state,
+            hazeState = hazeState,
+            currentPage = pagerState.currentPage,
+            onSeekTo = { scope.launch { pagerState.scrollToPage(it) } },
+            modifier = Modifier.align(Alignment.BottomCenter),
         )
     }
-
-    ReaderBottomBar(
-        state = state,
-        hazeState = hazeState,
-        currentPage = pagerState.currentPage,
-        onSeekTo = { scope.launch { pagerState.scrollToPage(it) } },
-    )
 }
 
 // -------------------------------------------------------------------------------------

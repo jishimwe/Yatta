@@ -103,7 +103,9 @@ class FilenameParser
                     // "ch.023", "ch023", "ch 023"
                     Regex("""(?i)\s+ch\.?\s*(\d+(?:\.\d+)?)\s*$"""),
                     // "v01", "v_01", "Vol.03", "Vol_03", "Tome 5", "Book 2", "Part 3"
-                    Regex("""(?i)\s+(?:v(?:ol)?[._]?\s*|tome\s+|book\s+|part\s+)(\d+(?:\.\d+)?)\s*$"""),
+                    Regex(
+                        """(?i)\s+(?:v(?:ol)?[._]?\s*|tome\s+|book\s+|part\s+)(\d+(?:\.\d+)?)\s*$""",
+                    ),
                     // bare " 023" at end (least specific — last resort)
                     Regex("""(?i)\s+0*(\d{1,4}(?:\.\d+)?)\s*$"""),
                 )

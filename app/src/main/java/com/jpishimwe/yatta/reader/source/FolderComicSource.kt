@@ -1,10 +1,12 @@
 package com.jpishimwe.yatta.reader.source
 
+import androidx.compose.ui.unit.IntSize
 import com.jpishimwe.yatta.data.scan.ComicInfoParser
 import com.jpishimwe.yatta.model.ComicMetadata
 import com.jpishimwe.yatta.reader.ComicSource
 import com.jpishimwe.yatta.reader.PageError
 import com.jpishimwe.yatta.reader.PageResult
+import com.jpishimwe.yatta.reader.decode.ImageHeaderReader
 import com.jpishimwe.yatta.reader.decode.PageExtractionCache
 import com.jpishimwe.yatta.reader.decode.SubSamplingSourceFactory
 import kotlinx.coroutines.CoroutineDispatcher
@@ -52,6 +54,16 @@ class FolderComicSource(
             runCatching { cache.getOrPut(comicId, index) { dest -> copyPage(name, dest) } }
         }
     }
+
+    override suspend fun pageDimensions(index: Int): IntSize? =
+        withContext(ioDispatcher) {
+            val name = names.getOrNull(index) ?: return@withContext null
+            runCatching {
+                provider.open(name).use { input ->
+                    ImageHeaderReader.read(input, ImageHeaderReader.SCAN_HEADER_BYTES)
+                }
+            }.getOrNull()?.let { IntSize(it.width, it.height) }
+        }
 
     private fun copyPage(
         name: String,

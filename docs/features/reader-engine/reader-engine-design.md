@@ -328,10 +328,21 @@ All gaps listed here were resolved in sub-milestone 1c.
   (on the main thread via `update`) before launching the DataStore coroutine, so the saved values
   always reflect the state at the point of the event.
 
+### Post-1c fixes
+
+- **Spread pager now honours resume (2026-06-25).** `SpreadPager`'s `rememberPagerState` was created
+  without an `initialPage`, so it always opened at the cover — and because the app is tablet-first
+  (`LoadedReader` auto-switches Single→Spread in landscape), resume was silently defeated on tablets
+  *and* the saved page was overwritten with 0 by the first `settledPage` emission. Fixed by seeding
+  `initialPage = contentPageToSpread(state.currentPage)`. New `contentPageToSpread` helper (inverse of
+  `spreadToContentPage`) is covered by `SpreadPagingTest`.
+
 ### Known gaps (deferred to later phases)
 
 - **Slider doesn't seek the spread pager** — the slider emits `PageChanged(contentIndex)` but the
   spread pager doesn't listen to it (it has its own `pagerState`). Polish in Phase 3.
+- **Webtoon / continuous modes don't persist or restore scroll position** — neither emits
+  `PageChanged`, so resume is single/spread-only for now.
 - **Webtoon page zoom** — webtoon pages in `LazyColumn` use non-zoomable `SubSamplingImage`. A
   zoom-within-scroll solution is Phase 4 / Phase 3 polish.
 - **EXIF orientation display** — carried on `PageImage.orientation` but not yet applied as a display

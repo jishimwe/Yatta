@@ -8,6 +8,7 @@ import com.jpishimwe.yatta.model.Library
 import com.jpishimwe.yatta.model.ReadingStatus
 import com.jpishimwe.yatta.model.ScanState
 import com.jpishimwe.yatta.model.Series
+import com.jpishimwe.yatta.ui.designsystem.CoverPaletteCache
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -60,7 +61,8 @@ class LibraryViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel() = LibraryViewModel(libraryRepository, scanRepository)
+    private fun viewModel() =
+        LibraryViewModel(libraryRepository, scanRepository, CoverPaletteCache())
 
     /**
      * With UnconfinedTestDispatcher, WhileSubscribed upstream runs synchronously when turbine

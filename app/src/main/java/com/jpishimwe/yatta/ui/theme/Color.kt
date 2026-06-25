@@ -15,7 +15,11 @@ private val AccentDark = Color(0xFFFFB59B)
 private val AccentContainer = Color(0xFFFFDBCD)
 private val OnAccentContainer = Color(0xFF3A0A00)
 private val WarmSurface = Color(0xFFFAF8F5)
-private val NearBlack = Color(0xFF111318)
+
+// ---------- dark editorial canvas (design-language §2) ----------
+private val Canvas = Color(0xFF0B0C0F)
+private val OnCanvas = Color(0xFFF2F3F5)
+private val OnCanvasSecondary = Color(0xFFA8ADB7)
 
 // OLED reader background — never changes
 val ReaderBlack = Color(0xFF000000)
@@ -41,25 +45,43 @@ val LightColorScheme =
         outlineVariant = Color(0xFFC4C6D0),
     )
 
-// ---------- dark scheme ----------
+// ---------- dark scheme (editorial, dark-default identity) ----------
+// Accent orange is the fixed brand color → mapped to `primary` so FAB / buttons / actions carry it.
+// Cover-seeded color is applied per-surface in composables (hero, series detail), never here.
 val DarkColorScheme =
     darkColorScheme(
-        primary = YattaBlueDark,
-        onPrimary = Color(0xFF002E8A),
-        primaryContainer = BlueDim,
-        onPrimaryContainer = BlueContainer,
+        primary = YattaAccent,
+        onPrimary = Color(0xFF2A1206),
+        primaryContainer = Color(0xFF42210F),
+        onPrimaryContainer = Color(0xFFFFD9C7),
         secondary = AccentDark,
         onSecondary = Color(0xFF5E1700),
-        secondaryContainer = Color(0xFF8D2E08),
+        secondaryContainer = Color(0xFF5A2A14),
         onSecondaryContainer = AccentContainer,
-        background = NearBlack,
-        onBackground = Color(0xFFE2E2E9),
-        surface = NearBlack,
-        onSurface = Color(0xFFE2E2E9),
-        surfaceVariant = Color(0xFF44474F),
-        onSurfaceVariant = Color(0xFFC4C6D0),
-        outline = Color(0xFF8E9099),
-        outlineVariant = Color(0xFF44474F),
+        tertiary = Color(0xFFC7CAD1),
+        onTertiary = Color(0xFF1E2127),
+        tertiaryContainer = Color(0xFF2A2E36),
+        onTertiaryContainer = Color(0xFFE2E4E9),
+        background = Canvas,
+        onBackground = OnCanvas,
+        surface = Canvas,
+        onSurface = OnCanvas,
+        surfaceVariant = Color(0xFF1E2127),
+        onSurfaceVariant = OnCanvasSecondary,
+        surfaceContainerLowest = Color(0xFF060709),
+        surfaceContainerLow = Color(0xFF111318),
+        surfaceContainer = Color(0xFF15171C),
+        surfaceContainerHigh = Color(0xFF1E2127),
+        surfaceContainerHighest = Color(0xFF24272F),
+        inverseSurface = Color(0xFFE2E4E9),
+        inverseOnSurface = Color(0xFF15171C),
+        outline = Color(0xFF3A3F49),
+        outlineVariant = Color(0xFF2A2E36),
+        error = Color(0xFFFFB4AB),
+        onError = Color(0xFF690005),
+        errorContainer = Color(0xFF93000A),
+        onErrorContainer = Color(0xFFFFDAD6),
+        scrim = Color(0xFF000000),
     )
 
 // ---------- high-contrast variants (system contrast >= 0.5) ----------

@@ -40,6 +40,7 @@ fun LibraryScreen(
 
     LibraryScreenContent(
         uiState = uiState,
+        paletteCache = viewModel.paletteCache,
         onSeriesTap = onSeriesTap,
         onComicTap = onComicTap,
         onAddLibraryRoot = { treePicker.launch(null) },

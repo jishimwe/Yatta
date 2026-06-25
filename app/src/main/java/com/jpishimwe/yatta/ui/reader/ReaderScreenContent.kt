@@ -22,6 +22,7 @@ import com.jpishimwe.yatta.reader.PageResult
 import com.jpishimwe.yatta.ui.designsystem.LocalAnimatedVisibilityScope
 import com.jpishimwe.yatta.ui.designsystem.LocalSharedTransitionScope
 import dev.chrisbanes.haze.rememberHazeState
+import kotlinx.coroutines.delay
 
 /**
  * Stateless reader surface. All interaction is reported through [onEvent] / [onBack]; pages are
@@ -36,6 +37,8 @@ fun ReaderScreenContent(
     loadSpread: suspend (Int, Int) -> PageResult,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Per-page spread layout (wide pages stand alone); null until the header scan completes. */
+    spreadLayout: List<SpreadSlot>? = null,
     /** Optional: cover path for the reader-entry shared-element cover overlay. */
     coverThumbPath: String? = null,
     /** Optional: stable key for the shared-element transition (comic-cover-{comicHash}). */
@@ -65,6 +68,7 @@ fun ReaderScreenContent(
                     onEvent = onEvent,
                     loadPage = loadPage,
                     loadSpread = loadSpread,
+                    spreadLayout = spreadLayout,
                     onBack = onBack,
                 )
         }
@@ -77,8 +81,16 @@ private fun LoadedReader(
     onEvent: (ReaderEvent) -> Unit,
     loadPage: suspend (Int) -> PageResult,
     loadSpread: suspend (Int, Int) -> PageResult,
+    spreadLayout: List<SpreadSlot>?,
     onBack: () -> Unit,
 ) {
+    LaunchedEffect(state.chromeVisible) {
+        if (state.chromeVisible) {
+            delay(3_000)
+            onEvent(ReaderEvent.ToggleChrome)
+        }
+    }
+
     val isLandscape =
         LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     LaunchedEffect(isLandscape) {
@@ -97,7 +109,7 @@ private fun LoadedReader(
             ReadingMode.Single ->
                 SinglePager(state, onEvent, loadPage, hazeState)
             ReadingMode.Spread ->
-                SpreadPager(state, onEvent, loadSpread, hazeState)
+                SpreadPager(state, spreadLayout, onEvent, loadSpread, hazeState)
             ReadingMode.WebtoonVertical ->
                 WebtoonReader(state, onEvent, loadPage, hazeState)
             ReadingMode.ContinuousHorizontal ->

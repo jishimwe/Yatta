@@ -26,6 +26,7 @@ fun ReaderScreen(
     }
 
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val spreadLayout by viewModel.spreadLayout.collectAsStateWithLifecycle()
 
     ReaderScreenContent(
         state = state,
@@ -34,6 +35,7 @@ fun ReaderScreen(
         loadSpread = viewModel::loadSpread,
         onBack = onBack,
         modifier = modifier,
+        spreadLayout = spreadLayout,
         coverThumbPath = coverThumbPath,
         sharedElementKey = if (comicHash != null) "comic-cover-$comicHash" else null,
     )

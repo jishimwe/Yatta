@@ -4,7 +4,6 @@ import android.app.UiModeManager
 import android.content.Context
 import android.os.Build
 import androidx.annotation.RequiresApi
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -24,8 +23,10 @@ import com.jpishimwe.yatta.ui.designsystem.rememberIsReducedMotion
  */
 @Composable
 fun YattaTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    dynamicColor: Boolean = true,
+    // Dark-only browsing identity (design-language §2); dynamic Material You is off by default so the
+    // brand dark scheme actually applies instead of wallpaper colors. A light variant is deferred.
+    darkTheme: Boolean = true,
+    dynamicColor: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current

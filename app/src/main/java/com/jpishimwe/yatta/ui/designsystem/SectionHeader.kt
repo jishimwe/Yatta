@@ -21,21 +21,20 @@ fun SectionHeader(
     onAction: (() -> Unit)? = null,
 ) {
     Row(
+        // Horizontal insets come from the parent (grid/page margin); only own the vertical rhythm.
         modifier =
             modifier
                 .fillMaxWidth()
                 .padding(
-                    start = Spacing.lg,
-                    end = Spacing.sm,
-                    top = Spacing.lg,
-                    bottom = Spacing.xs,
+                    top = Spacing.xl,
+                    bottom = Spacing.sm,
                 ),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.titleLarge,
         )
         if (actionLabel != null && onAction != null) {
             TextButton(onClick = onAction) {

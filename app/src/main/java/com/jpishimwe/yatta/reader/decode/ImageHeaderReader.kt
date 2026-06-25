@@ -1,6 +1,7 @@
 package com.jpishimwe.yatta.reader.decode
 
 import java.io.File
+import java.io.InputStream
 
 /** Pixel dimensions of an image, read cheaply from its header without a full decode. */
 data class ImageSize(
@@ -18,10 +19,26 @@ data class ImageSize(
  * it". Pure JVM, so it is unit-testable without Android.
  */
 object ImageHeaderReader {
+    /** Leading bytes read by default; enough to reach the dimension fields of any supported format. */
+    const val DEFAULT_HEADER_BYTES = 64
+
+    /**
+     * Larger window for the spread-layout scan. A JPEG can carry an EXIF/APP1 block (up to ~64 KB)
+     * before its SOF marker, so reading more bytes reliably sizes such files — still header-only,
+     * never a full decode.
+     */
+    const val SCAN_HEADER_BYTES = 64 * 1024
+
     /** Reads enough leading bytes to size any supported format. */
-    fun read(file: File): ImageSize? {
-        val head = ByteArray(64)
-        val n = file.inputStream().use { it.readNBytesCompat(head) }
+    fun read(file: File): ImageSize? = file.inputStream().use { read(it, DEFAULT_HEADER_BYTES) }
+
+    /** Reads image dimensions from a stream, consuming at most [maxBytes] leading bytes. */
+    fun read(
+        input: InputStream,
+        maxBytes: Int = DEFAULT_HEADER_BYTES,
+    ): ImageSize? {
+        val head = ByteArray(maxBytes)
+        val n = input.readNBytesCompat(head)
         if (n < 24) return null
         return read(head, n)
     }

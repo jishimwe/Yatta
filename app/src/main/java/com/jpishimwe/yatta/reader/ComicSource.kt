@@ -1,5 +1,6 @@
 package com.jpishimwe.yatta.reader
 
+import androidx.compose.ui.unit.IntSize
 import com.jpishimwe.yatta.model.ComicMetadata
 import com.jpishimwe.yatta.model.PageImage
 
@@ -17,6 +18,14 @@ interface ComicSource {
 
     /** Resolve one page to a telephoto-ready source (or a per-page failure). Off-thread, idempotent. */
     suspend fun openPage(index: Int): PageResult
+
+    /**
+     * Page pixel dimensions read cheaply from the file header — **no full decode**. Used to lay out
+     * spread mode: a landscape page is already a two-page spread and must occupy a slot alone instead
+     * of being paired with a neighbour. Returns `null` when the size can't be cheaply determined
+     * (unparseable header). Off-thread.
+     */
+    suspend fun pageDimensions(index: Int): IntSize?
 
     /** Warm the disk page-cache for [index] without allocating a [PageImage]. Used by the prefetcher. */
     suspend fun prefetch(index: Int)

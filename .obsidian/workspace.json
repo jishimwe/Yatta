@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "docs/comic-reader-android-plan.md",
+                "file": "docs/features/library-redesign/library-redesign-plan.md",
                 "mode": "preview",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "comic-reader-android-plan"
+              "title": "library-redesign-plan"
             }
           }
         ]
@@ -185,20 +185,22 @@
   },
   "active": "3ed3e18dd76a7f6b",
   "lastOpenFiles": [
-    "app/build/intermediates/apk/debug/output-metadata.json",
-    "app/build/intermediates/apk/debug/app-debug.apk",
-    "app/build/intermediates/apk/debug",
-    "app/build/intermediates/apk",
-    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/data/scan/ComicInfoParser.dex",
-    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/model/Series.dex",
-    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/data/scan/LibraryScanWorker$collectMetadata$1.dex",
-    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/di/ReaderModule_Companion_ProvideSubSamplingSourceFactoryFactory$InstanceHolder.dex",
-    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/reader/decode/PageExtractionCache$evictIfOverBudget$lambda$13$$inlined$sortedBy$1.dex",
-    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/reader/ComicSourceFactory_Factory.dex",
-    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/data/DataStoreComicSettingsStore.dex",
+    "docs/features/library-redesign/library-redesign-plan.md.tmp.4092.1ab32cdb85e3",
+    "docs/features/library-redesign/library-redesign-plan.md.tmp.4092.362d6ec01d07",
+    "docs/features/library-redesign/library-redesign-plan.md.tmp.4092.058db0480363",
+    "docs/features/library-redesign/library-redesign-plan.md.tmp.4092.6f01d18ce5b1",
+    "docs/features/library-redesign/library-redesign-plan.md.tmp.4092.0d26a2315b20",
+    "docs/features/library-redesign/library-redesign-plan.md.tmp.4092.2d8fd58c9dba",
+    "docs/features/library-redesign/library-redesign-plan.md.tmp.4092.17849de6a7f2",
+    "docs/features/library-redesign/library-redesign-plan.md.tmp.4092.680266e2f122",
+    "docs/features/library-redesign/library-redesign-plan.md.tmp.4092.fda645a8cb6f",
+    "docs/features/library-redesign/library-redesign-plan.md.tmp.4092.97811d8d3f15",
+    "docs/features/library-redesign/library-redesign-plan.md.tmp.4092.1ed0ccaaf749",
+    "docs/features/design-language/design-language-plan.md",
+    "docs/comic-reader-android-plan.md",
+    "docs/features/metadata-fetch/metadata-fetch-plan.md",
     "docs/features/design-motion/design-motion-plan.md",
     "docs/features/design-motion/design-motion-design.md",
-    "docs/comic-reader-android-plan.md",
     "docs/features/library/library-plan.md",
     "docs/features/library/library-design.md",
     "docs/features/reader-engine/reader-engine-plan.md",

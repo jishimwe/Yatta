@@ -24,7 +24,7 @@ fun CoverRail(
     Column(modifier = modifier.fillMaxWidth()) {
         SectionHeader(title = title)
         LazyRow(
-            contentPadding = PaddingValues(horizontal = Spacing.lg, vertical = Spacing.sm),
+            contentPadding = PaddingValues(vertical = Spacing.sm),
             horizontalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {
             items(items, key = { it.comic.comicHash }) { cwp ->
@@ -32,8 +32,9 @@ fun CoverRail(
                     coverPath = cwp.comic.coverThumbPath,
                     title = cwp.comic.title ?: cwp.comic.seriesName ?: "",
                     progressFraction = cwp.progressFraction,
+                    showCaption = true,
                     onClick = { onItemClick(cwp) },
-                    modifier = Modifier.width(100.dp),
+                    modifier = Modifier.width(132.dp),
                 )
             }
         }

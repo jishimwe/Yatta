@@ -8,6 +8,7 @@ import com.jpishimwe.yatta.model.ComicWithProgress
 import com.jpishimwe.yatta.model.Library
 import com.jpishimwe.yatta.model.ScanState
 import com.jpishimwe.yatta.model.Series
+import com.jpishimwe.yatta.ui.designsystem.CoverPaletteCache
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -42,6 +43,7 @@ class LibraryViewModel
     constructor(
         private val libraryRepository: LibraryRepository,
         private val scanRepository: ScanRepository,
+        val paletteCache: CoverPaletteCache,
     ) : ViewModel() {
         private val searchQuery = MutableStateFlow("")
 

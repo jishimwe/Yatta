@@ -27,7 +27,14 @@
       "WebFetch(domain:chrisbanes.github.io)",
       "Bash(curl -L -o \"C:\\\\Users\\\\ishim\\\\AndroidStudioProjects\\\\Yatta\\\\app\\\\src\\\\main\\\\res\\\\font\\\\bricolage_grotesque_variable.ttf\" \"https://raw.githubusercontent.com/ateliertriay/bricolage/main/fonts/variable/BricolageGrotesque%5Bopsz%2Cwdth%2Cwght%5D.ttf\")",
       "PowerShell(New-Item *)",
-      "WebFetch(domain:chrisbanes.me)"
+      "WebFetch(domain:chrisbanes.me)",
+      "WebFetch(domain:www.plex.tv)",
+      "WebFetch(domain:www.panels.app)",
+      "WebFetch(domain:api.mangadex.org)",
+      "WebFetch(domain:support.claude.com)",
+      "PowerShell(.\\\\gradlew.bat ktlintFormat assembleDebug --console=plain 2>&1 | Select-Object -Last 60)",
+      "PowerShell(.\\\\gradlew.bat testDebugUnitTest --console=plain 2>&1 | Select-Object -Last 35)",
+      "PowerShell($adb = \"$env:LOCALAPPDATA\\\\Android\\\\Sdk\\\\platform-tools\\\\adb.exe\"; if \\(Test-Path $adb\\) { & $adb devices } else { Write-Output \"adb not at default path\"; \\(Get-Command adb -ErrorAction SilentlyContinue\\).Source })"
     ]
   }
 }

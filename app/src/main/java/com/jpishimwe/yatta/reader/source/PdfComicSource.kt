@@ -81,6 +81,18 @@ class PdfComicSource(
         }
     }
 
+    /**
+     * PDF page size in user-space points. The aspect ratio is what spread layout needs (a landscape
+     * page is an already-double spread), even though [PageImage.intrinsicSize] is null for PDFs.
+     * Guarded by [renderLock] because `PdfRenderer` only allows one open page at a time.
+     */
+    override suspend fun pageDimensions(index: Int): IntSize? {
+        if (index !in 0 until pageCount) return null
+        return withContext(ioDispatcher) {
+            runCatching { renderLock.withLock { renderer.pageDimensions(index) } }.getOrNull()
+        }
+    }
+
     private suspend fun renderPageToFile(
         index: Int,
         dest: File,

@@ -110,12 +110,15 @@ The competitors look like utilities. We look like a gallery. Three principles:
 ### Principle 1 — The art is the interface
 - **Cover-driven theming.** Extract a palette from each cover (Material `Palette` / content-based color) and let it tint that series' detail screen, headers, and progress accents. The library literally colors itself from the comics in it.
 - **Hero cover grid.** Large, crisp, edge-to-edge cover thumbnails with subtle depth (soft shadow, slight parallax on scroll). Covers are the navigation.
-- **Minimal chrome in the reader.** Full-bleed page, system bars hidden (immersive), controls fade in on tap and fade away. Nothing competes with the page.
+- **A cinematic now-reading hero, not a labelled card.** The "continue reading" spotlight and the series-detail header are a single zoomed, full-bleed cover that *breathes* — a slow ambient parallax (Ken Burns drift + scroll-linked offset) instead of a static thumbnail sitting beside a title block. The title and metadata come *off* the art (the cover already says what it is); only a quiet progress sliver and a resume affordance remain. The cover bleeds **up under a transparent status bar** so there's no hard chrome line — the art melts into the system bar behind a top scrim that keeps status icons legible. (This replaces the current `HeroSpotlight` row-with-text and the `SeriesHeader` fit-to-box cover.)
+- **Minimal chrome in the reader.** Full-bleed page, *truly* edge-to-edge (`enableEdgeToEdge`, system bars hidden/immersive, drawn behind the display cutout and nav bar), controls fade in on tap and fade away. Nothing competes with the page.
 
 ### Principle 2 — Motion makes it feel alive
 - **Shared-element transition** from a cover in the grid → the reader page (Compose shared-element transitions are stable now).
 - **Material 3 Expressive** motion (spring-based) for sheets, the controls overlay, page-mode switches.
 - Page changes: real curl/slide/cross-fade options, prefetched so they never stutter.
+- **Ambient parallax as a signature.** The hero cover drifts on its own (passive, looping, reduced-motion-aware) and shifts against scroll; grid covers carry a gentler scroll parallax. This motion is the difference between "a wall of thumbnails" and a library that feels alive.
+- **Boundary over-pull between volumes.** On the first or last page of a comic, a deliberate *long* swipe past the edge peeks the adjacent volume's cover with resistance; release opens the previous/next tome in the series. It's the gesture layer over the §7 auto-advance — paging never dead-ends at a volume boundary.
 
 ### Principle 3 — Tablet layouts that earn the screen
 - **Canonical large-screen patterns** via `WindowSizeClass` + `ListDetailPaneScaffold`: persistent library rail/sidebar + content pane; series list + issue detail side-by-side; a reader that defaults to **two-page spreads** in landscape.
@@ -126,6 +129,16 @@ The competitors look like utilities. We look like a gallery. Three principles:
 - **Color**: dynamic (Material You) *plus* a strong default brand identity so we never look like a stock template; deep true-black reader background for OLED.
 - **Components**: custom cover card, reading-progress ring on covers, frosted control bar, polished empty states and scan progress, a "now reading" shelf on the home screen.
 - **Accessibility**: large tap targets, scalable type, high-contrast option, full TalkBack labels, reduced-motion setting.
+
+### Past "utility": the ambition pass
+
+Phase 3 shipped the system, but in real use the browsing surfaces still read as *tasteful utility* rather than *designed object*. The fix is a focused **design-language pass** (specced in detail in `docs/features/design-language/design-language-plan.md` — see [[design-language-plan]]) that pushes three levers the current build under-uses:
+
+- **Atmosphere, not flat fills.** Cover-seeded ambient gradients/mesh behind the hero and section backdrops, a whisper of film grain over large color fields to kill OLED banding, and a soft vignette that frames the art. The canvas should feel *lit by the covers*, not painted one flat grey.
+- **Editorial layout, not a uniform grid.** Asymmetry and scale contrast — an oversized featured cover playing against smaller ones, generous section rhythm, big grotesk numerals and tracked eyebrows used as graphic elements. Borrow the magazine / Letterboxd-poster-wall feel, not the file-manager grid.
+- **Depth and craft on the covers themselves.** The "lifted print" treatment (one soft ambient shadow, never a Material card), a subtle press/tilt response, and the shared-element cover→reader hand-off polished so a cover feels like a physical object you pick up.
+
+The throughline: **every screen has one focal point and a sense of place.** If a screen could be mistaken for a settings list, it has failed.
 
 ---
 
@@ -296,7 +309,7 @@ erDiagram
 
 Two different axes are at play here, and they're easy to confuse. **Differentiator priority** (Section 2) is what wins users: fidelity, then design, then library. **Build order** below is dependency-driven: you can't design the library screen before the library exists, so library *plumbing* necessarily precedes the library's *design polish*. To keep this from quarantining design into one late phase — which would contradict the priority ranking — the **design system is built continuously from Phase 0**: every phase ships its surfaces using real design-system components, and Phase 3 is a *consolidation and motion* pass, not the first time the app looks good. Tablet-first throughout (see the note after Phase 4 for where that wall ends).
 
-> **Implementation status (2026-06-24):** Phases 0–3 are complete, each documented in `docs/features/` — reader engine ([[reader-engine-design]]), library + metadata ([[library-design]]), design + motion ([[design-motion-design]]). **Phase 4 (window adaptivity) is next.** Per-phase status and any deltas from this plan are flagged inline below (✅ complete · 🔜 next · ⬜ planned).
+> **Implementation status (2026-06-24):** Phases 0–3 are complete, each documented in `docs/features/` — reader engine ([[reader-engine-design]]), library + metadata ([[library-design]]), design + motion ([[design-motion-design]]). **Phase 3.5 (design-language & immersion pass) is in progress; Phase 4 (window adaptivity) follows.** Per-phase status and any deltas from this plan are flagged inline below (✅ complete · 🔜 in progress / next · ⬜ planned).
 
 ### Phase 0 — Foundations *(setup)* ✅ Complete
 - Repo, multi-module skeleton **(shipped single-module, package-by-feature — the §5 split is deliberately deferred; the package layout already mirrors it)**, Gradle version catalogs, CI (build + lint + tests).
@@ -325,7 +338,16 @@ Two different axes are at play here, and they're easy to confuse. **Differentiat
 - Polish micro-interactions; reduced-motion + accessibility pass.
 - **Milestone:** side-by-side with Panels (iOS) and Mihon, ours is the best-looking *and* smoothest on a tablet. ✅ **Built** — Bricolage Grotesque display face, brand palette (light/dark/high-contrast), design-system tokens, cover-driven palette theming, `CoverCard`/`CoverRail` home rails, `SharedTransitionLayout` cover→reader transition, Haze glass reader chrome, reduced-motion + high-contrast accessibility. See [[design-motion-design]]. *Delta: M3 `MotionScheme.expressive()` is `internal` in material3 1.4.0, so motion uses the project's own spring specs (`designsystem/Motion.kt`).*
 
-### Phase 4 — Window adaptivity for the Tab S11 *(phone/foldable: deferred)* 🔜 Next
+### Phase 3.5 — Design language & immersion *(raising it past "utility")* 🔜 In progress
+Phase 3 consolidated the system; this pass makes it feel *designed*. Specced in [[design-language-plan]]; this is where the §4 "ambition pass" and the cinematic hero land.
+- **Cinematic now-reading hero & series header.** Replace the labelled `HeroSpotlight` row and the fit-to-box `SeriesHeader` with one zoomed, full-bleed cover that drifts (ambient Ken Burns parallax + scroll-linked offset, reduced-motion-aware). Title/metadata come off the art; only a progress sliver + resume remain.
+- **Edge-to-edge "melt."** Hero art bleeds up under a transparent status bar behind a top scrim; the reader goes truly fullscreen/immersive (`enableEdgeToEdge`, bars auto-hidden, drawn behind cutout/nav).
+- **Long-swipe between volumes.** Over-pull past the first/last page peeks and opens the previous/next tome in the series — the reader gains series-order context to resolve the neighbour (pairs with the §7 auto-advance).
+- **Atmosphere + editorial layout.** Cover-seeded ambient backdrops, subtle grain/vignette over large color fields, asymmetric / scale-contrasted layout, oversized grotesk type as a graphic element — the §4 ambition-pass moves.
+- **Expandable page selector.** The bottom-bar `Slider` scrubber expands into a scrollable grid of lazily-decoded page thumbnails for direct jumps, then collapses back. Thumbnails reuse the decode pipeline's subsample path with their own small LRU cache — never decode every page up front.
+- **Milestone:** the home, series, and reader surfaces read as a designed gallery rather than a settings list, and the now-reading hero is the screensaver-worthy focal point of the app.
+
+### Phase 4 — Window adaptivity for the Tab S11 *(phone/foldable: deferred)* ⬜ Next
 - **Required even on one device:** handle the Tab S11's own configurations — portrait vs landscape, split-screen multi-window, and DeX on an external monitor — via responsive dp layouts and `WindowSizeClass`. The reader must survive being resized (don't assume full-screen); spreads collapse to a single page in narrow windows.
 - DeX / Book Cover Keyboard: wire up keyboard shortcuts for paging and navigation.
 - **Deferred:** compact-phone single-pane layouts and foldable hinge handling — not built unless the app ever targets those devices. The adaptive structure above means adding them later is cheap.
@@ -359,8 +381,9 @@ Two different axes are at play here, and they're easy to confuse. **Differentiat
 - **Reading modes:** single page; two-page spread (with "first page alone/cover" toggle and gap handling); continuous vertical (webtoon); continuous horizontal; **guided panel-by-panel** (a later nice-to-have — auto or manual panel hops).
 - **Direction:** LTR (western) / RTL (manga) auto-detected from the `ComicInfo.xml` `Manga` field; vertical/continuous (webtoon) detected heuristically since the stable schema can't encode it. Remembered per series.
 - **Fit:** fit-width, fit-height, fit-screen, smart-fit (fills without cropping art), free zoom.
-- **Navigation:** edge tap zones, swipe, volume-key paging, keyboard shortcuts (DeX / Book Cover Keyboard), pinch zoom, double-tap to fit/zoom, long-press (or S Pen) for panel actions.
-- **Comfort:** brightness slider, true-black/night, sepia, grayscale, keep-screen-on, page-number/% indicator, chapter/issue auto-advance within a series.
+- **Navigation:** edge tap zones, swipe, volume-key paging, keyboard shortcuts (DeX / Book Cover Keyboard), pinch zoom, double-tap to fit/zoom, long-press (or S Pen) for panel actions. **Long-swipe at a volume boundary** — an over-pull past the first/last page — peeks and then opens the previous/next tome in the series (the gesture form of the auto-advance below; the reader carries series-order context to resolve the neighbour).
+- **Expandable page selector.** The bottom scrubber is a slider by default; expanding it (tap / drag up) reveals a scrollable **grid of page thumbnails** for direct jumps, then collapses back to the slider. Thumbnails are decoded lazily as the grid scrolls (reusing the subsample path + a small LRU cache) — never all pages at once.
+- **Comfort:** brightness slider, true-black/night, sepia, grayscale, keep-screen-on, **true fullscreen immersive (edge-to-edge, system bars auto-hidden, drawn behind cutout/nav)**, page-number/% indicator, chapter/issue auto-advance within a series.
 - **Quality:** subsampled sharp zoom, high-quality downscale, EXIF orientation fix, no upscaling artifacts.
 
 ## 8. Library spec (detail)
@@ -401,14 +424,15 @@ Two different axes are at play here, and they're easy to confuse. **Differentiat
 
 ## 11. Sequencing summary
 
-**Phase 0** Foundations → **Phase 1** Reader engine + fidelity (prove it beats the field) → **Phase 2** Library + metadata → **Phase 3** Design consolidation + motion → **Phase 4** Window adaptivity (rotation/multi-window/DeX) → **Phase 5** Format breadth + power features → **Phase 6** Ship to the device → **Phase 7** Connectivity (post-1.0, optional).
+**Phase 0** Foundations → **Phase 1** Reader engine + fidelity (prove it beats the field) → **Phase 2** Library + metadata → **Phase 3** Design consolidation + motion → **Phase 3.5** Design language & immersion (cinematic hero, edge-to-edge melt, boundary over-pull) → **Phase 4** Window adaptivity (rotation/multi-window/DeX) → **Phase 5** Format breadth + power features → **Phase 6** Ship to the device → **Phase 7** Connectivity (post-1.0, optional).
 
 ```mermaid
 flowchart TD
     P0["Phase 0<br>Foundations"] --> P1["Phase 1<br>Reader engine<br>+ fidelity"]
     P1 --> P2["Phase 2<br>Library<br>+ metadata"]
     P2 --> P3["Phase 3<br>Design<br>+ motion"]
-    P3 --> P4["Phase 4<br>Window<br>adaptivity"]
+    P3 --> P35["Phase 3.5<br>Design language<br>+ immersion"]
+    P35 --> P4["Phase 4<br>Window<br>adaptivity"]
     P4 --> P5["Phase 5<br>Breadth<br>+ power"]
     P5 --> P6["Phase 6<br>Ship to device<br>(usable v1)"]
     P6 -.->|post-1.0, optional| P7["Phase 7<br>Connectivity"]
@@ -417,6 +441,7 @@ flowchart TD
     DS -.-> P1
     DS -.-> P2
     DS -.-> P3
+    DS -.-> P35
 ```
 
 Build the thing that's hardest to fake (rendering quality and feel) first; everything else is assembly around a great reading core. The usable v1 lands at **Phase 6**; Phase 7 is a later, optional add.
@@ -424,6 +449,7 @@ Build the thing that's hardest to fake (rendering quality and feel) first; every
 ---
 
 ### Open choices for you to lock in
+- **Now-reading hero treatment** (Phase 3.5): cinematic zoomed-cover with passive parallax and *no* title (recommended — see [[design-language-plan]]) vs. keeping a titled card. Locking this also decides whether the series-detail header adopts the same cinematic, title-off-the-art pattern.
 - **Scope of v1**: pure-local reader at Phase 6 (recommended) vs. pulling Phase 7 connectivity (OPDS/Kavita/Komga) into the first usable build.
 - **S Pen**: include the optional annotation/region-select feature in Phase 5, or skip it for a leaner v1.
 - **Brand & name**: "Folio" is a placeholder; identity work can run in parallel with Phase 0 (only matters if you ever publish — irrelevant for a personal install).

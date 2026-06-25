@@ -7,6 +7,7 @@ object YattaShapes {
     val cover = RoundedCornerShape(12.dp)
     val chip = RoundedCornerShape(8.dp)
     val card = RoundedCornerShape(16.dp)
+    val hero = RoundedCornerShape(20.dp)
 }
 
 object Elevation {

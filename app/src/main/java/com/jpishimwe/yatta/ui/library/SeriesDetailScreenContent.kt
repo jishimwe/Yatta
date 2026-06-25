@@ -114,9 +114,10 @@ fun SeriesDetailScreenContent(
                     items(comics, key = { it.comic.id }) { cwp ->
                         CoverCard(
                             coverPath = cwp.comic.coverThumbPath,
-                            title = cwp.comic.title
-                                ?: cwp.comic.issueNumber?.let { "Vol. ${it.toInt()}" }
-                                ?: "Issue ?",
+                            title =
+                                cwp.comic.title
+                                    ?: cwp.comic.issueNumber?.let { "Vol. ${it.toInt()}" }
+                                    ?: "Issue ?",
                             progressFraction = cwp.progressFraction,
                             onClick = { onComicTap(cwp) },
                         )

@@ -1,0 +1,247 @@
+---
+type: plan
+feature: design-language
+status: planned
+tags:
+  - type/plan
+  - status/planned
+  - feature/design-language
+---
+
+# Yatta Design Language — Plan
+
+The binding visual system for Yatta's browsing surfaces (library, home, series detail) and the
+reader. This is the source of truth that stops the UI drifting back to stock Material defaults — the
+reason it currently reads as "plain." Concrete values only; adjectives don't ship.
+
+It doubles as a paste-ready **Claude Design** brief — see the last section.
+
+> **Scope note:** authored for **dark** (the default and primary identity). The reader is already
+> true-black. A light variant is a later port that reuses the same tokens and rules; the existing
+> `LightColorScheme` stays available but is not the design target. See [[design-motion-design]] for
+> the Phase-3 system this refines, and [[library-design]] for the surfaces it restyles.
+
+---
+
+## 1. Identity & principles
+
+> A **dark, cover-forward** comic library governed by **editorial typography** and **generous space**.
+> Dark so the art is the only color; loud, confident type so it reads as *designed*, not as a file
+> manager.
+
+1. **The art is the interface.** Covers are flat, large, edge-to-edge. Color comes from the artwork,
+   not from chrome. No grey cards competing with the page.
+2. **Type carries the design.** Bricolage Grotesque at display sizes; a clear hierarchy; generous
+   measure. Big type is the cheapest way to look intentional.
+3. **Restraint and air.** A near-black canvas, deep negative space, minimal chrome, and **one focal
+   point per screen** (the hero).
+
+---
+
+## 2. Color (dark-default)
+
+Canvas is deeper than today's `NearBlack #111318` for a gallery mood; elevated surfaces lift subtly.
+
+| Token | Hex | Use |
+|---|---|---|
+| `canvas` (background) | `#0B0C0F` | App background for all browsing surfaces |
+| `reader` | `#000000` | Reader page background only — never changes |
+| `surface` | `#15171C` | Sheets, dialogs, the hero card body |
+| `surfaceVariant` | `#1E2127` | Cover placeholders, inert fills |
+| `outline` (hairline) | `#2A2E36` | Hairlines only — used sparingly, never as a cover border |
+| `onCanvas` (primary text) | `#F2F3F5` | Titles, mastheads (near-white, not pure white) |
+| `onCanvasSecondary` | `#A8ADB7` | Captions, metadata, subtitles |
+| `onCanvasTertiary` | `#6B7079` | Disabled, faint labels |
+| **`accent` (brand, fixed)** | **`#FF6B35`** | FAB, masthead actions, focus, resume button (chrome) |
+| `onAccent` | `#1A0A00` | Content on an accent fill |
+| `accentContainer` | `#42210F` | Quiet accent chips on dark |
+| `onAccentContainer` | `#FFD9C7` | Text on accent container |
+| `error` | `#FFB4AB` | Scan failures, destructive |
+
+### Cover-seeded color — the two-tier rule
+
+Accent is **fixed brand orange on multi-cover / chrome-only surfaces**, and **cover-seeded on
+single-cover surfaces**. This is how Plex / Spotify / Kavita Colorscape avoid identity loss and
+color-flicker.
+
+| Surface | Accent source |
+|---|---|
+| Library masthead, FAB, search, empty states, scan bar, settings | **Fixed `accent`** |
+| Hero spotlight, series detail, reader chrome + progress, a single comic's card | **Cover-seeded** |
+
+**Guardrail (mandatory):** never use raw extracted color. Seed from `CoverPaletteCache`
+(vibrant → dominant → muted fallback), then:
+- For **ambient backgrounds** (hero glow): blend **75–85% toward `canvas`**.
+- For **anything bearing text or acting as a fill**: enforce **≥ 4.5:1** contrast against its
+  on-color; if it fails, fall back to `accent` or `onCanvas`.
+- Clamp saturation/lightness into a tasteful band (no neon, no mud).
+
+A small `clampSeed(color, onColor)` helper formalizes this (new, alongside `CoverSeedColor.kt`).
+
+---
+
+## 3. Typography
+
+Display/headline/title → **Bricolage Grotesque**; body/label → system neutral (comfortable for
+reading). Sizes are louder than Material defaults (Readwise's confident scale).
+
+| Role | Family | Size / Line | Weight | Tracking | Use |
+|---|---|---|---|---|---|
+| displayLarge | Bricolage | 57 / 64 | 700 | -0.25 | Reserved (rare hero landing) |
+| displayMedium | Bricolage | 45 / 52 | 700 | -0.25 | Optional home greeting |
+| displaySmall | Bricolage | 36 / 44 | 600 | 0 | **Screen masthead** ("Library") |
+| headlineLarge | Bricolage | 32 / 40 | 600 | 0 | **Hero title** (featured comic) |
+| headlineMedium | Bricolage | 28 / 36 | 600 | 0 | Series-detail title |
+| headlineSmall | Bricolage | 24 / 32 | 500 | 0 | Secondary headings |
+| titleLarge | Bricolage | 22 / 28 | 500 | 0 | **Section headers** ("Continue reading") |
+| titleMedium | Bricolage | 18 / 24 | 500 | 0 | Card / list titles |
+| titleSmall | Bricolage | 15 / 20 | 500 | +0.1 | Dense labels |
+| bodyLarge | System | 16 / 24 | 400 | 0 | Summaries / blurbs |
+| bodyMedium | System | 14 / 20 | 400 | 0 | Secondary copy |
+| bodySmall | System | 12 / 16 | 400 | 0 | Metadata |
+| labelLarge | System | 14 / 20 | 500 | 0 | Buttons |
+| labelMedium | System | 12 / 16 | 500 | 0 | Rail captions |
+| labelSmall | System | 11 / 16 | 500 | +0.8 | **Uppercase eyebrows** ("CONTINUE READING") |
+
+- **Measure:** blurbs cap at ~64 characters.
+- **Eyebrows** are the only uppercase element; everything else is sentence case.
+
+---
+
+## 4. Spacing & layout
+
+Tokens (`Spacing.kt`) are fine; the fix is **usage** — today spacing is faked with per-item
+`xs`/`sm` padding. Apply real arrangement and margins.
+
+- **Page horizontal margin:** 24 dp (`xl`) on expanded width, 16 dp (`lg`) on medium/compact.
+- **Grid gutter:** 16 dp (`lg`) via `verticalArrangement`/`horizontalArrangement`, **not** per-item
+  padding.
+- **Section rhythm:** 32 dp (`xxl`) between sections; section header 24 dp top / 8 dp bottom.
+- **Rail:** cover width **132 dp** (up from 100), 16 dp gaps, 24 dp content padding.
+- **Grid columns:** 3 (compact) / 4 (medium) / 6 (expanded — tuned for 2560×1600, not hardcoded).
+
+---
+
+## 5. Shape & elevation
+
+- **Cover radius:** 12 dp (`YattaShapes.cover`), clipped on the image itself.
+- **No-card rule:** covers are **never** wrapped in a Material `Card` and carry **no elevation
+  surface**. A single optional soft ambient shadow may be drawn on the image (y+4, blur 16, ~25%
+  black) for a "lifted print" feel — never the grey Material card.
+- **Hero:** 20 dp radius.
+- **Sheets/dialogs:** 16 dp (`card`), on `surface #15171C`.
+
+---
+
+## 6. Components (anatomy + do/don't)
+
+### CoverCard (grid + rail)
+- **Anatomy:** flat 2:3 image, 12 dp clip, optional soft shadow, a thin bottom **progress bar**
+  tinted by cover-seed (or `accent`). **No surface card. No 2-line title under grid covers.** Rails
+  may show a single-line `labelMedium` caption beneath.
+- **Do:** let art bleed; `ContentScale.Crop`; keep 2:3.
+- **Don't:** wrap in `Card`, add elevation, stamp a title under every grid cover, use a spinner ring.
+
+### HeroSpotlight (new)
+- **Anatomy:** large featured cover; cover-seeded ambient gradient behind (blended per §2);
+  uppercase eyebrow ("CONTINUE READING"); `headlineLarge` title; `bodyMedium` subtitle
+  (series · p.X); **Resume** button; thin progress. One per home, at the top.
+
+### Masthead
+- `displaySmall` title over the canvas (transparent — **no filled `TopAppBar`**); quiet trailing
+  icon buttons (search, add).
+
+### SectionHeader
+- `titleLarge`, optional "See all" `TextButton` in `accent`; 24 / 8 spacing.
+
+### CoverProgress (replaces ProgressRing)
+- Thin (3 dp) rounded bar along the cover bottom, **or** a small `p.142 · 64%` pill. Track 20%
+  white; fill cover-seed/`accent`. The `CircularProgressIndicator` ring is retired — it reads as
+  "loading."
+
+### EmptyState / Scan
+- Centered icon + `headlineSmall` title + `bodyMedium`. Scan = a slim `accent` bar under the masthead.
+
+---
+
+## 7. Motion
+
+Reuse `designsystem/Motion.kt` (`spatial` / `effects` / `fast` springs). Keep shared-element
+cover→reader and grid→detail. `LocalReducedMotion` degrades slides to short fades. No new motion
+work — just don't regress it.
+
+---
+
+## 8. Voice
+
+- **Sentence case** for all labels and headers ("Continue reading", "Recently added", "Add folder").
+- **Uppercase, tracked eyebrows** are the single exception, used only above the hero / sections that
+  warrant an overline.
+
+---
+
+## 9. Code mapping
+
+| Section | Files |
+|---|---|
+| Color, dark default | `ui/theme/Color.kt`, `ui/theme/Theme.kt` |
+| Cover-seed + clamp | `ui/designsystem/CoverPaletteCache.kt`, `CoverSeedColor.kt` (+ `clampSeed`) |
+| Type | `ui/theme/Type.kt` |
+| Spacing usage | `ui/designsystem/Spacing.kt`, screen files |
+| Shape | `ui/designsystem/YattaShapes.kt` |
+| CoverCard | `ui/designsystem/CoverCard.kt` |
+| Progress | `ui/designsystem/ProgressRing.kt` → new `CoverProgress.kt` |
+| Hero | new `ui/designsystem/HeroSpotlight.kt` |
+| Masthead / sections | `ui/library/LibraryScreenContent.kt`, `ui/designsystem/SectionHeader.kt` |
+| Motion | `ui/designsystem/Motion.kt` (reference only) |
+
+**Build order:** library/home screen first as a vertical slice (proves every primitive), then carry
+the system into series detail and the reader. Build + verify after each layer per CLAUDE.md.
+
+---
+
+## 10. Claude Design brief (paste-ready)
+
+> Note: Claude Design renders **web** prototypes (HTML/canvas), not Jetpack Compose. Use it to
+> explore the *look/feel*; the design language below transfers, the code does not — final
+> implementation is native Compose by Claude Code.
+
+```
+Goal: Design the home/library screen for "Yatta," a local comic reader for Android tablets.
+Audience: A reader with a large personal CBZ/PDF comic & manga collection, browsing on an 11"
+tablet (2560×1600), portrait and landscape.
+
+Platform / frame: Android tablet, Material 3, dark theme. Show landscape + portrait.
+
+Aesthetic: Dark, cover-forward gallery (think Panels + Letterboxd) with editorial typography and
+generous whitespace (think Readwise's confident type scale). Art is the only color.
+
+Layout (home/library, top to bottom):
+- Transparent masthead "Library" in a large display grotesk (~36sp, semibold), with quiet search
+  and "+" icon buttons trailing.
+- A HERO spotlight: one large featured in-progress cover, with an ambient background glow color
+  pulled from that cover, an uppercase tracked eyebrow "CONTINUE READING", a big headline title,
+  a "series · p.142" subtitle, a Resume button, and a thin progress bar.
+- A "Recently added" horizontal rail of flat covers (132dp wide, no card chrome).
+- A "Series" grid: flat 2:3 covers, 12dp rounded corners, NO Material cards, NO elevation, NO
+  2-line titles under each cover — just the art with a thin bottom progress bar.
+
+Color: canvas #0B0C0F; text #F2F3F5 / secondary #A8ADB7; fixed brand accent #FF6B35 (FAB, resume,
+actions); per-cover ambient color on the hero only.
+
+Type: display grotesk for titles/headers; clean neutral sans for body/metadata.
+
+Do NOT: use grey elevated cards behind covers, drop shadows that look like Material cards, tiny
+titles under every cover, circular spinner-style progress rings, or a filled top app bar.
+
+References: Panels (iOS comic reader), Letterboxd poster grid, Plex "Modern Layout" cover-tinted
+backgrounds, Kavita "Colorscape", Readwise Reader typography.
+```
+
+---
+
+## Open decisions (locked)
+
+- **Fixed accent:** `#FF6B35` (kept). ✔
+- **Dark-only browsing** for now; light variant deferred. ✔
+- **Cover-seeded accent** scoped to single-cover surfaces with a clamp guardrail. ✔

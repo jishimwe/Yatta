@@ -1,6 +1,7 @@
 package com.jpishimwe.yatta.ui.reader
 
 import android.net.Uri
+import androidx.compose.ui.unit.IntSize
 import app.cash.turbine.test
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.data.ComicSettings
@@ -397,5 +398,29 @@ class ReaderViewModelTest {
             vm.onEvent(ReaderEvent.SetDirection(ReadingDirection.Rtl))
 
             coVerify { settingsStore.save(any(), match { it.direction == ReadingDirection.Rtl }) }
+        }
+
+    @Test
+    fun `open computes spread layout with wide pages standing alone`() =
+        runTest(dispatcher) {
+            val source = fakeSource(pages = 5)
+            // Page 2 is a landscape (already-double) spread; the rest are portrait.
+            coEvery { source.pageDimensions(any()) } answers {
+                if (firstArg<Int>() == 2) IntSize(2400, 1200) else IntSize(800, 1200)
+            }
+            coEvery { factory.open(input) } returns source
+            val vm = viewModel()
+
+            vm.onEvent(ReaderEvent.Open(input))
+
+            assertEquals(
+                listOf(
+                    SpreadSlot.Single(0),
+                    SpreadSlot.Single(1),
+                    SpreadSlot.Single(2),
+                    SpreadSlot.Pair(3, 4),
+                ),
+                vm.spreadLayout.value,
+            )
         }
 }
