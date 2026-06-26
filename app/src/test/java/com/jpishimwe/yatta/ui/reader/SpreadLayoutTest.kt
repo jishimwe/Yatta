@@ -86,6 +86,23 @@ class SpreadLayoutTest {
     }
 
     @Test
+    fun `leadPageForSlot returns lead page of the slot at given index`() {
+        // layout: Single(0), Single(1), Single(2), Pair(3,4)
+        val layout = buildSpreadLayout(listOf(false, false, true, false, false))
+        assertEquals(0, layout.leadPageForSlot(0))
+        assertEquals(1, layout.leadPageForSlot(1))
+        assertEquals(2, layout.leadPageForSlot(2))
+        assertEquals(3, layout.leadPageForSlot(3)) // Pair(3,4).leadPage == 3
+    }
+
+    @Test
+    fun `leadPageForSlot returns 0 for out-of-range index`() {
+        val layout = buildSpreadLayout(listOf(false, false))
+        assertEquals(0, layout.leadPageForSlot(99))
+        assertEquals(0, layout.leadPageForSlot(-1))
+    }
+
+    @Test
     fun `display indices put the lower page on the right for RTL pairs`() {
         val pair = SpreadSlot.Pair(3, 4)
         assertEquals(kotlin.Pair(3, 4), pair.displayIndices(ReadingDirection.Ltr))

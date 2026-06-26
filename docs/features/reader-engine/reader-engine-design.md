@@ -334,8 +334,8 @@ All gaps listed here were resolved in sub-milestone 1c.
   without an `initialPage`, so it always opened at the cover — and because the app is tablet-first
   (`LoadedReader` auto-switches Single→Spread in landscape), resume was silently defeated on tablets
   *and* the saved page was overwritten with 0 by the first `settledPage` emission. Fixed by seeding
-  `initialPage = contentPageToSpread(state.currentPage)`. New `contentPageToSpread` helper (inverse of
-  `spreadToContentPage`) is covered by `SpreadPagingTest`.
+  `initialPage = layout.slotIndexForPage(state.currentPage)` (the slot that contains the saved content
+  page); `slotIndexForPage` lives in `SpreadLayout.kt` and is covered by `SpreadLayoutTest`.
 
 ### Known gaps (deferred to later phases)
 

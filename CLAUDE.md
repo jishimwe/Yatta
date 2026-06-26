@@ -207,8 +207,8 @@ Before marking any work complete:
 
 ## Current Status
 
-- **Phase**: Library Redesign (post-Phase 3) — complete.
-- **Done**: Phase 0 foundations, Phase 1 reader engine (CBZ/Folder/PDF, spreads, webtoon, fit modes, resume), Phase 2 library (Room DB, background scan worker, series-grouped cover grid, series detail, ComicInfo.xml parsing, cover thumbnails), Phase 3 design & motion (Bricolage Grotesque, brand palette, design-system tokens, cover-driven palette theming, CoverCard/CoverRail home rails, SharedTransitionLayout cover→reader transition, Haze glass reader chrome, reduced-motion/high-contrast accessibility), Library Redesign (HeroCarousel with crossfading blurred backdrop + auto-advance, Hanken Grotesk dual-typeface, overlay-title covers, pinned cluster FAB, selectHeroContent/selectFeaturedComic selectors, series detail HeroBackdrop header).
+- **Phase**: Phase 3.5 reader immersion — complete.
+- **Done**: Phase 0 foundations, Phase 1 reader engine (CBZ/Folder/PDF, spreads, webtoon, fit modes, resume), Phase 2 library (Room DB, background scan worker, series-grouped cover grid, series detail, ComicInfo.xml parsing, cover thumbnails), Phase 3 design & motion (Bricolage Grotesque, brand palette, design-system tokens, cover-driven palette theming, CoverCard/CoverRail home rails, SharedTransitionLayout cover→reader transition, Haze glass reader chrome, reduced-motion/high-contrast accessibility), Library Redesign (HeroCarousel with crossfading blurred backdrop + auto-advance, Hanken Grotesk dual-typeface, overlay-title covers, pinned cluster FAB, selectHeroContent/selectFeaturedComic selectors, series detail HeroBackdrop header), Reader Immersion (ImmersiveReaderEffect true fullscreen + cutout melt, BoundaryOverpull series-continuity over-pull with peek panel, PageSelector expandable thumbnail grid replacing bare slider, selectAdjacentComics pure neighbour lookup, spread-slider calibration fix via leadPageForSlot, webtoon/continuous page reporting).
 - **Next**: Phase 4 — metadata editor (ComicInfo.xml read/write, batch editing).
 
 ---

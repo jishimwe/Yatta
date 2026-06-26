@@ -30,4 +30,13 @@
     <string name="reader_fit_height">Fit height</string>
     <string name="reader_fit_screen">Fit screen</string>
     <string name="reader_fit_smart">Smart fit</string>
+
+    <!-- Page selector -->
+    <string name="reader_page_grid_open">Page grid</string>
+    <string name="reader_page_grid_close">Close grid</string>
+    <string name="reader_page_grid_title">Pages</string>
+
+    <!-- Boundary over-pull -->
+    <string name="reader_overpull_next">NEXT</string>
+    <string name="reader_overpull_previous">PREVIOUS</string>
 </resources>

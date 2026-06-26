@@ -33,6 +33,7 @@ fun ReaderScreen(
         onEvent = viewModel::onEvent,
         loadPage = viewModel::loadPage,
         loadSpread = viewModel::loadSpread,
+        thumbnailFile = viewModel::thumbnailFile,
         onBack = onBack,
         modifier = modifier,
         spreadLayout = spreadLayout,

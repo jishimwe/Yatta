@@ -23,11 +23,12 @@ import com.jpishimwe.yatta.ui.designsystem.LocalAnimatedVisibilityScope
 import com.jpishimwe.yatta.ui.designsystem.LocalSharedTransitionScope
 import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.delay
+import java.io.File
 
 /**
  * Stateless reader surface. All interaction is reported through [onEvent] / [onBack]; pages are
- * fetched via [loadPage] / [loadSpread]. Chrome (top bar + bottom slider) is backed by a Haze
- * glass surface via [ReaderControlSurface].
+ * fetched via [loadPage] / [loadSpread] / [thumbnailFile]. Chrome uses [ReaderControlSurface]
+ * backed by Haze.
  */
 @Composable
 fun ReaderScreenContent(
@@ -35,13 +36,11 @@ fun ReaderScreenContent(
     onEvent: (ReaderEvent) -> Unit,
     loadPage: suspend (Int) -> PageResult,
     loadSpread: suspend (Int, Int) -> PageResult,
+    thumbnailFile: suspend (Int) -> File?,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    /** Per-page spread layout (wide pages stand alone); null until the header scan completes. */
     spreadLayout: List<SpreadSlot>? = null,
-    /** Optional: cover path for the reader-entry shared-element cover overlay. */
     coverThumbPath: String? = null,
-    /** Optional: stable key for the shared-element transition (comic-cover-{comicHash}). */
     sharedElementKey: Any? = null,
 ) {
     Box(
@@ -49,10 +48,11 @@ fun ReaderScreenContent(
         contentAlignment = Alignment.Center,
     ) {
         when (state) {
-            ReaderUiState.Loading -> {
+            is ReaderUiState.Loading -> {
                 CircularProgressIndicator()
-                // Cover overlay during loading — provides the shared-element landing surface
-                if (coverThumbPath != null) {
+                // Suppress cover overlay for in-place adjacent opens — the shared-element key
+                // and cover path describe the original comic, not the new one.
+                if (coverThumbPath != null && !state.isReopening) {
                     CoverOverlay(coverPath = coverThumbPath, sharedElementKey = sharedElementKey)
                 }
             }
@@ -68,6 +68,7 @@ fun ReaderScreenContent(
                     onEvent = onEvent,
                     loadPage = loadPage,
                     loadSpread = loadSpread,
+                    thumbnailFile = thumbnailFile,
                     spreadLayout = spreadLayout,
                     onBack = onBack,
                 )
@@ -81,9 +82,13 @@ private fun LoadedReader(
     onEvent: (ReaderEvent) -> Unit,
     loadPage: suspend (Int) -> PageResult,
     loadSpread: suspend (Int, Int) -> PageResult,
+    thumbnailFile: suspend (Int) -> File?,
     spreadLayout: List<SpreadSlot>?,
     onBack: () -> Unit,
 ) {
+    // True immersive melt: hide/show system bars in lockstep with chrome.
+    ImmersiveReaderEffect(chromeVisible = state.chromeVisible)
+
     LaunchedEffect(state.chromeVisible) {
         if (state.chromeVisible) {
             delay(3_000)
@@ -107,13 +112,13 @@ private fun LoadedReader(
     Box(modifier = Modifier.fillMaxSize()) {
         when (state.readingMode) {
             ReadingMode.Single ->
-                SinglePager(state, onEvent, loadPage, hazeState)
+                SinglePager(state, onEvent, loadPage, thumbnailFile, hazeState)
             ReadingMode.Spread ->
-                SpreadPager(state, spreadLayout, onEvent, loadSpread, hazeState)
+                SpreadPager(state, spreadLayout, onEvent, loadSpread, thumbnailFile, hazeState)
             ReadingMode.WebtoonVertical ->
-                WebtoonReader(state, onEvent, loadPage, hazeState)
+                WebtoonReader(state, onEvent, loadPage, thumbnailFile, hazeState)
             ReadingMode.ContinuousHorizontal ->
-                ContinuousHorizontalReader(state, onEvent, loadPage, hazeState)
+                ContinuousHorizontalReader(state, onEvent, loadPage, thumbnailFile, hazeState)
         }
 
         ReaderTopBar(

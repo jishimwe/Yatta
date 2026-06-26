@@ -7,13 +7,18 @@ import com.jpishimwe.yatta.model.ReadingMode
 import com.jpishimwe.yatta.reader.ComicInput
 
 /**
- * Hoisted reader state. Emitted by [ReaderViewModel] as a `StateFlow`; the UI is a pure function of
- * it. [Error] is reserved for **open-level** failures (the whole comic can't be opened) — a single
- * broken page rides on [com.jpishimwe.yatta.reader.PageResult.Failed] and renders an error tile
- * without leaving [Loaded].
+ * Hoisted reader state. Emitted by [ReaderViewModel] as a `StateFlow`; the UI is a pure function
+ * of it. [Error] is reserved for open-level failures — a single broken page rides on
+ * [com.jpishimwe.yatta.reader.PageResult.Failed] and renders an error tile without leaving [Loaded].
  */
 sealed interface ReaderUiState {
-    data object Loading : ReaderUiState
+    /**
+     * [isReopening] suppresses the library-cover entry overlay when an adjacent comic is opened
+     * in-place (the overlay would show the wrong cover under a stale shared-element key).
+     */
+    data class Loading(
+        val isReopening: Boolean = false,
+    ) : ReaderUiState
 
     data class Loaded(
         val pageCount: Int,
@@ -22,6 +27,10 @@ sealed interface ReaderUiState {
         val direction: ReadingDirection = ReadingDirection.Ltr,
         val fitMode: FitMode = FitMode.Screen,
         val chromeVisible: Boolean = true,
+        /** UI descriptor for the previous volume in series order; null at a series boundary. */
+        val previous: NeighbourComic? = null,
+        /** UI descriptor for the next volume in series order; null at a series boundary. */
+        val next: NeighbourComic? = null,
     ) : ReaderUiState
 
     data class Error(
@@ -51,5 +60,10 @@ sealed interface ReaderEvent {
 
     data class SetFitMode(
         val mode: FitMode,
+    ) : ReaderEvent
+
+    /** Over-pull boundary gesture: close the current source and open the adjacent volume in-place. */
+    data class OpenAdjacent(
+        val direction: AdjacentDirection,
     ) : ReaderEvent
 }

@@ -6,10 +6,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
@@ -21,7 +24,9 @@ import com.jpishimwe.yatta.model.ReadingDirection
 import com.jpishimwe.yatta.reader.PageResult
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import java.io.File
 
 // -------------------------------------------------------------------------------------
 // Single-page paged mode
@@ -32,6 +37,7 @@ internal fun SinglePager(
     state: ReaderUiState.Loaded,
     onEvent: (ReaderEvent) -> Unit,
     loadPage: suspend (Int) -> PageResult,
+    thumbnailFile: suspend (Int) -> File?,
     hazeState: HazeState,
 ) {
     val rtl = state.direction == ReadingDirection.Rtl
@@ -44,25 +50,41 @@ internal fun SinglePager(
             .collect { onEvent(ReaderEvent.PageChanged(it)) }
     }
 
+    val isAtStart by remember(pagerState) { derivedStateOf { pagerState.settledPage == 0 } }
+    val isAtEnd by remember(pagerState) {
+        derivedStateOf { pagerState.settledPage == pagerState.pageCount - 1 }
+    }
+
     Box(modifier = Modifier.fillMaxSize()) {
-        HorizontalPager(
-            state = pagerState,
-            reverseLayout = rtl,
-            modifier = Modifier.fillMaxSize().hazeSource(state = hazeState),
-        ) { page ->
-            ReaderPage(
-                index = page,
-                fitMode = state.fitMode,
-                loadPage = loadPage,
-                onToggleChrome = { onEvent(ReaderEvent.ToggleChrome) },
-            )
+        BoundaryOverpull(
+            previousNeighbour = state.previous,
+            nextNeighbour = state.next,
+            isAtStart = isAtStart,
+            isAtEnd = isAtEnd,
+            isRtl = rtl,
+            onOpen = { onEvent(ReaderEvent.OpenAdjacent(it)) },
+        ) {
+            HorizontalPager(
+                state = pagerState,
+                reverseLayout = rtl,
+                modifier = Modifier.fillMaxSize().hazeSource(state = hazeState),
+            ) { page ->
+                ReaderPage(
+                    index = page,
+                    fitMode = state.fitMode,
+                    loadPage = loadPage,
+                    onToggleChrome = { onEvent(ReaderEvent.ToggleChrome) },
+                )
+            }
         }
 
-        ReaderBottomBar(
-            state = state,
-            hazeState = hazeState,
+        PageSelector(
+            pageCount = state.pageCount,
             currentPage = pagerState.currentPage,
             onSeekTo = { scope.launch { pagerState.scrollToPage(it) } },
+            thumbnailFile = thumbnailFile,
+            chromeVisible = state.chromeVisible,
+            hazeState = hazeState,
             modifier = Modifier.align(Alignment.BottomCenter),
         )
     }
@@ -72,18 +94,13 @@ internal fun SinglePager(
 // Spread (side-by-side) mode
 // -------------------------------------------------------------------------------------
 
-/**
- * Side-by-side pager driven by a precomputed [spreadLayout] (see [buildSpreadLayout]). A page that is
- * already a two-page spread occupies its own slot instead of being paired with a neighbour. While the
- * header scan is still running [spreadLayout] is `null`, so a provisional all-pairs layout is used and
- * then re-seeked once the real layout lands.
- */
 @Composable
 internal fun SpreadPager(
     state: ReaderUiState.Loaded,
     spreadLayout: List<SpreadSlot>?,
     onEvent: (ReaderEvent) -> Unit,
     loadSpread: suspend (Int, Int) -> PageResult,
+    thumbnailFile: suspend (Int) -> File?,
     hazeState: HazeState,
 ) {
     val rtl = state.direction == ReadingDirection.Rtl
@@ -98,8 +115,6 @@ internal fun SpreadPager(
         )
     val scope = rememberCoroutineScope()
 
-    // When the refined layout lands after first composition (e.g. a deep resume past earlier wide
-    // pages), re-seek once to the slot that actually contains the saved page.
     LaunchedEffect(spreadLayout) {
         if (spreadLayout != null) {
             val target = spreadLayout.slotIndexForPage(state.currentPage)
@@ -110,32 +125,55 @@ internal fun SpreadPager(
     LaunchedEffect(pagerState, layout) {
         snapshotFlow { pagerState.settledPage }
             .collect { slotIdx ->
-                onEvent(ReaderEvent.PageChanged(layout.getOrNull(slotIdx)?.leadPage ?: 0))
+                onEvent(ReaderEvent.PageChanged(layout.leadPageForSlot(slotIdx)))
             }
     }
 
+    val isAtStart by remember(pagerState) { derivedStateOf { pagerState.settledPage == 0 } }
+    val isAtEnd by remember(pagerState) {
+        derivedStateOf { pagerState.settledPage == pagerState.pageCount - 1 }
+    }
+
+    // currentPage in content-page space for the selector
+    val contentPage by remember(pagerState, layout) {
+        derivedStateOf { layout.leadPageForSlot(pagerState.currentPage) }
+    }
+
     Box(modifier = Modifier.fillMaxSize()) {
-        HorizontalPager(
-            state = pagerState,
-            reverseLayout = rtl,
-            modifier = Modifier.fillMaxSize().hazeSource(state = hazeState),
-        ) { slotIdx ->
-            val slot = layout.getOrNull(slotIdx) ?: SpreadSlot.Single(0)
-            val (left, right) = slot.displayIndices(state.direction)
-            SpreadPage(
-                leftIndex = left,
-                rightIndex = right,
-                fitMode = state.fitMode,
-                loadSpread = loadSpread,
-                onToggleChrome = { onEvent(ReaderEvent.ToggleChrome) },
-            )
+        BoundaryOverpull(
+            previousNeighbour = state.previous,
+            nextNeighbour = state.next,
+            isAtStart = isAtStart,
+            isAtEnd = isAtEnd,
+            isRtl = rtl,
+            onOpen = { onEvent(ReaderEvent.OpenAdjacent(it)) },
+        ) {
+            HorizontalPager(
+                state = pagerState,
+                reverseLayout = rtl,
+                modifier = Modifier.fillMaxSize().hazeSource(state = hazeState),
+            ) { slotIdx ->
+                val slot = layout.getOrNull(slotIdx) ?: SpreadSlot.Single(0)
+                val (left, right) = slot.displayIndices(state.direction)
+                SpreadPage(
+                    leftIndex = left,
+                    rightIndex = right,
+                    fitMode = state.fitMode,
+                    loadSpread = loadSpread,
+                    onToggleChrome = { onEvent(ReaderEvent.ToggleChrome) },
+                )
+            }
         }
 
-        ReaderBottomBar(
-            state = state,
+        PageSelector(
+            pageCount = state.pageCount,
+            currentPage = contentPage,
+            onSeekTo = { contentIdx ->
+                scope.launch { pagerState.scrollToPage(layout.slotIndexForPage(contentIdx)) }
+            },
+            thumbnailFile = thumbnailFile,
+            chromeVisible = state.chromeVisible,
             hazeState = hazeState,
-            currentPage = pagerState.currentPage,
-            onSeekTo = { scope.launch { pagerState.scrollToPage(it) } },
             modifier = Modifier.align(Alignment.BottomCenter),
         )
     }
@@ -150,21 +188,68 @@ internal fun WebtoonReader(
     state: ReaderUiState.Loaded,
     onEvent: (ReaderEvent) -> Unit,
     loadPage: suspend (Int) -> PageResult,
+    thumbnailFile: suspend (Int) -> File?,
     hazeState: HazeState,
 ) {
     val screenHeight = LocalConfiguration.current.screenHeightDp.dp
-    LazyColumn(
-        modifier = Modifier.fillMaxSize().hazeSource(state = hazeState),
-    ) {
-        items(state.pageCount, key = { it }) { index ->
-            WebtoonPage(
-                index = index,
-                fitMode = state.fitMode,
-                loadPage = loadPage,
-                onToggleChrome = { onEvent(ReaderEvent.ToggleChrome) },
-                defaultHeight = screenHeight,
-            )
+    val lazyListState = rememberLazyListState(initialFirstVisibleItemIndex = state.currentPage)
+    val scope = rememberCoroutineScope()
+
+    // Emit PageChanged for the selector and boundary condition
+    LaunchedEffect(lazyListState) {
+        snapshotFlow { lazyListState.firstVisibleItemIndex }
+            .distinctUntilChanged()
+            .collect { onEvent(ReaderEvent.PageChanged(it)) }
+    }
+
+    val isAtStart by remember(lazyListState) {
+        derivedStateOf {
+            lazyListState.firstVisibleItemIndex == 0 &&
+                lazyListState.firstVisibleItemScrollOffset == 0
         }
+    }
+    val isAtEnd by remember(lazyListState) {
+        derivedStateOf {
+            val info = lazyListState.layoutInfo
+            val lastVisible = info.visibleItemsInfo.lastOrNull() ?: return@derivedStateOf false
+            lastVisible.index == info.totalItemsCount - 1
+        }
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        BoundaryOverpull(
+            previousNeighbour = state.previous,
+            nextNeighbour = state.next,
+            isAtStart = isAtStart,
+            isAtEnd = isAtEnd,
+            isVertical = true,
+            onOpen = { onEvent(ReaderEvent.OpenAdjacent(it)) },
+        ) {
+            LazyColumn(
+                state = lazyListState,
+                modifier = Modifier.fillMaxSize().hazeSource(state = hazeState),
+            ) {
+                items(state.pageCount, key = { it }) { index ->
+                    WebtoonPage(
+                        index = index,
+                        fitMode = state.fitMode,
+                        loadPage = loadPage,
+                        onToggleChrome = { onEvent(ReaderEvent.ToggleChrome) },
+                        defaultHeight = screenHeight,
+                    )
+                }
+            }
+        }
+
+        PageSelector(
+            pageCount = state.pageCount,
+            currentPage = lazyListState.firstVisibleItemIndex,
+            onSeekTo = { scope.launch { lazyListState.scrollToItem(it) } },
+            thumbnailFile = thumbnailFile,
+            chromeVisible = state.chromeVisible,
+            hazeState = hazeState,
+            modifier = Modifier.align(Alignment.BottomCenter),
+        )
     }
 }
 
@@ -177,22 +262,69 @@ internal fun ContinuousHorizontalReader(
     state: ReaderUiState.Loaded,
     onEvent: (ReaderEvent) -> Unit,
     loadPage: suspend (Int) -> PageResult,
+    thumbnailFile: suspend (Int) -> File?,
     hazeState: HazeState,
 ) {
     val rtl = state.direction == ReadingDirection.Rtl
     val screenWidth = LocalConfiguration.current.screenWidthDp.dp
-    LazyRow(
-        modifier = Modifier.fillMaxSize().hazeSource(state = hazeState),
-        reverseLayout = rtl,
-    ) {
-        items(state.pageCount, key = { it }) { index ->
-            ReaderPage(
-                index = index,
-                fitMode = state.fitMode,
-                loadPage = loadPage,
-                onToggleChrome = { onEvent(ReaderEvent.ToggleChrome) },
-                modifier = Modifier.width(screenWidth).fillMaxHeight(),
-            )
+    val lazyListState = rememberLazyListState(initialFirstVisibleItemIndex = state.currentPage)
+
+    LaunchedEffect(lazyListState) {
+        snapshotFlow { lazyListState.firstVisibleItemIndex }
+            .distinctUntilChanged()
+            .collect { onEvent(ReaderEvent.PageChanged(it)) }
+    }
+
+    val isAtStart by remember(lazyListState) {
+        derivedStateOf {
+            lazyListState.firstVisibleItemIndex == 0 &&
+                lazyListState.firstVisibleItemScrollOffset == 0
         }
+    }
+    val isAtEnd by remember(lazyListState) {
+        derivedStateOf {
+            val info = lazyListState.layoutInfo
+            val lastVisible = info.visibleItemsInfo.lastOrNull() ?: return@derivedStateOf false
+            lastVisible.index == info.totalItemsCount - 1
+        }
+    }
+
+    val scope = rememberCoroutineScope()
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        BoundaryOverpull(
+            previousNeighbour = state.previous,
+            nextNeighbour = state.next,
+            isAtStart = isAtStart,
+            isAtEnd = isAtEnd,
+            isRtl = rtl,
+            onOpen = { onEvent(ReaderEvent.OpenAdjacent(it)) },
+        ) {
+            LazyRow(
+                state = lazyListState,
+                modifier = Modifier.fillMaxSize().hazeSource(state = hazeState),
+                reverseLayout = rtl,
+            ) {
+                items(state.pageCount, key = { it }) { index ->
+                    ReaderPage(
+                        index = index,
+                        fitMode = state.fitMode,
+                        loadPage = loadPage,
+                        onToggleChrome = { onEvent(ReaderEvent.ToggleChrome) },
+                        modifier = Modifier.width(screenWidth).fillMaxHeight(),
+                    )
+                }
+            }
+        }
+
+        PageSelector(
+            pageCount = state.pageCount,
+            currentPage = lazyListState.firstVisibleItemIndex,
+            onSeekTo = { scope.launch { lazyListState.scrollToItem(it) } },
+            thumbnailFile = thumbnailFile,
+            chromeVisible = state.chromeVisible,
+            hazeState = hazeState,
+            modifier = Modifier.align(Alignment.BottomCenter),
+        )
     }
 }

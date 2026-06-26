@@ -81,6 +81,9 @@ fun provisionalSpreadLayout(pageCount: Int): List<SpreadSlot> =
 fun List<SpreadSlot>.slotIndexForPage(page: Int): Int =
     indexOfFirst { it.contains(page) }.let { if (it >= 0) it else 0 }
 
+/** The lead content page for a slot index; 0 if [slotIdx] is out of range (defensive). */
+fun List<SpreadSlot>.leadPageForSlot(slotIdx: Int): Int = getOrNull(slotIdx)?.leadPage ?: 0
+
 /**
  * The two display indices for this slot, accounting for reading direction. A [SpreadSlot.Single]
  * yields `(page, -1)` so the spread renderer shows one centred page; an RTL [SpreadSlot.Pair] swaps

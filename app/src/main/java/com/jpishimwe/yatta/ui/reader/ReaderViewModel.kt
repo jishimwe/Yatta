@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.data.ComicSettings
 import com.jpishimwe.yatta.data.ComicSettingsStore
+import com.jpishimwe.yatta.data.LibraryRepository
 import com.jpishimwe.yatta.di.IoDispatcher
 import com.jpishimwe.yatta.model.FitMode
 import com.jpishimwe.yatta.model.ReadingDirection
@@ -28,20 +29,20 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.io.File
 import javax.inject.Inject
 
 /**
  * Owns the open [ComicSource] and the hoisted [ReaderUiState]. Opens through [ComicSourceFactory]
  * (off the main thread), exposes page count / current page, and serves individual pages on demand
- * via [loadPage] (the UI calls it per visible page; the engine's disk cache makes repeats cheap).
- * Two-page spreads are served by [loadSpread], which stitches adjacent cache files via [SpreadCompositor].
+ * via [loadPage] / [loadSpread]. Per-comic settings are persisted via [ComicSettingsStore].
  *
- * Per-comic settings (mode, direction, fit, last page) are persisted via [ComicSettingsStore] and
- * restored on open. The [Prefetcher] warms the disk cache ±2 pages around the current page.
- *
- * State flows down through [uiState]; the UI sends [ReaderEvent]s up via [onEvent].
+ * [LibraryRepository] is queried once per open to resolve series neighbours for the boundary
+ * over-pull and the [Loaded.previous] / [Loaded.next] UI descriptors. Neighbour [ComicInput]s
+ * are kept VM-private; the UI only ever sees [NeighbourComic] descriptors.
  */
 @HiltViewModel
 class ReaderViewModel
@@ -51,20 +52,19 @@ class ReaderViewModel
         private val cache: PageExtractionCache,
         private val spreadCompositor: SpreadCompositor,
         private val settingsStore: ComicSettingsStore,
+        private val libraryRepository: LibraryRepository,
         @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     ) : ViewModel() {
-        private val _uiState = MutableStateFlow<ReaderUiState>(ReaderUiState.Loading)
+        private val _uiState = MutableStateFlow<ReaderUiState>(ReaderUiState.Loading())
         val uiState: StateFlow<ReaderUiState> = _uiState.asStateFlow()
 
         private var source: ComicSource? = null
         private var currentComicId: String? = null
 
-        /**
-         * Per-page spread layout — wide pages (already-double spreads) stand alone. Held separately
-         * from [uiState] so the header scan can publish it without perturbing the page-event stream.
-         * `null` until the scan completes; the spread pager falls back to a provisional all-pairs
-         * layout in the meantime.
-         */
+        /** Neighbour inputs resolved from series order — VM-private, never in UI state. */
+        private var prevInput: ComicInput? = null
+        private var nextInput: ComicInput? = null
+
         private val _spreadLayout = MutableStateFlow<List<SpreadSlot>?>(null)
         val spreadLayout: StateFlow<List<SpreadSlot>?> = _spreadLayout.asStateFlow()
         private var layoutJob: Job? = null
@@ -79,18 +79,25 @@ class ReaderViewModel
                 is ReaderEvent.SetReadingMode -> setReadingMode(event.mode)
                 is ReaderEvent.SetDirection -> setDirection(event.direction)
                 is ReaderEvent.SetFitMode -> setFitMode(event.mode)
+                is ReaderEvent.OpenAdjacent -> openAdjacent(event.direction)
             }
         }
 
-        /** Resolve one page through the open source. Off-thread; returns [PageResult.Failed] if no source is open. */
+        /** Resolve one page through the open source. Off-thread; returns [PageResult.Failed] if no source. */
         suspend fun loadPage(index: Int): PageResult =
             source?.openPage(index) ?: PageResult.Failed(index, PageError.MissingEntry)
 
         /**
-         * Resolve a two-page spread. Ensures both pages are in the disk cache, then delegates to
-         * [SpreadCompositor] to stitch them into a single telephoto source. A -1 index means blank
-         * (cover-alone or odd-count last page); if only one side is valid, [loadPage] is used instead.
+         * Ensures page [index] is in the disk cache and returns its file, or null if no source is
+         * open or extraction fails. Used by the page-thumbnail selector.
          */
+        suspend fun thumbnailFile(index: Int): File? {
+            val id = currentComicId ?: return null
+            if (loadPage(index) is PageResult.Failed) return null
+            val file = cache.fileFor(id, index)
+            return file.takeIf { it.exists() }
+        }
+
         suspend fun loadSpread(
             leftIndex: Int,
             rightIndex: Int,
@@ -113,8 +120,11 @@ class ReaderViewModel
             return spreadCompositor.stitch(cId, leftIndex, rightIndex, leftFile, rightFile)
         }
 
-        private fun open(input: ComicInput) {
-            _uiState.value = ReaderUiState.Loading
+        private fun open(
+            input: ComicInput,
+            isReopening: Boolean = false,
+        ) {
+            _uiState.value = ReaderUiState.Loading(isReopening = isReopening)
             viewModelScope.launch {
                 closeSource()
                 val opened =
@@ -143,15 +153,57 @@ class ReaderViewModel
                 val currentPage = (_uiState.value as? ReaderUiState.Loaded)?.currentPage ?: 0
                 prefetcher.warmAround(opened, currentPage, opened.pageCount)
                 computeSpreadLayout(opened)
+                resolveNeighbours(input)
             }
         }
 
+        /** Re-opens the adjacent volume in-place without a nav round-trip. */
+        private fun openAdjacent(direction: AdjacentDirection) {
+            val input =
+                when (direction) {
+                    AdjacentDirection.Previous -> prevInput
+                    AdjacentDirection.Next -> nextInput
+                } ?: return
+            open(input, isReopening = true)
+        }
+
         /**
-         * Scans every page's header dimensions (cheap — no decode) to build the spread layout, so a
-         * page that is already a two-page spread occupies its own slot instead of being paired. Runs
-         * off the main thread and publishes to [spreadLayout]; a failure to size a page leaves it as
-         * a normal portrait page.
+         * Resolves previous/next volumes from the series DB record. Runs off the main thread;
+         * updates [Loaded.previous] / [Loaded.next] after the Loaded state is published.
+         * A miss (comic not in DB or series not found) is silent — neighbours stay null.
          */
+        private fun resolveNeighbours(input: ComicInput) {
+            viewModelScope.launch(ioDispatcher) {
+                val comic =
+                    runCatching { libraryRepository.getComicByUri(input.uri.toString()) }
+                        .getOrNull() ?: return@launch
+                val seriesId = comic.seriesId
+                val ordered =
+                    runCatching {
+                        libraryRepository.getComicsForSeries(seriesId).first()
+                    }.getOrNull() ?: return@launch
+
+                // UI descriptor update first — no Android APIs, always succeeds.
+                val adjacent = selectAdjacentComics(ordered, comic.comicHash)
+                _uiState.update { state ->
+                    if (state is ReaderUiState.Loaded) {
+                        state.copy(previous = adjacent.previous, next = adjacent.next)
+                    } else {
+                        state
+                    }
+                }
+
+                // Navigation inputs require Uri.parse; failures are silently tolerated.
+                val idx = ordered.indexOfFirst { it.comic.comicHash == comic.comicHash }
+                if (idx >= 0) {
+                    prevInput =
+                        runCatching { ordered.getOrNull(idx - 1)?.toReaderInput() }.getOrNull()
+                    nextInput =
+                        runCatching { ordered.getOrNull(idx + 1)?.toReaderInput() }.getOrNull()
+                }
+            }
+        }
+
         private fun computeSpreadLayout(src: ComicSource) {
             layoutJob =
                 viewModelScope.launch(ioDispatcher) {
@@ -163,10 +215,6 @@ class ReaderViewModel
                 }
         }
 
-        /**
-         * Peeks at the first few pages' intrinsic sizes to infer webtoon mode. Only run when there
-         * are no saved settings (i.e. first open). Very tall pages suggest a vertical-strip webtoon.
-         */
         private fun inferAndApplyReadingMode(src: ComicSource) {
             viewModelScope.launch {
                 val pagesToCheck = minOf(WEBTOON_CHECK_PAGES, src.pageCount)
@@ -254,6 +302,8 @@ class ReaderViewModel
             layoutJob?.cancel()
             layoutJob = null
             _spreadLayout.value = null
+            prevInput = null
+            nextInput = null
             source?.close()
             source = null
             currentComicId = null

@@ -340,6 +340,8 @@ Two different axes are at play here, and they're easy to confuse. **Differentiat
 
 ### Phase 3.5 — Design language & immersion *(raising it past "utility")* 🔜 In progress
 Phase 3 consolidated the system; this pass makes it feel *designed*. Specced in [[design-language-plan]]; this is where the §4 "ambition pass" and the cinematic hero land.
+
+> **Status (2026-06-26):** the **browsing half** shipped in the library redesign ([[library-redesign-design]]) — the cinematic now-reading hero (`HeroCarousel`), the series-detail `HeroBackdrop` header, editorial layout, overlay-title covers, and the pinned cluster. The **reader half** (the three reader-side bullets below — edge-to-edge melt, long-swipe between volumes, expandable page selector) is planned in [[reader-immersion-plan]] and closes the phase.
 - **Cinematic now-reading hero & series header.** Replace the labelled `HeroSpotlight` row and the fit-to-box `SeriesHeader` with one zoomed, full-bleed cover that drifts (ambient Ken Burns parallax + scroll-linked offset, reduced-motion-aware). Title/metadata come off the art; only a progress sliver + resume remain.
 - **Edge-to-edge "melt."** Hero art bleeds up under a transparent status bar behind a top scrim; the reader goes truly fullscreen/immersive (`enableEdgeToEdge`, bars auto-hidden, drawn behind cutout/nav).
 - **Long-swipe between volumes.** Over-pull past the first/last page peeks and opens the previous/next tome in the series — the reader gains series-order context to resolve the neighbour (pairs with the §7 auto-advance).

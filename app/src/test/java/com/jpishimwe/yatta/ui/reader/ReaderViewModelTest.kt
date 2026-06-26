@@ -6,6 +6,9 @@ import app.cash.turbine.test
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.data.ComicSettings
 import com.jpishimwe.yatta.data.ComicSettingsStore
+import com.jpishimwe.yatta.data.LibraryRepository
+import com.jpishimwe.yatta.model.Comic
+import com.jpishimwe.yatta.model.ComicWithProgress
 import com.jpishimwe.yatta.model.FitMode
 import com.jpishimwe.yatta.model.PageImage
 import com.jpishimwe.yatta.model.ReadingDirection
@@ -22,9 +25,11 @@ import com.jpishimwe.yatta.reader.decode.SpreadCompositor
 import com.jpishimwe.yatta.reader.decode.SubSamplingSourceFactory
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -33,6 +38,7 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertInstanceOf
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -47,6 +53,7 @@ class ReaderViewModelTest {
     private val dispatcher = UnconfinedTestDispatcher()
     private val factory = mockk<ComicSourceFactory>()
     private val settingsStore = mockk<ComicSettingsStore>(relaxed = true)
+    private val libraryRepository = mockk<LibraryRepository>(relaxed = true)
     private val input = ComicInput.Archive(mockk<Uri>())
     private lateinit var cache: PageExtractionCache
     private lateinit var spreadCompositor: SpreadCompositor
@@ -66,6 +73,8 @@ class ReaderViewModelTest {
             )
         // Default: no saved settings (first open)
         coEvery { settingsStore.load(any()) } returns null
+        // Default: comic not in DB → no neighbours (defensive path)
+        coEvery { libraryRepository.getComicByUri(any()) } returns null
     }
 
     @AfterEach
@@ -74,7 +83,14 @@ class ReaderViewModelTest {
     }
 
     private fun viewModel() =
-        ReaderViewModel(factory, cache, spreadCompositor, settingsStore, dispatcher)
+        ReaderViewModel(
+            factory,
+            cache,
+            spreadCompositor,
+            settingsStore,
+            libraryRepository,
+            dispatcher,
+        )
 
     private fun fakeSource(pages: Int): ComicSource =
         mockk(relaxed = true) {
@@ -91,7 +107,7 @@ class ReaderViewModelTest {
             val vm = viewModel()
 
             vm.uiState.test {
-                assertEquals(ReaderUiState.Loading, awaitItem())
+                assertEquals(ReaderUiState.Loading(), awaitItem())
                 vm.onEvent(ReaderEvent.Open(input))
                 val loaded = assertInstanceOf(ReaderUiState.Loaded::class.java, awaitItem())
                 assertEquals(7, loaded.pageCount)
@@ -186,7 +202,7 @@ class ReaderViewModelTest {
         runTest(dispatcher) {
             val vm = viewModel()
             vm.uiState.test {
-                assertEquals(ReaderUiState.Loading, awaitItem())
+                assertEquals(ReaderUiState.Loading(), awaitItem())
                 // No crash; still Loading
                 vm.onEvent(ReaderEvent.SetReadingMode(ReadingMode.Spread))
                 vm.onEvent(ReaderEvent.SetDirection(ReadingDirection.Rtl))
@@ -201,7 +217,7 @@ class ReaderViewModelTest {
             val vm = viewModel()
 
             vm.uiState.test {
-                assertEquals(ReaderUiState.Loading, awaitItem())
+                assertEquals(ReaderUiState.Loading(), awaitItem())
                 vm.onEvent(ReaderEvent.Open(input))
                 val error = assertInstanceOf(ReaderUiState.Error::class.java, awaitItem())
                 assertEquals(R.string.reader_error_open_failed, error.messageRes)
@@ -215,7 +231,7 @@ class ReaderViewModelTest {
             val vm = viewModel()
 
             vm.uiState.test {
-                assertEquals(ReaderUiState.Loading, awaitItem())
+                assertEquals(ReaderUiState.Loading(), awaitItem())
                 vm.onEvent(ReaderEvent.Open(input))
                 val error = assertInstanceOf(ReaderUiState.Error::class.java, awaitItem())
                 assertEquals(R.string.reader_error_unsupported, error.messageRes)
@@ -313,7 +329,7 @@ class ReaderViewModelTest {
         runTest(dispatcher) {
             val vm = viewModel()
             vm.uiState.test {
-                assertEquals(ReaderUiState.Loading, awaitItem())
+                assertEquals(ReaderUiState.Loading(), awaitItem())
                 vm.onEvent(ReaderEvent.SetFitMode(FitMode.Width))
                 expectNoEvents()
             }
@@ -334,7 +350,7 @@ class ReaderViewModelTest {
             val vm = viewModel()
 
             vm.uiState.test {
-                assertEquals(ReaderUiState.Loading, awaitItem())
+                assertEquals(ReaderUiState.Loading(), awaitItem())
                 vm.onEvent(ReaderEvent.Open(input))
                 val loaded = assertInstanceOf(ReaderUiState.Loaded::class.java, awaitItem())
                 assertEquals(4, loaded.currentPage)
@@ -398,6 +414,144 @@ class ReaderViewModelTest {
             vm.onEvent(ReaderEvent.SetDirection(ReadingDirection.Rtl))
 
             coVerify { settingsStore.save(any(), match { it.direction == ReadingDirection.Rtl }) }
+        }
+
+    // -------------------------------------------------------------------------
+    // Reader immersion: neighbour resolution + OpenAdjacent + thumbnailFile
+    // -------------------------------------------------------------------------
+
+    private fun fakeComicRecord(
+        hash: String,
+        seriesId: Long = 99L,
+        uri: String = "content://media/1",
+    ) = Comic(
+        id = 1L,
+        seriesId = seriesId,
+        fileUri = uri,
+        comicHash = hash,
+        format = "ZIP",
+        pageCount = 5,
+        coverThumbPath = null,
+        title = "Issue 1",
+        seriesName = "Series",
+        issueNumber = 1f,
+        addedAt = 0L,
+    )
+
+    private fun cwp(
+        id: Long,
+        hash: String,
+        seriesId: Long = 99L,
+    ) = ComicWithProgress(
+        comic =
+            Comic(
+                id = id,
+                seriesId = seriesId,
+                fileUri = "content://media/$id",
+                comicHash = hash,
+                format = "ZIP",
+                pageCount = 5,
+                coverThumbPath = null,
+                title = "Issue $id",
+                seriesName = "Series",
+                issueNumber = id.toFloat(),
+                addedAt = id,
+            ),
+        progress = null,
+    )
+
+    @Test
+    fun `neighbours are populated after open when series is found`() =
+        runTest(dispatcher) {
+            val uri = mockk<Uri>()
+            val archiveInput = ComicInput.Archive(uri)
+            coEvery { factory.open(archiveInput) } returns fakeSource(pages = 5)
+
+            val prevHash = "prev"
+            val currentHash = "current"
+            val nextHash = "next"
+            coEvery { libraryRepository.getComicByUri(any()) } returns
+                fakeComicRecord(hash = currentHash)
+            every { libraryRepository.getComicsForSeries(99L) } returns
+                flowOf(listOf(cwp(1, prevHash), cwp(2, currentHash), cwp(3, nextHash)))
+
+            val vm = viewModel()
+            vm.onEvent(ReaderEvent.Open(archiveInput))
+            // Drain all pending coroutines (including the ioDispatcher-launched resolveNeighbours)
+            dispatcher.scheduler.advanceUntilIdle()
+
+            val loaded = assertInstanceOf(ReaderUiState.Loaded::class.java, vm.uiState.value)
+            assertEquals("Issue 1", loaded.previous?.title)
+            assertEquals("Issue 3", loaded.next?.title)
+        }
+
+    @Test
+    fun `neighbours stay null when comic is not in DB`() =
+        runTest(dispatcher) {
+            coEvery { factory.open(input) } returns fakeSource(pages = 3)
+            coEvery { libraryRepository.getComicByUri(any()) } returns null
+
+            val vm = viewModel()
+            vm.onEvent(ReaderEvent.Open(input))
+
+            val loaded = assertInstanceOf(ReaderUiState.Loaded::class.java, vm.uiState.value)
+            assertNull(loaded.previous)
+            assertNull(loaded.next)
+        }
+
+    @Test
+    fun `OpenAdjacent next opens the next comic in-place`() =
+        runTest(dispatcher) {
+            // Uri.parse returns null in JVM unit tests; inject nextInput directly via reflection
+            // so we can verify the openAdjacent dispatch and re-open path independently of URI parsing.
+            coEvery { factory.open(any()) } returnsMany
+                listOf(fakeSource(pages = 5), fakeSource(pages = 8))
+
+            val vm = viewModel()
+            vm.uiState.test {
+                assertEquals(ReaderUiState.Loading(), awaitItem())
+                vm.onEvent(ReaderEvent.Open(input))
+                assertInstanceOf(ReaderUiState.Loaded::class.java, awaitItem())
+
+                // Inject nextInput (Uri.parse is unavailable in JVM unit tests, so toReaderInput()
+                // returns null; bypass that via reflection to test the openAdjacent dispatch path)
+                val nextUri = mockk<Uri>(relaxed = true)
+                vm.javaClass.getDeclaredField("nextInput").apply {
+                    isAccessible = true
+                    set(vm, ComicInput.Archive(nextUri))
+                }
+
+                vm.onEvent(ReaderEvent.OpenAdjacent(AdjacentDirection.Next))
+                val loading = assertInstanceOf(ReaderUiState.Loading::class.java, awaitItem())
+                assertTrue(loading.isReopening)
+                val second = assertInstanceOf(ReaderUiState.Loaded::class.java, awaitItem())
+                assertEquals(8, second.pageCount)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `OpenAdjacent is a no-op when no neighbour is resolved`() =
+        runTest(dispatcher) {
+            coEvery { factory.open(input) } returns fakeSource(pages = 3)
+            coEvery { libraryRepository.getComicByUri(any()) } returns null
+
+            val vm = viewModel()
+            vm.uiState.test {
+                assertEquals(ReaderUiState.Loading(), awaitItem())
+                vm.onEvent(ReaderEvent.Open(input))
+                assertInstanceOf(ReaderUiState.Loaded::class.java, awaitItem())
+                // No neighbour → no state change
+                vm.onEvent(ReaderEvent.OpenAdjacent(AdjacentDirection.Next))
+                expectNoEvents()
+            }
+        }
+
+    @Test
+    fun `thumbnailFile returns null when no source is open`() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            assertNull(vm.thumbnailFile(0))
         }
 
     @Test
