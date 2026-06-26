@@ -37,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.jpishimwe.yatta.R
@@ -45,6 +46,7 @@ import com.jpishimwe.yatta.model.ReadingDirection
 import com.jpishimwe.yatta.model.ReadingMode
 import com.jpishimwe.yatta.ui.designsystem.LocalReducedMotion
 import com.jpishimwe.yatta.ui.designsystem.Motion
+import com.jpishimwe.yatta.ui.theme.YattaTheme
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
@@ -312,3 +314,46 @@ internal fun readerFitModeName(fit: FitMode): String =
             FitMode.Smart -> R.string.reader_fit_smart
         },
     )
+
+@Preview
+@Composable
+private fun ReaderControlSurfacePreview() {
+    YattaTheme {
+        ReaderControlSurface(
+            hazeState = remember { HazeState() },
+            useGlass = false,
+        ) {
+            Text(
+                text = "Controls",
+                color = Color.White,
+                modifier = Modifier.padding(16.dp),
+            )
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun ReaderTopBarPreview() {
+    YattaTheme {
+        ReaderTopBar(
+            state = fakeReaderStateLoaded(),
+            hazeState = remember { HazeState() },
+            onBack = {},
+            onEvent = {},
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun ReaderBottomBarPreview() {
+    YattaTheme {
+        ReaderBottomBar(
+            state = fakeReaderStateLoaded(),
+            hazeState = remember { HazeState() },
+            currentPage = 4,
+            onSeekTo = {},
+        )
+    }
+}

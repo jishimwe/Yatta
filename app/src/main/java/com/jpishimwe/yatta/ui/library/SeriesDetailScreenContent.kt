@@ -35,12 +35,18 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import coil3.compose.AsyncImage
@@ -58,6 +64,7 @@ import com.jpishimwe.yatta.ui.designsystem.rememberCoverSeedColor
 import com.jpishimwe.yatta.ui.designsystem.rememberHeroHeight
 import com.jpishimwe.yatta.ui.theme.BricolageGrotesque
 import com.jpishimwe.yatta.ui.theme.HankenGrotesk
+import com.jpishimwe.yatta.ui.theme.YattaTheme
 
 /**
  * Selects the featured comic for the series header: the in-progress tome (page > 0) with the most
@@ -80,18 +87,23 @@ fun SeriesDetailScreenContent(
     paletteCache: CoverPaletteCache,
     modifier: Modifier = Modifier,
 ) {
-    val title = (uiState as? SeriesDetailUiState.Loaded)?.series?.name ?: ""
-
     Scaffold(
         modifier = modifier,
         topBar = {
             TopAppBar(
-                title = { Text(title) },
+                title = {},
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 },
+                colors =
+                    TopAppBarDefaults.topAppBarColors(
+                        containerColor = Color.Transparent,
+                        scrolledContainerColor = Color.Transparent,
+                        titleContentColor = Color.White,
+                        navigationIconContentColor = Color.White,
+                    ),
             )
         },
     ) { innerPadding ->
@@ -116,8 +128,13 @@ fun SeriesDetailScreenContent(
 
                 LazyVerticalGrid(
                     columns = GridCells.Adaptive(minSize = 168.dp),
-                    modifier = Modifier.fillMaxSize().padding(innerPadding),
-                    contentPadding = PaddingValues(Spacing.lg),
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding =
+                        PaddingValues(
+                            start = Spacing.lg,
+                            end = Spacing.lg,
+                            bottom = innerPadding.calculateBottomPadding() + Spacing.lg,
+                        ),
                     horizontalArrangement = Arrangement.spacedBy(Spacing.lg),
                     verticalArrangement = Arrangement.spacedBy(Spacing.lg),
                 ) {
@@ -127,6 +144,7 @@ fun SeriesDetailScreenContent(
                             featured = featured,
                             seedColor = seedColor,
                             onComicTap = onComicTap,
+                            topInset = innerPadding.calculateTopPadding(),
                         )
                     }
                     items(comics, key = { it.comic.id }) { cwp ->
@@ -154,131 +172,122 @@ private fun SeriesHeader(
     featured: ComicWithProgress?,
     seedColor: androidx.compose.ui.graphics.Color,
     onComicTap: (ComicWithProgress) -> Unit,
+    topInset: Dp = 0.dp,
 ) {
     val sharedTransitionScope = LocalSharedTransitionScope.current
     val animatedVisibilityScope = LocalAnimatedVisibilityScope.current
     val seriesId = series?.id
     val heroHeight = rememberHeroHeight()
+    val coverWidth = (heroHeight - topInset) * (2f / 3f)
+    val isInProgress = featured?.progress?.let { !it.completed && it.page > 0 } == true
 
     Column {
         Box(modifier = Modifier.fillMaxWidth().height(heroHeight)) {
-            HeroBackdrop(
-                coverPath = featured?.comic?.coverThumbPath ?: series?.coverThumbPath,
-                seedColor = seedColor,
-                modifier = Modifier.fillMaxSize(),
-            )
+            Box(Modifier.fillMaxSize().clipToBounds()) {
+                HeroBackdrop(
+                    coverPath = featured?.comic?.coverThumbPath ?: series?.coverThumbPath,
+                    seedColor = seedColor,
+                    modifier = Modifier.fillMaxSize(),
+                )
 
-            // Foreground: cover thumb + editorial text + CTA
-            Row(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = Spacing.xl, vertical = Spacing.lg),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.xl),
-            ) {
-                // Cover thumb with shared element
-                val coverPath = featured?.comic?.coverThumbPath ?: series?.coverThumbPath
-                var imageModifier: Modifier =
-                    Modifier
-                        .fillMaxHeight(0.75f)
-                        .aspectRatio(2f / 3f)
-                        .clip(YattaShapes.cover)
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
-
-                if (seriesId != null &&
-                    sharedTransitionScope != null &&
-                    animatedVisibilityScope != null
+                Row(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.xl),
                 ) {
-                    with(sharedTransitionScope) {
-                        imageModifier =
-                            imageModifier.sharedElement(
-                                sharedContentState =
-                                    rememberSharedContentState(key = "series-cover-$seriesId"),
-                                animatedVisibilityScope = animatedVisibilityScope,
-                            )
-                    }
-                }
+                    val coverPath = featured?.comic?.coverThumbPath ?: series?.coverThumbPath
+                    var imageModifier: Modifier =
+                        Modifier
+                            .padding(top = topInset)
+                            .fillMaxHeight()
+                            .aspectRatio(2f / 3f)
+                            .clip(YattaShapes.cover)
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
 
-                Box(modifier = imageModifier) {
-                    if (coverPath != null) {
-                        AsyncImage(
-                            model = coverPath,
-                            contentDescription = series?.name,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                    } else {
-                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Icon(
-                                Icons.Default.Book,
-                                contentDescription = null,
-                                modifier = Modifier.size(72.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                    if (seriesId != null &&
+                        sharedTransitionScope != null &&
+                        animatedVisibilityScope != null
+                    ) {
+                        with(sharedTransitionScope) {
+                            imageModifier =
+                                imageModifier.sharedElement(
+                                    sharedContentState =
+                                        rememberSharedContentState(key = "series-cover-$seriesId"),
+                                    animatedVisibilityScope = animatedVisibilityScope,
+                                )
                         }
                     }
-                }
 
-                Column(modifier = Modifier.weight(1f)) {
-                    val isInProgress =
-                        featured?.progress?.let { !it.completed && it.page > 0 } == true
-                    val eyebrow = if (isInProgress) "CONTINUE READING" else "SERIES"
-                    Text(
-                        text = eyebrow,
-                        style =
-                            MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = HankenGrotesk,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 0.24.em,
-                                color = MaterialTheme.colorScheme.primary,
-                            ),
-                    )
-                    Spacer(Modifier.height(Spacing.xs))
-                    Text(
-                        text = series?.name ?: "",
-                        style =
-                            MaterialTheme.typography.headlineMedium.copy(
-                                fontFamily = BricolageGrotesque,
-                                color = MaterialTheme.colorScheme.onBackground,
-                            ),
-                        maxLines = 2,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                    )
-                    val count = series?.comicCount ?: 0
-                    Text(
-                        text = "$count ${if (count == 1) "issue" else "issues"}",
-                        style =
-                            MaterialTheme.typography.bodyMedium.copy(
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            ),
-                    )
-                    if (featured != null) {
-                        Spacer(Modifier.height(Spacing.md))
-                        Button(
-                            onClick = { onComicTap(featured) },
-                            colors =
-                                ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.primary,
-                                ),
-                            shape = RoundedCornerShape(50),
-                        ) {
-                            Text(
-                                if (isInProgress) "Continue Reading" else "Start Reading",
-                                fontFamily = HankenGrotesk,
-                                fontWeight = FontWeight.SemiBold,
+                    Box(modifier = imageModifier) {
+                        if (coverPath != null) {
+                            AsyncImage(
+                                model = coverPath,
+                                contentDescription = series?.name,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize(),
                             )
-                        }
-                        if (isInProgress) {
-                            Spacer(Modifier.height(Spacing.sm))
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                CoverProgress(
-                                    fraction = featured.progressFraction,
-                                    modifier = Modifier.weight(1f),
+                        } else {
+                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                Icon(
+                                    Icons.Default.Book,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(72.dp),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
                         }
                     }
+
+                    Column(
+                        modifier =
+                            Modifier.weight(1f).padding(
+                                top = topInset,
+                                start = Spacing.md,
+                                end = Spacing.lg,
+                                bottom = Spacing.lg,
+                            ),
+                    ) {
+                        val eyebrow = if (isInProgress) "CONTINUE READING" else "SERIES"
+                        Text(
+                            text = eyebrow,
+                            style =
+                                MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = HankenGrotesk,
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 0.24.em,
+                                    color = MaterialTheme.colorScheme.primary,
+                                ),
+                        )
+                        Spacer(Modifier.height(Spacing.xs))
+                        Text(
+                            text = series?.name ?: "",
+                            style =
+                                MaterialTheme.typography.headlineMedium.copy(
+                                    fontFamily = BricolageGrotesque,
+                                    color = Color.White,
+                                ),
+                            maxLines = 2,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        )
+                        val count = series?.comicCount ?: 0
+                        Text(
+                            text = "$count ${if (count == 1) "issue" else "issues"}",
+                            style =
+                                MaterialTheme.typography.bodyMedium.copy(
+                                    color = Color.White.copy(alpha = 0.75f),
+                                ),
+                        )
+                    }
+                }
+
+                if (featured != null) {
+                    SeriesBottomStrip(
+                        featured = featured,
+                        isInProgress = isInProgress,
+                        coverWidth = coverWidth,
+                        onComicTap = onComicTap,
+                        modifier = Modifier.align(Alignment.BottomStart),
+                    )
                 }
             }
         }
@@ -287,7 +296,82 @@ private fun SeriesHeader(
     }
 }
 
+@Composable
+private fun SeriesBottomStrip(
+    featured: ComicWithProgress,
+    isInProgress: Boolean,
+    coverWidth: Dp,
+    onComicTap: (ComicWithProgress) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(start = coverWidth + Spacing.xl + Spacing.md)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color.Transparent, Color.Black.copy(alpha = 0.3f)),
+                    ),
+                ).padding(top = 20.dp, bottom = Spacing.md)
+                .padding(end = Spacing.lg),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+    ) {
+        Button(
+            onClick = { onComicTap(featured) },
+            colors =
+                ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                ),
+            shape = RoundedCornerShape(50),
+        ) {
+            Text(
+                if (isInProgress) "Continue Reading" else "Start Reading",
+                fontFamily = HankenGrotesk,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
+        if (isInProgress) {
+            CoverProgress(fraction = featured.progressFraction, modifier = Modifier.weight(1f))
+            Text(
+                "p. ${(featured.progress?.page ?: 0) + 1}/${featured.comic.pageCount}",
+                style = MaterialTheme.typography.labelSmall,
+                color = Color.White.copy(alpha = 0.75f),
+            )
+        } else {
+            Spacer(Modifier.weight(1f))
+        }
+    }
+}
+
 fun ComicWithProgress.toComicInput(): ComicInput {
     val uri = Uri.parse(comic.fileUri)
     return if (comic.format == "FOLDER") ComicInput.Folder(uri) else ComicInput.Archive(uri)
+}
+
+@Preview
+@Composable
+private fun SeriesDetailScreenContentLoadingPreview() {
+    YattaTheme {
+        SeriesDetailScreenContent(
+            uiState = SeriesDetailUiState.Loading,
+            onComicTap = {},
+            onBack = {},
+            paletteCache = CoverPaletteCache(),
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun SeriesDetailScreenContentLoadedPreview() {
+    YattaTheme {
+        SeriesDetailScreenContent(
+            uiState = fakeSeriesDetailUiStateLoaded(),
+            onComicTap = {},
+            onBack = {},
+            paletteCache = CoverPaletteCache(),
+        )
+    }
 }

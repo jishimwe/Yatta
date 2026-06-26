@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "docs/features/library-redesign/library-redesign-plan.md",
+                "file": "docs/comic-reader-android-plan.md",
                 "mode": "preview",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "library-redesign-plan"
+              "title": "comic-reader-android-plan"
             }
           }
         ]
@@ -185,17 +185,25 @@
   },
   "active": "3ed3e18dd76a7f6b",
   "lastOpenFiles": [
-    "docs/features/library-redesign/library-redesign-plan.md.tmp.4092.1ab32cdb85e3",
-    "docs/features/library-redesign/library-redesign-plan.md.tmp.4092.362d6ec01d07",
-    "docs/features/library-redesign/library-redesign-plan.md.tmp.4092.058db0480363",
-    "docs/features/library-redesign/library-redesign-plan.md.tmp.4092.6f01d18ce5b1",
-    "docs/features/library-redesign/library-redesign-plan.md.tmp.4092.0d26a2315b20",
-    "docs/features/library-redesign/library-redesign-plan.md.tmp.4092.2d8fd58c9dba",
-    "docs/features/library-redesign/library-redesign-plan.md.tmp.4092.17849de6a7f2",
-    "docs/features/library-redesign/library-redesign-plan.md.tmp.4092.680266e2f122",
-    "docs/features/library-redesign/library-redesign-plan.md.tmp.4092.fda645a8cb6f",
-    "docs/features/library-redesign/library-redesign-plan.md.tmp.4092.97811d8d3f15",
-    "docs/features/library-redesign/library-redesign-plan.md.tmp.4092.1ed0ccaaf749",
+    "app/build/kotlin/compileDebugKotlin/cacheable/dirty-sources.txt",
+    "app/build/intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes/META-INF/app.kotlin_module",
+    "app/build/intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes/com/jpishimwe/yatta/ui/library/SeriesDetailScreenContentKt$SeriesDetailScreenContent$lambda$13$lambda$12$lambda$11$$inlined$items$default$5.class",
+    "app/build/intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes/com/jpishimwe/yatta/ui/library/SeriesDetailScreenContentKt$SeriesDetailScreenContent$lambda$13$lambda$12$lambda$11$$inlined$items$default$4.class",
+    "app/build/intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes/com/jpishimwe/yatta/ui/library/SeriesDetailScreenContentKt$SeriesDetailScreenContent$lambda$13$lambda$12$lambda$11$$inlined$items$default$3.class",
+    "app/build/intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes/com/jpishimwe/yatta/ui/library/SeriesDetailScreenContentKt$SeriesDetailScreenContent$lambda$13$lambda$12$lambda$11$$inlined$items$default$2.class",
+    "app/build/intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes/com/jpishimwe/yatta/ui/library/SeriesDetailScreenContentKt$SeriesDetailScreenContent$lambda$13$lambda$12$lambda$11$$inlined$items$default$1.class",
+    "app/build/intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes/com/jpishimwe/yatta/ui/designsystem/HeroPage$Tome.class",
+    "app/build/intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes/com/jpishimwe/yatta/ui/designsystem/HeroPage.class",
+    "app/build/kspCaches/debug/caches.uptodate",
+    "app/build/kspCaches/debug/backups/java/dagger/hilt/internal/aggregatedroot/codegen/_com_jpishimwe_yatta_YattaApplication.java",
+    "docs/features/window-adaptivity/window-adaptivity-plan.md",
+    "docs/features/page-thumbnails/page-thumbnails-design.md",
+    "docs/features/library-redesign/hero-fullbleed-plan.md",
+    "docs/features/library-redesign/hero-fullbleed-design.md",
+    "docs/features/library-redesign/library-redesign-plan.md",
+    "docs/features/page-thumbnails/page-thumbnails-plan.md",
+    "docs/features/reader-immersion/reader-immersion-design.md",
+    "docs/features/library-redesign/library-redesign-design.md",
     "docs/features/design-language/design-language-plan.md",
     "docs/comic-reader-android-plan.md",
     "docs/features/metadata-fetch/metadata-fetch-plan.md",

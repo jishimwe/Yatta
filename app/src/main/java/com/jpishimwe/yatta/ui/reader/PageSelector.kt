@@ -34,6 +34,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -41,10 +42,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
 import com.jpishimwe.yatta.R
+import com.jpishimwe.yatta.reader.decode.THUMB_TARGET_PX
+import com.jpishimwe.yatta.ui.theme.YattaTheme
 import dev.chrisbanes.haze.HazeState
 import java.io.File
 
@@ -240,8 +246,14 @@ private fun PageThumbnailCell(
         contentAlignment = Alignment.Center,
     ) {
         if (file != null) {
+            val context = LocalContext.current
             AsyncImage(
-                model = file,
+                model =
+                    ImageRequest
+                        .Builder(context)
+                        .data(file)
+                        .size(THUMB_TARGET_PX)
+                        .build(),
                 contentDescription =
                     stringResource(
                         R.string.reader_page_content_description,
@@ -257,5 +269,20 @@ private fun PageThumbnailCell(
                 color = Color.White,
             )
         }
+    }
+}
+
+@Preview
+@Composable
+private fun PageSelectorCollapsedPreview() {
+    YattaTheme {
+        PageSelector(
+            pageCount = 24,
+            currentPage = 4,
+            onSeekTo = {},
+            thumbnailFile = { null },
+            chromeVisible = true,
+            hazeState = remember { HazeState() },
+        )
     }
 }

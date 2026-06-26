@@ -6,6 +6,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -34,19 +38,33 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import androidx.window.core.layout.WindowWidthSizeClass
 import coil3.compose.AsyncImage
+import com.jpishimwe.yatta.model.Comic
 import com.jpishimwe.yatta.model.ComicWithProgress
+import com.jpishimwe.yatta.model.FitMode
+import com.jpishimwe.yatta.model.ReadProgress
+import com.jpishimwe.yatta.model.ReadingDirection
+import com.jpishimwe.yatta.model.ReadingMode
+import com.jpishimwe.yatta.model.ReadingStatus
 import com.jpishimwe.yatta.model.Series
 import com.jpishimwe.yatta.ui.theme.BricolageGrotesque
 import com.jpishimwe.yatta.ui.theme.HankenGrotesk
+import com.jpishimwe.yatta.ui.theme.YattaTheme
 import kotlinx.coroutines.delay
+
+val HeroCoverBottomOverflow = 20.dp
+private val HeroCoverAspect = 2f / 3f
 
 // ---------------------------------------------------------------------------
 // Content model
@@ -94,6 +112,9 @@ fun HeroCarousel(
     val pagerState = rememberPagerState { pages.size }
     val reducedMotion = rememberIsReducedMotion()
 
+    val windowInfo = currentWindowAdaptiveInfo()
+    val isExpanded = windowInfo.windowSizeClass.windowWidthSizeClass != WindowWidthSizeClass.COMPACT
+
     if (!reducedMotion && pages.size > 1) {
         LaunchedEffect(pagerState) {
             while (true) {
@@ -109,39 +130,56 @@ fun HeroCarousel(
     val settledPage = pagerState.settledPage
     val seedColor = rememberCoverSeedColor(pages[settledPage].coverPath, paletteCache)
 
-    Box(modifier = modifier.fillMaxWidth().height(heroHeight).clip(YattaShapes.hero)) {
-        Crossfade(
-            targetState = settledPage,
-            animationSpec = tween(durationMillis = 600, easing = LinearEasing),
-            label = "heroCrossfade",
-        ) { p ->
-            HeroBackdrop(
-                coverPath = pages[p].coverPath,
-                seedColor = seedColor,
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
+    val statusBarInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val coverWidth = (heroHeight - statusBarInset) * HeroCoverAspect
 
-        HorizontalPager(
-            state = pagerState,
-            modifier = Modifier.fillMaxSize(),
-        ) { p ->
-            HeroForeground(
-                page = pages[p],
+    Box(modifier = modifier.fillMaxWidth().height(heroHeight)) {
+        Box(Modifier.fillMaxSize().clipToBounds()) {
+            Crossfade(
+                targetState = settledPage,
+                animationSpec = tween(durationMillis = 600, easing = LinearEasing),
+                label = "heroCrossfade",
+            ) { p ->
+                HeroBackdrop(
+                    coverPath = pages[p].coverPath,
+                    seedColor = seedColor,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.fillMaxSize().padding(all = Spacing.lg),
+            ) { p ->
+                HeroForeground(
+                    page = pages[p],
+                    kind = heroContent.kind,
+                    isExpanded = isExpanded,
+                    onComicTap = onComicTap,
+                    onSeriesTap = onSeriesTap,
+                )
+            }
+
+            if (pages.size > 1) {
+                Box(
+                    modifier =
+                        Modifier
+                            .align(Alignment.CenterEnd)
+                            .width(coverWidth)
+                            .padding(bottom = Spacing.md),
+                    contentAlignment = Alignment.BottomCenter,
+                ) {
+                    HeroDots(pageCount = pages.size, current = pagerState.currentPage)
+                }
+            }
+
+            HeroBottomStrip(
+                page = pages[pagerState.currentPage],
                 kind = heroContent.kind,
+                startPadding = if (isExpanded) coverWidth + Spacing.xl + Spacing.md else Spacing.lg,
                 onComicTap = onComicTap,
                 onSeriesTap = onSeriesTap,
-            )
-        }
-
-        if (pages.size > 1) {
-            HeroDots(
-                pageCount = pages.size,
-                current = pagerState.currentPage,
-                modifier =
-                    Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(bottom = Spacing.md),
+                modifier = Modifier.align(Alignment.BottomStart),
             )
         }
     }
@@ -151,13 +189,10 @@ fun HeroCarousel(
 private fun HeroForeground(
     page: HeroPage,
     kind: HeroKind,
+    isExpanded: Boolean,
     onComicTap: (ComicWithProgress) -> Unit,
     onSeriesTap: (Long) -> Unit,
 ) {
-    val windowInfo = currentWindowAdaptiveInfo()
-    val isExpanded =
-        windowInfo.windowSizeClass.windowWidthSizeClass != WindowWidthSizeClass.COMPACT
-
     if (isExpanded) {
         HeroForegroundRow(page, kind, onComicTap, onSeriesTap)
     } else {
@@ -173,19 +208,25 @@ private fun HeroForegroundRow(
     onSeriesTap: (Long) -> Unit,
 ) {
     Row(
-        modifier = Modifier.fillMaxSize().padding(horizontal = Spacing.xl, vertical = Spacing.lg),
+        modifier = Modifier.fillMaxSize(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.xl),
     ) {
-        HeroCoverThumb(page, Modifier.fillMaxHeight(0.75f).aspectRatio(2f / 3f))
-        Column(modifier = Modifier.weight(1f)) {
+        HeroCoverThumb(
+            page,
+            Modifier
+                .statusBarsPadding()
+                .fillMaxHeight()
+                .aspectRatio(2f / 3f),
+        )
+        Column(
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .statusBarsPadding()
+                    .padding(start = Spacing.md, top = Spacing.lg, bottom = Spacing.lg),
+        ) {
             HeroTextBlock(page, kind)
-            Spacer(Modifier.height(Spacing.md))
-            HeroCta(page, kind, onComicTap, onSeriesTap)
-            if (page is HeroPage.Tome) {
-                Spacer(Modifier.height(Spacing.sm))
-                HeroProgressRow(page.comic)
-            }
         }
     }
 }
@@ -198,17 +239,15 @@ private fun HeroForegroundColumn(
     onSeriesTap: (Long) -> Unit,
 ) {
     Column(
-        modifier = Modifier.fillMaxSize().padding(horizontal = Spacing.lg, vertical = Spacing.lg),
+        modifier =
+            Modifier.fillMaxSize().statusBarsPadding().padding(
+                horizontal = Spacing.lg,
+                vertical = Spacing.lg,
+            ),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         HeroTextBlock(page, kind, centered = true)
-        Spacer(Modifier.height(Spacing.md))
-        HeroCta(page, kind, onComicTap, onSeriesTap)
-        if (page is HeroPage.Tome) {
-            Spacer(Modifier.height(Spacing.sm))
-            HeroProgressRow(page.comic)
-        }
     }
 }
 
@@ -230,10 +269,9 @@ private fun HeroTextBlock(
                 page.comic.comic.title ?: page.comic.comic.seriesName ?: "Untitled"
             is HeroPage.SeriesPage -> page.series.name
         }
-    val subtitle =
+    val subtitle: String? =
         when (page) {
-            is HeroPage.Tome ->
-                "Page ${(page.comic.progress?.page ?: 0) + 1} of ${page.comic.comic.pageCount}"
+            is HeroPage.Tome -> null
             is HeroPage.SeriesPage ->
                 "${page.series.comicCount} " +
                     if (page.series.comicCount == 1) "issue" else "issues"
@@ -241,37 +279,39 @@ private fun HeroTextBlock(
 
     val align = if (centered) TextAlign.Center else TextAlign.Start
 
-    Text(
-        text = eyebrow,
-        style =
-            MaterialTheme.typography.labelSmall.copy(
-                fontFamily = HankenGrotesk,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 0.24.em,
-                color = MaterialTheme.colorScheme.primary,
-            ),
-        textAlign = align,
-    )
-    Spacer(Modifier.height(Spacing.xs))
+//    Text(
+//        text = eyebrow,
+//        style =
+//            MaterialTheme.typography.labelSmall.copy(
+//                fontFamily = HankenGrotesk,
+//                fontWeight = FontWeight.Bold,
+//                letterSpacing = 0.24.em,
+//                color = MaterialTheme.colorScheme.primary,
+//            ),
+//        textAlign = align,
+//    )
+//    Spacer(Modifier.height(Spacing.xs))
     Text(
         text = title,
         style =
             MaterialTheme.typography.headlineMedium.copy(
                 fontFamily = BricolageGrotesque,
-                color = MaterialTheme.colorScheme.onBackground,
+                color = Color.White,
             ),
         maxLines = 2,
         overflow = TextOverflow.Ellipsis,
         textAlign = align,
     )
-    Text(
-        text = subtitle,
-        style =
-            MaterialTheme.typography.bodyMedium.copy(
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            ),
-        textAlign = align,
-    )
+    if (subtitle != null) {
+        Text(
+            text = subtitle,
+            style =
+                MaterialTheme.typography.bodyMedium.copy(
+                    color = Color.White.copy(alpha = 0.75f),
+                ),
+            textAlign = align,
+        )
+    }
 }
 
 @Composable
@@ -297,18 +337,35 @@ private fun HeroCta(
 }
 
 @Composable
-private fun HeroProgressRow(comic: ComicWithProgress) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        CoverProgress(
-            fraction = comic.progressFraction,
-            modifier = Modifier.weight(1f),
-        )
-        Spacer(Modifier.width(Spacing.sm))
-        Text(
-            text = "${(comic.progressFraction * 100).toInt()}%",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+private fun HeroBottomStrip(
+    page: HeroPage,
+    kind: HeroKind,
+    startPadding: Dp,
+    onComicTap: (ComicWithProgress) -> Unit,
+    onSeriesTap: (Long) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(start = startPadding)
+                .padding(top = 20.dp, bottom = Spacing.md)
+                .padding(end = Spacing.lg),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+    ) {
+        HeroCta(page, kind, onComicTap, onSeriesTap)
+        if (page is HeroPage.Tome) {
+            CoverProgress(page.comic.progressFraction, modifier = Modifier.weight(1f))
+            Text(
+                "p. ${(page.comic.progress?.page ?: 0) + 1}/${page.comic.comic.pageCount}",
+                style = MaterialTheme.typography.labelSmall,
+                color = Color.White.copy(alpha = 0.75f),
+            )
+        } else {
+            Spacer(Modifier.weight(1f))
+        }
     }
 }
 
@@ -375,5 +432,136 @@ private fun HeroDots(
                 )
             }
         }
+    }
+}
+
+private fun fakeComic(index: Int) =
+    Comic(
+        id = index.toLong(),
+        seriesId = 1L,
+        fileUri = "",
+        comicHash = "hash$index",
+        format = "CBZ",
+        pageCount = 100,
+        coverThumbPath = null,
+        title = "My Comic ${index + 1}",
+        seriesName = "My Series",
+        issueNumber = (index + 1).toFloat(),
+        addedAt = 0L,
+    )
+
+private fun fakeProgress(page: Int) =
+    ReadProgress(
+        comicHash = "hash0",
+        page = page,
+        readingMode = ReadingMode.Single,
+        direction = ReadingDirection.Ltr,
+        fitMode = FitMode.Screen,
+        completed = false,
+        lastReadAt = 0L,
+    )
+
+private fun fakeSeries(index: Int) =
+    Series(
+        id = index.toLong(),
+        libraryId = 1L,
+        name = "Series ${index + 1}",
+        coverThumbPath = null,
+        readingDirection = ReadingDirection.Ltr,
+        comicCount = 6,
+        readingStatus = ReadingStatus.Unread,
+    )
+
+@Preview
+@Composable
+private fun HeroCarouselContinueReadingPreview() {
+    YattaTheme {
+        HeroCarousel(
+            heroContent =
+                HeroContent(
+                    pages =
+                        List(
+                            3,
+                        ) { HeroPage.Tome(ComicWithProgress(fakeComic(it), fakeProgress(45))) },
+                    kind = HeroKind.ContinueReading,
+                ),
+            paletteCache = CoverPaletteCache(),
+            onComicTap = {},
+            onSeriesTap = {},
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun HeroCarouselRecentlyAddedPreview() {
+    YattaTheme {
+        HeroCarousel(
+            heroContent =
+                HeroContent(
+                    pages = List(3) { HeroPage.Tome(ComicWithProgress(fakeComic(it), null)) },
+                    kind = HeroKind.RecentlyAdded,
+                ),
+            paletteCache = CoverPaletteCache(),
+            onComicTap = {},
+            onSeriesTap = {},
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun HeroCarouselSeriesLibraryPreview() {
+    YattaTheme {
+        HeroCarousel(
+            heroContent =
+                HeroContent(
+                    pages = List(3) { HeroPage.SeriesPage(fakeSeries(it)) },
+                    kind = HeroKind.Library,
+                ),
+            paletteCache = CoverPaletteCache(),
+            onComicTap = {},
+            onSeriesTap = {},
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun HeroCarouselSingleItemPreview() {
+    YattaTheme {
+        HeroCarousel(
+            heroContent =
+                HeroContent(
+                    pages =
+                        listOf(
+                            HeroPage.Tome(ComicWithProgress(fakeComic(0), fakeProgress(12))),
+                        ),
+                    kind = HeroKind.ContinueReading,
+                ),
+            paletteCache = CoverPaletteCache(),
+            onComicTap = {},
+            onSeriesTap = {},
+        )
+    }
+}
+
+@Preview(widthDp = 840, heightDp = 420)
+@Composable
+private fun HeroCarouselTabletPreview() {
+    YattaTheme {
+        HeroCarousel(
+            heroContent =
+                HeroContent(
+                    pages =
+                        List(
+                            3,
+                        ) { HeroPage.Tome(ComicWithProgress(fakeComic(it), fakeProgress(45))) },
+                    kind = HeroKind.ContinueReading,
+                ),
+            paletteCache = CoverPaletteCache(),
+            onComicTap = {},
+            onSeriesTap = {},
+        )
     }
 }

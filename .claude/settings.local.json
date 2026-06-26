@@ -34,7 +34,23 @@
       "WebFetch(domain:support.claude.com)",
       "PowerShell(.\\\\gradlew.bat ktlintFormat assembleDebug --console=plain 2>&1 | Select-Object -Last 60)",
       "PowerShell(.\\\\gradlew.bat testDebugUnitTest --console=plain 2>&1 | Select-Object -Last 35)",
-      "PowerShell($adb = \"$env:LOCALAPPDATA\\\\Android\\\\Sdk\\\\platform-tools\\\\adb.exe\"; if \\(Test-Path $adb\\) { & $adb devices } else { Write-Output \"adb not at default path\"; \\(Get-Command adb -ErrorAction SilentlyContinue\\).Source })"
+      "PowerShell($adb = \"$env:LOCALAPPDATA\\\\Android\\\\Sdk\\\\platform-tools\\\\adb.exe\"; if \\(Test-Path $adb\\) { & $adb devices } else { Write-Output \"adb not at default path\"; \\(Get-Command adb -ErrorAction SilentlyContinue\\).Source })",
+      "PowerShell(Invoke-WebRequest -Uri \"https://raw.githubusercontent.com/google/fonts/main/ofl/hankengrotesk/HankenGrotesk%5Bwght%5D.ttf\" -OutFile \"C:\\\\Users\\\\ishim\\\\AndroidStudioProjects\\\\Yatta\\\\app\\\\src\\\\main\\\\res\\\\font\\\\hanken_grotesk_variable.ttf\" -UseBasicParsing; Write-Output \"Font downloaded: $\\(\\(Get-Item 'C:\\\\Users\\\\ishim\\\\AndroidStudioProjects\\\\Yatta\\\\app\\\\src\\\\main\\\\res\\\\font\\\\hanken_grotesk_variable.ttf'\\).Length\\) bytes\")",
+      "PowerShell(Invoke-WebRequest -Uri \"https://raw.githubusercontent.com/google/fonts/main/ofl/hankengrotesk/OFL.txt\" -OutFile \"C:\\\\Users\\\\ishim\\\\AndroidStudioProjects\\\\Yatta\\\\licenses\\\\hanken-grotesque-OFL.txt\" -UseBasicParsing; Write-Output \"License downloaded\")",
+      "Bash(git add *)",
+      "Bash(git commit -m ' *)",
+      "Bash(.\\\\gradlew.bat ktlintCheck)",
+      "Bash(./gradlew.bat ktlintFormat)",
+      "Bash(./gradlew.bat test *)",
+      "Bash(./gradlew.bat --stop)",
+      "Bash(./gradlew.bat testDebugUnitTest --tests \"*.ReaderViewModelTest\")",
+      "Bash(./gradlew.bat compileDebugKotlin)",
+      "Bash(./gradlew.bat compileDebugKotlin --info)",
+      "Bash(./gradlew.bat compileDebugUnitTestKotlin)",
+      "Bash(grep -v \"^$\")",
+      "Bash(python3 -c \"import sys,html; content=sys.stdin.read\\(\\); start=content.find\\('neighbours are populated'\\); end=content.find\\('</pre>', start\\); print\\(html.unescape\\(content[start:end][:3000]\\)\\)\")",
+      "Bash(python3 -c \"import sys,html; content=sys.stdin.read\\(\\); start=content.find\\('OpenAdjacent next'\\); end=content.find\\('</pre>', start\\); print\\(html.unescape\\(content[start:end][:2000]\\)\\)\")",
+      "Bash(python3 -c \"import sys,html; content=sys.stdin.read\\(\\); start=content.find\\('OpenAdjacent next'\\); end=content.find\\('</pre>', start\\); print\\(html.unescape\\(content[start:end][:1500]\\)\\)\")"
     ]
   }
 }

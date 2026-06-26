@@ -9,8 +9,26 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.jpishimwe.yatta.model.Comic
 import com.jpishimwe.yatta.model.ComicWithProgress
+import com.jpishimwe.yatta.ui.theme.YattaTheme
+
+private fun fakeComic(index: Int) =
+    Comic(
+        id = index.toLong(),
+        seriesId = 1L,
+        fileUri = "",
+        comicHash = "hash$index",
+        format = "CBZ",
+        pageCount = 100,
+        coverThumbPath = null,
+        title = "Issue ${index + 1}",
+        seriesName = "My Series",
+        issueNumber = (index + 1).toFloat(),
+        addedAt = 0L,
+    )
 
 /** Horizontal rail showing a titled row of compact cover cards. Hidden when [items] is empty. */
 @Composable
@@ -38,5 +56,17 @@ fun CoverRail(
                 )
             }
         }
+    }
+}
+
+@Preview
+@Composable
+private fun CoverRailPreview() {
+    YattaTheme {
+        CoverRail(
+            title = "Continue Reading",
+            items = List(5) { ComicWithProgress(fakeComic(it), null) },
+            onItemClick = {},
+        )
     }
 }

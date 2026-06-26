@@ -16,11 +16,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
 import coil3.compose.AsyncImage
 import com.jpishimwe.yatta.model.ReadingMode
 import com.jpishimwe.yatta.reader.PageResult
 import com.jpishimwe.yatta.ui.designsystem.LocalAnimatedVisibilityScope
 import com.jpishimwe.yatta.ui.designsystem.LocalSharedTransitionScope
+import com.jpishimwe.yatta.ui.theme.YattaTheme
 import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.delay
 import java.io.File
@@ -161,4 +163,34 @@ private fun CoverOverlay(
         contentScale = ContentScale.Fit,
         modifier = imageModifier,
     )
+}
+
+@Preview
+@Composable
+private fun ReaderScreenContentLoadingPreview() {
+    YattaTheme {
+        ReaderScreenContent(
+            state = ReaderUiState.Loading(),
+            onEvent = {},
+            loadPage = { error("preview stub") },
+            loadSpread = { _, _ -> error("preview stub") },
+            thumbnailFile = { null },
+            onBack = {},
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun ReaderScreenContentLoadedPreview() {
+    YattaTheme {
+        ReaderScreenContent(
+            state = fakeReaderStateLoaded(),
+            onEvent = {},
+            loadPage = { error("preview stub") },
+            loadSpread = { _, _ -> error("preview stub") },
+            thumbnailFile = { null },
+            onBack = {},
+        )
+    }
 }

@@ -10,7 +10,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -22,8 +25,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.jpishimwe.yatta.ui.theme.YattaTheme
 
 /**
  * Reusable blurred-cover backdrop shared by [HeroCarousel] and the series detail header. Renders a
@@ -45,8 +50,8 @@ fun HeroBackdrop(
 
     val infiniteTransition = rememberInfiniteTransition(label = "heroBackdropDrift")
     val driftScale by infiniteTransition.animateFloat(
-        initialValue = 1.22f,
-        targetValue = 1.32f,
+        initialValue = 1.10f,
+        targetValue = 1.40f,
         animationSpec =
             infiniteRepeatable(
                 animation = tween(durationMillis = 8000, easing = LinearEasing),
@@ -54,8 +59,19 @@ fun HeroBackdrop(
             ),
         label = "driftScale",
     )
+    val driftX by infiniteTransition.animateFloat(
+        initialValue = -20f,
+        targetValue = 20f,
+        animationSpec =
+            infiniteRepeatable(
+                animation = tween(durationMillis = 11000, easing = LinearEasing),
+                repeatMode = RepeatMode.Reverse,
+            ),
+        label = "driftX",
+    )
 
-    val backdropScale = if (reducedMotion) 1.22f else driftScale
+    val backdropScale = if (reducedMotion) 1.20f else driftScale
+    val backdropOffsetX = if (reducedMotion) 0.dp else driftX.dp
     val bgColor = MaterialTheme.colorScheme.background
 
     Box(modifier = modifier.fillMaxSize()) {
@@ -67,7 +83,8 @@ fun HeroBackdrop(
                 Modifier
                     .fillMaxSize()
                     .scale(backdropScale)
-                    .blur(38.dp, edgeTreatment = BlurredEdgeTreatment.Unbounded),
+                    .offset(x = backdropOffsetX)
+                    .blur(16.dp, edgeTreatment = BlurredEdgeTreatment.Unbounded),
         )
 
         // Seed-color glow overlay
@@ -78,7 +95,15 @@ fun HeroBackdrop(
                     .background(seedColor.copy(alpha = 0.35f)),
         )
 
-        // Top scrim — fades to background
+        // Dark overlay — ensures text is always readable regardless of cover brightness
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.40f)),
+        )
+
+        // Top scrim — dark at top for status-bar icon contrast
         Box(
             modifier =
                 Modifier
@@ -87,7 +112,7 @@ fun HeroBackdrop(
                     .align(Alignment.TopCenter)
                     .background(
                         Brush.verticalGradient(
-                            listOf(bgColor.copy(alpha = 0.6f), Color.Transparent),
+                            listOf(Color.Black.copy(alpha = 0.55f), Color.Transparent),
                         ),
                     ),
         )
@@ -113,4 +138,32 @@ fun HeroBackdrop(
 fun rememberHeroHeight(): androidx.compose.ui.unit.Dp {
     val screenHeightDp = LocalConfiguration.current.screenHeightDp
     return (screenHeightDp * 0.30f).dp.coerceIn(220.dp, 400.dp)
+}
+
+@Preview
+@Composable
+private fun HeroBackdropPreview() {
+    YattaTheme {
+        HeroBackdrop(
+            coverPath = null,
+            seedColor = Color(0xFF6650A4),
+            modifier = Modifier.fillMaxWidth().height(280.dp),
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun HeroBackdropWithContentPreview() {
+    YattaTheme {
+        HeroBackdrop(
+            coverPath = null,
+            seedColor = Color(0xFF6650A4),
+            modifier = Modifier.fillMaxWidth().height(280.dp),
+        ) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text("Hero content", color = Color.White)
+            }
+        }
+    }
 }

@@ -33,12 +33,14 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.ui.designsystem.LocalReducedMotion
+import com.jpishimwe.yatta.ui.theme.YattaTheme
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
@@ -297,6 +299,42 @@ private fun PeekPanel(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
+            }
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun BoundaryOverpullAtStartPreview() {
+    YattaTheme {
+        BoundaryOverpull(
+            previousNeighbour = null,
+            nextNeighbour = fakeNeighbourComic("Next Volume"),
+            isAtStart = true,
+            isAtEnd = false,
+            onOpen = {},
+        ) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text("Page content", color = Color.White)
+            }
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun BoundaryOverpullAtEndPreview() {
+    YattaTheme {
+        BoundaryOverpull(
+            previousNeighbour = fakeNeighbourComic("Previous Volume"),
+            nextNeighbour = null,
+            isAtStart = false,
+            isAtEnd = true,
+            onOpen = {},
+        ) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text("Page content", color = Color.White)
             }
         }
     }

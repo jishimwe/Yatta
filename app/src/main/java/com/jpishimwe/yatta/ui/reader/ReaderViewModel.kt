@@ -19,6 +19,7 @@ import com.jpishimwe.yatta.reader.PageResult
 import com.jpishimwe.yatta.reader.UnsupportedComicFormatException
 import com.jpishimwe.yatta.reader.comicIdFor
 import com.jpishimwe.yatta.reader.decode.PageExtractionCache
+import com.jpishimwe.yatta.reader.decode.PageThumbnailStore
 import com.jpishimwe.yatta.reader.decode.Prefetcher
 import com.jpishimwe.yatta.reader.decode.SpreadCompositor
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -50,6 +51,7 @@ class ReaderViewModel
     constructor(
         private val sourceFactory: ComicSourceFactory,
         private val cache: PageExtractionCache,
+        private val thumbnailStore: PageThumbnailStore,
         private val spreadCompositor: SpreadCompositor,
         private val settingsStore: ComicSettingsStore,
         private val libraryRepository: LibraryRepository,
@@ -88,14 +90,19 @@ class ReaderViewModel
             source?.openPage(index) ?: PageResult.Failed(index, PageError.MissingEntry)
 
         /**
-         * Ensures page [index] is in the disk cache and returns its file, or null if no source is
-         * open or extraction fails. Used by the page-thumbnail selector.
+         * Returns a downscaled thumbnail file for [index], or null if no source is open or the page
+         * cannot be read. Delegates to [PageThumbnailStore] which keeps a dedicated small-JPEG cache
+         * separate from the full-res reading [PageExtractionCache].
          */
         suspend fun thumbnailFile(index: Int): File? {
             val id = currentComicId ?: return null
-            if (loadPage(index) is PageResult.Failed) return null
-            val file = cache.fileFor(id, index)
-            return file.takeIf { it.exists() }
+            return thumbnailStore.getOrCreate(id, index) {
+                if (loadPage(index) is PageResult.Failed) {
+                    null
+                } else {
+                    cache.fileFor(id, index).takeIf { it.exists() }
+                }
+            }
         }
 
         suspend fun loadSpread(

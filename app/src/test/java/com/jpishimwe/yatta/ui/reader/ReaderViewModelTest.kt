@@ -19,8 +19,10 @@ import com.jpishimwe.yatta.reader.ComicSourceFactory
 import com.jpishimwe.yatta.reader.PageError
 import com.jpishimwe.yatta.reader.PageResult
 import com.jpishimwe.yatta.reader.UnsupportedComicFormatException
+import com.jpishimwe.yatta.reader.comicIdFor
 import com.jpishimwe.yatta.reader.decode.MemoryBudget
 import com.jpishimwe.yatta.reader.decode.PageExtractionCache
+import com.jpishimwe.yatta.reader.decode.PageThumbnailStore
 import com.jpishimwe.yatta.reader.decode.SpreadCompositor
 import com.jpishimwe.yatta.reader.decode.SubSamplingSourceFactory
 import io.mockk.coEvery
@@ -38,6 +40,7 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertInstanceOf
+import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
@@ -56,6 +59,7 @@ class ReaderViewModelTest {
     private val libraryRepository = mockk<LibraryRepository>(relaxed = true)
     private val input = ComicInput.Archive(mockk<Uri>())
     private lateinit var cache: PageExtractionCache
+    private lateinit var thumbnailStore: PageThumbnailStore
     private lateinit var spreadCompositor: SpreadCompositor
 
     @BeforeEach
@@ -63,6 +67,15 @@ class ReaderViewModelTest {
         Dispatchers.setMain(dispatcher)
         val budget = MemoryBudget(maxPageDimensionPx = 1024, maxDiskCacheBytes = 8L * 1024 * 1024)
         cache = PageExtractionCache(root = tempDir, maxBytes = budget.maxDiskCacheBytes)
+        thumbnailStore =
+            PageThumbnailStore(
+                root = File(tempDir, "thumbs"),
+                maxBytes = 4L * 1024 * 1024,
+                downscale = { src, dest ->
+                    dest.writeBytes(src.readBytes())
+                    true
+                },
+            )
         val sourceFactory = mockk<SubSamplingSourceFactory>()
         spreadCompositor =
             SpreadCompositor(
@@ -86,6 +99,7 @@ class ReaderViewModelTest {
         ReaderViewModel(
             factory,
             cache,
+            thumbnailStore,
             spreadCompositor,
             settingsStore,
             libraryRepository,
@@ -552,6 +566,38 @@ class ReaderViewModelTest {
         runTest(dispatcher) {
             val vm = viewModel()
             assertNull(vm.thumbnailFile(0))
+        }
+
+    @Test
+    fun `thumbnailFile returns a downscaled artifact when the reading cache has the page`() =
+        runTest(dispatcher) {
+            val source = fakeSource(pages = 4)
+            coEvery { factory.open(input) } returns source
+            val vm = viewModel()
+            vm.onEvent(ReaderEvent.Open(input))
+
+            // Pre-populate the reading cache file so ensureSource returns it to the thumbnail store.
+            val comicId = comicIdFor(input.uri)
+            val pageFile = cache.fileFor(comicId, 0)
+            pageFile.parentFile?.mkdirs()
+            pageFile.writeBytes(ByteArray(50) { it.toByte() })
+
+            val result = vm.thumbnailFile(0)
+            assertNotNull(result)
+            assertTrue(result!!.exists())
+            assertTrue(result.length() > 0)
+        }
+
+    @Test
+    fun `thumbnailFile returns null when the page fails to load`() =
+        runTest(dispatcher) {
+            val source = fakeSource(pages = 4)
+            coEvery { source.openPage(2) } returns PageResult.Failed(2, PageError.MissingEntry)
+            coEvery { factory.open(input) } returns source
+            val vm = viewModel()
+            vm.onEvent(ReaderEvent.Open(input))
+
+            assertNull(vm.thumbnailFile(2))
         }
 
     @Test

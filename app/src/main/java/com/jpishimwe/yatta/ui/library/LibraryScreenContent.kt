@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -35,15 +36,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.window.core.layout.WindowWidthSizeClass
@@ -56,11 +54,14 @@ import com.jpishimwe.yatta.ui.designsystem.CoverRail
 import com.jpishimwe.yatta.ui.designsystem.EmptyState
 import com.jpishimwe.yatta.ui.designsystem.HeroCarousel
 import com.jpishimwe.yatta.ui.designsystem.HeroContent
+import com.jpishimwe.yatta.ui.designsystem.HeroCoverBottomOverflow
 import com.jpishimwe.yatta.ui.designsystem.HeroKind
 import com.jpishimwe.yatta.ui.designsystem.HeroPage
 import com.jpishimwe.yatta.ui.designsystem.SectionHeader
 import com.jpishimwe.yatta.ui.designsystem.Spacing
 import com.jpishimwe.yatta.ui.designsystem.YattaShapes
+import com.jpishimwe.yatta.ui.designsystem.rememberHeroHeight
+import com.jpishimwe.yatta.ui.theme.YattaTheme
 
 /**
  * Selects carousel content from the three library lists using the fallback chain:
@@ -146,10 +147,7 @@ fun LibraryScreenContent(
                         uiState.recentlyAdded,
                         uiState.series,
                     )
-
-                var clusterHeightPx by remember { mutableIntStateOf(0) }
-                val clusterHeightDp =
-                    with(LocalDensity.current) { clusterHeightPx.toDp() }
+                val heroHeight = rememberHeroHeight()
 
                 LibraryGrid(
                     uiState = uiState,
@@ -157,9 +155,23 @@ fun LibraryScreenContent(
                     paletteCache = paletteCache,
                     onSeriesTap = onSeriesTap,
                     onComicTap = onComicTap,
-                    topPadding = clusterHeightDp + Spacing.sm,
+                    topPadding = heroHeight + HeroCoverBottomOverflow,
                     modifier = Modifier.fillMaxSize(),
                 )
+
+                if (heroContent != null) {
+                    HeroCarousel(
+                        heroContent = heroContent,
+                        paletteCache = paletteCache,
+                        onComicTap = onComicTap,
+                        onSeriesTap = onSeriesTap,
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .height(heroHeight)
+                                .align(Alignment.TopStart),
+                    )
+                }
 
                 TopOverlay(
                     searchActive = searchActive,
@@ -172,10 +184,7 @@ fun LibraryScreenContent(
                     onSearchQuery = onSearchQueryChanged,
                     onRescan = onRescan,
                     onAddLibraryRoot = onAddLibraryRoot,
-                    clusterModifier =
-                        Modifier
-                            .align(Alignment.TopEnd)
-                            .onSizeChanged { clusterHeightPx = it.height },
+                    clusterModifier = Modifier.align(Alignment.TopEnd),
                 )
             }
         }
@@ -340,17 +349,6 @@ private fun LibraryGrid(
             item(span = { GridItemSpan(columns) }) { ScanBanner(scanState) }
         }
 
-        if (heroContent != null) {
-            item(span = { GridItemSpan(columns) }) {
-                HeroCarousel(
-                    heroContent = heroContent,
-                    paletteCache = paletteCache,
-                    onComicTap = onComicTap,
-                    onSeriesTap = onSeriesTap,
-                )
-            }
-        }
-
         if (uiState.recentlyAdded.isNotEmpty() && heroContent?.kind != HeroKind.RecentlyAdded) {
             item(span = { GridItemSpan(columns) }) {
                 CoverRail(
@@ -393,5 +391,53 @@ private fun LibraryGrid(
                 )
             }
         }
+    }
+}
+
+@Preview
+@Composable
+private fun LibraryScreenContentLoadingPreview() {
+    YattaTheme {
+        LibraryScreenContent(
+            uiState = LibraryUiState.Loading,
+            paletteCache = CoverPaletteCache(),
+            onSeriesTap = {},
+            onComicTap = {},
+            onAddLibraryRoot = {},
+            onRescan = {},
+            onSearchQueryChanged = {},
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun LibraryScreenContentEmptyPreview() {
+    YattaTheme {
+        LibraryScreenContent(
+            uiState = LibraryUiState.Empty,
+            paletteCache = CoverPaletteCache(),
+            onSeriesTap = {},
+            onComicTap = {},
+            onAddLibraryRoot = {},
+            onRescan = {},
+            onSearchQueryChanged = {},
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun LibraryScreenContentLoadedPreview() {
+    YattaTheme {
+        LibraryScreenContent(
+            uiState = fakeLibraryUiStateLoaded(),
+            paletteCache = CoverPaletteCache(),
+            onSeriesTap = {},
+            onComicTap = {},
+            onAddLibraryRoot = {},
+            onRescan = {},
+            onSearchQueryChanged = {},
+        )
     }
 }
