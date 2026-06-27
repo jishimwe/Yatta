@@ -52,6 +52,7 @@ class PdfComicSourceTest {
         val fakeBitmap =
             mockk<Bitmap> {
                 every { recycle() } just runs
+                every { eraseColor(any()) } just runs
                 every { compress(any(), any(), any()) } answers {
                     // Write sentinel bytes so the cache entry is valid.
                     thirdArg<OutputStream>().write(byteArrayOf(1, 2, 3))

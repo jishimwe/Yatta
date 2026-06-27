@@ -39,6 +39,8 @@ internal fun SinglePager(
     loadPage: suspend (Int) -> PageResult,
     thumbnailFile: suspend (Int) -> File?,
     hazeState: HazeState,
+    gridExpanded: Boolean = false,
+    onGridExpandedChange: (Boolean) -> Unit = {},
 ) {
     val rtl = state.direction == ReadingDirection.Rtl
     val pagerState =
@@ -86,6 +88,9 @@ internal fun SinglePager(
             chromeVisible = state.chromeVisible,
             hazeState = hazeState,
             modifier = Modifier.align(Alignment.BottomCenter),
+            expanded = gridExpanded,
+            onExpandedChange = onGridExpandedChange,
+            comicKey = state.comicKey,
         )
     }
 }
@@ -102,6 +107,8 @@ internal fun SpreadPager(
     loadSpread: suspend (Int, Int) -> PageResult,
     thumbnailFile: suspend (Int) -> File?,
     hazeState: HazeState,
+    gridExpanded: Boolean = false,
+    onGridExpandedChange: (Boolean) -> Unit = {},
 ) {
     val rtl = state.direction == ReadingDirection.Rtl
     val layout =
@@ -175,6 +182,9 @@ internal fun SpreadPager(
             chromeVisible = state.chromeVisible,
             hazeState = hazeState,
             modifier = Modifier.align(Alignment.BottomCenter),
+            expanded = gridExpanded,
+            onExpandedChange = onGridExpandedChange,
+            comicKey = state.comicKey,
         )
     }
 }
@@ -249,6 +259,7 @@ internal fun WebtoonReader(
             chromeVisible = state.chromeVisible,
             hazeState = hazeState,
             modifier = Modifier.align(Alignment.BottomCenter),
+            comicKey = state.comicKey,
         )
     }
 }
@@ -264,6 +275,8 @@ internal fun ContinuousHorizontalReader(
     loadPage: suspend (Int) -> PageResult,
     thumbnailFile: suspend (Int) -> File?,
     hazeState: HazeState,
+    gridExpanded: Boolean = false,
+    onGridExpandedChange: (Boolean) -> Unit = {},
 ) {
     val rtl = state.direction == ReadingDirection.Rtl
     val screenWidth = LocalConfiguration.current.screenWidthDp.dp
@@ -325,6 +338,9 @@ internal fun ContinuousHorizontalReader(
             chromeVisible = state.chromeVisible,
             hazeState = hazeState,
             modifier = Modifier.align(Alignment.BottomCenter),
+            expanded = gridExpanded,
+            onExpandedChange = onGridExpandedChange,
+            comicKey = state.comicKey,
         )
     }
 }

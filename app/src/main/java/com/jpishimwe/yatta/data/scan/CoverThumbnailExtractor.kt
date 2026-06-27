@@ -21,15 +21,20 @@ class CoverThumbnailExtractor
         private val cache: PageExtractionCache,
         @ThumbnailsDir private val thumbsDir: File,
     ) {
-        /** Extracts the cover from [source] and writes a JPEG to [destFile]. Returns false on failure. */
+        /**
+         * Extracts the cover from [source] page [pageIndex] (default 0) and writes a JPEG to
+         * [destFile]. Returns false on failure. Callers that regenerate the cover from a specific
+         * page (e.g. the set-as-cover action) pass a non-zero [pageIndex].
+         */
         suspend fun extractTo(
             source: ComicSource,
             comicId: String,
             destFile: File,
+            pageIndex: Int = 0,
         ): Boolean {
-            val result = source.openPage(0)
+            val result = source.openPage(pageIndex)
             if (result is PageResult.Failed) return false
-            val pageFile = cache.fileFor(comicId, 0).takeIf { it.exists() } ?: return false
+            val pageFile = cache.fileFor(comicId, pageIndex).takeIf { it.exists() } ?: return false
             return downscaleToJpeg(pageFile, destFile)
         }
 

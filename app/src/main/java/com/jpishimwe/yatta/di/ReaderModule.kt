@@ -10,7 +10,6 @@ import com.jpishimwe.yatta.reader.decode.PageExtractionCache
 import com.jpishimwe.yatta.reader.decode.PageThumbnailStore
 import com.jpishimwe.yatta.reader.decode.SubSamplingSourceFactory
 import com.jpishimwe.yatta.reader.decode.computeMemoryBudget
-import com.jpishimwe.yatta.reader.decode.downscaleToJpeg
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -76,7 +75,6 @@ abstract class ReaderModule {
             return PageThumbnailStore(
                 root = dir,
                 maxBytes = PAGE_THUMB_BUDGET_BYTES,
-                downscale = { src, dest -> downscaleToJpeg(src, dest) },
             )
         }
     }

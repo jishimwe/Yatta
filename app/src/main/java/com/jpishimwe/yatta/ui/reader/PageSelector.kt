@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -42,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -61,6 +63,10 @@ import java.io.File
  *
  * Works entirely in **content-page** space: [currentPage] and [onSeekTo] are content indices. The
  * calling site maps spread slots before passing — see [SpreadPager].
+ *
+ * The grid can be driven externally via [expanded] / [onExpandedChange] (e.g., the drag-up gesture
+ * in paged modes). Pass `null` for both to use the internal [rememberSaveable] toggle, which is the
+ * default for webtoon mode and keeps the existing icon-driven behaviour.
  */
 @Composable
 fun PageSelector(
@@ -71,12 +77,19 @@ fun PageSelector(
     chromeVisible: Boolean,
     hazeState: HazeState,
     modifier: Modifier = Modifier,
+    expanded: Boolean? = null,
+    onExpandedChange: ((Boolean) -> Unit)? = null,
+    comicKey: String = "",
 ) {
-    var expanded by rememberSaveable { mutableStateOf(false) }
+    val internalExpanded = rememberSaveable { mutableStateOf(false) }
+    val isExpanded = expanded ?: internalExpanded.value
+    val setExpanded: (Boolean) -> Unit = { v ->
+        if (expanded != null) onExpandedChange?.invoke(v) else internalExpanded.value = v
+    }
 
     val gridState = rememberLazyGridState()
-    LaunchedEffect(expanded, currentPage) {
-        if (expanded) gridState.scrollToItem(currentPage.coerceAtLeast(0))
+    LaunchedEffect(isExpanded, currentPage) {
+        if (isExpanded) gridState.scrollToItem(currentPage.coerceAtLeast(0))
     }
 
     androidx.compose.animation.AnimatedVisibility(
@@ -97,28 +110,29 @@ fun PageSelector(
     ) {
         ReaderControlSurface(hazeState = hazeState) {
             AnimatedContent(
-                targetState = expanded,
+                targetState = isExpanded,
                 transitionSpec = { fadeIn(tween(150)) togetherWith fadeOut(tween(150)) },
                 label = "page-selector",
-            ) { isExpanded ->
-                if (isExpanded) {
+            ) { gridExpanded ->
+                if (gridExpanded) {
                     ExpandedGrid(
                         pageCount = pageCount,
                         currentPage = currentPage,
                         gridState = gridState,
                         thumbnailFile = thumbnailFile,
+                        comicKey = comicKey,
                         onSeekTo = { page ->
                             onSeekTo(page)
-                            expanded = false
+                            setExpanded(false)
                         },
-                        onCollapse = { expanded = false },
+                        onCollapse = { setExpanded(false) },
                     )
                 } else {
                     CollapsedSlider(
                         pageCount = pageCount,
                         currentPage = currentPage,
                         onSeekTo = onSeekTo,
-                        onExpand = { expanded = true },
+                        onExpand = { setExpanded(true) },
                     )
                 }
             }
@@ -170,9 +184,11 @@ private fun ExpandedGrid(
     currentPage: Int,
     gridState: androidx.compose.foundation.lazy.grid.LazyGridState,
     thumbnailFile: suspend (Int) -> File?,
+    comicKey: String,
     onSeekTo: (Int) -> Unit,
     onCollapse: () -> Unit,
 ) {
+    val maxGridHeightDp = (LocalConfiguration.current.screenHeightDp * 0.45f).dp
     Column(
         modifier =
             Modifier
@@ -202,7 +218,11 @@ private fun ExpandedGrid(
         LazyVerticalGrid(
             columns = GridCells.Adaptive(minSize = 80.dp),
             state = gridState,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = maxGridHeightDp)
+                    .padding(horizontal = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
@@ -211,6 +231,7 @@ private fun ExpandedGrid(
                     index = index,
                     isCurrent = index == currentPage,
                     thumbnailFile = thumbnailFile,
+                    comicKey = comicKey,
                     onTap = { onSeekTo(index) },
                 )
             }
@@ -223,9 +244,10 @@ private fun PageThumbnailCell(
     index: Int,
     isCurrent: Boolean,
     thumbnailFile: suspend (Int) -> File?,
+    comicKey: String,
     onTap: () -> Unit,
 ) {
-    val file by produceState<File?>(initialValue = null, index) {
+    val file by produceState<File?>(initialValue = null, comicKey, index) {
         value = thumbnailFile(index)
     }
 

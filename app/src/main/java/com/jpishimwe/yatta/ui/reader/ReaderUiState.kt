@@ -31,6 +31,12 @@ sealed interface ReaderUiState {
         val previous: NeighbourComic? = null,
         /** UI descriptor for the next volume in series order; null at a series boundary. */
         val next: NeighbourComic? = null,
+        /**
+         * Stable identity key for the open comic (derived from URI). Used to re-key thumbnail
+         * [androidx.compose.runtime.produceState] calls on in-place adjacent-volume reopens so
+         * stale thumbnails from the previous comic never linger in the grid.
+         */
+        val comicKey: String = "",
     ) : ReaderUiState
 
     data class Error(
@@ -65,5 +71,10 @@ sealed interface ReaderEvent {
     /** Over-pull boundary gesture: close the current source and open the adjacent volume in-place. */
     data class OpenAdjacent(
         val direction: AdjacentDirection,
+    ) : ReaderEvent
+
+    /** Long-press page action: regenerate this comic's cover thumbnail from the given page. */
+    data class SetCoverFromPage(
+        val pageIndex: Int,
     ) : ReaderEvent
 }

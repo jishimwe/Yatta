@@ -9,10 +9,12 @@ import com.jpishimwe.yatta.reader.PageResult
 import com.jpishimwe.yatta.reader.decode.ImageHeaderReader
 import com.jpishimwe.yatta.reader.decode.PageExtractionCache
 import com.jpishimwe.yatta.reader.decode.SubSamplingSourceFactory
+import com.jpishimwe.yatta.reader.decode.downscaleStreamToJpeg
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import org.apache.commons.compress.archivers.zip.ZipArchiveEntry
 import org.apache.commons.compress.archivers.zip.ZipFile
+import java.io.File
 import java.util.Collections
 
 /**
@@ -95,6 +97,18 @@ class ZipComicSource(
             dest.outputStream().use { output -> input.copyTo(output) }
         }
     }
+
+    override suspend fun pageThumbnail(
+        index: Int,
+        dest: File,
+        targetPx: Int,
+    ): Boolean =
+        withContext(ioDispatcher) {
+            val entry = entries.getOrNull(index) ?: return@withContext false
+            runCatching {
+                downscaleStreamToJpeg({ zip.getInputStream(entry) }, dest, targetPx)
+            }.getOrDefault(false)
+        }
 
     override suspend fun metadata(): ComicMetadata {
         val parsed =

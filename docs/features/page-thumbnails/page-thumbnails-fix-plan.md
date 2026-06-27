@@ -1,10 +1,10 @@
 ---
 type: plan
 feature: page-thumbnails
-status: planned
+status: implemented
 tags:
   - type/plan
-  - status/planned
+  - status/implemented
   - feature/page-thumbnails
 ---
 
@@ -15,6 +15,17 @@ The first pass ([[page-thumbnails-design]]) gave the page-selector grid its own 
 full-resolution decode/extraction first. The grid still OOMs (PDF) and is slow/janky (blank cells)
 on long, high-DPI comics. This plan removes the full-res step entirely by decoding thumbnails
 straight from the source at small size.
+
+> **Assumptions re-verified against the tree on 2026-06-27.** Current shapes confirmed:
+> `PageThumbnailStore(root, maxBytes, downscale, …)` with `getOrCreate(comicId, index, ensureSource)`
+> (`PageThumbnailStore.kt`); `ReaderViewModel.thumbnailFile` still routes through `loadPage` +
+> `cache.fileFor` (`ReaderViewModel.kt:115-124`); `ReaderModule.providePageThumbnailStore` wires the
+> `downscale` lambda (`ReaderModule.kt:72-81`). Two corrections from the first draft are folded in
+> below: (a) **`evictComic` has no production call site** — neither `PageExtractionCache.evictComic`
+> nor the store's is called anywhere outside tests, so §6 is a *co-located ready API*, not a wiring
+> task; (b) the two `ComicSource` test doubles are `mockk(relaxed = true)`
+> (`ReaderViewModelTest.kt:109`, `PrefetcherTest.kt:15`), so a new interface method needs **no** fake
+> edits — relaxed mocks already return `false`.
 
 ## Diagnosis
 
@@ -36,9 +47,10 @@ Confirmed root causes, mapped to the observed symptoms:
    generations, so a grid fling can hold ~4 full-res page bitmaps at once, on top of the active
    reader's renders/prefetch → heap exhaustion.
 2. **The expanded grid has no height bound.** `PageSelector` is `align(BottomCenter)` in a
-   `fillMaxSize` Box and wraps content (`SinglePager.kt:81-89`), so when expanded the
-   `LazyVerticalGrid` fills the whole screen. With `GridCells.Adaptive(80.dp)` a tablet composes
-   ~50–100 cells at once — that many concurrent thumbnail requests and resident Coil bitmaps.
+   `fillMaxSize` Box (`SinglePager.kt:83-93`), and `ExpandedGrid`'s `LazyVerticalGrid` carries only
+   `fillMaxWidth()` with no `heightIn` (`PageSelector.kt:212-218`), so when expanded it can grow to
+   the full screen height. With `GridCells.Adaptive(80.dp)` a tablet composes ~50–100 cells at once —
+   that many concurrent thumbnail requests and resident Coil bitmaps.
 
 **Slow / janky / blank cells**
 3. **Full-res decode gates every thumbnail.** Generation is capped at 4 and each job must
@@ -64,7 +76,10 @@ Confirmed root causes, mapped to the observed symptoms:
 - Bound the expanded grid height (scrollable) so cell composition is capped.
 - O(1) eviction in `PageThumbnailStore` via an in-memory running byte counter (full scan once at init).
 - Fix `PageThumbnailCell` `produceState` keying to include comic identity (adjacent-volume reopen).
-- Wire `PageThumbnailStore.evictComic` alongside the reading-cache invalidation path.
+
+**Explicitly *not* in scope (corrected from the first draft):**
+- Wiring `PageThumbnailStore.evictComic` — there is no production invalidation site to wire it to yet
+  (see §6). It stays a ready API.
 
 **Excluded:**
 - Changing the full-res reading path (`loadPage`/`loadSpread`/telephoto/`SpreadCompositor`) — fidelity
@@ -83,8 +98,13 @@ Confirmed root causes, mapped to the observed symptoms:
  * materializes a full-res file or bitmap. Returns true on success, false on any failure.
  * Independent of the reading [PageExtractionCache] — thumbnail traffic must not evict reading pages.
  */
-suspend fun pageThumbnail(index: Int, dest: File, targetPx: Int = THUMB_TARGET_PX): Boolean
+suspend fun pageThumbnail(index: Int, dest: File, targetPx: Int = THUMB_TARGET_PX): Boolean = false
 ```
+
+Give it a **default body returning `false`** (shown above) rather than leaving it abstract. The three
+real sources override it; any other implementer (a future CBR/CB7 source before it adds thumbnails,
+or a hand-rolled fake) simply gets "no thumbnail" instead of a compile break. The relaxed mockks in
+the test suite already return `false`, so no test double changes are needed either way.
 
 Per-source implementation:
 - **ZIP** (`ZipComicSource`): `downscaleStreamToJpeg({ zip.getInputStream(entry) }, dest, targetPx)`.
@@ -92,9 +112,14 @@ Per-source implementation:
   pixels) re-opens the stream rather than buffering.
 - **Folder** (`FolderComicSource`): same, over the page file's `InputStream` from the content
   resolver / file provider.
-- **PDF** (`PdfComicSource`): render **directly** into a small bitmap. Reuse `renderDimensions` with
-  the cap set to `targetPx` (not `maxPageDimensionPx`), erase white, render under `renderLock`,
-  compress JPEG to `dest`, recycle. This is the core OOM fix — no full-res allocation ever.
+- **PDF** (`PdfComicSource`): render **directly** into a small bitmap. Do **not** reuse the existing
+  `renderDimensions` — it bakes in `PDF_RENDER_SCALE` (3×) and caps the *longest edge* at
+  `budget.maxPageDimensionPx`. Add a small private `thumbnailDimensions(w, h, targetPx)` that scales
+  the longest edge down to `targetPx` (preserving aspect ratio, min 1px). Allocate an `ARGB_8888`
+  bitmap at that size (~256-wide ≈ <0.5 MB vs. the current 15–35 MB), `eraseColor(WHITE)`, render
+  under `renderLock`, compress JPEG (`THUMB_JPEG_QUALITY`) to `dest`, `recycle()` in `finally`. This
+  is the core OOM fix — no full-res allocation ever. Note the `targetPx` seam differs by source: the
+  stream path caps *width*, the PDF path caps *longest edge*; both are fine for a grid cell.
 
 ### 2. `downscaleStreamToJpeg` (shared util, `BitmapDownscaler.kt`)
 
@@ -137,10 +162,19 @@ No `loadPage`, no `PageExtractionCache` — pollution gone.
   from `currentComicId`) down to `PageThumbnailCell` and key `produceState(comicKey, index)` so an
   in-place adjacent-volume reopen (`openAdjacent`) refreshes thumbnails instead of showing stale ones.
 
-### 6. Wire `evictComic`
+### 6. `evictComic` — keep as a ready API (no wiring yet)
 
-Call `thumbnailStore.evictComic(comicId)` wherever `PageExtractionCache.evictComic` runs (scan
-invalidation when a comic's underlying file changes) so a changed file can't show stale thumbnails.
+The original draft said to call `thumbnailStore.evictComic(comicId)` "wherever
+`PageExtractionCache.evictComic` runs." **That site does not exist** — `PageExtractionCache.evictComic`
+is itself never called outside tests (verified: the only `.evictComic(` call in the tree is in
+`PageThumbnailStoreTest.kt`). Scan-time invalidation of a changed underlying file is not yet
+implemented for *either* cache.
+
+So there is nothing to wire today. Action: **keep** `PageThumbnailStore.evictComic` (already present)
+as a ready API and leave a `// TODO` next to `PageExtractionCache.evictComic` noting the two should be
+called together once scan invalidation lands. The in-place adjacent-volume staleness — the real
+user-visible bug — is handled by the `comicKey` produceState fix in §5, **not** by eviction. Drop the
+former Task 6 from the work list (folded into §5 + a doc note).
 
 ## Tasks
 
@@ -148,17 +182,29 @@ Build (`assembleDebug`) and `ktlintCheck` after each; `test` after the layers th
 
 1. **Downscaler util** — add `downscaleStreamToJpeg`; make `downscaleToJpeg` delegate. Unit test the
    stream path (bounds + sample size + output) against a temp JPEG.
-2. **Contract** — add `pageThumbnail` to `ComicSource`; implement in Zip/Folder/Pdf. PDF renders
-   small (the OOM fix). Add a no-op/default-false to any test fakes.
-3. **Store** — refactor `PageThumbnailStore` to the `generate(dest)` closure + running-byte-counter
-   eviction. Update DI in `ReaderModule` (drop the `downscale` lambda wiring).
+2. **Contract** — add `pageThumbnail` to `ComicSource` with a `= false` default body; override in
+   Zip/Folder/Pdf. PDF renders small (the OOM fix). No test-double edits needed (relaxed mockks).
+3. **Store** — refactor `PageThumbnailStore`: replace the `downscale` ctor param + `ensureSource`
+   closure with one `generate: suspend (dest: File) -> Boolean` (still temp→rename, dedup mutex,
+   semaphore); add running-byte-counter eviction. Update `ReaderModule.providePageThumbnailStore`
+   (drop the `downscale` lambda **and** the now-unused `downscaleToJpeg` import).
 4. **VM rewire** — `thumbnailFile` calls `source.pageThumbnail`; drop the `loadPage`/`cache` path.
-5. **UI** — grid `heightIn` cap; thread `comicKey` and fix `produceState` keying.
-6. **Eviction wiring** — `thumbnailStore.evictComic` at the reading-cache invalidation site.
-7. **Tests** — `PageThumbnailStoreTest`: generate-closure caching, O(1) counter accuracy after
-   add/evict, concurrency cap, `evictComic`. `ReaderViewModelTest`: `thumbnailFile` returns the
-   artifact and never touches `PageExtractionCache` (verify with a mock/spy). Source tests:
-   `pageThumbnail` writes a small JPEG; PDF uses the small render path.
+5. **UI** — grid `heightIn` cap; add `comicKey` to `ReaderUiState.Loaded`, thread it through the four
+   mode composables → `PageSelector` → `ExpandedGrid` → `PageThumbnailCell`, and key
+   `produceState(comicKey, index)`.
+6. ~~Eviction wiring~~ — **removed** (no call site exists; see §6). `PageThumbnailStore.evictComic`
+   stays as-is.
+7. **Tests (rewrite, not additive)** — the existing `thumbnailFile` cases assert reading-cache
+   behaviour and the existing `PageThumbnailStoreTest` uses the old `getOrCreate(id, idx) { file }`
+   closure shape; **both must be rewritten**:
+   - `PageThumbnailStoreTest`: switch every case to the `generate(dest)` closure; add O(1) counter
+     accuracy after add/evict, concurrency cap, `evictComic`.
+   - `ReaderViewModelTest`: update `setUp` (store no longer takes `downscale`); rewrite the two
+     `thumbnailFile` tests to stub `source.pageThumbnail(idx, dest, _)` (write bytes → `true` / return
+     `false`), and assert the reading-cache file `cache.fileFor(id, idx)` is **absent** afterwards (the
+     "no pollution" guarantee) instead of pre-populating it.
+   - Source tests: `pageThumbnail` writes a small JPEG; PDF uses the small render path (assert the
+     rendered bitmap is sized to `targetPx`, not `maxPageDimensionPx`).
 
 ## Open questions
 

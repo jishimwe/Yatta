@@ -39,5 +39,6 @@ fun ReaderScreen(
         spreadLayout = spreadLayout,
         coverThumbPath = coverThumbPath,
         sharedElementKey = if (comicHash != null) "comic-cover-$comicHash" else null,
+        getPageFile = viewModel::pageFileForShare,
     )
 }

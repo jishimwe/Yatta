@@ -7,6 +7,7 @@ import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.data.ComicSettings
 import com.jpishimwe.yatta.data.ComicSettingsStore
 import com.jpishimwe.yatta.data.LibraryRepository
+import com.jpishimwe.yatta.data.scan.CoverThumbnailExtractor
 import com.jpishimwe.yatta.model.Comic
 import com.jpishimwe.yatta.model.ComicWithProgress
 import com.jpishimwe.yatta.model.FitMode
@@ -57,6 +58,7 @@ class ReaderViewModelTest {
     private val factory = mockk<ComicSourceFactory>()
     private val settingsStore = mockk<ComicSettingsStore>(relaxed = true)
     private val libraryRepository = mockk<LibraryRepository>(relaxed = true)
+    private val coverExtractor = mockk<CoverThumbnailExtractor>(relaxed = true)
     private val input = ComicInput.Archive(mockk<Uri>())
     private lateinit var cache: PageExtractionCache
     private lateinit var thumbnailStore: PageThumbnailStore
@@ -71,10 +73,6 @@ class ReaderViewModelTest {
             PageThumbnailStore(
                 root = File(tempDir, "thumbs"),
                 maxBytes = 4L * 1024 * 1024,
-                downscale = { src, dest ->
-                    dest.writeBytes(src.readBytes())
-                    true
-                },
             )
         val sourceFactory = mockk<SubSamplingSourceFactory>()
         spreadCompositor =
@@ -103,6 +101,7 @@ class ReaderViewModelTest {
             spreadCompositor,
             settingsStore,
             libraryRepository,
+            coverExtractor,
             dispatcher,
         )
 
@@ -569,31 +568,37 @@ class ReaderViewModelTest {
         }
 
     @Test
-    fun `thumbnailFile returns a downscaled artifact when the reading cache has the page`() =
+    fun `thumbnailFile writes artifact via source pageThumbnail without touching reading cache`() =
         runTest(dispatcher) {
             val source = fakeSource(pages = 4)
             coEvery { factory.open(input) } returns source
+            // Stub pageThumbnail to write sentinel bytes and succeed.
+            coEvery { source.pageThumbnail(0, any(), any()) } answers {
+                val dest = secondArg<File>()
+                dest.parentFile?.mkdirs()
+                dest.writeBytes(ByteArray(64) { it.toByte() })
+                true
+            }
             val vm = viewModel()
             vm.onEvent(ReaderEvent.Open(input))
-
-            // Pre-populate the reading cache file so ensureSource returns it to the thumbnail store.
-            val comicId = comicIdFor(input.uri)
-            val pageFile = cache.fileFor(comicId, 0)
-            pageFile.parentFile?.mkdirs()
-            pageFile.writeBytes(ByteArray(50) { it.toByte() })
 
             val result = vm.thumbnailFile(0)
             assertNotNull(result)
             assertTrue(result!!.exists())
             assertTrue(result.length() > 0)
+
+            // Reading cache must NOT be polluted — thumbnail traffic bypasses it entirely.
+            val comicId = comicIdFor(input.uri)
+            assertFalse(cache.fileFor(comicId, 0).exists())
         }
 
     @Test
-    fun `thumbnailFile returns null when the page fails to load`() =
+    fun `thumbnailFile returns null when source pageThumbnail fails`() =
         runTest(dispatcher) {
             val source = fakeSource(pages = 4)
-            coEvery { source.openPage(2) } returns PageResult.Failed(2, PageError.MissingEntry)
             coEvery { factory.open(input) } returns source
+            // Relaxed mock already returns false for Boolean suspend funs — explicit for clarity.
+            coEvery { source.pageThumbnail(2, any(), any()) } returns false
             val vm = viewModel()
             vm.onEvent(ReaderEvent.Open(input))
 

@@ -1,7 +1,6 @@
 package com.jpishimwe.yatta.reader.decode
 
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -20,60 +19,53 @@ class PageThumbnailStoreTest {
     private fun store(
         maxBytes: Long = 1_000_000,
         concurrencyLimit: Int = 4,
-        downscale: (
-            File,
-            File,
-        ) -> Boolean = { src, dest ->
-            dest.writeBytes(src.readBytes())
-            true
-        },
         now: () -> Long = System::currentTimeMillis,
     ) = PageThumbnailStore(
         root = File(dir, "thumbs"),
         maxBytes = maxBytes,
-        downscale = downscale,
         concurrencyLimit = concurrencyLimit,
         now = now,
     )
 
-    private fun sourceFile(bytes: Int = 100): File =
-        File(dir, "source_${System.nanoTime()}").also { it.writeBytes(ByteArray(bytes)) }
+    private fun sourceBytes(bytes: Int = 100): ByteArray = ByteArray(bytes) { it.toByte() }
 
     @Test
-    fun `getOrCreate extracts once then serves from cache`() =
+    fun `getOrCreate generates once then serves from cache`() =
         runTest {
-            val store = store()
-            val src = sourceFile()
-            var downscaleCalls = 0
-            val countingStore =
-                store(downscale = { s, d ->
-                    downscaleCalls++
-                    d.writeBytes(s.readBytes())
-                    true
-                })
+            var generateCalls = 0
+            val data = sourceBytes()
+            val s = store()
 
-            val first = countingStore.getOrCreate("comic", 3) { src }
-            val second = countingStore.getOrCreate("comic", 3) { src }
+            val first =
+                s.getOrCreate("comic", 3) { dest ->
+                    generateCalls++
+                    dest.writeBytes(data)
+                    true
+                }
+            val second =
+                s.getOrCreate("comic", 3) { dest ->
+                    generateCalls++
+                    dest.writeBytes(data)
+                    true
+                }
 
             assertNotNull(first)
             assertEquals(first, second)
-            assertEquals(1, downscaleCalls)
+            assertEquals(1, generateCalls)
         }
 
     @Test
-    fun `getOrCreate returns null when ensureSource returns null`() =
+    fun `getOrCreate returns null when generate returns false`() =
         runTest {
-            val store = store()
-            val result = store.getOrCreate("comic", 0) { null }
+            val result = store().getOrCreate("comic", 0) { false }
             assertNull(result)
         }
 
     @Test
-    fun `getOrCreate returns null when downscale fails`() =
+    fun `getOrCreate returns null when generate writes nothing`() =
         runTest {
-            val failingStore = store(downscale = { _, _ -> false })
-            val src = sourceFile()
-            val result = failingStore.getOrCreate("comic", 1) { src }
+            // generate succeeds but dest stays empty → isValidEntry() = false → null
+            val result = store().getOrCreate("comic", 1) { true }
             assertNull(result)
         }
 
@@ -81,38 +73,75 @@ class PageThumbnailStoreTest {
     fun `evicts least-recently-used entries when over budget`() =
         runTest {
             var tick = 1_000L
-            val store =
+            val s =
                 store(maxBytes = 250, now = {
                     tick += 1_000
                     tick
                 })
-            val src = sourceFile(100)
+            val data = sourceBytes(100)
 
-            store.getOrCreate("c", 0) { src }
-            store.getOrCreate("c", 1) { src }
-            store.getOrCreate("c", 2) { src }
+            s.getOrCreate("c", 0) { dest ->
+                dest.writeBytes(data)
+                true
+            }
+            s.getOrCreate("c", 1) { dest ->
+                dest.writeBytes(data)
+                true
+            }
+            s.getOrCreate("c", 2) { dest ->
+                dest.writeBytes(data)
+                true
+            }
 
-            assertTrue(store.sizeBytes() <= 250)
+            assertTrue(s.sizeBytes() <= 250)
             // Oldest entry (page 0) must have been evicted; newest (page 2) survives.
-            assertNull(store.getOrCreate("c", 0) { null })
-            assertNotNull(store.getOrCreate("c", 2) { null })
+            assertNull(s.getOrCreate("c", 0) { false })
+            assertNotNull(s.getOrCreate("c", 2) { false })
         }
 
     @Test
     fun `evictComic removes only that comic's entries`() =
         runTest {
-            val store = store()
-            val src = sourceFile()
+            val s = store()
+            val data = sourceBytes()
 
-            store.getOrCreate("alpha", 0) { src }
-            store.getOrCreate("alpha", 1) { src }
-            store.getOrCreate("beta", 0) { src }
+            s.getOrCreate("alpha", 0) { dest ->
+                dest.writeBytes(data)
+                true
+            }
+            s.getOrCreate("alpha", 1) { dest ->
+                dest.writeBytes(data)
+                true
+            }
+            s.getOrCreate("beta", 0) { dest ->
+                dest.writeBytes(data)
+                true
+            }
 
-            store.evictComic("alpha")
+            s.evictComic("alpha")
 
-            assertNull(store.getOrCreate("alpha", 0) { null })
-            assertNull(store.getOrCreate("alpha", 1) { null })
-            assertNotNull(store.getOrCreate("beta", 0) { null })
+            assertNull(s.getOrCreate("alpha", 0) { false })
+            assertNull(s.getOrCreate("alpha", 1) { false })
+            assertNotNull(s.getOrCreate("beta", 0) { false })
+        }
+
+    @Test
+    fun `bytesCounter tracks adds and evictions accurately`() =
+        runTest {
+            val s = store()
+            val data = sourceBytes(200)
+
+            assertEquals(0L, s.sizeBytes())
+
+            s.getOrCreate("c", 0) { dest ->
+                dest.writeBytes(data)
+                true
+            }
+            val afterAdd = s.sizeBytes()
+            assertTrue(afterAdd > 0)
+
+            s.evictComic("c")
+            assertEquals(0L, s.sizeBytes())
         }
 
     @Test
@@ -120,50 +149,44 @@ class PageThumbnailStoreTest {
         runTest {
             val maxConcurrent = AtomicInteger(0)
             val current = AtomicInteger(0)
-            val gate = Semaphore(1, 1) // starts locked
-
-            val cappedStore =
-                store(
-                    concurrencyLimit = 2,
-                    downscale = { src, dest ->
-                        val c = current.incrementAndGet()
-                        maxConcurrent.updateAndGet { maxOf(it, c) }
-                        current.decrementAndGet()
-                        dest.writeBytes(src.readBytes())
-                        true
-                    },
-                )
-
-            // Launch 6 concurrent requests
-            val sources = (0..5).map { sourceFile(50) }
+            val cappedStore = store(concurrencyLimit = 2)
+            val sources = (0..5).map { sourceBytes(50) }
             val jobs =
                 (0..5).map { i ->
-                    launch { cappedStore.getOrCreate("c", i) { sources[i] } }
+                    launch {
+                        cappedStore.getOrCreate("c", i) { dest ->
+                            val c = current.incrementAndGet()
+                            maxConcurrent.updateAndGet { maxOf(it, c) }
+                            current.decrementAndGet()
+                            dest.writeBytes(sources[i])
+                            true
+                        }
+                    }
                 }
             jobs.forEach { it.join() }
 
-            // With concurrencyLimit=2 the semaphore gates simultaneous downscale calls. In a
-            // single-threaded test dispatcher they run sequentially, so maxConcurrent will be 1.
-            // The important invariant: no more than concurrencyLimit ran at the same instant.
+            // With concurrencyLimit=2 the semaphore gates simultaneous generate calls.
+            // In a single-threaded test dispatcher they run sequentially, so maxConcurrent = 1.
             assertTrue(maxConcurrent.get() <= 2)
         }
 
     @Test
     fun `no temp files left after successful generation`() =
         runTest {
-            val store = store()
-            val src = sourceFile()
-            store.getOrCreate("c", 0) { src }
+            val s = store()
+            s.getOrCreate("c", 0) { dest ->
+                dest.writeBytes(ByteArray(50))
+                true
+            }
             val tmpFiles = File(dir, "thumbs").listFiles { f -> f.name.endsWith(".tmp") }
             assertTrue(tmpFiles.isNullOrEmpty())
         }
 
     @Test
-    fun `no temp files left after failed downscale`() =
+    fun `no temp files left after failed generation`() =
         runTest {
-            val failingStore = store(downscale = { _, _ -> false })
-            val src = sourceFile()
-            failingStore.getOrCreate("c", 0) { src }
+            val s = store()
+            s.getOrCreate("c", 0) { false }
             val tmpFiles = File(dir, "thumbs").listFiles { f -> f.name.endsWith(".tmp") }
             assertTrue(tmpFiles.isNullOrEmpty())
         }
@@ -171,22 +194,29 @@ class PageThumbnailStoreTest {
     @Test
     fun `sizeBytes reflects only committed entries`() =
         runTest {
-            val store = store()
-            assertEquals(0L, store.sizeBytes())
-            val src = sourceFile(200)
-            store.getOrCreate("c", 0) { src }
-            assertTrue(store.sizeBytes() > 0)
+            val s = store()
+            assertEquals(0L, s.sizeBytes())
+            s.getOrCreate("c", 0) { dest ->
+                dest.writeBytes(ByteArray(200))
+                true
+            }
+            assertTrue(s.sizeBytes() > 0)
         }
 
     @Test
-    fun `clear removes all entries`() =
+    fun `clear removes all entries and resets counter`() =
         runTest {
-            val store = store()
-            val src = sourceFile()
-            store.getOrCreate("c", 0) { src }
-            store.getOrCreate("c", 1) { src }
-            store.clear()
-            assertEquals(0L, store.sizeBytes())
+            val s = store()
+            s.getOrCreate("c", 0) { dest ->
+                dest.writeBytes(ByteArray(50))
+                true
+            }
+            s.getOrCreate("c", 1) { dest ->
+                dest.writeBytes(ByteArray(50))
+                true
+            }
+            s.clear()
+            assertEquals(0L, s.sizeBytes())
             assertFalse(File(dir, "thumbs").listFiles()?.isNotEmpty() == true)
         }
 }

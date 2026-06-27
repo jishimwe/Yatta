@@ -9,6 +9,7 @@ import com.jpishimwe.yatta.reader.PageResult
 import com.jpishimwe.yatta.reader.decode.ImageHeaderReader
 import com.jpishimwe.yatta.reader.decode.PageExtractionCache
 import com.jpishimwe.yatta.reader.decode.SubSamplingSourceFactory
+import com.jpishimwe.yatta.reader.decode.downscaleStreamToJpeg
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -63,6 +64,18 @@ class FolderComicSource(
                     ImageHeaderReader.read(input, ImageHeaderReader.SCAN_HEADER_BYTES)
                 }
             }.getOrNull()?.let { IntSize(it.width, it.height) }
+        }
+
+    override suspend fun pageThumbnail(
+        index: Int,
+        dest: File,
+        targetPx: Int,
+    ): Boolean =
+        withContext(ioDispatcher) {
+            val name = names.getOrNull(index) ?: return@withContext false
+            runCatching {
+                downscaleStreamToJpeg({ provider.open(name) }, dest, targetPx)
+            }.getOrDefault(false)
         }
 
     private fun copyPage(

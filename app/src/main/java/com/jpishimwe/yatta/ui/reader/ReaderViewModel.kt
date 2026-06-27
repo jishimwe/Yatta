@@ -7,6 +7,7 @@ import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.data.ComicSettings
 import com.jpishimwe.yatta.data.ComicSettingsStore
 import com.jpishimwe.yatta.data.LibraryRepository
+import com.jpishimwe.yatta.data.scan.CoverThumbnailExtractor
 import com.jpishimwe.yatta.di.IoDispatcher
 import com.jpishimwe.yatta.model.FitMode
 import com.jpishimwe.yatta.model.ReadingDirection
@@ -55,6 +56,7 @@ class ReaderViewModel
         private val spreadCompositor: SpreadCompositor,
         private val settingsStore: ComicSettingsStore,
         private val libraryRepository: LibraryRepository,
+        private val coverExtractor: CoverThumbnailExtractor,
         @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     ) : ViewModel() {
         private val _uiState = MutableStateFlow<ReaderUiState>(ReaderUiState.Loading())
@@ -62,6 +64,10 @@ class ReaderViewModel
 
         private var source: ComicSource? = null
         private var currentComicId: String? = null
+
+        /** DB primary key and series ID resolved lazily from [resolveNeighbours]. */
+        private var currentComicDbId: Long? = null
+        private var currentSeriesId: Long? = null
 
         /** Neighbour inputs resolved from series order — VM-private, never in UI state. */
         private var prevInput: ComicInput? = null
@@ -82,6 +88,7 @@ class ReaderViewModel
                 is ReaderEvent.SetDirection -> setDirection(event.direction)
                 is ReaderEvent.SetFitMode -> setFitMode(event.mode)
                 is ReaderEvent.OpenAdjacent -> openAdjacent(event.direction)
+                is ReaderEvent.SetCoverFromPage -> setCoverFromPage(event.pageIndex)
             }
         }
 
@@ -90,19 +97,26 @@ class ReaderViewModel
             source?.openPage(index) ?: PageResult.Failed(index, PageError.MissingEntry)
 
         /**
-         * Returns a downscaled thumbnail file for [index], or null if no source is open or the page
-         * cannot be read. Delegates to [PageThumbnailStore] which keeps a dedicated small-JPEG cache
-         * separate from the full-res reading [PageExtractionCache].
+         * Returns the full-resolution extracted page file for sharing, extracting it first if it is
+         * not yet in the cache. Returns null if no source is open or extraction fails.
+         */
+        suspend fun pageFileForShare(index: Int): File? {
+            val id = currentComicId ?: return null
+            if (loadPage(index) is PageResult.Failed) return null
+            val file = cache.fileFor(id, index)
+            return file.takeIf { it.exists() }
+        }
+
+        /**
+         * Returns a downscaled thumbnail file for [index], or null if no source is open or the
+         * source cannot produce a thumbnail. Delegates to [PageThumbnailStore] which keeps a
+         * dedicated small-JPEG cache separate from the full-res reading [PageExtractionCache].
+         * Thumbnail traffic never touches the reading cache — reading pages are never evicted.
          */
         suspend fun thumbnailFile(index: Int): File? {
             val id = currentComicId ?: return null
-            return thumbnailStore.getOrCreate(id, index) {
-                if (loadPage(index) is PageResult.Failed) {
-                    null
-                } else {
-                    cache.fileFor(id, index).takeIf { it.exists() }
-                }
-            }
+            val src = source ?: return null
+            return thumbnailStore.getOrCreate(id, index) { dest -> src.pageThumbnail(index, dest) }
         }
 
         suspend fun loadSpread(
@@ -154,6 +168,7 @@ class ReaderViewModel
                         readingMode = saved?.readingMode ?: ReadingMode.Single,
                         direction = saved?.direction ?: ReadingDirection.Ltr,
                         fitMode = saved?.fitMode ?: FitMode.Screen,
+                        comicKey = comicId,
                     )
 
                 if (saved == null) inferAndApplyReadingMode(opened)
@@ -174,6 +189,21 @@ class ReaderViewModel
             open(input, isReopening = true)
         }
 
+        /** Regenerates this comic's cover thumbnail from [pageIndex] and writes it to the DB. */
+        private fun setCoverFromPage(pageIndex: Int) {
+            val comicId = currentComicId ?: return
+            val src = source ?: return
+            val dbId = currentComicDbId ?: return
+            val seriesId = currentSeriesId
+            viewModelScope.launch(ioDispatcher) {
+                val destFile = coverExtractor.thumbFileFor(comicId)
+                val ok = coverExtractor.extractTo(src, comicId, destFile, pageIndex)
+                if (!ok) return@launch
+                libraryRepository.updateCoverThumb(dbId, destFile.absolutePath)
+                if (seriesId != null) libraryRepository.setSeriesCover(seriesId, dbId)
+            }
+        }
+
         /**
          * Resolves previous/next volumes from the series DB record. Runs off the main thread;
          * updates [Loaded.previous] / [Loaded.next] after the Loaded state is published.
@@ -184,6 +214,8 @@ class ReaderViewModel
                 val comic =
                     runCatching { libraryRepository.getComicByUri(input.uri.toString()) }
                         .getOrNull() ?: return@launch
+                currentComicDbId = comic.id
+                currentSeriesId = comic.seriesId
                 val seriesId = comic.seriesId
                 val ordered =
                     runCatching {
@@ -311,6 +343,8 @@ class ReaderViewModel
             _spreadLayout.value = null
             prevInput = null
             nextInput = null
+            currentComicDbId = null
+            currentSeriesId = null
             source?.close()
             source = null
             currentComicId = null

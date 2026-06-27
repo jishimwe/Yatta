@@ -1,6 +1,7 @@
 package com.jpishimwe.yatta.ui.reader
 
 import android.content.res.Configuration
+import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -9,28 +10,47 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.lerp
 import coil3.compose.AsyncImage
 import com.jpishimwe.yatta.model.ReadingMode
 import com.jpishimwe.yatta.reader.PageResult
 import com.jpishimwe.yatta.ui.designsystem.LocalAnimatedVisibilityScope
+import com.jpishimwe.yatta.ui.designsystem.LocalReducedMotion
 import com.jpishimwe.yatta.ui.designsystem.LocalSharedTransitionScope
+import com.jpishimwe.yatta.ui.designsystem.Motion
 import com.jpishimwe.yatta.ui.theme.YattaTheme
 import dev.chrisbanes.haze.rememberHazeState
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.io.File
 
 /**
  * Stateless reader surface. All interaction is reported through [onEvent] / [onBack]; pages are
  * fetched via [loadPage] / [loadSpread] / [thumbnailFile]. Chrome uses [ReaderControlSurface]
  * backed by Haze.
+ *
+ * [getPageFile] provides the full-resolution page file for the share action; defaults to null if
+ * not wired (share will silently do nothing).
  */
 @Composable
 fun ReaderScreenContent(
@@ -44,6 +64,7 @@ fun ReaderScreenContent(
     spreadLayout: List<SpreadSlot>? = null,
     coverThumbPath: String? = null,
     sharedElementKey: Any? = null,
+    getPageFile: suspend (Int) -> File? = { null },
 ) {
     Box(
         modifier = modifier.fillMaxSize().background(Color.Black),
@@ -73,6 +94,7 @@ fun ReaderScreenContent(
                     thumbnailFile = thumbnailFile,
                     spreadLayout = spreadLayout,
                     onBack = onBack,
+                    getPageFile = getPageFile,
                 )
         }
     }
@@ -87,15 +109,47 @@ private fun LoadedReader(
     thumbnailFile: suspend (Int) -> File?,
     spreadLayout: List<SpreadSlot>?,
     onBack: () -> Unit,
+    getPageFile: suspend (Int) -> File? = { null },
 ) {
+    val reducedMotion = LocalReducedMotion.current
+    val scope = rememberCoroutineScope()
+    val isPagedMode = state.readingMode != ReadingMode.WebtoonVertical
+
+    // Gesture state — recreated when the paged/webtoon mode boundary changes.
+    val gestureState =
+        remember(isPagedMode) {
+            ReaderGestureState(isPagedMode).also { gs ->
+                gs.onDismiss = onBack
+            }
+        }
+    // Wire gridExpand callback after creation (rememberSaveable can't be inside remember).
+    var gridExpanded by rememberSaveable { mutableStateOf(false) }
+    remember(gestureState, scope) {
+        gestureState.onGridExpand = { scope.launch { gridExpanded = true } }
+    }
+
     // True immersive melt: hide/show system bars in lockstep with chrome.
     ImmersiveReaderEffect(chromeVisible = state.chromeVisible)
 
-    LaunchedEffect(state.chromeVisible) {
-        if (state.chromeVisible) {
+    val pageActionsIndex by gestureState.pageActionsIndex
+
+    // Suspend the 3-second chrome auto-hide while the grid or page-actions sheet is open.
+    LaunchedEffect(state.chromeVisible, gridExpanded, pageActionsIndex) {
+        if (state.chromeVisible && !gridExpanded && pageActionsIndex == null) {
             delay(3_000)
             onEvent(ReaderEvent.ToggleChrome)
         }
+    }
+
+    // Reveal chrome when an upward drag starts (grid gesture).
+    val chromeVisibleState = rememberUpdatedState(state.chromeVisible)
+    LaunchedEffect(gestureState) {
+        snapshotFlow { gestureState.gridProgress.value > 0f }
+            .collect { draggingUp ->
+                if (draggingUp && !chromeVisibleState.value) {
+                    onEvent(ReaderEvent.ToggleChrome)
+                }
+            }
     }
 
     val isLandscape =
@@ -109,27 +163,104 @@ private fun LoadedReader(
         }
     }
 
-    val hazeState = rememberHazeState()
+    // PredictiveBackHandler — intercepts the system edge-swipe and drives the same exitProgress
+    // visual as the in-content drag-down gesture (one exit, two triggers). Disabled while grid
+    // or page-actions sheet is open so system back can dismiss them instead.
+    PredictiveBackHandler(enabled = !gridExpanded && pageActionsIndex == null) { progressFlow ->
+        try {
+            progressFlow.collect { backEvent ->
+                gestureState.exitProgress.snapTo(backEvent.progress)
+            }
+            // System gesture committed — pop back.
+            onBack()
+        } catch (_: CancellationException) {
+            // System gesture cancelled — spring back.
+            scope.launch { gestureState.exitProgress.animateTo(0f, Motion.spatial) }
+        }
+    }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        when (state.readingMode) {
-            ReadingMode.Single ->
-                SinglePager(state, onEvent, loadPage, thumbnailFile, hazeState)
-            ReadingMode.Spread ->
-                SpreadPager(state, spreadLayout, onEvent, loadSpread, thumbnailFile, hazeState)
-            ReadingMode.WebtoonVertical ->
-                WebtoonReader(state, onEvent, loadPage, thumbnailFile, hazeState)
-            ReadingMode.ContinuousHorizontal ->
-                ContinuousHorizontalReader(state, onEvent, loadPage, thumbnailFile, hazeState)
+    val hazeState = rememberHazeState()
+    val ep = gestureState.exitProgress.value
+
+    CompositionLocalProvider(LocalReaderGestureState provides gestureState) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            // Reader surface — graphicsLayer driven by exitProgress for the dismiss gesture.
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            if (ep > 0f) {
+                                translationY = ep * size.height * 0.4f
+                                val scale = lerp(1f, 0.92f, ep)
+                                scaleX = scale
+                                scaleY = scale
+                                if (!reducedMotion) {
+                                    shape =
+                                        androidx.compose.foundation.shape.RoundedCornerShape(
+                                            (lerp(0f, 24f, ep)).dp,
+                                        )
+                                    clip = true
+                                }
+                            }
+                        },
+            ) {
+                when (state.readingMode) {
+                    ReadingMode.Single ->
+                        SinglePager(
+                            state,
+                            onEvent,
+                            loadPage,
+                            thumbnailFile,
+                            hazeState,
+                            gridExpanded = gridExpanded,
+                            onGridExpandedChange = { gridExpanded = it },
+                        )
+                    ReadingMode.Spread ->
+                        SpreadPager(
+                            state,
+                            spreadLayout,
+                            onEvent,
+                            loadSpread,
+                            thumbnailFile,
+                            hazeState,
+                            gridExpanded = gridExpanded,
+                            onGridExpandedChange = { gridExpanded = it },
+                        )
+                    ReadingMode.WebtoonVertical ->
+                        WebtoonReader(state, onEvent, loadPage, thumbnailFile, hazeState)
+                    ReadingMode.ContinuousHorizontal ->
+                        ContinuousHorizontalReader(
+                            state,
+                            onEvent,
+                            loadPage,
+                            thumbnailFile,
+                            hazeState,
+                            gridExpanded = gridExpanded,
+                            onGridExpandedChange = { gridExpanded = it },
+                        )
+                }
+            }
+
+            ReaderTopBar(
+                state = state,
+                hazeState = hazeState,
+                onBack = onBack,
+                onEvent = onEvent,
+                modifier = Modifier.align(Alignment.TopCenter),
+            )
         }
 
-        ReaderTopBar(
-            state = state,
-            hazeState = hazeState,
-            onBack = onBack,
-            onEvent = onEvent,
-            modifier = Modifier.align(Alignment.TopCenter),
-        )
+        // Page-actions sheet — opened by long-press or the chrome overflow menu.
+        if (pageActionsIndex != null) {
+            PageActionsSheet(
+                pageIndex = pageActionsIndex!!,
+                pageCount = state.pageCount,
+                onDismiss = { gestureState.hidePageActions() },
+                onEvent = onEvent,
+                getPageFile = getPageFile,
+            )
+        }
     }
 }
 

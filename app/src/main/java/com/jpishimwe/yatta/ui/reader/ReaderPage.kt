@@ -1,5 +1,7 @@
 package com.jpishimwe.yatta.ui.reader
 
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,9 +19,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
@@ -29,10 +36,12 @@ import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.model.FitMode
 import com.jpishimwe.yatta.model.resolveForSize
 import com.jpishimwe.yatta.reader.PageResult
+import kotlinx.coroutines.launch
 import me.saket.telephoto.subsamplingimage.SubSamplingImage
 import me.saket.telephoto.subsamplingimage.rememberSubSamplingImageState
 import me.saket.telephoto.zoomable.rememberZoomableState
 import me.saket.telephoto.zoomable.zoomable
+import kotlin.math.abs
 
 /**
  * One full-bleed reader page (single-page and spread pager). Loads its [PageResult] off-thread via
@@ -166,12 +175,139 @@ internal fun PageImageSurface(
     val zoomableState = rememberZoomableState()
     zoomableState.contentScale = fitMode.toContentScale(page.intrinsicSize)
     val imageState = rememberSubSamplingImageState(page.source, zoomableState)
+
+    val gestureState = LocalReaderGestureState.current
+    val scope = rememberCoroutineScope()
+
+    // Cross-axis detector: intercepts vertical drags in the Initial pass BEFORE telephoto's
+    // Main-pass transform detector. Gated on paged mode AND zoom-fraction at min (unzoomed).
+    val crossAxisModifier =
+        if (gestureState != null && gestureState.isPagedMode) {
+            Modifier.pointerInput(gestureState) {
+                detectCrossAxisGesture(
+                    enabled = { zoomableState.zoomFraction.let { it == null || it == 0f } },
+                    onDrag = { delta ->
+                        scope.launch {
+                            if (delta > 0f) {
+                                // Downward: drive dismiss, collapse any grid progress
+                                val screenH = size.height.toFloat().coerceAtLeast(1f)
+                                val newExit =
+                                    (gestureState.exitProgress.value + delta / screenH)
+                                        .coerceIn(0f, 1f)
+                                gestureState.exitProgress.snapTo(newExit)
+                                gestureState.gridProgress.snapTo(0f)
+                            } else {
+                                // Upward: drive grid, collapse any exit progress
+                                val screenH = size.height.toFloat().coerceAtLeast(1f)
+                                val newGrid =
+                                    (gestureState.gridProgress.value + (-delta) / (screenH * 0.6f))
+                                        .coerceIn(0f, 1f)
+                                gestureState.gridProgress.snapTo(newGrid)
+                                gestureState.exitProgress.snapTo(0f)
+                            }
+                        }
+                    },
+                    onRelease = { velocityY ->
+                        scope.launch { gestureState.onRelease(velocityY) }
+                    },
+                    onCancel = {
+                        scope.launch {
+                            gestureState.exitProgress.snapTo(0f)
+                            gestureState.gridProgress.snapTo(0f)
+                        }
+                    },
+                )
+            }
+        } else {
+            Modifier
+        }
+
     SubSamplingImage(
         state = imageState,
         contentDescription =
             stringResource(R.string.reader_page_content_description, page.index + 1),
-        modifier = modifier.zoomable(state = zoomableState, onClick = { onToggleChrome() }),
+        modifier =
+            modifier
+                .then(crossAxisModifier)
+                .zoomable(
+                    state = zoomableState,
+                    onClick = { onToggleChrome() },
+                    onLongClick = { gestureState?.showPageActions(page.index) },
+                ),
     )
+}
+
+/**
+ * Suspend cross-axis (vertical) gesture detector run inside a [pointerInput] block.
+ *
+ * Uses [PointerEventPass.Initial] to pre-empt telephoto's Main-pass transform detector. When a
+ * vertical drag is detected (Y slop exceeded and Y > X movement), MOVE events are consumed to
+ * prevent telephoto from claiming them. A second-pointer arrival aborts the gesture.
+ *
+ * [enabled] is checked lazily — if false at DOWN time the whole gesture is skipped; if false
+ * after slop the gesture is aborted silently (does not call [onCancel]).
+ */
+private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.detectCrossAxisGesture(
+    enabled: () -> Boolean,
+    onDrag: (Float) -> Unit,
+    onRelease: (velocityY: Float) -> Unit,
+    onCancel: () -> Unit,
+) {
+    awaitEachGesture {
+        val down =
+            awaitFirstDown(
+                requireUnconsumed = false,
+                pass = PointerEventPass.Initial,
+            )
+        if (!enabled()) return@awaitEachGesture
+
+        var totalX = 0f
+        var totalY = 0f
+        var dragging = false
+        val velocityTracker = VelocityTracker()
+        velocityTracker.addPosition(down.uptimeMillis, down.position)
+
+        while (true) {
+            val event = awaitPointerEvent(PointerEventPass.Initial)
+            // Abort on multi-touch (pinch) — let telephoto handle it
+            if (event.changes.size > 1) {
+                if (dragging) onCancel()
+                break
+            }
+            val change = event.changes.firstOrNull { it.id == down.id }
+            if (change == null) {
+                if (dragging) onCancel()
+                break
+            }
+
+            val delta = change.positionChange()
+            totalX += delta.x
+            totalY += delta.y
+
+            if (!dragging) {
+                val touchSlop = viewConfiguration.touchSlop
+                if (abs(totalX) > touchSlop * 1.5f) break // horizontal — let pager handle it
+                if (abs(totalY) > touchSlop && abs(totalY) > abs(totalX)) {
+                    if (!enabled()) break // zoomed in since DOWN; abort silently
+                    dragging = true
+                }
+            }
+
+            if (dragging) {
+                change.consume()
+                velocityTracker.addPosition(change.uptimeMillis, change.position)
+                onDrag(delta.y)
+            }
+
+            if (!change.pressed) {
+                if (dragging) {
+                    val velocity = velocityTracker.calculateVelocity()
+                    onRelease(velocity.y)
+                }
+                break
+            }
+        }
+    }
 }
 
 /** Maps a [FitMode] to a telephoto [ContentScale]. Smart fit is resolved using [intrinsicSize]. */

@@ -3,6 +3,8 @@ package com.jpishimwe.yatta.reader
 import androidx.compose.ui.unit.IntSize
 import com.jpishimwe.yatta.model.ComicMetadata
 import com.jpishimwe.yatta.model.PageImage
+import com.jpishimwe.yatta.reader.decode.THUMB_TARGET_PX
+import java.io.File
 
 /**
  * The one interface the whole app reads through. Every format (CBZ, folder, PDF, and later CBR/CB7/
@@ -32,6 +34,18 @@ interface ComicSource {
 
     /** Thin Phase-1 metadata (page count, optional title/direction); `null` if none available. */
     suspend fun metadata(): ComicMetadata?
+
+    /**
+     * Decode page [index] straight to a small JPEG at [dest], no wider than [targetPx]. Never
+     * materializes a full-res file or bitmap; independent of the reading [com.jpishimwe.yatta.reader.decode.PageExtractionCache].
+     * Returns true on success, false on any failure. Defaults to false so future sources (CBR/CB7/
+     * CBT) that haven't added thumbnail support yet compile without changes.
+     */
+    suspend fun pageThumbnail(
+        index: Int,
+        dest: File,
+        targetPx: Int = THUMB_TARGET_PX,
+    ): Boolean = false
 
     /** Release file descriptors / pdfium handles. The reader calls this when the comic is closed. */
     suspend fun close()

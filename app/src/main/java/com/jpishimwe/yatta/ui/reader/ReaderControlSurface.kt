@@ -169,6 +169,7 @@ private fun TopBarContent(
     onEvent: (ReaderEvent) -> Unit,
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
+    val gestureState = LocalReaderGestureState.current
 
     TopAppBar(
         title = {
@@ -253,6 +254,17 @@ private fun TopBarContent(
                     }
 
                     HorizontalDivider()
+
+                    if (gestureState != null) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.reader_page_actions_open)) },
+                            onClick = {
+                                gestureState.showPageActions(state.currentPage)
+                                menuExpanded = false
+                            },
+                        )
+                        HorizontalDivider()
+                    }
 
                     DropdownMenuItem(
                         text = {

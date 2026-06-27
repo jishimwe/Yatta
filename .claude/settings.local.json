@@ -50,7 +50,9 @@
       "Bash(grep -v \"^$\")",
       "Bash(python3 -c \"import sys,html; content=sys.stdin.read\\(\\); start=content.find\\('neighbours are populated'\\); end=content.find\\('</pre>', start\\); print\\(html.unescape\\(content[start:end][:3000]\\)\\)\")",
       "Bash(python3 -c \"import sys,html; content=sys.stdin.read\\(\\); start=content.find\\('OpenAdjacent next'\\); end=content.find\\('</pre>', start\\); print\\(html.unescape\\(content[start:end][:2000]\\)\\)\")",
-      "Bash(python3 -c \"import sys,html; content=sys.stdin.read\\(\\); start=content.find\\('OpenAdjacent next'\\); end=content.find\\('</pre>', start\\); print\\(html.unescape\\(content[start:end][:1500]\\)\\)\")"
+      "Bash(python3 -c \"import sys,html; content=sys.stdin.read\\(\\); start=content.find\\('OpenAdjacent next'\\); end=content.find\\('</pre>', start\\); print\\(html.unescape\\(content[start:end][:1500]\\)\\)\")",
+      "PowerShell(cd C:\\\\Users\\\\ishim\\\\AndroidStudioProjects\\\\Yatta && Get-Content \"app\\\\build\\\\reports\\\\tests\\\\testDebugUnitTest\\\\classes\\\\com.jpishimwe.yatta.reader.source.PdfComicSourceTest.html\" | Where-Object { $_ -match \"eraseColor|MockK|Stub|UnsatisfiedLink|RuntimeException|NullPointer|stacktrace|stack-trace\" } | Select-Object -First 40)",
+      "PowerShell(cd C:\\\\Users\\\\ishim\\\\AndroidStudioProjects\\\\Yatta && \\(Get-Content \"app\\\\build\\\\reports\\\\tests\\\\testDebugUnitTest\\\\classes\\\\com.jpishimwe.yatta.reader.source.PdfComicSourceTest.html\" -Raw\\) -split '<pre' | Select-Object -Skip 1 | Select-Object -First 10 | ForEach-Object { $_ -replace '<[^>]+>','' | Select-String -Pattern \".\" | Select-Object -First 30 })"
     ]
   }
 }

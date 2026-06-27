@@ -36,7 +36,7 @@ Adaptivity is *partly* there already, and the gaps are specific:
 
 1. **The reader collapses spreads on the wrong signal.** `ReaderScreenContent.LoadedReader` reads
    `LocalConfiguration.current.orientation == ORIENTATION_LANDSCAPE` and a `LaunchedEffect(isLandscape)`
-   force-switches `Single` ⇄ `Spread` (`ReaderScreenContent.kt:101-110`). **Device orientation is not
+   force-switches `Single` ⇄ `Spread` (`ReaderScreenContent.kt:156-165`). **Device orientation is not
    window width.** In a 50/50 split-screen on a landscape-held tablet each window is portrait-shaped
    and *narrow*, yet the device orientation is still landscape — so the reader would force a two-page
    spread into a window too narrow to read it. DeX free-form windows have the same problem. The §1a
@@ -44,10 +44,16 @@ Adaptivity is *partly* there already, and the gaps are specific:
    collapse to a single page in narrow windows."* The trigger must be the **window's** width, not the
    device's orientation.
 
-2. **The auto-switch stomps the user's choice.** That same `LaunchedEffect` blindly overrides the
-   reading mode on every orientation flip. A reader who deliberately picked single-page in landscape
-   has it yanked back to spread. There's no notion of "the user pinned this mode," so any
-   window-driven default fights manual selection.
+2. **The auto-switch stomps the user's choice — including a *persisted* one.** That same
+   `LaunchedEffect` blindly overrides the reading mode on every orientation flip. A reader who
+   deliberately picked single-page in landscape has it yanked back to spread. There's no notion of
+   "the user pinned this mode," so any window-driven default fights manual selection. Critically,
+   reading mode is **already persisted per-comic**: `open()` seeds `readingMode` from
+   `ComicSettingsStore` (`ReaderViewModel.kt:166-175`) and `setReadingMode` writes back on every call
+   (`ReaderViewModel.kt:304-309`). So a window-driven default must reconcile with **two** prior
+   choices — an in-session pin *and* a saved per-comic mode — and an automatic flip must not clobber
+   the saved value. (Per-*series* mode persistence is still Phase 5; per-*comic* already exists and
+   this phase must not regress it.)
 
 3. **Series detail is a pushed route, not a two-pane.** `YattaNavHost` has separate `library` and
    `library/series/{seriesId}` destinations; tapping a series *pushes* the detail screen and back
@@ -64,7 +70,7 @@ Adaptivity is *partly* there already, and the gaps are specific:
 
 5. **The activity recreates on every resize.** `MainActivity` calls `enableEdgeToEdge()` only
    (`MainActivity.kt:13-21`) and the manifest declares **no** `android:configChanges`
-   (`AndroidManifest.xml:32-40`). So every rotation, split-screen enter/exit, and DeX drag-resize
+   (`AndroidManifest.xml:43-51`). So every rotation, split-screen enter/exit, and DeX drag-resize
    *recreates* the activity. For a pure-Compose single-activity app that means a teardown/rebuild
    flash mid-read on every resize tick — exactly what a smooth DeX window-drag must not do. The
    reader-immersion verification deliberately deferred "survives the configuration change" tuning to
@@ -136,14 +142,18 @@ called out in Decisions and Open questions below.
 ## Approach
 
 Four pillars (A–D), each built and verified in compilable layers per [[process]] (model → VM → UI →
-tests; `assembleDebug` after each). **No new dependency** — see Dependencies. Pillar A is the
-smallest, highest-payoff fix and lands first; B is the largest (navigation) and is sequenced after A
-so the reader is already correct when the scaffold reshapes how it's reached.
+tests; `assembleDebug` after each). **No new dependency** — see Dependencies. The one exception to the
+A→B→C→D order: the `android:configChanges` manifest one-liner (part of Pillar D) is **pulled forward
+to land first** (Task 0), because without it every resize *recreates the activity* and Pillar A's
+live-resize verification ("resize mid-read holds the page and the right mode") can't actually be
+observed. After that, Pillar A is the smallest, highest-payoff fix and lands first; B is the largest
+(navigation) and is sequenced after A so the reader is already correct when the scaffold reshapes how
+it's reached.
 
 ### Pillar A — Window-aware reader (spread ⇄ single by window width)
 
 - Replace the device-orientation trigger in `ReaderScreenContent.LoadedReader`
-  (`ReaderScreenContent.kt:101-110`) with a **window-width** read:
+  (`ReaderScreenContent.kt:156-165`) with a **window-width** read:
   `currentWindowAdaptiveInfo().windowSizeClass.windowWidthSizeClass == EXPANDED` ⇒ the
   *responsive default* is `Spread`, otherwise `Single`. (`EXPANDED` ≈ ≥840 dp wide — the M3 breakpoint
   at which two pages are actually readable.) Webtoon / continuous-horizontal are left alone, as today.
@@ -151,12 +161,20 @@ so the reader is already correct when the scaffold reshapes how it's reached.
   userPinned: Boolean): ReadingMode` (in `domain/` or alongside the reader): returns `current` when
   `userPinned` or when `current` is a continuous mode; otherwise maps width → `Spread`/`Single`. Pure
   ⇒ unit-tested (expanded/medium/compact × pinned/unpinned × each starting mode).
-- **Pin flag.** Add `readingModeUserPinned: Boolean` to `ReaderUiState.Loaded` (default `false`). A
-  manual `ReaderEvent.SetReadingMode` from the chrome sets it `true`; it resets when a comic is
-  (re)opened — including the Phase 3.5 in-place `OpenAdjacent` re-open, which already routes through
-  `open()`. The resize `LaunchedEffect` calls `resolveReadingMode(...)` and only emits a
-  `SetReadingMode(auto = true)` when it differs **and** the user hasn't pinned — so the window default
-  no longer fights manual choice.
+- **Pin flag + persisted-mode reconciliation (D2 / D2a).** Add `readingModeUserPinned: Boolean` to
+  `ReaderUiState.Loaded` (default `false`). The reconciliation has three rules:
+  - **Manual** `ReaderEvent.SetReadingMode` from the chrome sets the pin `true` **and** persists (the
+    existing `setReadingMode` path, unchanged).
+  - **(Re)open** resets the pin to `false` *unless a mode was persisted for this comic* — a saved
+    `readingMode` is a prior explicit choice, so `open()` sets `readingModeUserPinned = true` when
+    `settingsStore.load(comicId)` returned a mode, so the window default never silently overrides it.
+    A comic with **no** saved mode opens unpinned and takes the window default. This applies to the
+    Phase 3.5 in-place `OpenAdjacent` re-open too, which already routes through `open()`.
+  - **Automatic** switches: the resize `LaunchedEffect` calls `resolveReadingMode(...)` and emits
+    `SetReadingMode(auto = true)` only when the result differs **and** the user hasn't pinned. The
+    `auto = true` path neither sets the pin nor **persists** — so a transient window-driven flip never
+    pollutes the per-comic `ComicSettingsStore` value. (Add the `auto` flag to `ReaderEvent.SetReadingMode`,
+    default `false`; `setReadingMode(mode, auto)` skips `persistSettings()` and the pin-set when `auto`.)
 - **Content-page preservation across the switch.** When width flips spread↔single mid-read, the page
   index space changes (slot index vs content page). Convert through the existing helpers so the reader
   stays on the same content page: single→spread uses `slotIndexForPage(currentContentPage)`,
@@ -217,8 +235,10 @@ so the reader is already correct when the scaffold reshapes how it's reached.
 
 ### Pillar D — Resize survival + wide-window tuning
 
-- **`android:configChanges` on `MainActivity`** (`AndroidManifest.xml`):
-  `screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden|keyboard|density|uiMode`.
+- **`android:configChanges` on `MainActivity`** (`AndroidManifest.xml:43-51`): **sequenced first as
+  Task 0** (see Tasks) so Pillar A's live-resize verification is observable — listed here with Pillar D
+  for topical grouping, but built before Pillar A.
+  Value: `screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden|keyboard|density|uiMode`.
   In a pure-Compose single-activity app this is the recommended path: the activity is **not** recreated
   on resize; Compose recomposes from the updated `LocalConfiguration` / `currentWindowAdaptiveInfo`,
   so DeX drag-resize is smooth and the reader keeps its pager/telephoto/immersive state with no reload
@@ -262,13 +282,14 @@ flagged in Open questions.
 |---|---|---|---|---|
 | D1 | Spread ⇄ single trigger | **Window width size class** (`EXPANDED` ⇒ spread) | Device orientation (`LocalConfiguration.orientation`) — the current code | Split-screen/DeX give narrow windows on a landscape device; §1a says spreads collapse in narrow *windows*, never assume full-screen. |
 | D2 | Manual mode override | `readingModeUserPinned` flag; window default applies only when unpinned; resets per (re)open | Keep blind override; persist mode per-comic/series now | Respect the user's explicit choice; per-series persistence is Phase 5 settings, not adaptivity. |
+| D2a | Saved per-comic mode vs window default | On (re)open a **persisted** `readingMode` counts as pinned (window default never overrides it); `SetReadingMode(auto = true)` neither sets the pin **nor persists** | Let the window default override the saved mode on open; persist auto-switches like manual ones | A persisted mode is a prior explicit choice (D2's own rationale); auto-switches must not pollute the per-comic `ComicSettingsStore` (`ReaderViewModel.kt:166-175`, `:304-309`). |
 | D3 | Content page across resize | Preserve **content page**, convert slot↔page via existing `leadPageForSlot`/`slotIndexForPage` | Reset to page 0; preserve raw pager index | Resizing must not lose the reader's place; the helpers already exist and are tested. |
 | D4 | Library/series large-screen layout | One **`ListDetailPaneScaffold`** host + `rememberListDetailPaneScaffoldNavigator<Long>` | Keep two NavHost routes; hand-rolled `BoxWithConstraints` two-pane | Canonical M3 pattern (§4/§5), already on the classpath, gives pane logic + predictive back free. |
 | D5 | Reader placement | Reader stays a **separate full-screen route** on top of the scaffold | Make the reader a third/extra pane | Reader is true-fullscreen immersive (Phase 3.5) and must own the whole window. |
 | D6 | Shared-element wiring | Keep `LocalAnimatedVisibilityScope` at the scaffold host destination; verify cross-pane bounds; hybrid fallback if needed | Drop the shared transition from the detail pane | Preserve the signature cover→reader hand-off from both panes; fallback keeps it working if scopes fight. |
 | D7 | Keyboard mechanism | Compose `onPreviewKeyEvent` + `FocusRequester` in the reader; pure `keyToReaderAction` mapper | Activity `dispatchKeyEvent` | Compose-local, testable, no Activity coupling; standard keys cover DeX + Book Cover Keyboard. |
 | D8 | Volume-key paging | **Deferred** (opt-in Phase 5 setting) | Include now | Needs an Activity keycode intercept outside Compose and conflicts with media volume; keep Phase 4 in the Compose key path. |
-| D9 | Config-change handling | Add `android:configChanges` to `MainActivity` (no recreate; Compose relayouts) | Default recreate + `rememberSaveable` | Smooth DeX drag-resize, no reader reload flash, preserves pager/telephoto/immersive state; we use no resource qualifiers that need recreation. |
+| D9 | Config-change handling | Add `android:configChanges` to `MainActivity` (no recreate; Compose relayouts); **sequenced first (Task 0)** | Default recreate + `rememberSaveable`; leave it in Pillar D order | Smooth DeX drag-resize, no reader reload flash, preserves pager/telephoto/immersive state; we use no resource qualifiers that need recreation. Landing it first makes Pillar A's live-resize behaviour observable. |
 | D10 | Wide / external-monitor columns | Width-derived column count (adaptive min-cell or width buckets) + max content width | Keep fixed `EXPANDED -> 5` | External DeX monitor wastes width at 5; ultra-wide must not stretch the hero. |
 | D11 | Phone / foldable | **Excluded** (keep sane single-pane/single-page `COMPACT` branch only) | Build phone polish + hinge layouts now | Plan defers them; the size-class structure makes adding them cheap later on hardware we'd actually own. |
 | D12 | New dependencies | **None** | Add a window/keyboard helper lib | `material3-adaptive` (incl. `adaptive-navigation`), `WindowSizeClass`, and Compose key/focus APIs are all already present. |
@@ -276,14 +297,26 @@ flagged in Open questions.
 ## Tasks
 
 Compilable layers; `assembleDebug` after each, `ktlintCheck` + `test` clean at each pillar boundary,
-per [[process]]. A first (smallest, highest payoff), then B (largest — navigation), then C, then D +
-quality.
+per [[process]]. Task 0 (the `configChanges` one-liner) lands first so live resize is observable; then
+A (smallest, highest payoff), then B (largest — navigation), then C, then D + quality.
+
+**Phase 4-0 — Resize-survival foundation (lands first)**
+0. Add `android:configChanges=screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden|keyboard|density|uiMode`
+   to the `MainActivity` block (`AndroidManifest.xml:43-51`). Pure-Compose single-activity ⇒ no
+   recreate on resize; Compose relayouts from the updated `LocalConfiguration` / `currentWindowAdaptiveInfo`.
+   Without this, every resize recreates the activity and the Pillar A live-resize checks below can't be
+   observed. `assembleDebug`. Manual: rotate / split-screen — no recreate flash. (The
+   `ImmersiveReaderEffect` re-assert and wide-window tuning stay in Task 9.)
 
 **Phase 4-A — Window-aware reader**
 1. Pure `resolveReadingMode(width, current, userPinned)` + unit tests (expanded/medium/compact ×
    pinned/unpinned × Single/Spread/continuous). `assembleDebug`.
-2. `ReaderUiState.Loaded.readingModeUserPinned` (default false); manual `SetReadingMode` sets it,
-   (re)open resets it (incl. `OpenAdjacent`). VM state test (Turbine/MockK).
+2. `ReaderUiState.Loaded.readingModeUserPinned` (default false) + `auto` flag on
+   `ReaderEvent.SetReadingMode` (default false). Manual `SetReadingMode` sets the pin and persists;
+   `auto = true` does neither. `open()` sets the pin `true` when `settingsStore.load` returned a saved
+   mode, else resets it to `false` (incl. `OpenAdjacent`). VM state test (Turbine/MockK): manual sets
+   pin + persists; a saved-mode open is pinned so a window-default pass no-ops; an unsaved-mode open
+   takes the default; `auto` switch doesn't persist.
 3. Swap `ReaderScreenContent.LoadedReader` from `LocalConfiguration.orientation` to
    `currentWindowAdaptiveInfo()` width; call `resolveReadingMode`; preserve content page via
    `leadPageForSlot`/`slotIndexForPage`. Manual: resize/split-screen mid-read holds the page and the
@@ -308,9 +341,10 @@ quality.
    Enter-to-open in the grid. Manual with the Book Cover Keyboard / DeX. `assembleDebug`.
 
 **Phase 4-D — Resize survival, wide tuning, quality**
-9. Add `android:configChanges` to `MainActivity`; re-assert `ImmersiveReaderEffect` on window change.
-   `LibraryGrid` width-derived columns + max content width. Manual: rotate / split-screen / DeX
-   drag-resize / external monitor — no recreate flash, no leaked bars, columns scale.
+9. Re-assert `ImmersiveReaderEffect` on window change (key the effect on view/window identity).
+   `LibraryGrid` width-derived columns + max content width. (`configChanges` already landed in Task 0.)
+   Manual: rotate / split-screen / DeX drag-resize / external monitor — no recreate flash, no leaked
+   bars, columns scale.
 10. `ktlintFormat` / `ktlintCheck` clean; `test` green; full Tab S11 matrix pass (Verification); write
     `window-adaptivity-design.md`; flip the main plan's Phase 3.5 → ✅ and Phase 4 → 🔜/✅ markers.
 
@@ -352,8 +386,9 @@ Non-blocking (defaults chosen above), but worth your confirmation on review:
   clean at each pillar boundary.
 - **Unit:** `resolveReadingMode` (all width × pin × mode combinations); content-page preservation
   mapping (extend `SpreadLayoutTest`); `keyToReaderAction` (each key, RTL swap); `ReaderViewModel` —
-  manual `SetReadingMode` sets the pin, (re)open/`OpenAdjacent` clears it, window default no-ops when
-  pinned.
+  manual `SetReadingMode` sets the pin **and persists**; a (re)open/`OpenAdjacent` with a saved mode is
+  pinned (window default no-ops); an unsaved-mode open is unpinned and takes the window default; an
+  `auto = true` switch neither pins nor persists.
 - **Manual (Tab S11 — the §10 matrix):**
   1. **Rotate** mid-read (portrait ⇄ landscape, full-screen): single ⇄ spread follows the window, the
      **same content page** stays on screen, no reload flash, immersive bars stay correct.

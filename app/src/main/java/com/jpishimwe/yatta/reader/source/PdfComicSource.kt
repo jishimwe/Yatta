@@ -14,6 +14,7 @@ import com.jpishimwe.yatta.reader.PageResult
 import com.jpishimwe.yatta.reader.decode.MemoryBudget
 import com.jpishimwe.yatta.reader.decode.PageExtractionCache
 import com.jpishimwe.yatta.reader.decode.SubSamplingSourceFactory
+import com.jpishimwe.yatta.reader.decode.THUMB_JPEG_QUALITY
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -91,6 +92,44 @@ class PdfComicSource(
         return withContext(ioDispatcher) {
             runCatching { renderLock.withLock { renderer.pageDimensions(index) } }.getOrNull()
         }
+    }
+
+    override suspend fun pageThumbnail(
+        index: Int,
+        dest: File,
+        targetPx: Int,
+    ): Boolean {
+        if (index !in 0 until pageCount) return false
+        return withContext(ioDispatcher) {
+            runCatching {
+                val dims = renderer.pageDimensions(index)
+                val (w, h) = thumbnailDimensions(dims.width, dims.height, targetPx)
+                val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+                try {
+                    bitmap.eraseColor(Color.WHITE)
+                    renderLock.withLock { renderer.render(index, bitmap) }
+                    dest.parentFile?.mkdirs()
+                    dest.outputStream().use { out ->
+                        bitmap.compress(Bitmap.CompressFormat.JPEG, THUMB_JPEG_QUALITY, out)
+                    }
+                    true
+                } finally {
+                    bitmap.recycle()
+                }
+            }.getOrDefault(false)
+        }
+    }
+
+    private fun thumbnailDimensions(
+        widthPt: Int,
+        heightPt: Int,
+        targetPx: Int,
+    ): Pair<Int, Int> {
+        val longestEdge = maxOf(widthPt, heightPt).toFloat()
+        val scale = targetPx.toFloat() / longestEdge
+        val w = (widthPt * scale).toInt().coerceAtLeast(1)
+        val h = (heightPt * scale).toInt().coerceAtLeast(1)
+        return Pair(w, h)
     }
 
     private suspend fun renderPageToFile(
