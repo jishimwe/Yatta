@@ -1,10 +1,14 @@
 package com.jpishimwe.yatta.ui.reader
 
-/** Fraction of the dismiss distance at which a release commits the back navigation. */
-const val DISMISS_COMMIT_FRACTION = 0.35f
+/**
+ * Fraction of the screen height the page must travel downward (it tracks the finger 1:1) before a
+ * release commits the dismiss. A faster downward fling commits earlier regardless (see
+ * [resolveDismiss]).
+ */
+const val DISMISS_COMMIT_FRACTION = 0.2f
 
-/** Fraction of the grid-expand distance at which a release commits the expansion. */
-const val GRID_COMMIT_FRACTION = 0.25f
+/** Fraction of the screen height an upward drag must travel before the page grid opens. */
+const val GRID_COMMIT_FRACTION = 0.15f
 
 /** Actions available in the long-press page actions sheet. */
 sealed interface PageAction {

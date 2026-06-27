@@ -189,21 +189,35 @@ internal fun PageImageSurface(
                     onDrag = { delta ->
                         scope.launch {
                             if (delta > 0f) {
-                                // Downward: drive dismiss, collapse any grid progress
-                                val screenH = size.height.toFloat().coerceAtLeast(1f)
-                                val newExit =
-                                    (gestureState.exitProgress.value + delta / screenH)
-                                        .coerceIn(0f, 1f)
-                                gestureState.exitProgress.snapTo(newExit)
-                                gestureState.gridProgress.snapTo(0f)
+                                if (gestureState.isGridOpen) {
+                                    // Downward while grid is open: collapse the grid. Keep
+                                    // isGridOpen true until SideEffect syncs after recomposition
+                                    // so the rest of this gesture doesn't accidentally drive
+                                    // exitProgress and trigger a dismiss.
+                                    gestureState.onGridCollapse()
+                                } else {
+                                    // Downward: drive dismiss, collapse any stale grid progress
+                                    val screenH = size.height.toFloat().coerceAtLeast(1f)
+                                    val newExit =
+                                        (gestureState.exitProgress.value + delta / screenH)
+                                            .coerceIn(0f, 1f)
+                                    gestureState.exitProgress.snapTo(newExit)
+                                    gestureState.gridProgress.snapTo(0f)
+                                }
                             } else {
-                                // Upward: drive grid, collapse any exit progress
+                                // Upward: drive grid, collapse any exit progress. gridProgress is
+                                // the upward drag as a fraction of screen height; open the grid the
+                                // moment it crosses the threshold so the sheet tracks the gesture
+                                // instead of only appearing on release.
                                 val screenH = size.height.toFloat().coerceAtLeast(1f)
                                 val newGrid =
-                                    (gestureState.gridProgress.value + (-delta) / (screenH * 0.6f))
+                                    (gestureState.gridProgress.value + (-delta) / screenH)
                                         .coerceIn(0f, 1f)
                                 gestureState.gridProgress.snapTo(newGrid)
                                 gestureState.exitProgress.snapTo(0f)
+                                if (newGrid >= GRID_COMMIT_FRACTION && !gestureState.isGridOpen) {
+                                    gestureState.onGridExpand()
+                                }
                             }
                         }
                     },

@@ -1,6 +1,7 @@
 package com.jpishimwe.yatta.ui.reader
 
 import android.content.res.Configuration
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.foundation.background
@@ -12,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -116,16 +118,14 @@ private fun LoadedReader(
     val isPagedMode = state.readingMode != ReadingMode.WebtoonVertical
 
     // Gesture state — recreated when the paged/webtoon mode boundary changes.
-    val gestureState =
-        remember(isPagedMode) {
-            ReaderGestureState(isPagedMode).also { gs ->
-                gs.onDismiss = onBack
-            }
-        }
-    // Wire gridExpand callback after creation (rememberSaveable can't be inside remember).
+    val gestureState = remember(isPagedMode) { ReaderGestureState(isPagedMode) }
     var gridExpanded by rememberSaveable { mutableStateOf(false) }
-    remember(gestureState, scope) {
+    // Wire all callbacks via SideEffect so they always capture the current lambda values.
+    SideEffect {
+        gestureState.onDismiss = onBack
         gestureState.onGridExpand = { scope.launch { gridExpanded = true } }
+        gestureState.onGridCollapse = { scope.launch { gridExpanded = false } }
+        gestureState.isGridOpen = gridExpanded
     }
 
     // True immersive melt: hide/show system bars in lockstep with chrome.
@@ -163,6 +163,10 @@ private fun LoadedReader(
         }
     }
 
+    // Collapse the page-grid on system back when expanded — without this, the PredictiveBackHandler
+    // is disabled and NavHost's own back handling would pop the reader screen instead.
+    BackHandler(enabled = gridExpanded) { gridExpanded = false }
+
     // PredictiveBackHandler — intercepts the system edge-swipe and drives the same exitProgress
     // visual as the in-content drag-down gesture (one exit, two triggers). Disabled while grid
     // or page-actions sheet is open so system back can dismiss them instead.
@@ -191,7 +195,9 @@ private fun LoadedReader(
                         .fillMaxSize()
                         .graphicsLayer {
                             if (ep > 0f) {
-                                translationY = ep * size.height * 0.4f
+                                // Track the finger 1:1 — ep is the downward drag as a fraction of
+                                // screen height, so translationY == the actual distance dragged.
+                                translationY = ep * size.height
                                 val scale = lerp(1f, 0.92f, ep)
                                 scaleX = scale
                                 scaleY = scale

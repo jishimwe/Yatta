@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "docs/comic-reader-android-plan.md",
+                "file": "docs/features/reader-gestures/reader-gestures-plan.md",
                 "mode": "preview",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "comic-reader-android-plan"
+              "title": "reader-gestures-plan"
             }
           }
         ]
@@ -185,17 +185,18 @@
   },
   "active": "3ed3e18dd76a7f6b",
   "lastOpenFiles": [
-    "CLAUDE.md.tmp.36560.517e0c7776ac",
-    "docs/features/page-thumbnails/page-thumbnails-fix-plan.md.tmp.36560.fd0bb2640fdb",
-    "app/build/reports/tests/testDebugUnitTest/classes/com.jpishimwe.yatta.reader.source.ImageEntriesTest.html",
-    "app/build/reports/tests/testDebugUnitTest/classes/com.jpishimwe.yatta.reader.source.FolderComicSourceTest.html",
-    "app/build/reports/tests/testDebugUnitTest/classes/com.jpishimwe.yatta.data.scan.FilenameParserTest.html",
-    "app/build/reports/tests/testDebugUnitTest/packages/com.jpishimwe.yatta.data.scan.html",
-    "app/build/test-results/testDebugUnitTest/TEST-com.jpishimwe.yatta.data.scan.ComicInfoParserTest.xml",
-    "app/build/test-results/testDebugUnitTest/TEST-com.jpishimwe.yatta.reader.decode.ImageHeaderReaderTest.xml",
-    "app/build/test-results/testDebugUnitTest/binary/results.bin",
-    "app/build/test-results/testDebugUnitTest/binary/output.bin.idx",
-    "app/build/intermediates/classes/debugUnitTest/transformDebugUnitTestClassesWithAsm/dirs/com/jpishimwe/yatta/ui/reader/ReaderViewModelTest$thumbnailFile writes artifact via source pageThumbnail without touching reading cache$1$2.class",
+    "app/build/intermediates/apk/debug/output-metadata.json",
+    "app/build/intermediates/apk/debug/app-debug.apk",
+    "app/build/intermediates/apk/debug",
+    "app/build/intermediates/apk",
+    "app/build/intermediates/dex/debug/mergeProjectDexDebug/15/classes.dex",
+    "app/build/kspCaches/debug/backups/kotlin/com/jpishimwe/yatta/data/local/ReadProgressDao_Impl.kt",
+    "app/build/kspCaches/debug/backups/java/dagger/hilt/internal/aggregatedroot/codegen/_com_jpishimwe_yatta_YattaApplication.java",
+    "app/build/kspCaches/debug/backups/kotlin/com/jpishimwe/yatta/data/local/YattaDatabase_Impl.kt",
+    "app/build/kspCaches/debug/backups/kotlin/com/jpishimwe/yatta/data/local/SeriesDao_Impl.kt",
+    "app/build/kspCaches/debug/backups/kotlin/com/jpishimwe/yatta/data/local/LibraryDao_Impl.kt",
+    "app/build/kspCaches/debug/backups/kotlin/com/jpishimwe/yatta/data/local/ComicDao_Impl.kt",
+    "docs/comic-reader-android-plan.md",
     "docs/features/phase5/phase5-plan.md",
     "docs/features/reader-gestures/reader-gestures-design.md",
     "docs/features/spen-annotation/spen-annotation-plan.md",
@@ -214,7 +215,6 @@
     "docs/features/reader-immersion/reader-immersion-design.md",
     "docs/features/library-redesign/library-redesign-design.md",
     "docs/features/design-language/design-language-plan.md",
-    "docs/comic-reader-android-plan.md",
     "docs/features/metadata-fetch/metadata-fetch-plan.md",
     "docs/features/design-motion/design-motion-plan.md",
     "docs/features/design-motion/design-motion-design.md",

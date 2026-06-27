@@ -14,13 +14,21 @@ import androidx.compose.runtime.mutableStateOf
  * [isPagedMode] gates the cross-axis detector — false in WebtoonVertical where the vertical
  * axis is fully taken by the reading direction.
  *
- * [onDismiss] and [onGridExpand] are wired by [LoadedReader] after creation.
+ * All callbacks are wired by [LoadedReader] via SideEffect after creation.
  */
 class ReaderGestureState(
     val isPagedMode: Boolean,
     var onDismiss: () -> Unit = {},
     var onGridExpand: () -> Unit = {},
+    var onGridCollapse: () -> Unit = {},
 ) {
+    /**
+     * Mirrors [LoadedReader]'s gridExpanded boolean. Updated via SideEffect so the cross-axis
+     * detector can check grid state without threading lambdas through every pager signature.
+     * Written on the main thread only; safe to read in the gesture coroutine (same thread).
+     */
+    var isGridOpen: Boolean = false
+
     /** 0 = reader fully visible; 1 = dismiss fully animated. Driven by downward drag + system back. */
     val exitProgress = Animatable(0f)
 
@@ -48,12 +56,13 @@ class ReaderGestureState(
             }
             gridProgress.value > 0f -> {
                 val upVelocity = (-velocityY).coerceAtLeast(0f)
+                // A fast upward flick that didn't travel far enough to cross the threshold during
+                // the drag still opens the grid. Grid visibility is owned by gridExpanded, so
+                // gridProgress is purely the in-flight drag signal and is always reset here.
                 if (resolveGrid(gridProgress.value, upVelocity, FLING_THRESHOLD)) {
-                    gridProgress.animateTo(1f)
                     onGridExpand()
-                } else {
-                    gridProgress.animateTo(0f, spring(stiffness = 300f))
                 }
+                gridProgress.snapTo(0f)
             }
         }
     }
