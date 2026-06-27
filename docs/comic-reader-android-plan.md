@@ -356,13 +356,79 @@ Phase 3 consolidated the system; this pass makes it feel *designed*. Specced in 
 - **Milestone:** flawless across rotation, split-screen, and DeX on the Tab S11.
 
 ### Phase 5 — Breadth & power features ⬜ Planned
-- **CBR** (junrar + native unrar) with **convert-on-import**; **CB7/CBT** — all behind the existing `ComicSource` interface.
-- **Page filters** (auto-crop borders/whitespace, sharpen, denoise, grayscale, color/brightness/contrast, sepia/night).
-- Bookmarks, per-page bookmarks, collections, tags, metadata **editor** with `ComicInfo.xml` write-back.
-- **Backup/restore** (export DB + settings, Mihon-style).
-- App lock / incognito reading.
-- **Optional — S Pen (Tab S11):** page annotation/markup saved as an overlay, hover preview, and precise region-select for zoom. Constraint: this S Pen has no Bluetooth button, so all interactions are on-screen — no stylus-button paging.
-- **Milestone:** feature-complete **local** reader — the v1 we recommend shipping.
+
+> Full implementation spec: [[phase5-plan]]. Five sub-milestones below, each building and verifying independently. This phase also closes the Phase 4 deferrals (volume-key paging, per-series settings, multiple library roots).
+
+#### 5a — Format breadth: CBR/CB7/CBT
+- **`RarComicSource`** (junrar for RAR4). `ArchiveFormat` extended to distinguish RAR4 from RAR5
+  at the byte level (bytes 4–6 discriminate; 8 magic bytes already read). RAR5 → clear error + offer convert.
+- **`SevenZipComicSource`** (Commons Compress `SevenZFile`; already on the classpath).
+- **`TarComicSource`** (Commons Compress `TarFile`; extension-detected `.cbt` / `.tar`).
+- **Convert-on-import worker** (`ConvertComicWorker`, WorkManager): extracts CBR/CB7/CBT to a CBZ in app
+  cache via raw-byte copy (no re-encode), writes back via SAF, triggers a partial re-scan. Offered from
+  the reader error screen and library context menu. The factory's `UnsupportedComicFormatException`
+  stubs for RAR/7z (left in Phase 1) are replaced by real sources behind the same `ComicSource` interface.
+
+#### 5b — Page filter pipeline
+- **`PageFilterSpec`** model (grayscale, sepia, brightness, contrast, saturation, denoise, sharpen, autoCrop).
+- **Color-matrix filters** (grayscale/sepia/brightness/contrast/saturation) composed into a single
+  `ColorMatrix` → `Modifier.graphicsLayer { colorFilter = ... }` on `PageImageSurface`. GPU-composited;
+  no cache bloat, no image re-encoding.
+- **Spatial filters**: denoise via `BlurEffect` (API 31+); sharpen via a compile-once AGSL
+  `RuntimeShader` (API 33+, safe at min SDK 34). Both applied via `graphicsLayer { renderEffect = ... }`.
+- **Auto-crop**: fast 128-px-wide bitmap scan for content bounding box on first load; result cached in
+  memory per `(comicId, pageIndex)`; applied via telephoto alignment/scale adjustment.
+- **`FilterSettingsStore`** (Preferences DataStore): global defaults + per-comic overrides, same pattern
+  as `ComicSettingsStore`. Filter sheet (`ModalBottomSheet`) opened from the reader chrome top bar.
+
+#### 5c — Library power features
+- **Multiple watched roots**: `LibraryViewModel` already observes all `getLibraries()` rows; the
+  `firstOrNull()` simplification from Phase 2 is removed. "Remove root" action added.
+- **Collections** (user-defined groups of series): `CollectionEntity` + `CollectionComicCrossRef`;
+  collections rail on library home, context-menu picker, collection detail screen.
+- **Tags**: `TagEntity` + `ComicTagCrossRef`; populated from `ComicInfo.xml` `<Genre>/<Tags>` on scan
+  and user-created; filter chips in the library search/filter sheet.
+- **Series metadata overrides**: new columns on `SeriesEntity` — `sort_name`, `custom_color`,
+  `custom_cover_uri`, `reading_mode_override`, `fit_mode_override` — editable via a "Series settings"
+  sheet on the series detail screen.
+- **Per-series settings** (Phase 4 D2 deferral): `SeriesSettingsStore` (DataStore). Load cascade in
+  the reader: per-comic → per-series → window-derived default. "Apply to all issues?" prompt on manual
+  mode change.
+- **FTS5 search**: `@Fts5` virtual table over series name, title, writer, penciller, summary. Rebuilt
+  at the end of each scan. `DockedSearchBar` wired to the FTS5 `MATCH` query.
+- **Duplicate detection**: `SeriesDao` query for `(series_name, issue_number)` pairs with count > 1;
+  "Duplicates" filter chip; "Remove from library" action (no file deletion).
+- **Backup/restore**: WAL checkpoint + ZIP of the Room db file + DataStore prefs files, written to a
+  SAF URI. Restore copies the files back and restarts the process. Settings screen.
+- **Room migration v1 → v2**: all 5c + 5d non-optional additions in one explicit migration (SeriesEntity
+  new columns, BookmarkEntity, CollectionEntity, TagEntity, cross-ref tables, FTS5 virtual table).
+
+#### 5d — Reader power features + metadata editor
+- **Bookmarks**: `BookmarkEntity` (comicHash, pageIndex, label, createdAt); bookmark icon in reader
+  chrome; `BookmarkSheet` listing bookmarks with tap-to-seek + swipe-to-delete.
+- **Volume-key paging** (Phase 4 D8 deferral): opt-in setting; `MainActivity.dispatchKeyEvent`
+  intercept (outside Compose's key pipeline); `VOLUME_DOWN` = next, `VOLUME_UP` = prev; fires only
+  when the reader is the foreground destination.
+- **Incognito reading**: toggle in reader chrome; suppresses `ReadProgress` writes and "Continue
+  reading" rail visibility while active.
+- **App lock**: `BiometricPrompt`-gated lock screen wrapping `YattaNavHost`; locks on `ON_STOP`;
+  "App lock" toggle in Settings.
+- **Metadata editor + MangaDex auto-fetch**: full scope of [[metadata-fetch-plan]] (Phases 4a–4e
+  in that doc). MangaDex network client (Retrofit + kotlinx.serialization), search + match review UI,
+  `ComicInfo.xml` write-back (`CbzMetadataWriter`, temp-then-replace, SAF write permission upgrade),
+  `MetadataWriteWorker`, and the manual editor correction layer. The mangadex_id / metadata_source
+  Room columns are included in the 5c v1→v2 migration.
+
+#### 5e — S Pen annotation (optional, Tab S11)
+- **Annotation overlay** (`AnnotationCanvas`): transparent Compose Canvas above each page; captures
+  `PointerType.Stylus` ink events while touch events pass through to telephoto zoom. Strokes stored as
+  normalized-coordinate point lists in `AnnotationEntity` (Room, v2→v3 migration — isolated and skippable).
+- **Hover preview**: stylus hover over a cover card or page thumbnail triggers a popup preview at the
+  stylus position.
+- **Region-select zoom**: stylus long-press + drag draws a selection rectangle; on release, telephoto
+  animates to fill the selected region. No Bluetooth S Pen button (excluded per §1a constraint).
+
+**Milestone:** feature-complete **local** reader — the v1 we recommend shipping.
 
 ### Phase 6 — Ship to the device (personal) ⬜ Planned
 - Build a **signed release APK** with a real release keystore (not debug) so R8/minification and Baseline Profiles are active — then sideload via Android Studio or `adb install`.
