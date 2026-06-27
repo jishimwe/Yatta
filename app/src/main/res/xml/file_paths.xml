@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Full-res extracted pages live in cacheDir/pages — shared via FileProvider for the share action -->
+    <cache-path name="reader_pages" path="pages/" />
+</paths>
