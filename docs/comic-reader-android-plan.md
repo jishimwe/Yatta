@@ -523,6 +523,26 @@ Build the thing that's hardest to fake (rendering quality and feel) first; every
 
 ---
 
+## 12. Polish backlog (deferred refinements)
+
+A running list of refinements deliberately deferred to a dedicated **polishing pass** (most naturally folded into the Phase 4/5 work on the library and reader surfaces). Captured here so they aren't lost; none block the current phase. *(Started 2026-06-28 during the reader-gestures work.)*
+
+**Reader**
+- **Drag-to-dismiss reveal.** The drag-down-to-dismiss gesture ([[reader-gestures-plan]]) currently exposes a black void behind the receding page — the library isn't composed behind a `NavHost` destination, so there is nothing real to reveal. A surface-toned backdrop + lifted-card stand-in was tried (2026-06-28) and does **not** read well on device. The real fix needs the library actually visible beneath: either make the reader an **overlay within the library composition** (the standard photo-viewer pattern) or move to Navigation 3 / `NavDisplay` predictive-back rendering (which would also only cover the system edge-swipe, not the in-content drag). Deferred until the navigation/adaptivity rework in Phase 4.
+
+**Library & series**
+- **Series card — explicit read affordance.** On a series card, add a start/continue-reading button while the card body still navigates to series detail (two distinct targets on one card).
+- **Series detail — card vs. page-grid split.** On series detail, tapping the card starts/continues reading; a separate button opens a **page-grid screen** scrolled so the current (or first) page is in view.
+- **"Recently added" rail.** Give the recently-added section a **"See all"** affordance and house it in a proper panel/container rather than a bare rail.
+- **Series volume-count indicator.** On a series card, show the number of volumes it contains (e.g. a top-right badge).
+- **Volume page-count indicator.** On a volume/comic card, show its page count (e.g. a top-right badge).
+
+**Content & copy**
+- **Title standardisation.** Normalise displayed names to drop redundant trailing info — render a clean `Series name — Vol. NN` (or `Tome NN` / `Chapter NNNN`) form rather than the raw filename-derived string.
+- **String externalisation audit.** Review hardcoded user-facing strings still living in Kotlin and move them into `strings.xml` (per CLAUDE.md → "No hardcoded strings").
+
+---
+
 ### Open choices for you to lock in
 - ~~**Now-reading hero treatment** (Phase 3.5): cinematic zoomed-cover with passive parallax and *no* title (recommended — see [[design-language-plan]]) vs. keeping a titled card. Locking this also decides whether the series-detail header adopts the same cinematic, title-off-the-art pattern.~~ ✅ **Resolved (Phase 3.5):** shipped the cinematic, title-off-the-art treatment — `HeroCarousel` on home and the matching `HeroBackdrop` on series detail. See [[library-redesign-design]].
 - **Scope of v1**: pure-local reader at Phase 6 (recommended) vs. pulling Phase 7 connectivity (OPDS/Kavita/Komga) into the first usable build.

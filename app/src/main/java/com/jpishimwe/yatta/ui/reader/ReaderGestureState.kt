@@ -1,18 +1,28 @@
 package com.jpishimwe.yatta.ui.reader
 
-import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 
 /**
  * Shared gesture state scoped to [LoadedReader] via [LocalReaderGestureState]. Holds the
- * animatables driving dismiss/grid transforms and the page-actions sheet index. Provided once
+ * progress floats driving dismiss/grid transforms and the page-actions sheet index. Provided once
  * at the [LoadedReader] level; read in [PageImageSurface] for gesture detection and long-press.
  *
  * [isPagedMode] gates the cross-axis detector — false in WebtoonVertical where the vertical
  * axis is fully taken by the reading direction.
+ *
+ * [exitProgress]/[gridProgress] are **plain snapshot floats written synchronously** from the
+ * cross-axis detector (which already runs on the main thread). They are deliberately *not*
+ * `Animatable`s during the drag: driving an `Animatable` from one `launch` per pointer event routes
+ * every update through its `MutatorMutex`, which cancels the previous in-flight `snapTo` and can drop
+ * accumulation — leaving the progress too low at release so the dismiss never commits. Only the
+ * release spring-back is animated, from a single coroutine.
  *
  * All callbacks are wired by [LoadedReader] via SideEffect after creation.
  */
@@ -29,40 +39,85 @@ class ReaderGestureState(
      */
     var isGridOpen: Boolean = false
 
-    /** 0 = reader fully visible; 1 = dismiss fully animated. Driven by downward drag + system back. */
-    val exitProgress = Animatable(0f)
+    /** 0 = reader fully visible; 1 = dismissed. Fraction of screen height dragged down. */
+    var exitProgress by mutableFloatStateOf(0f)
+        private set
 
-    /** 0 = grid collapsed; 1 = grid fully expanded. Driven by upward drag. */
-    val gridProgress = Animatable(0f)
+    /** 0 = grid drag idle; grows with the upward drag (fraction of screen height). */
+    var gridProgress by mutableFloatStateOf(0f)
+        private set
 
     /** Non-null while the page-actions sheet is open; contains the index of the long-pressed page. */
     val pageActionsIndex: MutableState<Int?> = mutableStateOf(null)
 
     /**
-     * Called by the cross-axis detector on pointer-up. Resolves the current gesture (dismiss or
-     * grid) and either commits (animates to 1 then fires [onDismiss]/[onGridExpand]) or cancels
-     * (springs back to 0). [velocityY] is positive downward, negative upward.
+     * Sets dismiss/grid progress from a vertical drag. [netFraction] is the **cumulative** signed
+     * displacement since the drag began, as a fraction of screen height: positive = downward
+     * (dismiss), negative = upward (grid). It is a net value (not a per-event delta) so a finger-lift
+     * recoil — a few px in the opposite direction just before release — can't wipe accumulated
+     * progress and abort the gesture. Called synchronously per pointer event.
+     */
+    fun onVerticalDrag(netFraction: Float) {
+        if (netFraction >= 0f) {
+            // Downward. If the grid is open, a downward drag collapses it instead of dismissing.
+            if (isGridOpen) {
+                onGridCollapse()
+                return
+            }
+            exitProgress = netFraction.coerceIn(0f, 1f)
+            gridProgress = 0f
+        } else {
+            // Upward. Open the grid the moment the drag crosses the threshold so it tracks the
+            // gesture instead of only appearing on release.
+            gridProgress = (-netFraction).coerceIn(0f, 1f)
+            exitProgress = 0f
+            if (gridProgress >= GRID_COMMIT_FRACTION && !isGridOpen) onGridExpand()
+        }
+    }
+
+    /** Resets in-flight drag progress without committing (e.g. a second finger arrived). */
+    fun cancelDrag() {
+        exitProgress = 0f
+        gridProgress = 0f
+    }
+
+    /** Directly seek the dismiss transform (0..1) — used by the predictive-back handler. */
+    fun seekExit(progress: Float) {
+        exitProgress = progress.coerceIn(0f, 1f)
+    }
+
+    /** Springs the dismiss transform back to rest (predictive-back cancel). */
+    suspend fun springBackExit() {
+        animate(exitProgress, 0f, animationSpec = spring(stiffness = 300f)) { v, _ ->
+            exitProgress = v
+        }
+    }
+
+    /**
+     * Called by the cross-axis detector on pointer-up. Resolves the current gesture and either
+     * commits (fires [onDismiss]/[onGridExpand]) or cancels (springs back). [velocityY] is positive
+     * downward, negative upward. On a dismiss commit, [onDismiss] is invoked **immediately** so the
+     * back navigation can't be lost to a cancelled animation.
      */
     suspend fun onRelease(velocityY: Float) {
         when {
-            exitProgress.value > 0f -> {
-                if (resolveDismiss(exitProgress.value, velocityY, FLING_THRESHOLD)) {
-                    exitProgress.animateTo(1f)
+            exitProgress > 0f -> {
+                val commit = resolveDismiss(exitProgress, velocityY, FLING_THRESHOLD)
+                if (commit) {
                     onDismiss()
-                    exitProgress.snapTo(0f)
+                    exitProgress = 0f
                 } else {
-                    exitProgress.animateTo(0f, spring(stiffness = 300f))
+                    animate(exitProgress, 0f, animationSpec = spring(stiffness = 300f)) { v, _ ->
+                        exitProgress = v
+                    }
                 }
             }
-            gridProgress.value > 0f -> {
+            gridProgress > 0f -> {
                 val upVelocity = (-velocityY).coerceAtLeast(0f)
-                // A fast upward flick that didn't travel far enough to cross the threshold during
-                // the drag still opens the grid. Grid visibility is owned by gridExpanded, so
-                // gridProgress is purely the in-flight drag signal and is always reset here.
-                if (resolveGrid(gridProgress.value, upVelocity, FLING_THRESHOLD)) {
-                    onGridExpand()
-                }
-                gridProgress.snapTo(0f)
+                // A fast upward flick that didn't travel far enough during the drag still opens the
+                // grid. Visibility is owned by gridExpanded, so gridProgress is always reset.
+                if (resolveGrid(gridProgress, upVelocity, FLING_THRESHOLD)) onGridExpand()
+                gridProgress = 0f
             }
         }
     }
@@ -76,7 +131,7 @@ class ReaderGestureState(
     }
 
     companion object {
-        private const val FLING_THRESHOLD = 1500f
+        private const val FLING_THRESHOLD = 1200f
     }
 }
 

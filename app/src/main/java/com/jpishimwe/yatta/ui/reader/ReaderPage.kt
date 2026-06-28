@@ -186,50 +186,16 @@ internal fun PageImageSurface(
             Modifier.pointerInput(gestureState) {
                 detectCrossAxisGesture(
                     enabled = { zoomableState.zoomFraction.let { it == null || it == 0f } },
-                    onDrag = { delta ->
-                        scope.launch {
-                            if (delta > 0f) {
-                                if (gestureState.isGridOpen) {
-                                    // Downward while grid is open: collapse the grid. Keep
-                                    // isGridOpen true until SideEffect syncs after recomposition
-                                    // so the rest of this gesture doesn't accidentally drive
-                                    // exitProgress and trigger a dismiss.
-                                    gestureState.onGridCollapse()
-                                } else {
-                                    // Downward: drive dismiss, collapse any stale grid progress
-                                    val screenH = size.height.toFloat().coerceAtLeast(1f)
-                                    val newExit =
-                                        (gestureState.exitProgress.value + delta / screenH)
-                                            .coerceIn(0f, 1f)
-                                    gestureState.exitProgress.snapTo(newExit)
-                                    gestureState.gridProgress.snapTo(0f)
-                                }
-                            } else {
-                                // Upward: drive grid, collapse any exit progress. gridProgress is
-                                // the upward drag as a fraction of screen height; open the grid the
-                                // moment it crosses the threshold so the sheet tracks the gesture
-                                // instead of only appearing on release.
-                                val screenH = size.height.toFloat().coerceAtLeast(1f)
-                                val newGrid =
-                                    (gestureState.gridProgress.value + (-delta) / screenH)
-                                        .coerceIn(0f, 1f)
-                                gestureState.gridProgress.snapTo(newGrid)
-                                gestureState.exitProgress.snapTo(0f)
-                                if (newGrid >= GRID_COMMIT_FRACTION && !gestureState.isGridOpen) {
-                                    gestureState.onGridExpand()
-                                }
-                            }
-                        }
+                    // Synchronous: write progress straight to snapshot state (no per-event launch).
+                    // [cumulativeY] is the net signed drag distance since DOWN (+down / -up).
+                    onDrag = { cumulativeY ->
+                        val screenH = size.height.toFloat().coerceAtLeast(1f)
+                        gestureState.onVerticalDrag(cumulativeY / screenH)
                     },
                     onRelease = { velocityY ->
                         scope.launch { gestureState.onRelease(velocityY) }
                     },
-                    onCancel = {
-                        scope.launch {
-                            gestureState.exitProgress.snapTo(0f)
-                            gestureState.gridProgress.snapTo(0f)
-                        }
-                    },
+                    onCancel = { gestureState.cancelDrag() },
                 )
             }
         } else {
@@ -310,7 +276,9 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.detectCr
             if (dragging) {
                 change.consume()
                 velocityTracker.addPosition(change.uptimeMillis, change.position)
-                onDrag(delta.y)
+                // Report cumulative net displacement, not the per-event delta: a finger lifting
+                // off recoils a few px in the opposite direction, which must not wipe progress.
+                onDrag(totalY)
             }
 
             if (!change.pressed) {

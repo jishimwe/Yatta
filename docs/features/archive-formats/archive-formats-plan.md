@@ -14,7 +14,13 @@ Format breadth for the reader. This was **sub-milestone 5a** of Phase 5 in
 `docs/comic-reader-android-plan.md`; it is split out here as an independent, independently-shippable
 feature. It adds `RarComicSource` (RAR4), `SevenZipComicSource` (CB7/7z), and `TarComicSource`
 (CBT/TAR) behind the existing `ComicSource` interface, plus a convert-on-import worker that repacks
-RAR4/CB7/CBT into CBZ. The reader UI never changes — only the factory's extraction arm does.
+RAR4/CB7/CBT into CBZ.
+
+**Surface area note:** the read path is the heart of this feature, but it is *not* the only thing
+that changes. This feature also adds: a WorkManager worker (`ConvertComicWorker`) + its Hilt wiring,
+a **SAF raw-byte write-back path that does not yet exist anywhere in the repo** (see Context), a
+library-grid "Convert to CBZ" context-menu action, and a RAR5 "unsupported" message on the reader
+error screen. Budget for the worker + DI + UI work, not just the factory arm.
 
 Sibling Phase-5 features: [[page-filters-plan]], [[library-power-plan]], [[reader-power-plan]],
 [[spen-annotation-plan]].
@@ -38,9 +44,16 @@ Sibling Phase-5 features: [[page-filters-plan]], [[library-power-plan]], [[reade
   Commons Compress does **not** read RAR4/RAR5 (proprietary) — junrar handles RAR4; RAR5 is handled
   by detect-and-offer-convert-externally (see Open questions Q1).
 - `PageExtractionCache` and `BitmapDownscaler` (from the page-thumbnails work, [[page-thumbnails-plan]])
-  are the decode plumbing this feature builds on — the new sources wire into the exact same cache +
-  `SubSamplingSourceFactory` path as `ZipComicSource`.
-- `CbzMetadataWriter`'s raw-byte SAF write-back path is the template the `ConvertComicWorker` reuses.
+  are the decode plumbing the **read** path builds on — the new sources wire into the exact same cache +
+  `SubSamplingSourceFactory` path as `ZipComicSource`. (Note: the cache is for *reading*, not converting —
+  see ConvertComicWorker below for why the converter must bypass it.)
+- **There is no SAF write-back code in the repo yet.** `CbzMetadataWriter` is referenced by
+  [[reader-power-plan]] and [[metadata-fetch-plan]] but **does not exist** — a grep for
+  `contentResolver.openOutputStream` / `DocumentsContract.renameDocument` hits only docs. So this
+  feature must **build the SAF raw-byte write-back from scratch** (Task 8 owns it). It is *not* reuse
+  of an existing helper. If [[reader-power-plan]] lands first and introduces `CbzMetadataWriter`, share
+  it; otherwise the converter ships its own writer and reader-power adopts it later. Either way, treat
+  the writer as new code this feature is responsible for.
 
 ---
 
@@ -59,10 +72,12 @@ Sibling Phase-5 features: [[page-filters-plan]], [[library-power-plan]], [[reade
 - `ArchiveFormat.Rar5` added; `archiveFormatFromMagic` extended to discriminate RAR4 from RAR5 at the
   byte level (the 8 magic bytes are already read).
 - **Convert-on-import worker** (`ConvertComicWorker`, `@HiltWorker`): takes SAF URIs of **RAR4 / CB7 /
-  CBT** comics, extracts every image entry via the appropriate source, repacks as a CBZ in app cache
-  (raw-byte copy, no re-encode), then SAF-writes it back over the original (same
-  `contentResolver.openOutputStream` path as `CbzMetadataWriter`), and triggers a partial re-scan.
-  Runs in WorkManager; surfaces progress via the scan-banner pattern. **Offered, not mandatory.**
+  CBT** comics, opens the **raw archive library directly** (junrar `Archive` / Commons Compress
+  `SevenZFile` / `TarFile` — **not** through `ComicSource`/`PageExtractionCache`; see Architecture for
+  why), copies **every entry byte-for-byte — images *and* `ComicInfo.xml`, preserving entry names** —
+  into a `ZipArchiveOutputStream` in app cache (no re-encode), then SAF-writes it back over the
+  original document and triggers a partial re-scan. Runs in WorkManager; surfaces progress via the
+  scan-banner pattern. **Offered, not mandatory.**
 
 **Excluded:**
 - **RAR5 reading** *and* **RAR5 convert-on-import**: RAR5 is proprietary and junrar's RAR5 support is
@@ -98,6 +113,33 @@ data/scan/ConvertComicWorker.kt  (new — WorkManager RAR4/CB7/CBT → CBZ)
 (→ throw with a "convert externally" message). CBR/CB7/CBT open the same page-image path as ZIP; only
 the extraction library differs.
 
+**Concurrency — this is the part that is *not* "same wiring as ZipComicSource":** the reader engine
+issues `openPage`, `prefetch`, and `pageDimensions` concurrently over a multi-threaded `ioDispatcher`.
+`ZipComicSource` gets away with this because Commons Compress `ZipFile.getInputStream` tolerates
+interleaved reads. The new readers do **not**:
+- `SevenZFile` and `TarFile` are **single-cursor, stateful** objects — concurrent random access
+  corrupts reads. Each source must serialize *all* archive access (entry listing + every
+  `getInputStream`) behind a `kotlinx.coroutines.sync.Mutex`. junrar's `Archive` is likewise not
+  thread-safe; serialize it too.
+- **Solid 7z** shares one compression stream across entries, so each random `getInputStream(entry)`
+  decompresses from the block start — page jumps are O(block), not O(1). Acceptable for reading, but
+  do not promise ZIP-like seek performance.
+
+### junrar wiring (RarComicSource)
+
+junrar's API is **not** shaped like Commons Compress `ZipFile`, and you cannot hand it a `File` for a
+SAF content URI. Concretely:
+- Construct from a stream: `Archive(ParcelFileDescriptor.AutoCloseInputStream(pfd))` (junrar buffers
+  internally). This is sequential; combined with the access Mutex above it is correct, if not the
+  fastest.
+- Enumerate via `archive.fileHeaders` (`List<FileHeader>`), filter to images by
+  `FileHeader.fileName` through `isImageName`, natural-sort by name.
+- Extract one entry with `archive.getInputStream(fileHeader)` into the page cache (same
+  `cache.getOrPut { dest -> ... }` shape as `ZipComicSource.extractEntry`).
+- junrar throws on encrypted/RAR5 archives; map those failures to `PageError`/the open-level error as
+  `ZipComicSource` does. (Detection already routes RAR5 to a factory throw, so `RarComicSource` should
+  normally only see RAR4 — but keep the defensive throw.)
+
 ### RAR4 vs RAR5 discrimination
 
 Both archives open with `Rar!` (`52 61 72 21`), so 4 bytes can't tell them apart. Extend
@@ -120,12 +162,44 @@ Strategy in `detectArchiveFormat`:
 
 ### ConvertComicWorker
 
-Opens the source via the relevant `ComicSource`, iterates pages, pulls the **raw compressed image
-bytes** from `PageExtractionCache.fileFor(comicId, index)` (bypassing bitmap decode), and repacks them
-into a new `ZipArchiveOutputStream` in app cache — exactly the raw-copy path `CbzMetadataWriter` uses.
-**No re-encoding; original image bytes preserved.** It then SAF-writes the CBZ over the original URI
-(temp-then-replace so a cancelled run leaves the original intact) and triggers a re-scan of the
-affected root. `comicHash` is URI-derived and unchanged, so user data keyed by hash survives.
+**Do not route conversion through `ComicSource`/`PageExtractionCache`.** That path is lossy for
+conversion, by design:
+- The page cache keys files as `{comicId}_{index}` with **no extension** (`PageExtractionCache.keyOf`).
+  On re-scan, `ZipComicSource` filters entries through `isImageName`, which checks the **extension** —
+  so a CBZ packed from cache filenames has zero readable pages.
+- `ComicSource` never exposes original entry names, and `metadata()` returns a parsed `ComicMetadata`,
+  not the raw `ComicInfo.xml` bytes — so converting through it silently **drops `ComicInfo.xml`** and
+  the page filenames.
+
+Instead, open the **raw archive library directly** (junrar `Archive` / `SevenZFile` / `TarFile`) and
+do a faithful entry-by-entry copy into a `ZipArchiveOutputStream`:
+1. Iterate **all** entries (not just images — also `ComicInfo.xml` and any sidecar the user shipped).
+2. For each, create a `ZipArchiveEntry` with the **original entry name** and stream the bytes through
+   verbatim (`STORED` or default deflate — **no image re-encode**).
+3. Write to a temp file in app cache first; only once it is fully written and closed, copy it over the
+   original document.
+
+**SAF write-back — atomicity vs. stable hash (resolve the conflict honestly).** `comicHash` is
+`SHA-256(uri.toString())` (`comicIdFor`), so **all** user data (progress, bookmarks) is keyed to the
+document URI. Two mutually exclusive options:
+- **Overwrite in place** via `contentResolver.openOutputStream(uri, "wt")`. URI (and thus hash) is
+  preserved → user data survives. **But this is not atomic**: once the overwrite begins, a crash/cancel
+  truncates the original. Mitigate by building the full CBZ in app cache first and overwriting in one
+  pass, accepting a small corruption window. **This is the chosen approach.**
+- ~~Write a sibling document + `DocumentsContract.renameDocument` + delete original~~ — atomic, but
+  changes the document URI on most providers → **breaks the hash and orphans user data.** Rejected.
+
+So the worker writes in place: cancellation *before* the overwrite starts leaves the original intact;
+cancellation *during* the overwrite can corrupt it (re-running the convert fixes it). State this
+plainly; do not claim both atomicity and a stable hash.
+
+**Extension stays `.cbr`/`.cb7`/`.cbt`.** Overwriting in place keeps the original filename, so a
+converted file now holds ZIP bytes under a RAR/7z/TAR extension. Reading still works (detection is
+magic-first), but `LibraryScanWorker.formatOf` is extension-derived, so the DB `format` stays wrong
+and the "Convert to CBZ" action would re-offer on an already-converted file. **Accepted wart for v1**;
+dedupe the action by content (re-detect magic) rather than by stored `format`, and note that a true
+rename is deferred because it would change the URI/hash. After write-back, trigger a re-scan of the
+affected root.
 
 ---
 
@@ -137,28 +211,42 @@ Follows the [[process]] incremental-layer pattern (`assembleDebug` after each ta
 **1 — RAR4 source (junrar)**
 1. Add `junrar` to `gradle/libs.versions.toml` (verify latest stable ≥ 7.5.5 against AGP 9 / min SDK 34).
 2. Extend `ArchiveFormat` with `Rar5` and `Tar`; update `archiveFormatFromMagic` to discriminate
-   RAR4 vs RAR5 (byte 6) and to leave TAR to extension detection.
-3. Implement `RarComicSource` (junrar `Archive` + natural-sort `FileHeader` entries; same cache +
-   sourceFactory + ioDispatcher pattern as `ZipComicSource`). Throws
+   RAR4 vs RAR5 (byte 6 — `00` = RAR4, `01` = RAR5; guard `size >= 7`) and to leave TAR to extension
+   detection.
+3. Implement `RarComicSource` per the junrar-wiring recipe in Architecture (`Archive` over an
+   `AutoCloseInputStream`, natural-sort image `FileHeader` entries, **all archive access behind a
+   `Mutex`**, same cache + sourceFactory + ioDispatcher pattern as `ZipComicSource`). Throws
    `UnsupportedComicFormatException("RAR5 not supported — convert to CBZ first")` for `Rar5`.
-4. Wire into `ComicSourceFactory.openArchive`; unit tests against a junrar-built RAR4 fixture (image
-   entries, natural sort, `ComicInfo.xml` parsing, out-of-range, corrupt entry). `assembleDebug`.
+4. Wire into `ComicSourceFactory.openArchive`. **Test fixture: junrar cannot create RAR (read-only;
+   RAR compression is proprietary) — commit a small pre-built binary `.cbr` to
+   `app/src/test/resources/` (create the dir; load via classloader) rather than generating one.** Tests:
+   image entries, natural sort, `ComicInfo.xml` parsing, out-of-range, corrupt entry. `assembleDebug`.
 
 **2 — CB7 and CBT sources**
-5. Implement `SevenZipComicSource` (Commons Compress `SevenZFile`; walk entries via `getNextEntry`;
-   natural sort; same cache + sourceFactory pattern). No new dependency.
-6. Implement `TarComicSource` (Commons Compress `TarFile` for random access; natural sort; same
-   pattern). Add `.cbt` / `.tar` extension detection to `detectArchiveFormat`.
+5. Implement `SevenZipComicSource` (Commons Compress `SevenZFile`; list entries via `entries`/
+   `getNextEntry`, extract a chosen entry via `getInputStream(entry)`; natural sort; **all `SevenZFile`
+   access serialized behind a `Mutex` — it is single-cursor and not concurrency-safe like `ZipFile`**).
+   No new dependency. Note solid-archive seek cost (see Architecture).
+6. Implement `TarComicSource` (Commons Compress `TarFile` for random access; natural sort; **same
+   `Mutex` serialization**). Add `.cbt` / `.tar` extension detection to `detectArchiveFormat` (fall
+   through to it after magic fails; else ZIP). Unlike RAR, 7z/TAR fixtures **can** be generated in-test
+   via `SevenZOutputFile` / `TarArchiveOutputStream`.
 7. Wire both into the factory; unit tests. `assembleDebug`.
 
 **3 — Convert-on-import worker**
-8. Implement `ConvertComicWorker` (`@HiltWorker`, `CoroutineWorker`): accepts `comicUri` +
-   `sourceFormat` as WorkData; opens the source, extracts raw page bytes, packs a CBZ in app cache,
-   temp-then-replace SAF write-back, partial re-scan. Progress via `setProgress`.
-9. Add a **"Convert to CBZ"** action for **RAR4 / CB7 / CBT only**: as a context-menu action on those
-   covers in the library grid. The reader error screen for RAR5 shows an **"unsupported — convert
-   externally"** message and does **not** offer the in-app convert action. Uses `WorkManager.enqueue`
-   with a unique work name per URI; progress via a `ScanRepository`-style `WorkInfo` flow.
+8. Build the **SAF raw-byte writer** (new — does not exist in the repo) and `ConvertComicWorker`
+   (`@HiltWorker`, `CoroutineWorker`): accepts `comicUri` as WorkData; opens the **raw archive library
+   directly** (not `ComicSource`); copies **every entry byte-for-byte, preserving names, including
+   `ComicInfo.xml`** into a `ZipArchiveOutputStream` in app cache; overwrites the original in place via
+   `openOutputStream(uri, "wt")` (URI/hash preserved; non-atomic — see Architecture); triggers a
+   partial re-scan. Progress via `setProgress`. Add `"cbt" -> "CBT"` to `LibraryScanWorker.formatOf`
+   (CBT currently falls through to `UNKNOWN`).
+9. Add a **"Convert to CBZ"** action for **RAR4 / CB7 / CBT only**, as a context-menu action on those
+   covers in the library grid; **gate it on detected magic, not the stored `format` string**, so an
+   already-converted (still-`.cbr`-named) file does not re-offer it. The reader error screen for RAR5
+   shows an **"unsupported — convert externally"** message and does **not** offer the in-app convert
+   action. Uses `WorkManager.enqueueUniqueWork` with a unique work name per URI; progress via a
+   `ScanRepository`-style `WorkInfo` flow.
 10. `ktlintCheck` + `test` clean.
 
 ---
@@ -187,11 +275,14 @@ Room or DataStore changes in this feature.
 
 `ktlintCheck` + `test` clean at the feature boundary.
 
-- **Unit**: `RarComicSource` against a generated RAR4 fixture (natural sort, `ComicInfo.xml`,
-  out-of-range, corrupt entry); `SevenZipComicSource` + `TarComicSource` the same; `archiveFormatFromMagic`
-  discriminates RAR4 / RAR5 / 7z / TAR-by-extension / ZIP. `ConvertComicWorker`: output page bytes
-  byte-identical to the originals (no re-encode); output is a valid ZIP; original file intact if the
-  worker is cancelled mid-run (temp-then-replace).
+- **Unit**: `RarComicSource` against a **committed binary RAR4 fixture** (natural sort, `ComicInfo.xml`,
+  out-of-range, corrupt entry — RAR4 cannot be generated in-test, see Tasks); `SevenZipComicSource` +
+  `TarComicSource` the same but with **in-test-generated** 7z/TAR fixtures; `archiveFormatFromMagic`
+  discriminates RAR4 / RAR5 / 7z / TAR-by-extension / ZIP. `ConvertComicWorker`: every output entry
+  (images **and** `ComicInfo.xml`) byte-identical to the originals with names preserved (no re-encode);
+  output is a valid ZIP that re-opens with the same `pageCount`; original file intact if the worker is
+  cancelled **before** the in-place overwrite begins (it is not atomic once writing starts — see
+  Architecture).
 - **Manual**: open a real CBR (RAR4) → pages render; open a RAR5 file → clear "unsupported — convert
   externally" message, **no** in-app convert action; open a CB7 and a CBT → pages render; convert a
   CB7 → it reopens as CBZ, original replaced, library entry updated after re-scan.

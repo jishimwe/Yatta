@@ -38,7 +38,6 @@ import com.jpishimwe.yatta.reader.PageResult
 import com.jpishimwe.yatta.ui.designsystem.LocalAnimatedVisibilityScope
 import com.jpishimwe.yatta.ui.designsystem.LocalReducedMotion
 import com.jpishimwe.yatta.ui.designsystem.LocalSharedTransitionScope
-import com.jpishimwe.yatta.ui.designsystem.Motion
 import com.jpishimwe.yatta.ui.theme.YattaTheme
 import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.CancellationException
@@ -144,7 +143,7 @@ private fun LoadedReader(
     // Reveal chrome when an upward drag starts (grid gesture).
     val chromeVisibleState = rememberUpdatedState(state.chromeVisible)
     LaunchedEffect(gestureState) {
-        snapshotFlow { gestureState.gridProgress.value > 0f }
+        snapshotFlow { gestureState.gridProgress > 0f }
             .collect { draggingUp ->
                 if (draggingUp && !chromeVisibleState.value) {
                     onEvent(ReaderEvent.ToggleChrome)
@@ -173,27 +172,32 @@ private fun LoadedReader(
     PredictiveBackHandler(enabled = !gridExpanded && pageActionsIndex == null) { progressFlow ->
         try {
             progressFlow.collect { backEvent ->
-                gestureState.exitProgress.snapTo(backEvent.progress)
+                gestureState.seekExit(backEvent.progress)
             }
             // System gesture committed — pop back.
             onBack()
         } catch (_: CancellationException) {
             // System gesture cancelled — spring back.
-            scope.launch { gestureState.exitProgress.animateTo(0f, Motion.spatial) }
+            scope.launch { gestureState.springBackExit() }
         }
     }
 
     val hazeState = rememberHazeState()
-    val ep = gestureState.exitProgress.value
 
     CompositionLocalProvider(LocalReaderGestureState provides gestureState) {
         Box(modifier = Modifier.fillMaxSize()) {
             // Reader surface — graphicsLayer driven by exitProgress for the dismiss gesture.
+            // NOTE: during the drag the area behind the receding page is a black void — the library
+            // isn't composed behind a nav destination, so there's nothing real to reveal. Fixing
+            // this (overlay-reader or NavDisplay predictive-back) is deferred to the polish backlog,
+            // see docs/comic-reader-android-plan.md §12.
             Box(
                 modifier =
                     Modifier
                         .fillMaxSize()
                         .graphicsLayer {
+                            // Deferred read: only this layer re-evaluates as the drag updates.
+                            val ep = gestureState.exitProgress
                             if (ep > 0f) {
                                 // Track the finger 1:1 — ep is the downward drag as a fraction of
                                 // screen height, so translationY == the actual distance dragged.
