@@ -532,7 +532,7 @@ A running list of refinements deliberately deferred to a dedicated **polishing p
 
 **Library & series**
 - **Series card — explicit read affordance.** On a series card, add a start/continue-reading button while the card body still navigates to series detail (two distinct targets on one card).
-- **Series detail — card vs. page-grid split.** On series detail, tapping the card starts/continues reading; a separate button opens a **page-grid screen** scrolled so the current (or first) page is in view.
+- **Series detail — card vs. page-grid split.** On series detail, tapping the card starts/continues reading; a separate button opens a **page-grid screen** scrolled so the current (or first) page is in view. *Shares its bones with the in-reader `PageSelector`:* the grid body (`ExpandedGrid` + `PageThumbnailCell`) is already written against a source-agnostic seam (`thumbnailFile`/`pageCount`/`currentPage`/`onSeekTo`) — extract it as a shared component rather than rebuilding. The standalone screen only adds the plumbing the reader gets for free: a thumbnail provider for a *not-currently-open* comic (reuses `ComicSource.pageThumbnail` + `PageThumbnailStore`), `currentPage` from `ReadProgress`, and a new "open reader at page N" nav capability (the reader route has no start-page arg today).
 - **"Recently added" rail.** Give the recently-added section a **"See all"** affordance and house it in a proper panel/container rather than a bare rail.
 - **Series volume-count indicator.** On a series card, show the number of volumes it contains (e.g. a top-right badge).
 - **Volume page-count indicator.** On a volume/comic card, show its page count (e.g. a top-right badge).

@@ -38,6 +38,13 @@ palette = "1.0.0"
 # Archive formats (CBZ random-access; pulled forward from Phase 5 per reader-engine plan)
 commonsCompress = "1.28.0"
 
+# RAR4 reading — pure-Java; no proprietary RAR encoder (read-only)
+junrar = "7.5.5"
+
+# XZ Java library — required by Commons Compress to decompress LZMA2-compressed 7z archives
+# Declared as optional in commons-compress POM so must be listed explicitly
+xz = "1.9"
+
 # Glass blur
 haze = "1.6.7"
 
@@ -121,6 +128,12 @@ haze-materials = { group = "dev.chrisbanes.haze", name = "haze-materials", versi
 
 # Apache Commons Compress — random-access ZIP (CBZ) over a seekable channel; one entry at a time
 commons-compress = { group = "org.apache.commons", name = "commons-compress", version.ref = "commonsCompress" }
+
+# junrar — RAR4 read-only decoder (RAR5 is unsupported; offer in-app convert for RAR4)
+junrar = { group = "com.github.junrar", name = "junrar", version.ref = "junrar" }
+
+# XZ Java — LZMA2 decompressor required by SevenZFile (commons-compress optional dep)
+xz = { group = "org.tukaani", name = "xz", version.ref = "xz" }
 
 # kxml2 XmlPullParser impl (for unit tests that parse XML without the Android framework)
 kxml2 = { group = "net.sf.kxml", name = "kxml2", version.ref = "kxml2" }

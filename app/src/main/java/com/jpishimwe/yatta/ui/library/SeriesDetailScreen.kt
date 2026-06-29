@@ -20,6 +20,7 @@ fun SeriesDetailScreen(
         onComicTap = onComicTap,
         onBack = onBack,
         paletteCache = viewModel.paletteCache,
+        onConvertToCbz = viewModel::startConvert,
         modifier = modifier,
     )
 }

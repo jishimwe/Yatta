@@ -108,8 +108,12 @@ dependencies {
     implementation(libs.haze)
     implementation(libs.haze.materials)
 
-    // Archive formats — random-access ZIP (CBZ) behind ComicSource
+    // Archive formats — random-access ZIP/7z/TAR (CBZ/CB7/CBT) behind ComicSource
     implementation(libs.commons.compress)
+    // XZ Java — LZMA2 decompressor required by SevenZFile (optional dep in commons-compress POM)
+    implementation(libs.xz)
+    // junrar — RAR4 read-only (CBR); pure-Java, no proprietary encoder
+    implementation(libs.junrar)
 
     // Unit tests
     // kxml2: XmlPullParser impl for ComicInfoParserTest (Android stubs don't include it)

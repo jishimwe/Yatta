@@ -85,6 +85,9 @@ class LibraryRepository
                 list.map { it.toDomain() }
             }
 
+        suspend fun getFirstLibrary(): Library? =
+            libraryDao.getFirst()?.let { Library(it.id, it.rootUri, it.displayName, it.addedAt) }
+
         suspend fun getComicByUri(uri: String): Comic? = comicDao.getByUri(uri)?.toDomain()
 
         fun getSeriesById(seriesId: Long): Flow<Series?> =

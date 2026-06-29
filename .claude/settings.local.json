@@ -67,7 +67,18 @@
       "PowerShell(.\\\\gradlew.bat ktlintCheck assembleDebug --console=plain -q 2>&1 | Select-Object -Last 15; \"EXIT=$LASTEXITCODE\")",
       "PowerShell($adb = \"$env:LOCALAPPDATA\\\\Android\\\\Sdk\\\\platform-tools\\\\adb.exe\"; & $adb -s R5GL12L4B2A install -r app\\\\build\\\\outputs\\\\apk\\\\debug\\\\app-debug.apk)",
       "PowerShell(.\\\\gradlew.bat ktlintFormat --console=plain -q 2>&1 | Select-Object -Last 4; .\\\\gradlew.bat ktlintCheck assembleDebug --console=plain -q 2>&1 | Select-Object -Last 10; \"EXIT=$LASTEXITCODE\")",
-      "PowerShell(.\\\\gradlew.bat ktlintCheck assembleDebug --console=plain -q 2>&1 | Select-Object -Last 12; \"EXIT=$LASTEXITCODE\")"
+      "PowerShell(.\\\\gradlew.bat ktlintCheck assembleDebug --console=plain -q 2>&1 | Select-Object -Last 12; \"EXIT=$LASTEXITCODE\")",
+      "Bash(jar tf *)",
+      "Bash(xargs grep -l \"CorruptHeader\")",
+      "PowerShell(cd C:\\\\Users\\\\ishim\\\\AndroidStudioProjects\\\\Yatta && .\\\\gradlew.bat ktlintCheck 2>&1 | Select-String -Pattern \"error|warning|BUILD|FAILED|SUCCESS|ktlint\" | Where-Object { $_ -notmatch \"not found\" } | Select-Object -Last 20)",
+      "Read(//c/Users/ishim/.gradle/caches/modules-2/files-2.1/com.github.junrar/junrar/7.5.5/4b1300aa087b8c4e5e9bbb988e609bbaddfda283/**)",
+      "Bash(javap -classpath junrar-7.5.5.jar com.github.junrar.Archive)",
+      "Bash(javap -classpath junrar-7.5.5.jar com.github.junrar.io.SeekableReadOnlyByteChannel)",
+      "Bash(javap -classpath junrar-7.5.5.jar com.github.junrar.volume.VolumeManager)",
+      "Bash(javap -classpath junrar-7.5.5.jar com.github.junrar.volume.Volume)",
+      "Bash(javap -classpath junrar-7.5.5.jar com.github.junrar.io.SeekableReadOnlyFile)",
+      "Bash('/c/Program Files/Android/Android Studio/jbr/bin/javap.exe' -classpath C:/Users/ishim/.gradle/caches/modules-2/files-2.1/com.github.junrar/junrar/7.5.5/4b1300aa087b8c4e5e9bbb988e609bbaddfda283/junrar-7.5.5.jar com.github.junrar.Archive)",
+      "Skill(code-review)"
     ]
   }
 }

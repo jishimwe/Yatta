@@ -406,6 +406,7 @@ class LibraryScanWorker
                     "cbz", "zip" -> "CBZ"
                     "cbr" -> "CBR"
                     "cb7" -> "CB7"
+                    "cbt", "tar" -> "CBT"
                     else -> "UNKNOWN"
                 }
             }

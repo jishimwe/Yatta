@@ -15,6 +15,12 @@
     <string name="reader_retry">Retry</string>
     <string name="reader_error_open_failed">Couldn\'t open this comic</string>
     <string name="reader_error_unsupported">This format isn\'t supported yet</string>
+    <string name="reader_error_rar5">RAR5 is not supported — convert externally (7-Zip or WinRAR), then re-scan</string>
+
+    <!-- Archive conversion (series detail context menu) -->
+    <string name="convert_to_cbz">Convert to CBZ</string>
+    <string name="convert_to_cbz_converting">Converting…</string>
+    <string name="convert_to_cbz_done">Converted — re-scanning library</string>
 
     <!-- Reading modes -->
     <string name="reader_mode_single">Single page</string>

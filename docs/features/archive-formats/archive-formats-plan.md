@@ -1,10 +1,10 @@
 ---
 type: plan
 feature: archive-formats
-status: planned
+status: implemented
 tags:
   - type/plan
-  - status/planned
+  - status/implemented
   - feature/archive-formats
 ---
 

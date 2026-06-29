@@ -22,4 +22,7 @@ interface LibraryDao {
 
     @Query("DELETE FROM libraries")
     suspend fun deleteAll()
+
+    @Query("SELECT * FROM libraries ORDER BY added_at ASC LIMIT 1")
+    suspend fun getFirst(): LibraryEntity?
 }

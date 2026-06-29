@@ -375,8 +375,10 @@ class ReaderViewModel
         }
 
         private fun errorMessageFor(error: Throwable): Int =
-            when (error) {
-                is UnsupportedComicFormatException -> R.string.reader_error_unsupported
+            when {
+                error is UnsupportedComicFormatException && error.isRar5 ->
+                    R.string.reader_error_rar5
+                error is UnsupportedComicFormatException -> R.string.reader_error_unsupported
                 else -> R.string.reader_error_open_failed
             }
 

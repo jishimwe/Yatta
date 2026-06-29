@@ -24,9 +24,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Book
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -37,6 +40,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,12 +51,14 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import coil3.compose.AsyncImage
+import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.model.ComicWithProgress
 import com.jpishimwe.yatta.reader.ComicInput
 import com.jpishimwe.yatta.ui.designsystem.CoverCard
@@ -86,6 +95,7 @@ fun SeriesDetailScreenContent(
     onBack: () -> Unit,
     paletteCache: CoverPaletteCache,
     modifier: Modifier = Modifier,
+    onConvertToCbz: ((ComicWithProgress) -> Unit)? = null,
 ) {
     Scaffold(
         modifier = modifier,
@@ -148,16 +158,26 @@ fun SeriesDetailScreenContent(
                         )
                     }
                     items(comics, key = { it.comic.id }) { cwp ->
-                        CoverCard(
-                            coverPath = cwp.comic.coverThumbPath,
-                            title =
-                                cwp.comic.title
-                                    ?: cwp.comic.issueNumber?.let { "Vol. ${it.toInt()}" }
-                                    ?: "Issue ?",
-                            progressFraction = cwp.progressFraction,
-                            overlayTitle = true,
-                            onClick = { onComicTap(cwp) },
-                        )
+                        val isConvertible =
+                            onConvertToCbz != null && cwp.comic.id in uiState.convertibleComicIds
+                        if (isConvertible) {
+                            ConvertibleCoverCard(
+                                cwp = cwp,
+                                onTap = { onComicTap(cwp) },
+                                onConvert = { onConvertToCbz!!(cwp) },
+                            )
+                        } else {
+                            CoverCard(
+                                coverPath = cwp.comic.coverThumbPath,
+                                title =
+                                    cwp.comic.title
+                                        ?: cwp.comic.issueNumber?.let { "Vol. ${it.toInt()}" }
+                                        ?: "Issue ?",
+                                progressFraction = cwp.progressFraction,
+                                overlayTitle = true,
+                                onClick = { onComicTap(cwp) },
+                            )
+                        }
                     }
                 }
             }
@@ -348,6 +368,58 @@ private fun SeriesBottomStrip(
 fun ComicWithProgress.toComicInput(): ComicInput {
     val uri = Uri.parse(comic.fileUri)
     return if (comic.format == "FOLDER") ComicInput.Folder(uri) else ComicInput.Archive(uri)
+}
+
+/**
+ * A [CoverCard] augmented with a "Convert to CBZ" overflow menu. Shown only for comics whose
+ * on-disk format is still RAR4 / CB7 / CBT (confirmed by magic bytes in the ViewModel). A small
+ * overflow icon in the top-right corner opens the menu.
+ */
+@Composable
+private fun ConvertibleCoverCard(
+    cwp: ComicWithProgress,
+    onTap: () -> Unit,
+    onConvert: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var menuExpanded by remember { mutableStateOf(false) }
+    Box(modifier = modifier) {
+        CoverCard(
+            coverPath = cwp.comic.coverThumbPath,
+            title =
+                cwp.comic.title
+                    ?: cwp.comic.issueNumber?.let { "Vol. ${it.toInt()}" }
+                    ?: "Issue ?",
+            progressFraction = cwp.progressFraction,
+            overlayTitle = true,
+            onClick = onTap,
+        )
+        Box(modifier = Modifier.align(Alignment.TopEnd)) {
+            IconButton(
+                onClick = { menuExpanded = true },
+                modifier = Modifier.size(32.dp),
+            ) {
+                Icon(
+                    Icons.Default.MoreVert,
+                    contentDescription = stringResource(R.string.convert_to_cbz),
+                    tint = Color.White,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+            DropdownMenu(
+                expanded = menuExpanded,
+                onDismissRequest = { menuExpanded = false },
+            ) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.convert_to_cbz)) },
+                    onClick = {
+                        menuExpanded = false
+                        onConvert()
+                    },
+                )
+            }
+        }
+    }
 }
 
 @Preview
