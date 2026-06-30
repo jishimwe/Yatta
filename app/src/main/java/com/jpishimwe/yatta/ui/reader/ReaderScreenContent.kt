@@ -66,6 +66,7 @@ fun ReaderScreenContent(
     coverThumbPath: String? = null,
     sharedElementKey: Any? = null,
     getPageFile: suspend (Int) -> File? = { null },
+    seedColor: Color = MaterialTheme.colorScheme.primary,
 ) {
     Box(
         modifier = modifier.fillMaxSize().background(Color.Black),
@@ -96,6 +97,7 @@ fun ReaderScreenContent(
                     spreadLayout = spreadLayout,
                     onBack = onBack,
                     getPageFile = getPageFile,
+                    seedColor = seedColor,
                 )
         }
     }
@@ -111,6 +113,7 @@ private fun LoadedReader(
     spreadLayout: List<SpreadSlot>?,
     onBack: () -> Unit,
     getPageFile: suspend (Int) -> File? = { null },
+    seedColor: Color,
 ) {
     val reducedMotion = LocalReducedMotion.current
     val scope = rememberCoroutineScope()
@@ -132,9 +135,13 @@ private fun LoadedReader(
 
     val pageActionsIndex by gestureState.pageActionsIndex
 
-    // Suspend the 3-second chrome auto-hide while the grid or page-actions sheet is open.
-    LaunchedEffect(state.chromeVisible, gridExpanded, pageActionsIndex) {
-        if (state.chromeVisible && !gridExpanded && pageActionsIndex == null) {
+    // Suspend the 3-second chrome auto-hide while the grid, page-actions sheet, or trackbar scrubbing is open.
+    LaunchedEffect(state.chromeVisible, gridExpanded, pageActionsIndex, gestureState.isScrubbing) {
+        if (state.chromeVisible &&
+            !gridExpanded &&
+            pageActionsIndex == null &&
+            !gestureState.isScrubbing
+        ) {
             delay(3_000)
             onEvent(ReaderEvent.ToggleChrome)
         }
@@ -218,36 +225,46 @@ private fun LoadedReader(
                 when (state.readingMode) {
                     ReadingMode.Single ->
                         SinglePager(
-                            state,
-                            onEvent,
-                            loadPage,
-                            thumbnailFile,
-                            hazeState,
+                            state = state,
+                            onEvent = onEvent,
+                            loadPage = loadPage,
+                            thumbnailFile = thumbnailFile,
+                            hazeState = hazeState,
                             gridExpanded = gridExpanded,
                             onGridExpandedChange = { gridExpanded = it },
+                            seedColor = seedColor,
                         )
                     ReadingMode.Spread ->
                         SpreadPager(
-                            state,
-                            spreadLayout,
-                            onEvent,
-                            loadSpread,
-                            thumbnailFile,
-                            hazeState,
+                            state = state,
+                            spreadLayout = spreadLayout,
+                            onEvent = onEvent,
+                            loadSpread = loadSpread,
+                            thumbnailFile = thumbnailFile,
+                            hazeState = hazeState,
                             gridExpanded = gridExpanded,
                             onGridExpandedChange = { gridExpanded = it },
+                            seedColor = seedColor,
                         )
                     ReadingMode.WebtoonVertical ->
-                        WebtoonReader(state, onEvent, loadPage, thumbnailFile, hazeState)
+                        WebtoonReader(
+                            state = state,
+                            onEvent = onEvent,
+                            loadPage = loadPage,
+                            thumbnailFile = thumbnailFile,
+                            hazeState = hazeState,
+                            seedColor = seedColor,
+                        )
                     ReadingMode.ContinuousHorizontal ->
                         ContinuousHorizontalReader(
-                            state,
-                            onEvent,
-                            loadPage,
-                            thumbnailFile,
-                            hazeState,
+                            state = state,
+                            onEvent = onEvent,
+                            loadPage = loadPage,
+                            thumbnailFile = thumbnailFile,
+                            hazeState = hazeState,
                             gridExpanded = gridExpanded,
                             onGridExpandedChange = { gridExpanded = it },
+                            seedColor = seedColor,
                         )
                 }
             }

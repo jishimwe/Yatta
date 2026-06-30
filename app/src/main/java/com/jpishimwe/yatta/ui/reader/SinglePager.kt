@@ -16,8 +16,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import com.jpishimwe.yatta.model.ReadingDirection
@@ -41,6 +41,7 @@ internal fun SinglePager(
     hazeState: HazeState,
     gridExpanded: Boolean = false,
     onGridExpandedChange: (Boolean) -> Unit = {},
+    seedColor: Color = Color.White,
 ) {
     val rtl = state.direction == ReadingDirection.Rtl
     val pagerState =
@@ -87,10 +88,13 @@ internal fun SinglePager(
             thumbnailFile = thumbnailFile,
             chromeVisible = state.chromeVisible,
             hazeState = hazeState,
-            modifier = Modifier.align(Alignment.BottomCenter),
+            modifier = Modifier.fillMaxSize(),
             expanded = gridExpanded,
             onExpandedChange = onGridExpandedChange,
             comicKey = state.comicKey,
+            readingMode = state.readingMode,
+            direction = state.direction,
+            seedColor = seedColor,
         )
     }
 }
@@ -109,6 +113,7 @@ internal fun SpreadPager(
     hazeState: HazeState,
     gridExpanded: Boolean = false,
     onGridExpandedChange: (Boolean) -> Unit = {},
+    seedColor: Color = Color.White,
 ) {
     val rtl = state.direction == ReadingDirection.Rtl
     val layout =
@@ -181,10 +186,13 @@ internal fun SpreadPager(
             thumbnailFile = thumbnailFile,
             chromeVisible = state.chromeVisible,
             hazeState = hazeState,
-            modifier = Modifier.align(Alignment.BottomCenter),
+            modifier = Modifier.fillMaxSize(),
             expanded = gridExpanded,
             onExpandedChange = onGridExpandedChange,
             comicKey = state.comicKey,
+            readingMode = state.readingMode,
+            direction = state.direction,
+            seedColor = seedColor,
         )
     }
 }
@@ -200,6 +208,7 @@ internal fun WebtoonReader(
     loadPage: suspend (Int) -> PageResult,
     thumbnailFile: suspend (Int) -> File?,
     hazeState: HazeState,
+    seedColor: Color = Color.White,
 ) {
     val screenHeight = LocalConfiguration.current.screenHeightDp.dp
     val lazyListState = rememberLazyListState(initialFirstVisibleItemIndex = state.currentPage)
@@ -258,8 +267,11 @@ internal fun WebtoonReader(
             thumbnailFile = thumbnailFile,
             chromeVisible = state.chromeVisible,
             hazeState = hazeState,
-            modifier = Modifier.align(Alignment.BottomCenter),
+            modifier = Modifier.fillMaxSize(),
             comicKey = state.comicKey,
+            readingMode = state.readingMode,
+            direction = state.direction,
+            seedColor = seedColor,
         )
     }
 }
@@ -277,6 +289,7 @@ internal fun ContinuousHorizontalReader(
     hazeState: HazeState,
     gridExpanded: Boolean = false,
     onGridExpandedChange: (Boolean) -> Unit = {},
+    seedColor: Color = Color.White,
 ) {
     val rtl = state.direction == ReadingDirection.Rtl
     val screenWidth = LocalConfiguration.current.screenWidthDp.dp
@@ -337,10 +350,13 @@ internal fun ContinuousHorizontalReader(
             thumbnailFile = thumbnailFile,
             chromeVisible = state.chromeVisible,
             hazeState = hazeState,
-            modifier = Modifier.align(Alignment.BottomCenter),
+            modifier = Modifier.fillMaxSize(),
             expanded = gridExpanded,
             onExpandedChange = onGridExpandedChange,
             comicKey = state.comicKey,
+            readingMode = state.readingMode,
+            direction = state.direction,
+            seedColor = seedColor,
         )
     }
 }

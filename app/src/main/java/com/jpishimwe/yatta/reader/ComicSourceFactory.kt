@@ -3,6 +3,7 @@ package com.jpishimwe.yatta.reader
 import android.content.Context
 import android.net.Uri
 import android.os.ParcelFileDescriptor
+import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.di.IoDispatcher
 import com.jpishimwe.yatta.reader.decode.MemoryBudget
 import com.jpishimwe.yatta.reader.decode.PageExtractionCache
@@ -96,7 +97,7 @@ class ComicSourceFactory
 
                 ArchiveFormat.Rar5 ->
                     throw UnsupportedComicFormatException(
-                        "RAR5 is not supported — convert externally (e.g. with 7-Zip or WinRAR), then re-scan",
+                        context.getString(R.string.reader_error_rar5),
                         isRar5 = true,
                     )
 

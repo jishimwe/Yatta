@@ -13,16 +13,30 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "docs/comic-reader-android-plan.md",
+                "file": "docs/features/reader-tracker/reader-tracker-plan.md",
                 "mode": "preview",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "comic-reader-android-plan"
+              "title": "reader-tracker-plan"
             }
           },
           {
             "id": "8eec7694265f5141",
+            "type": "leaf",
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "docs/features/reader-power/reader-power-plan.md",
+                "mode": "source",
+                "source": false
+              },
+              "icon": "lucide-file",
+              "title": "reader-power-plan"
+            }
+          },
+          {
+            "id": "8b859b2ba62b579c",
             "type": "leaf",
             "state": {
               "type": "markdown",
@@ -35,7 +49,8 @@
               "title": "comic-reader-android-plan"
             }
           }
-        ]
+        ],
+        "currentTab": 2
       }
     ],
     "direction": "vertical"
@@ -67,7 +82,7 @@
             "state": {
               "type": "search",
               "state": {
-                "query": "",
+                "query": "tag:#status/planned",
                 "matchingCase": false,
                 "explainSearch": false,
                 "collapseAll": false,
@@ -108,17 +123,17 @@
             "state": {
               "type": "backlink",
               "state": {
-                "file": "docs/features/reader-engine/reader-engine-plan.md",
-                "collapseAll": false,
+                "file": "docs/comic-reader-android-plan.md",
+                "collapseAll": true,
                 "extraContext": false,
                 "sortOrder": "alphabetical",
                 "showSearch": false,
                 "searchQuery": "",
-                "backlinkCollapsed": false,
+                "backlinkCollapsed": true,
                 "unlinkedCollapsed": true
               },
               "icon": "links-coming-in",
-              "title": "Backlinks for reader-engine-plan"
+              "title": "Backlinks for comic-reader-android-plan"
             }
           },
           {
@@ -127,12 +142,12 @@
             "state": {
               "type": "outgoing-link",
               "state": {
-                "file": "docs/features/reader-engine/reader-engine-plan.md",
+                "file": "docs/comic-reader-android-plan.md",
                 "linksCollapsed": false,
                 "unlinkedCollapsed": true
               },
               "icon": "links-going-out",
-              "title": "Outgoing links from reader-engine-plan"
+              "title": "Outgoing links from comic-reader-android-plan"
             }
           },
           {
@@ -170,21 +185,21 @@
             "state": {
               "type": "outline",
               "state": {
-                "file": "docs/features/reader-engine/reader-engine-plan.md",
+                "file": "docs/comic-reader-android-plan.md",
                 "followCursor": false,
                 "showSearch": false,
                 "searchQuery": ""
               },
               "icon": "lucide-list",
-              "title": "Outline of reader-engine-plan"
+              "title": "Outline of comic-reader-android-plan"
             }
           }
-        ]
+        ],
+        "currentTab": 4
       }
     ],
     "direction": "horizontal",
-    "width": 300,
-    "collapsed": true
+    "width": 331
   },
   "left-ribbon": {
     "hiddenItems": {
@@ -197,53 +212,53 @@
       "bases:Create new base": false
     }
   },
-  "active": "3ed3e18dd76a7f6b",
+  "active": "8b859b2ba62b579c",
   "lastOpenFiles": [
-    "docs/comic-reader-android-plan.md.tmp.33248.0a2d816bb579",
-    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/ui/library/SeriesDetailViewModel.dex",
-    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/ui/library/SeriesDetailViewModel$Companion.dex",
-    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/ui/library/SeriesDetailViewModel$convertibleComicIds$1$1.dex",
-    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/f8da951d40fef67748f58c0cb44cdbfadde3da3c557a8b372c1555d2ef939292_3.jar",
-    "app/build/intermediates/classes/debug/hiltJavaCompileDebug/com/jpishimwe/yatta/DaggerYattaApplication_HiltComponents_SingletonC$SingletonCImpl.class",
-    "app/build/intermediates/classes/debug/hiltJavaCompileDebug/com/jpishimwe/yatta/DaggerYattaApplication_HiltComponents_SingletonC$ActivityRetainedCImpl$SwitchingProvider.class",
-    "app/build/intermediates/classes/debug/hiltJavaCompileDebug/com/jpishimwe/yatta/DaggerYattaApplication_HiltComponents_SingletonC$ViewModelCImpl.class",
-    "app/build/intermediates/classes/debug/hiltJavaCompileDebug/com/jpishimwe/yatta/DaggerYattaApplication_HiltComponents_SingletonC$ViewWithFragmentCBuilder.class",
-    "app/build/intermediates/classes/debug/hiltJavaCompileDebug/com/jpishimwe/yatta/DaggerYattaApplication_HiltComponents_SingletonC$ActivityCBuilder.class",
-    "app/build/intermediates/classes/debug/hiltJavaCompileDebug/com/jpishimwe/yatta/DaggerYattaApplication_HiltComponents_SingletonC$ActivityRetainedCBuilder.class",
-    "app/build/intermediates/packaged_res/debug/packageDebugResources/mipmap-xhdpi-v4/ic_launcher_foreground.webp",
-    "app/build/intermediates/packaged_res/debug/packageDebugResources/mipmap-hdpi-v4/ic_launcher_foreground.webp",
+    "docs/features/polish-09-string-externalisation/polish-09-string-externalisation-plan.md",
+    "docs/features/polish-09-string-externalisation/polish-09-string-externalisation-plan.md.tmp.39520.47e88f66cecd",
+    "docs/features/polish-09-string-externalisation",
+    "docs/features/polish-08-title-standardisation/polish-08-title-standardisation-plan.md",
+    "docs/features/polish-08-title-standardisation/polish-08-title-standardisation-plan.md.tmp.39520.a289bbac5279",
+    "docs/features/polish-08-title-standardisation",
+    "docs/features/polish-07-hero-height/polish-07-hero-height-plan.md",
+    "docs/features/polish-07-hero-height/polish-07-hero-height-plan.md.tmp.39520.4d3fdabde7fa",
+    "docs/features/polish-07-hero-height",
+    "docs/features/polish-06-recently-added/polish-06-recently-added-plan.md",
+    "docs/features/polish-06-recently-added/polish-06-recently-added-plan.md.tmp.39520.c33c216f6b57",
+    "docs/features/polish-06-recently-added",
+    "docs/features/polish-05-series-page-grid/polish-05-series-page-grid-plan.md",
+    "docs/features/polish-05-series-page-grid/polish-05-series-page-grid-plan.md.tmp.39520.2257c04d60fb",
+    "docs/features/polish-05-series-page-grid",
+    "docs/features/polish-04-series-read-affordances/polish-04-series-read-affordances-plan.md",
+    "docs/features/polish-03-card-badges/polish-03-card-badges-plan.md",
+    "docs/features/polish-02-series-card-cover/polish-02-series-card-cover-plan.md",
+    "docs/features/polish-01-drag-to-dismiss-reveal/polish-01-drag-to-dismiss-reveal-plan.md",
+    "docs/features/reader-power/reader-power-plan.md",
+    "docs/comic-reader-android-plan.md",
+    "docs/features/reader-tracker/reader-tracker-plan.md",
+    "docs/features/cover-resolution/cover-resolution-plan.md",
+    "docs/features/page-filters/page-filters-plan.md",
+    "docs/features/library-redesign/hero-fullbleed-plan.md",
+    "app/build/intermediates/packaged_res/debug/packageDebugResources/mipmap-mdpi-v4/ic_launcher_round.webp",
     "app/build/intermediates/packaged_res/debug/packageDebugResources/mipmap-mdpi-v4/ic_launcher_foreground.webp",
+    "app/build/intermediates/packaged_res/debug/packageDebugResources/mipmap-mdpi-v4/ic_launcher.webp",
+    "app/build/intermediates/packaged_res/debug/packageDebugResources/mipmap-xxxhdpi-v4/ic_launcher_round.webp",
+    "app/build/intermediates/packaged_res/debug/packageDebugResources/mipmap-xxxhdpi-v4/ic_launcher.webp",
     "app/build/intermediates/packaged_res/debug/packageDebugResources/mipmap-xxxhdpi-v4/ic_launcher_foreground.webp",
-    "app/build/intermediates/packaged_res/debug/packageDebugResources/mipmap-xxhdpi-v4/ic_launcher_foreground.webp",
-    "app/src/main/res/mipmap-xhdpi/ic_launcher_foreground.webp",
-    "app/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.webp",
-    "app/src/main/res/mipmap-xxhdpi/ic_launcher_foreground.webp",
-    "app/src/main/res/mipmap-hdpi/ic_launcher_foreground.webp",
-    "app/src/main/ic_launcher-playstore.png",
+    "app/build/intermediates/packaged_res/debug/packageDebugResources/mipmap-xhdpi-v4/ic_launcher_round.webp",
+    "app/build/intermediates/packaged_res/debug/packageDebugResources/mipmap-xhdpi-v4/ic_launcher_foreground.webp",
+    "app/build/intermediates/packaged_res/debug/packageDebugResources/mipmap-xhdpi-v4/ic_launcher.webp",
+    "app/build/intermediates/packaged_res/debug/packageDebugResources/mipmap-hdpi-v4/ic_launcher_round.webp",
+    "docs/features/library-redesign/hero-fullbleed-design.md",
     "docs/features/archive-formats/archive-formats-plan.md",
     "docs/features/archive-formats/archive-formats-design.md",
-    "docs/comic-reader-android-plan.md",
     "docs/features/metadata-fetch/metadata-fetch-plan.md",
     "docs/features/reader-gestures/reader-gestures-plan.md",
     "docs/features/phase5/phase5-plan.md",
     "docs/features/reader-gestures/reader-gestures-design.md",
     "docs/features/spen-annotation/spen-annotation-plan.md",
-    "docs/features/reader-power/reader-power-plan.md",
     "docs/features/library-power/library-power-plan.md",
-    "docs/features/page-filters/page-filters-plan.md",
     "docs/features/page-thumbnails/page-thumbnails-fix-plan.md",
-    "docs/features/window-adaptivity/window-adaptivity-plan.md",
-    "docs/features/page-thumbnails/page-thumbnails-design.md",
-    "docs/features/library-redesign/hero-fullbleed-plan.md",
-    "docs/features/library-redesign/hero-fullbleed-design.md",
-    "docs/features/library-redesign/library-redesign-plan.md",
-    "docs/features/page-thumbnails/page-thumbnails-plan.md",
-    "docs/features/reader-immersion/reader-immersion-design.md",
-    "docs/features/library-redesign/library-redesign-design.md",
-    "docs/features/design-language/design-language-plan.md",
-    "docs/features/design-motion/design-motion-plan.md",
-    "docs/features/design-motion/design-motion-design.md",
-    "docs/features/library/library-plan.md",
-    "docs/features/library/library-design.md"
+    "docs/features/window-adaptivity/window-adaptivity-plan.md"
   ]
 }

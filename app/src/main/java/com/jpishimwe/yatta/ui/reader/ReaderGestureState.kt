@@ -39,6 +39,9 @@ class ReaderGestureState(
      */
     var isGridOpen: Boolean = false
 
+    /** True while the user is actively scrubbing the page tracker slider. */
+    var isScrubbing by mutableStateOf(false)
+
     /** 0 = reader fully visible; 1 = dismissed. Fraction of screen height dragged down. */
     var exitProgress by mutableFloatStateOf(0f)
         private set

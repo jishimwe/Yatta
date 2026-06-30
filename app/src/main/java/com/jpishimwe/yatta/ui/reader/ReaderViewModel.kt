@@ -23,6 +23,7 @@ import com.jpishimwe.yatta.reader.decode.PageExtractionCache
 import com.jpishimwe.yatta.reader.decode.PageThumbnailStore
 import com.jpishimwe.yatta.reader.decode.Prefetcher
 import com.jpishimwe.yatta.reader.decode.SpreadCompositor
+import com.jpishimwe.yatta.ui.designsystem.CoverPaletteCache
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -57,6 +58,7 @@ class ReaderViewModel
         private val settingsStore: ComicSettingsStore,
         private val libraryRepository: LibraryRepository,
         private val coverExtractor: CoverThumbnailExtractor,
+        val paletteCache: CoverPaletteCache,
         @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     ) : ViewModel() {
         private val _uiState = MutableStateFlow<ReaderUiState>(ReaderUiState.Loading())

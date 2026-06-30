@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import coil3.compose.AsyncImage
+import androidx.compose.ui.platform.LocalContext
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.model.ComicWithProgress
 import com.jpishimwe.yatta.reader.ComicInput
@@ -104,7 +105,7 @@ fun SeriesDetailScreenContent(
                 title = {},
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.reader_back))
                     }
                 },
                 colors =
@@ -171,8 +172,8 @@ fun SeriesDetailScreenContent(
                                 coverPath = cwp.comic.coverThumbPath,
                                 title =
                                     cwp.comic.title
-                                        ?: cwp.comic.issueNumber?.let { "Vol. ${it.toInt()}" }
-                                        ?: "Issue ?",
+                                        ?: cwp.comic.issueNumber?.let { stringResource(R.string.series_volume_format, it.toInt()) }
+                                        ?: stringResource(R.string.series_issue_unknown),
                                 progressFraction = cwp.progressFraction,
                                 overlayTitle = true,
                                 onClick = { onComicTap(cwp) },
@@ -267,7 +268,7 @@ private fun SeriesHeader(
                                 bottom = Spacing.lg,
                             ),
                     ) {
-                        val eyebrow = if (isInProgress) "CONTINUE READING" else "SERIES"
+                        val eyebrow = if (isInProgress) stringResource(R.string.series_eyebrow_continue) else stringResource(R.string.series_eyebrow_default)
                         Text(
                             text = eyebrow,
                             style =
@@ -291,7 +292,7 @@ private fun SeriesHeader(
                         )
                         val count = series?.comicCount ?: 0
                         Text(
-                            text = "$count ${if (count == 1) "issue" else "issues"}",
+                            text = LocalContext.current.resources.getQuantityString(R.plurals.series_issue_count, count, count),
                             style =
                                 MaterialTheme.typography.bodyMedium.copy(
                                     color = Color.White.copy(alpha = 0.75f),
@@ -347,7 +348,7 @@ private fun SeriesBottomStrip(
             shape = RoundedCornerShape(50),
         ) {
             Text(
-                if (isInProgress) "Continue Reading" else "Start Reading",
+                if (isInProgress) stringResource(R.string.series_featured_continue) else stringResource(R.string.series_featured_start),
                 fontFamily = HankenGrotesk,
                 fontWeight = FontWeight.SemiBold,
             )
@@ -355,7 +356,7 @@ private fun SeriesBottomStrip(
         if (isInProgress) {
             CoverProgress(fraction = featured.progressFraction, modifier = Modifier.weight(1f))
             Text(
-                "p. ${(featured.progress?.page ?: 0) + 1}/${featured.comic.pageCount}",
+                stringResource(R.string.reader_page_indicator_short, (featured.progress?.page ?: 0) + 1, featured.comic.pageCount),
                 style = MaterialTheme.typography.labelSmall,
                 color = Color.White.copy(alpha = 0.75f),
             )
@@ -388,8 +389,8 @@ private fun ConvertibleCoverCard(
             coverPath = cwp.comic.coverThumbPath,
             title =
                 cwp.comic.title
-                    ?: cwp.comic.issueNumber?.let { "Vol. ${it.toInt()}" }
-                    ?: "Issue ?",
+                    ?: cwp.comic.issueNumber?.let { stringResource(R.string.series_volume_format, it.toInt()) }
+                    ?: stringResource(R.string.series_issue_unknown),
             progressFraction = cwp.progressFraction,
             overlayTitle = true,
             onClick = onTap,

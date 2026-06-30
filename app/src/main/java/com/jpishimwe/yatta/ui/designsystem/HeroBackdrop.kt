@@ -133,11 +133,11 @@ fun HeroBackdrop(
     }
 }
 
-/** Compute a consistent hero height: 30% of window height, clamped to 220–400 dp. */
+/** Compute a consistent hero height: 40% of window height, clamped to 220–600 dp. */
 @Composable
 fun rememberHeroHeight(): androidx.compose.ui.unit.Dp {
     val screenHeightDp = LocalConfiguration.current.screenHeightDp
-    return (screenHeightDp * 0.30f).dp.coerceIn(220.dp, 400.dp)
+    return (screenHeightDp * 0.40f).dp.coerceIn(220.dp, 600.dp)
 }
 
 @Preview

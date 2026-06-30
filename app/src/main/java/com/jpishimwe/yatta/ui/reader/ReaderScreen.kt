@@ -3,10 +3,13 @@ package com.jpishimwe.yatta.ui.reader
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jpishimwe.yatta.reader.ComicInput
+import com.jpishimwe.yatta.ui.designsystem.clampSeed
+import com.jpishimwe.yatta.ui.designsystem.rememberCoverSeedColor
 
 /**
  * Stateful reader entry. [coverThumbPath] and [comicHash] are optional: when present they provide
@@ -27,6 +30,8 @@ fun ReaderScreen(
 
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val spreadLayout by viewModel.spreadLayout.collectAsStateWithLifecycle()
+    val seedColor = rememberCoverSeedColor(coverThumbPath, viewModel.paletteCache)
+    val clampedColor = remember(seedColor) { clampSeed(seedColor) }
 
     ReaderScreenContent(
         state = state,
@@ -40,5 +45,6 @@ fun ReaderScreen(
         coverThumbPath = coverThumbPath,
         sharedElementKey = if (comicHash != null) "comic-cover-$comicHash" else null,
         getPageFile = viewModel::pageFileForShare,
+        seedColor = clampedColor,
     )
 }

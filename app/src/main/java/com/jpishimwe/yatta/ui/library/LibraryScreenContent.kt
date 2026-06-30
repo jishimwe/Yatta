@@ -62,6 +62,9 @@ import com.jpishimwe.yatta.ui.designsystem.Spacing
 import com.jpishimwe.yatta.ui.designsystem.YattaShapes
 import com.jpishimwe.yatta.ui.designsystem.rememberHeroHeight
 import com.jpishimwe.yatta.ui.theme.YattaTheme
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
+import com.jpishimwe.yatta.R
 
 /**
  * Selects carousel content from the three library lists using the fallback chain:
@@ -124,8 +127,8 @@ fun LibraryScreenContent(
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     EmptyState(
                         icon = Icons.Default.Book,
-                        title = "No library yet",
-                        subtitle = "Tap + (top right) to add your comics folder",
+                        title = stringResource(R.string.library_empty_title),
+                        subtitle = stringResource(R.string.library_empty_subtitle),
                     )
                 }
                 TopOverlay(
@@ -220,10 +223,10 @@ private fun TopOverlay(
                     .fillMaxWidth()
                     .statusBarsPadding()
                     .padding(horizontal = Spacing.lg),
-            placeholder = { Text("Search series…") },
+            placeholder = { Text(stringResource(R.string.library_search_placeholder)) },
             leadingIcon = {
                 IconButton(onClick = onSearchClose) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Close search")
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.library_search_close_desc))
                 }
             },
         ) {}
@@ -244,7 +247,7 @@ private fun TopOverlay(
             ) {
                 Icon(
                     Icons.Default.Search,
-                    contentDescription = "Search",
+                    contentDescription = stringResource(R.string.library_search_icon_desc),
                     modifier = Modifier.padding(Spacing.sm),
                     tint = MaterialTheme.colorScheme.onSurface,
                 )
@@ -257,7 +260,7 @@ private fun TopOverlay(
             ) {
                 Icon(
                     Icons.Default.Refresh,
-                    contentDescription = "Re-scan",
+                    contentDescription = stringResource(R.string.library_rescan_desc),
                     modifier = Modifier.padding(Spacing.sm),
                     tint = MaterialTheme.colorScheme.onSurface,
                 )
@@ -271,7 +274,7 @@ private fun TopOverlay(
             ) {
                 Icon(
                     Icons.Default.Add,
-                    contentDescription = "Add library folder",
+                    contentDescription = stringResource(R.string.library_add_folder_desc),
                     tint = MaterialTheme.colorScheme.onPrimary,
                 )
             }
@@ -288,7 +291,7 @@ private fun ScanBanner(scanState: ScanState) {
     ) {
         if (scanState.error != null) {
             Text(
-                text = "Scan failed: ${scanState.error}",
+                text = stringResource(R.string.library_scan_failed, scanState.error ?: ""),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.error,
             )
@@ -303,9 +306,9 @@ private fun ScanBanner(scanState: ScanState) {
             Text(
                 text =
                     if (scanState.total > 0) {
-                        "Scanning ${scanState.done}/${scanState.total} comics…"
+                        stringResource(R.string.library_scanning_progress, scanState.done, scanState.total)
                     } else {
-                        "Scanning…"
+                        stringResource(R.string.library_scanning_generic)
                     },
                 style = MaterialTheme.typography.labelSmall,
                 modifier = Modifier.padding(top = Spacing.xs),
@@ -352,7 +355,7 @@ private fun LibraryGrid(
         if (uiState.recentlyAdded.isNotEmpty() && heroContent?.kind != HeroKind.RecentlyAdded) {
             item(span = { GridItemSpan(columns) }) {
                 CoverRail(
-                    title = "Recently added",
+                    title = stringResource(R.string.library_section_recently_added),
                     items = uiState.recentlyAdded,
                     onItemClick = onComicTap,
                 )
@@ -360,19 +363,24 @@ private fun LibraryGrid(
         }
 
         item(span = { GridItemSpan(columns) }) {
-            SectionHeader(title = "${uiState.series.size} series")
+            val seriesCountText = LocalContext.current.resources.getQuantityString(
+                R.plurals.library_series_count,
+                uiState.series.size,
+                uiState.series.size
+            )
+            SectionHeader(title = seriesCountText)
         }
 
         if (uiState.series.isEmpty()) {
             item(span = { GridItemSpan(columns) }) {
                 EmptyState(
                     icon = Icons.Default.Book,
-                    title = "No series found",
+                    title = stringResource(R.string.library_search_empty_title),
                     subtitle =
                         if (uiState.searchQuery.isNotBlank()) {
-                            "Try a different search"
+                            stringResource(R.string.library_search_empty_subtitle)
                         } else {
-                            "Scan your library to find comics"
+                            stringResource(R.string.library_rescan_empty_subtitle)
                         },
                 )
             }

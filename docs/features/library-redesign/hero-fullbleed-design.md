@@ -1,10 +1,10 @@
 ---
 type: design
 feature: library-redesign
-status: planned
+status: implemented
 tags:
   - type/design
-  - status/planned
+  - status/implemented
   - feature/library-redesign
 ---
 

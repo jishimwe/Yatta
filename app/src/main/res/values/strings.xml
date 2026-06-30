@@ -41,6 +41,10 @@
     <string name="reader_page_grid_open">Page grid</string>
     <string name="reader_page_grid_close">Close grid</string>
     <string name="reader_page_grid_title">Pages</string>
+    <string name="reader_pages_left">%1$d left</string>
+    <string name="reader_page_of_total">of %1$d</string>
+    <string name="reader_page_slash_total">/ %1$d</string>
+    <string name="reader_pages_now">NOW</string>
 
     <!-- Boundary over-pull -->
     <string name="reader_overpull_next">NEXT</string>
@@ -55,4 +59,55 @@
     <string name="reader_page_actions_open">Page actions</string>
     <string name="reader_page_actions_cover_updating">Updating cover…</string>
     <string name="reader_page_actions_info_detail">Page %1$d of %2$d</string>
+
+    <!-- Library Screen -->
+    <string name="library_empty_title">No library yet</string>
+    <string name="library_empty_subtitle">Tap + (top right) to add your comics folder</string>
+    <string name="library_search_placeholder">Search series…</string>
+    <string name="library_search_close_desc">Close search</string>
+    <string name="library_search_icon_desc">Search</string>
+    <string name="library_rescan_desc">Re-scan</string>
+    <string name="library_add_folder_desc">Add library folder</string>
+    <string name="library_scan_failed">Scan failed: %1$s</string>
+    <string name="library_scanning_progress">Scanning %1$d/%2$d comics…</string>
+    <string name="library_scanning_generic">Scanning…</string>
+    <string name="library_section_recently_added">Recently added</string>
+    <plurals name="library_series_count">
+        <item quantity="one">%1$d series</item>
+        <item quantity="other">%1$d series</item>
+    </plurals>
+    <string name="library_search_empty_title">No series found</string>
+    <string name="library_search_empty_subtitle">Try a different search</string>
+    <string name="library_rescan_empty_subtitle">Scan your library to find comics</string>
+
+    <!-- Series Detail Screen -->
+    <string name="series_volume_format">Vol. %1$d</string>
+    <string name="series_issue_unknown">Issue ?</string>
+    <string name="series_eyebrow_continue">CONTINUE READING</string>
+    <string name="series_eyebrow_default">SERIES</string>
+    <plurals name="series_issue_count">
+        <item quantity="one">%1$d issue</item>
+        <item quantity="other">%1$d issues</item>
+    </plurals>
+    <string name="series_featured_continue">Continue Reading</string>
+    <string name="series_featured_start">Start Reading</string>
+    <string name="reader_page_indicator_short">p. %1$d/%2$d</string>
+
+    <!-- Hero Carousel -->
+    <string name="hero_eyebrow_continue">CONTINUE READING</string>
+    <string name="hero_eyebrow_recent">RECENTLY ADDED</string>
+    <string name="hero_eyebrow_library">YOUR LIBRARY</string>
+    <string name="comic_untitled_fallback">Untitled</string>
+    <string name="hero_cta_resume">Resume</string>
+    <string name="hero_cta_open">Open</string>
+
+    <!-- Worker Errors -->
+    <string name="error_missing_comic_uri">Missing comic URI</string>
+    <string name="error_cannot_read_archive">Cannot read archive</string>
+    <string name="error_pdf_unsupported">PDF conversion is not supported</string>
+    <string name="error_conversion_failed">Conversion failed</string>
+    <string name="error_write_back_failed">Write-back to storage failed</string>
+    <string name="error_missing_root_uri">Missing root URI</string>
+    <string name="error_missing_library_id">Missing library ID</string>
 </resources>
+

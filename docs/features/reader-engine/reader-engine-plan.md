@@ -1,10 +1,10 @@
 ---
 type: plan
 feature: reader-engine
-status: complete  # 1a-i ✓ 1a-ii ✓ 1b ✓ 1c ✓
+status: complete
 tags:
   - type/plan
-  - status/in-progress
+  - status/complete
   - feature/reader-engine
 ---
 

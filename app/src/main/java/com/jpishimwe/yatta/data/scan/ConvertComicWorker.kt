@@ -13,6 +13,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.github.junrar.Archive
+import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.data.LibraryRepository
 import com.jpishimwe.yatta.di.IoDispatcher
 import com.jpishimwe.yatta.reader.ArchiveFormat
@@ -89,7 +90,7 @@ class ConvertComicWorker
                     inputData.getString(KEY_COMIC_URI)
                         ?: return@withContext Result.failure(
                             workDataOf(
-                                KEY_ERROR to "Missing comic URI",
+                                KEY_ERROR to applicationContext.getString(R.string.error_missing_comic_uri),
                             ),
                         )
                 val uri = Uri.parse(uriStr)
@@ -103,7 +104,7 @@ class ConvertComicWorker
                     }.getOrNull()
                         ?: return@withContext Result.failure(
                             workDataOf(
-                                KEY_ERROR to "Cannot read archive",
+                                KEY_ERROR to applicationContext.getString(R.string.error_cannot_read_archive),
                             ),
                         )
 
@@ -116,12 +117,12 @@ class ConvertComicWorker
                         return@withContext Result.failure(
                             workDataOf(
                                 KEY_ERROR to
-                                    "RAR5 cannot be converted in-app — use 7-Zip or WinRAR externally",
+                                    applicationContext.getString(R.string.reader_error_rar5),
                             ),
                         )
                     ArchiveFormat.Pdf ->
                         return@withContext Result.failure(
-                            workDataOf(KEY_ERROR to "PDF conversion is not supported"),
+                            workDataOf(KEY_ERROR to applicationContext.getString(R.string.error_pdf_unsupported)),
                         )
                     else -> Unit
                 }
@@ -147,7 +148,7 @@ class ConvertComicWorker
                     }.getOrDefault(false)
 
                 if (!convertOk) {
-                    return@withContext Result.failure(workDataOf(KEY_ERROR to "Conversion failed"))
+                    return@withContext Result.failure(workDataOf(KEY_ERROR to applicationContext.getString(R.string.error_conversion_failed)))
                 }
 
                 setProgress(workDataOf(KEY_PROGRESS to 80))
@@ -169,7 +170,7 @@ class ConvertComicWorker
                 if (!writeOk) {
                     return@withContext Result.failure(
                         workDataOf(
-                            KEY_ERROR to "Write-back to storage failed",
+                            KEY_ERROR to applicationContext.getString(R.string.error_write_back_failed),
                         ),
                     )
                 }

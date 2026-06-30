@@ -60,6 +60,9 @@ import com.jpishimwe.yatta.model.Series
 import com.jpishimwe.yatta.ui.theme.BricolageGrotesque
 import com.jpishimwe.yatta.ui.theme.HankenGrotesk
 import com.jpishimwe.yatta.ui.theme.YattaTheme
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
+import com.jpishimwe.yatta.R
 import kotlinx.coroutines.delay
 
 val HeroCoverBottomOverflow = 20.dp
@@ -154,6 +157,7 @@ fun HeroCarousel(
                     page = pages[p],
                     kind = heroContent.kind,
                     isExpanded = isExpanded,
+                    seedColor = seedColor,
                     onComicTap = onComicTap,
                     onSeriesTap = onSeriesTap,
                 )
@@ -163,12 +167,16 @@ fun HeroCarousel(
                 Box(
                     modifier =
                         Modifier
-                            .align(Alignment.CenterEnd)
+                            .align(Alignment.TopCenter)
                             .width(coverWidth)
-                            .padding(bottom = Spacing.md),
+                            .padding(bottom = Spacing.md, top = Spacing.md),
                     contentAlignment = Alignment.BottomCenter,
                 ) {
-                    HeroDots(pageCount = pages.size, current = pagerState.currentPage)
+                    HeroDots(
+                        pageCount = pages.size,
+                        current = pagerState.currentPage,
+                        seedColor = seedColor,
+                    )
                 }
             }
 
@@ -176,6 +184,7 @@ fun HeroCarousel(
                 page = pages[pagerState.currentPage],
                 kind = heroContent.kind,
                 startPadding = if (isExpanded) coverWidth + Spacing.xl + Spacing.md else Spacing.lg,
+                seedColor = seedColor,
                 onComicTap = onComicTap,
                 onSeriesTap = onSeriesTap,
                 modifier = Modifier.align(Alignment.BottomStart),
@@ -189,13 +198,14 @@ private fun HeroForeground(
     page: HeroPage,
     kind: HeroKind,
     isExpanded: Boolean,
+    seedColor: Color,
     onComicTap: (ComicWithProgress) -> Unit,
     onSeriesTap: (Long) -> Unit,
 ) {
     if (isExpanded) {
-        HeroForegroundRow(page, kind, onComicTap, onSeriesTap)
+        HeroForegroundRow(page, kind, seedColor, onComicTap, onSeriesTap)
     } else {
-        HeroForegroundColumn(page, kind, onComicTap, onSeriesTap)
+        HeroForegroundColumn(page, kind, seedColor, onComicTap, onSeriesTap)
     }
 }
 
@@ -203,6 +213,7 @@ private fun HeroForeground(
 private fun HeroForegroundRow(
     page: HeroPage,
     kind: HeroKind,
+    seedColor: Color,
     onComicTap: (ComicWithProgress) -> Unit,
     onSeriesTap: (Long) -> Unit,
 ) {
@@ -225,7 +236,7 @@ private fun HeroForegroundRow(
                     .statusBarsPadding()
                     .padding(start = Spacing.md, top = Spacing.lg, bottom = Spacing.lg),
         ) {
-            HeroTextBlock(page, kind)
+            HeroTextBlock(page, kind, seedColor)
         }
     }
 }
@@ -234,6 +245,7 @@ private fun HeroForegroundRow(
 private fun HeroForegroundColumn(
     page: HeroPage,
     kind: HeroKind,
+    seedColor: Color,
     onComicTap: (ComicWithProgress) -> Unit,
     onSeriesTap: (Long) -> Unit,
 ) {
@@ -246,7 +258,7 @@ private fun HeroForegroundColumn(
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        HeroTextBlock(page, kind, centered = true)
+        HeroTextBlock(page, kind, seedColor, centered = true)
     }
 }
 
@@ -254,42 +266,46 @@ private fun HeroForegroundColumn(
 private fun HeroTextBlock(
     page: HeroPage,
     kind: HeroKind,
+    seedColor: Color,
     centered: Boolean = false,
 ) {
     val eyebrow =
         when {
-            page is HeroPage.Tome -> "CONTINUE READING"
-            kind == HeroKind.RecentlyAdded -> "RECENTLY ADDED"
-            else -> "YOUR LIBRARY"
+            page is HeroPage.Tome -> stringResource(R.string.hero_eyebrow_continue)
+            kind == HeroKind.RecentlyAdded -> stringResource(R.string.hero_eyebrow_recent)
+            else -> stringResource(R.string.hero_eyebrow_library)
         }
     val title =
         when (page) {
             is HeroPage.Tome ->
-                page.comic.comic.title ?: page.comic.comic.seriesName ?: "Untitled"
+                page.comic.comic.title ?: page.comic.comic.seriesName ?: stringResource(R.string.comic_untitled_fallback)
             is HeroPage.SeriesPage -> page.series.name
         }
     val subtitle: String? =
         when (page) {
             is HeroPage.Tome -> null
-            is HeroPage.SeriesPage ->
-                "${page.series.comicCount} " +
-                    if (page.series.comicCount == 1) "issue" else "issues"
+            is HeroPage.SeriesPage -> {
+                LocalContext.current.resources.getQuantityString(
+                    R.plurals.series_issue_count,
+                    page.series.comicCount,
+                    page.series.comicCount
+                )
+            }
         }
 
     val align = if (centered) TextAlign.Center else TextAlign.Start
 
-//    Text(
-//        text = eyebrow,
-//        style =
-//            MaterialTheme.typography.labelSmall.copy(
-//                fontFamily = HankenGrotesk,
-//                fontWeight = FontWeight.Bold,
-//                letterSpacing = 0.24.em,
-//                color = MaterialTheme.colorScheme.primary,
-//            ),
-//        textAlign = align,
-//    )
-//    Spacer(Modifier.height(Spacing.xs))
+    Text(
+        text = eyebrow,
+        style =
+            MaterialTheme.typography.labelSmall.copy(
+                fontFamily = HankenGrotesk,
+                fontWeight = FontWeight.Bold,
+                color = seedColor,
+            ),
+        textAlign = align,
+    )
+    Spacer(Modifier.height(Spacing.xs))
     Text(
         text = title,
         style =
@@ -317,10 +333,11 @@ private fun HeroTextBlock(
 private fun HeroCta(
     page: HeroPage,
     @Suppress("UNUSED_PARAMETER") kind: HeroKind,
+    seedColor: Color,
     onComicTap: (ComicWithProgress) -> Unit,
     onSeriesTap: (Long) -> Unit,
 ) {
-    val label = if (page is HeroPage.Tome) "Resume" else "Open"
+    val label = if (page is HeroPage.Tome) stringResource(R.string.hero_cta_resume) else stringResource(R.string.hero_cta_open)
     Button(
         onClick = {
             when (page) {
@@ -328,10 +345,15 @@ private fun HeroCta(
                 is HeroPage.SeriesPage -> onSeriesTap(page.series.id)
             }
         },
-        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+        colors = ButtonDefaults.buttonColors(containerColor = seedColor),
         shape = RoundedCornerShape(50),
     ) {
-        Text(label, fontFamily = HankenGrotesk, fontWeight = FontWeight.SemiBold)
+        Text(
+            label,
+            fontFamily = HankenGrotesk,
+            fontWeight = FontWeight.SemiBold,
+            color = Color.White,
+        )
     }
 }
 
@@ -340,6 +362,7 @@ private fun HeroBottomStrip(
     page: HeroPage,
     kind: HeroKind,
     startPadding: Dp,
+    seedColor: Color,
     onComicTap: (ComicWithProgress) -> Unit,
     onSeriesTap: (Long) -> Unit,
     modifier: Modifier = Modifier,
@@ -354,11 +377,15 @@ private fun HeroBottomStrip(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
-        HeroCta(page, kind, onComicTap, onSeriesTap)
+        HeroCta(page, kind, seedColor, onComicTap, onSeriesTap)
         if (page is HeroPage.Tome) {
-            CoverProgress(page.comic.progressFraction, modifier = Modifier.weight(1f))
+            CoverProgress(
+                page.comic.progressFraction,
+                modifier = Modifier.weight(1f),
+                color = seedColor,
+            )
             Text(
-                "p. ${(page.comic.progress?.page ?: 0) + 1}/${page.comic.comic.pageCount}",
+                stringResource(R.string.reader_page_indicator_short, (page.comic.progress?.page ?: 0) + 1, page.comic.comic.pageCount),
                 style = MaterialTheme.typography.labelSmall,
                 color = Color.White.copy(alpha = 0.75f),
             )
@@ -404,6 +431,7 @@ private fun HeroCoverThumb(
 private fun HeroDots(
     pageCount: Int,
     current: Int,
+    seedColor: Color,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -417,9 +445,9 @@ private fun HeroDots(
                     modifier =
                         Modifier
                             .height(6.dp)
-                            .width(16.dp)
+                            .width(24.dp)
                             .clip(RoundedCornerShape(50))
-                            .background(MaterialTheme.colorScheme.primary),
+                            .background(seedColor),
                 )
             } else {
                 Box(
@@ -427,7 +455,7 @@ private fun HeroDots(
                         Modifier
                             .size(6.dp)
                             .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)),
+                            .background(Color.White.copy(alpha = 0.3f)),
                 )
             }
         }

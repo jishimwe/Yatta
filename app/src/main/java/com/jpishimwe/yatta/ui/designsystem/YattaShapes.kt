@@ -4,10 +4,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
 
 object YattaShapes {
-    val cover = RoundedCornerShape(12.dp)
-    val chip = RoundedCornerShape(8.dp)
-    val card = RoundedCornerShape(16.dp)
-    val hero = RoundedCornerShape(20.dp)
+    val cover = RoundedCornerShape(8.dp)
+    val chip = RoundedCornerShape(4.dp)
+    val card = RoundedCornerShape(12.dp)
+    val hero = RoundedCornerShape(16.dp)
     val fab = RoundedCornerShape(20.dp)
 }
 

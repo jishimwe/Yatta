@@ -1,10 +1,10 @@
 ---
 type: plan
 feature: page-thumbnails
-status: planned
+status: implemented
 tags:
   - type/plan
-  - status/planned
+  - status/implemented
   - feature/page-thumbnails
 ---
 

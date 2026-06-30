@@ -8,6 +8,7 @@ import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
+import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.data.LibraryRepository
 import com.jpishimwe.yatta.di.IoDispatcher
 import com.jpishimwe.yatta.model.ComicMetadata
@@ -65,10 +66,10 @@ class LibraryScanWorker
                 val rootUriStr =
                     inputData.getString(KEY_ROOT_URI)
                         ?: return@withContext Result.failure(
-                            workDataOf(KEY_ERROR to "Missing root URI"),
+                            workDataOf(KEY_ERROR to applicationContext.getString(R.string.error_missing_root_uri)),
                         )
                 if (libraryId == -1L) {
-                    return@withContext Result.failure(workDataOf(KEY_ERROR to "Missing library ID"))
+                    return@withContext Result.failure(workDataOf(KEY_ERROR to applicationContext.getString(R.string.error_missing_library_id)))
                 }
 
                 val rootUri = Uri.parse(rootUriStr)
