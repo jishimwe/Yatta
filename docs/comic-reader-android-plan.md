@@ -536,6 +536,10 @@ A running list of refinements deliberately deferred to a dedicated **polishing p
 - **"Recently added" rail.** Give the recently-added section a **"See all"** affordance and house it in a proper panel/container rather than a bare rail.
 - **Series volume-count indicator.** On a series card, show the number of volumes it contains (e.g. a top-right badge).
 - **Volume page-count indicator.** On a volume/comic card, show its page count (e.g. a top-right badge).
+- **"Recently added" — group by series + read-next.** Group the recently-added covers **by series** instead of listing individual volumes; tapping a cover opens the **series detail**, and the series surface gains a button to **read the first unread volume**. (Refines the "Recently added" rail and "Series card — explicit read affordance" items above.) *(2026-06-30)*
+- **Series cover = first or in-progress tome.** On the home/main screen, a series' displayed cover should be either its **first tome's** cover or, when the series is in progress, the **currently-reading volume's** cover (driven by `ReadProgress`). *(2026-06-30)*
+- **Read-volume checkmark badge.** In series detail, mark already-read volumes with a **checkmark-style badge** on their cover. *(2026-06-30)*
+- **Taller top panel?** Consider making the home top panel / hero taller — to evaluate on device. *(2026-06-30)*
 
 **Content & copy**
 - **Title standardisation.** Normalise displayed names to drop redundant trailing info — render a clean `Series name — Vol. NN` (or `Tome NN` / `Chapter NNNN`) form rather than the raw filename-derived string.
