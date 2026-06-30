@@ -42,15 +42,43 @@
               "type": "markdown",
               "state": {
                 "file": "docs/comic-reader-android-plan.md",
-                "mode": "source",
+                "mode": "preview",
                 "source": false
               },
               "icon": "lucide-file",
               "title": "comic-reader-android-plan"
             }
+          },
+          {
+            "id": "769436ba65b76628",
+            "type": "leaf",
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "docs/features/ship-to-device/ship-to-device-plan.md",
+                "mode": "preview",
+                "source": false
+              },
+              "icon": "lucide-file",
+              "title": "ship-to-device-plan"
+            }
+          },
+          {
+            "id": "d323535e26d2bf48",
+            "type": "leaf",
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "docs/features/polish-01-drag-to-dismiss-reveal/polish-01-drag-to-dismiss-reveal-plan.md",
+                "mode": "source",
+                "source": false
+              },
+              "icon": "lucide-file",
+              "title": "polish-01-drag-to-dismiss-reveal-plan"
+            }
           }
         ],
-        "currentTab": 2
+        "currentTab": 4
       }
     ],
     "direction": "vertical"
@@ -82,7 +110,7 @@
             "state": {
               "type": "search",
               "state": {
-                "query": "tag:#status/planned",
+                "query": "",
                 "matchingCase": false,
                 "explainSearch": false,
                 "collapseAll": false,
@@ -123,7 +151,7 @@
             "state": {
               "type": "backlink",
               "state": {
-                "file": "docs/comic-reader-android-plan.md",
+                "file": "docs/features/polish-01-drag-to-dismiss-reveal/polish-01-drag-to-dismiss-reveal-plan.md",
                 "collapseAll": true,
                 "extraContext": false,
                 "sortOrder": "alphabetical",
@@ -133,7 +161,7 @@
                 "unlinkedCollapsed": true
               },
               "icon": "links-coming-in",
-              "title": "Backlinks for comic-reader-android-plan"
+              "title": "Backlinks for polish-01-drag-to-dismiss-reveal-plan"
             }
           },
           {
@@ -142,12 +170,12 @@
             "state": {
               "type": "outgoing-link",
               "state": {
-                "file": "docs/comic-reader-android-plan.md",
+                "file": "docs/features/polish-01-drag-to-dismiss-reveal/polish-01-drag-to-dismiss-reveal-plan.md",
                 "linksCollapsed": false,
                 "unlinkedCollapsed": true
               },
               "icon": "links-going-out",
-              "title": "Outgoing links from comic-reader-android-plan"
+              "title": "Outgoing links from polish-01-drag-to-dismiss-reveal-plan"
             }
           },
           {
@@ -185,13 +213,13 @@
             "state": {
               "type": "outline",
               "state": {
-                "file": "docs/comic-reader-android-plan.md",
+                "file": "docs/features/polish-01-drag-to-dismiss-reveal/polish-01-drag-to-dismiss-reveal-plan.md",
                 "followCursor": false,
                 "showSearch": false,
                 "searchQuery": ""
               },
               "icon": "lucide-list",
-              "title": "Outline of comic-reader-android-plan"
+              "title": "Outline of polish-01-drag-to-dismiss-reveal-plan"
             }
           }
         ],
@@ -212,43 +240,46 @@
       "bases:Create new base": false
     }
   },
-  "active": "8b859b2ba62b579c",
+  "active": "d323535e26d2bf48",
   "lastOpenFiles": [
+    "app/build/outputs/apk/release/output-metadata.json",
+    "app/build/outputs/apk/release/baselineProfiles/0/app-release.dm",
+    "app/build/outputs/apk/release/baselineProfiles/1/app-release.dm",
+    "app/build/outputs/apk/release/baselineProfiles/1",
+    "app/build/outputs/apk/release/baselineProfiles/0",
+    "app/build/outputs/apk/release/baselineProfiles",
+    "app/build/intermediates/incremental/packageRelease/tmp/release/zip-cache/androidResources",
+    "app/build/intermediates/incremental/packageRelease/tmp/release/zip-cache/javaResources0",
+    "app/build/outputs/apk/release/app-release.apk",
+    "app/build/intermediates/incremental/packageRelease/tmp/release/dex-renamer-state.txt",
+    "app/build/intermediates/shrunk_resources_proto_format/release/minifyReleaseWithR8/shrunk-resources-proto-format-release.ap_",
+    "docs/features/ship-to-device/ship-to-device-design.md",
+    "docs/features/ship-to-device/ship-to-device-plan.md",
+    "app/build/intermediates/merged-not-compiled-resources/release/drawable-nodpi-v4/haze_noise.webp",
+    "app/build/intermediates/merged-not-compiled-resources/release/mipmap-xxxhdpi-v4/ic_launcher_round.webp",
+    "app/build/intermediates/merged-not-compiled-resources/release/mipmap-xxxhdpi-v4/ic_launcher_foreground.webp",
+    "app/build/intermediates/merged-not-compiled-resources/release/mipmap-xxxhdpi-v4/ic_launcher.webp",
+    "app/build/intermediates/merged-not-compiled-resources/release/drawable-hdpi-v4/notification_oversize_large_icon_bg.png",
+    "app/build/intermediates/merged-not-compiled-resources/release/drawable-hdpi-v4/notify_panel_notification_icon_bg.png",
+    "app/build/intermediates/merged-not-compiled-resources/release/drawable-hdpi-v4/notification_bg_normal_pressed.9.png",
+    "app/build/intermediates/merged-not-compiled-resources/release/drawable-hdpi-v4/notification_bg_low_normal.9.png",
+    "app/build/intermediates/merged-not-compiled-resources/release/drawable-hdpi-v4/notification_bg_normal.9.png",
+    "app/build/intermediates/merged-not-compiled-resources/release/drawable-hdpi-v4/notification_bg_low_pressed.9.png",
+    "docs/comic-reader-android-plan.md",
+    "docs/features/cover-resolution/cover-resolution-plan.md",
     "docs/features/polish-09-string-externalisation/polish-09-string-externalisation-plan.md",
-    "docs/features/polish-09-string-externalisation/polish-09-string-externalisation-plan.md.tmp.39520.47e88f66cecd",
-    "docs/features/polish-09-string-externalisation",
     "docs/features/polish-08-title-standardisation/polish-08-title-standardisation-plan.md",
-    "docs/features/polish-08-title-standardisation/polish-08-title-standardisation-plan.md.tmp.39520.a289bbac5279",
-    "docs/features/polish-08-title-standardisation",
     "docs/features/polish-07-hero-height/polish-07-hero-height-plan.md",
-    "docs/features/polish-07-hero-height/polish-07-hero-height-plan.md.tmp.39520.4d3fdabde7fa",
-    "docs/features/polish-07-hero-height",
     "docs/features/polish-06-recently-added/polish-06-recently-added-plan.md",
-    "docs/features/polish-06-recently-added/polish-06-recently-added-plan.md.tmp.39520.c33c216f6b57",
-    "docs/features/polish-06-recently-added",
     "docs/features/polish-05-series-page-grid/polish-05-series-page-grid-plan.md",
-    "docs/features/polish-05-series-page-grid/polish-05-series-page-grid-plan.md.tmp.39520.2257c04d60fb",
-    "docs/features/polish-05-series-page-grid",
     "docs/features/polish-04-series-read-affordances/polish-04-series-read-affordances-plan.md",
     "docs/features/polish-03-card-badges/polish-03-card-badges-plan.md",
     "docs/features/polish-02-series-card-cover/polish-02-series-card-cover-plan.md",
     "docs/features/polish-01-drag-to-dismiss-reveal/polish-01-drag-to-dismiss-reveal-plan.md",
     "docs/features/reader-power/reader-power-plan.md",
-    "docs/comic-reader-android-plan.md",
     "docs/features/reader-tracker/reader-tracker-plan.md",
-    "docs/features/cover-resolution/cover-resolution-plan.md",
     "docs/features/page-filters/page-filters-plan.md",
     "docs/features/library-redesign/hero-fullbleed-plan.md",
-    "app/build/intermediates/packaged_res/debug/packageDebugResources/mipmap-mdpi-v4/ic_launcher_round.webp",
-    "app/build/intermediates/packaged_res/debug/packageDebugResources/mipmap-mdpi-v4/ic_launcher_foreground.webp",
-    "app/build/intermediates/packaged_res/debug/packageDebugResources/mipmap-mdpi-v4/ic_launcher.webp",
-    "app/build/intermediates/packaged_res/debug/packageDebugResources/mipmap-xxxhdpi-v4/ic_launcher_round.webp",
-    "app/build/intermediates/packaged_res/debug/packageDebugResources/mipmap-xxxhdpi-v4/ic_launcher.webp",
-    "app/build/intermediates/packaged_res/debug/packageDebugResources/mipmap-xxxhdpi-v4/ic_launcher_foreground.webp",
-    "app/build/intermediates/packaged_res/debug/packageDebugResources/mipmap-xhdpi-v4/ic_launcher_round.webp",
-    "app/build/intermediates/packaged_res/debug/packageDebugResources/mipmap-xhdpi-v4/ic_launcher_foreground.webp",
-    "app/build/intermediates/packaged_res/debug/packageDebugResources/mipmap-xhdpi-v4/ic_launcher.webp",
-    "app/build/intermediates/packaged_res/debug/packageDebugResources/mipmap-hdpi-v4/ic_launcher_round.webp",
     "docs/features/library-redesign/hero-fullbleed-design.md",
     "docs/features/archive-formats/archive-formats-plan.md",
     "docs/features/archive-formats/archive-formats-design.md",
@@ -256,9 +287,6 @@
     "docs/features/reader-gestures/reader-gestures-plan.md",
     "docs/features/phase5/phase5-plan.md",
     "docs/features/reader-gestures/reader-gestures-design.md",
-    "docs/features/spen-annotation/spen-annotation-plan.md",
-    "docs/features/library-power/library-power-plan.md",
-    "docs/features/page-thumbnails/page-thumbnails-fix-plan.md",
-    "docs/features/window-adaptivity/window-adaptivity-plan.md"
+    "docs/features/spen-annotation/spen-annotation-plan.md"
   ]
 }

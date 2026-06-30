@@ -78,7 +78,19 @@
       "Bash(javap -classpath junrar-7.5.5.jar com.github.junrar.volume.Volume)",
       "Bash(javap -classpath junrar-7.5.5.jar com.github.junrar.io.SeekableReadOnlyFile)",
       "Bash('/c/Program Files/Android/Android Studio/jbr/bin/javap.exe' -classpath C:/Users/ishim/.gradle/caches/modules-2/files-2.1/com.github.junrar/junrar/7.5.5/4b1300aa087b8c4e5e9bbb988e609bbaddfda283/junrar-7.5.5.jar com.github.junrar.Archive)",
-      "Skill(code-review)"
+      "Skill(code-review)",
+      "PowerShell(Get-ChildItem *)",
+      "PowerShell(Test-Path *)",
+      "Bash(./gradlew.bat ktlintFormat -q)",
+      "Bash(./gradlew.bat assembleRelease)",
+      "Bash(./gradlew.bat :app:assembleDebug -q)",
+      "Bash(./gradlew.bat :app:assembleDebug :baselineprofile:assembleDebug -q)",
+      "Bash(./gradlew.bat :baselineprofile:tasks --all)",
+      "Bash(./gradlew.bat :baselineprofile:compileNonMinifiedReleaseKotlin -q)",
+      "Bash(./gradlew.bat :app:assembleDebug :app:assembleNonMinifiedRelease -q)",
+      "Bash(./gradlew.bat ktlintCheck -q)",
+      "Bash(./gradlew.bat :baselineprofile:ktlintCheck -q)",
+      "Bash(./gradlew.bat :baselineprofile:ktlintFormat -q)"
     ]
   }
 }

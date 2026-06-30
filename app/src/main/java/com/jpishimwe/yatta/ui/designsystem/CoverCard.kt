@@ -22,6 +22,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -60,6 +61,8 @@ fun CoverCard(
             modifier
                 .clip(YattaShapes.cover)
                 .clickable(onClick = onClick)
+                // Macrobenchmark UI-tree anchor for the :baselineprofile generator journey.
+                .testTag("cover_card")
                 .semantics { contentDescription = title },
     ) {
         Box(

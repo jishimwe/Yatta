@@ -24,4 +24,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "Yatta"
 include(":app")
+include(":baselineprofile")
  

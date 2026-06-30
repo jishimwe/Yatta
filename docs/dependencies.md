@@ -91,6 +91,15 @@ All dependencies are managed via the Gradle version catalog: `gradle/libs.versio
 |------------------------|---------|-------------------------------|--------------------------------|
 | ktlint (Gradle plugin) | 14.2.0  | org.jlleitschuh.gradle.ktlint | `ktlintFormat` / `ktlintCheck` |
 
+### Release / Baseline Profile (Phase 6 — [[ship-to-device-design]])
+
+| Library                       | Version       | Group ID                  | Notes                                                          |
+|--------------------------------|---------------|-----------------------------|-------------------------------------------------------------------|
+| Baseline Profile Gradle plugin | 1.5.0-alpha06 | androidx.baselineprofile  | **Pre-release** — stable 1.4.1 doesn't support AGP 9, see below   |
+| Macrobenchmark                 | 1.5.0-alpha06 | androidx.benchmark        | `benchmark-macro-junit4`, used by `:baselineprofile`'s `BaselineProfileGenerator` |
+| Profile Installer              | 1.4.1         | androidx.profileinstaller | Stable; applies the bundled profile on first run on a sideloaded install |
+| UiAutomator                    | 2.3.0         | androidx.test.uiautomator | Drives the Macrobenchmark UI journey via `By.res()` / `UiDevice`  |
+
 ## Format / Decode Libraries — added when their phase arrives
 
 These are **not in the catalog yet**. They slot in behind the `ComicSource` interface so the rest of
@@ -116,6 +125,23 @@ Use the **independent** version format (e.g. `2.3.5`), **not** the old `{kotlin}
 
 AGP 9 bundles Kotlin 2.2.10; you cannot downgrade below it. No separate `kotlin-android` plugin
 or explicit Kotlin stdlib is needed. The **`kotlin-compose` plugin is still required**.
+
+### Baseline Profile plugin requires the 1.5.0-alpha track
+
+`androidx.baselineprofile` / `androidx.benchmark` stable releases through 1.4.1 configure the
+`com.android.test` module via an `android.build.api.variant.TestExtension` class that AGP 9 removed
+(replaced by `TestAndroidComponentsExtension`). Applying the plugin with 1.4.1 against AGP 9.0.1
+fails at configuration time: `Extension of type 'TestExtension' does not exist`. AndroidX's own
+1.5.0 release notes confirm this — the max supported AGP was bumped starting at `1.5.0-alpha01`. Use
+`1.5.0-alpha06` (or later) until a 1.5.0 **stable** ships; re-verify the exact stable version next
+time this module's dependencies are touched.
+
+Two DSL details that differ from most blog posts/tutorials (written against 1.2.x–1.4.x):
+- `automaticGenerationDuringBuild` lives on the **consumer** (`:app`) module's `baselineProfile {}`
+  extension, not the **producer** (`:baselineprofile`) module's — putting it in the producer module
+  fails with `Unresolved reference`.
+- The producer module's `baselineProfile {}` block (type `BaselineProfileProducerExtension`) only
+  takes generation-strategy properties like `useConnectedDevices`.
 
 ### Compose Compiler
 
@@ -187,3 +213,5 @@ dependencies {
 | `No tests found` | Missing `junit-platform-launcher` | Add `testRuntimeOnly(libs.junit5.launcher)` |
 | Coil images not loading | Old `io.coil-kt` group | Use `io.coil-kt.coil3` |
 | Compose compiler errors | Using the old compiler dependency | Apply the `kotlin-compose` plugin instead |
+| `Extension of type 'TestExtension' does not exist` applying `androidx.baselineprofile` | Plugin version < 1.5.0-alpha01 with AGP 9 | Use `1.5.0-alpha06`+ (see Baseline Profile note above) |
+| R8 `Missing class com.github.luben.zstd.ZstdInputStream` / `org.slf4j.impl.StaticLoggerBinder` on `assembleRelease` | commons-compress references its optional Zstandard codec and an SLF4J binding, neither of which is on the classpath | `-dontwarn` both in `app/proguard-rules.pro` (already added — see [[ship-to-device-design]]) |

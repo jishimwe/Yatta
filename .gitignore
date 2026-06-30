@@ -13,3 +13,10 @@
 .externalNativeBuild
 .cxx
 local.properties
+/.idea/
+/.claude/
+
+# Release signing — never commit the keystore itself (signing config is env-var-based, see
+# app/build.gradle.kts and docs/features/ship-to-device/ship-to-device-design.md)
+*.jks
+*.keystore

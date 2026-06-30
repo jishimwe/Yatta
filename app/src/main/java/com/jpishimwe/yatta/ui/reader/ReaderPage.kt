@@ -28,6 +28,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
@@ -209,6 +210,8 @@ internal fun PageImageSurface(
         modifier =
             modifier
                 .then(crossAxisModifier)
+                // Macrobenchmark UI-tree anchor for the :baselineprofile generator's pinch-zoom step.
+                .testTag("reader_page")
                 .zoomable(
                     state = zoomableState,
                     onClick = { onToggleChrome() },

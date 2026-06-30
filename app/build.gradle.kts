@@ -4,10 +4,41 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
     alias(libs.plugins.ktlint)
+    alias(libs.plugins.androidx.baselineprofile)
 }
 
 ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
+}
+
+// Profile generation only ever runs explicitly (./gradlew :baselineprofile:generateBaselineProfile
+// against the physical tablet) — never automatically as part of assembleRelease, since CI has no
+// connected device and the committed baseline-prof.txt is what release builds package as-is.
+baselineProfile {
+    automaticGenerationDuringBuild = false
+}
+
+// Release signing — read from environment variables (set by you locally before a signed build, or
+// by CI from secrets in .github/workflows/release.yml). No persistent local file: local signed
+// builds are the exception here, not the daily loop — see ship-to-device-design.md.
+val releaseKeystorePath = System.getenv("RELEASE_KEYSTORE_PATH")
+
+// Fail loudly — but only for release-assembling tasks — when the env var is missing, instead of
+// silently falling back to an unsigned/debug-keyed release APK. Exact task paths only: the
+// Baseline Profile plugin's synthesized "nonMinifiedRelease"/"benchmarkRelease" variants also end
+// in "Release" but aren't the production release artifact and don't need this signing config.
+gradle.taskGraph.whenReady {
+    val releaseAssemblyRequested =
+        allTasks.any { task ->
+            task.path == ":app:assembleRelease" || task.path == ":app:bundleRelease"
+        }
+    if (releaseAssemblyRequested && releaseKeystorePath == null) {
+        throw GradleException(
+            "Release signing config missing: set RELEASE_KEYSTORE_PATH, " +
+                "RELEASE_KEYSTORE_PASSWORD, RELEASE_KEY_ALIAS, and RELEASE_KEY_PASSWORD before " +
+                "building a release. See docs/features/ship-to-device/ship-to-device-design.md.",
+        )
+    }
 }
 
 android {
@@ -29,14 +60,26 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        if (releaseKeystorePath != null) {
+            create("release") {
+                storeFile = file(releaseKeystorePath)
+                storePassword = System.getenv("RELEASE_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("RELEASE_KEY_ALIAS")
+                keyPassword = System.getenv("RELEASE_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release")
         }
     }
     compileOptions {
@@ -108,6 +151,11 @@ dependencies {
     // Haze — backdrop blur for reader chrome (SDK 34 → always hardware RenderEffect path)
     implementation(libs.haze)
     implementation(libs.haze.materials)
+
+    // Baseline Profile — applies the bundled profile on first run / next background dexopt
+    // (required on a sideloaded install since there's no Play cloud-profile delivery)
+    implementation(libs.androidx.profileinstaller)
+    baselineProfile(project(":baselineprofile"))
 
     // Archive formats — random-access ZIP/7z/TAR (CBZ/CB7/CBT) behind ComicSource
     implementation(libs.commons.compress)

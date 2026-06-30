@@ -12,10 +12,15 @@
 #   public *;
 #}
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
+# Preserve line number information for readable release stack traces (deobfuscated via the
+# matching R8 mapping.txt — see docs/features/ship-to-device/ship-to-device-design.md).
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
 
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# commons-compress references these as optional codec/logging backends it never loads on Android:
+# zstd-jni (Zstandard 7z compression — CB7 support here is LZMA2/Deflate/stored only, no Zstd) and
+# an SLF4J binding (none is on the classpath; commons-compress falls back to its NOP logger).
+# Identified from a real assembleRelease R8 run's generated missing_rules.txt, per the plan's
+# "don't pre-guess keep rules" approach.
+-dontwarn com.github.luben.zstd.ZstdInputStream
+-dontwarn org.slf4j.impl.StaticLoggerBinder
