@@ -48,6 +48,7 @@ sealed interface ReaderUiState {
 sealed interface ReaderEvent {
     data class Open(
         val input: ComicInput,
+        val startPage: Int? = null,
     ) : ReaderEvent
 
     data class PageChanged(

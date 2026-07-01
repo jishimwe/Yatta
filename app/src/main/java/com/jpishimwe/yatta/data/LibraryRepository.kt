@@ -90,6 +90,9 @@ class LibraryRepository
 
         suspend fun getComicByUri(uri: String): Comic? = comicDao.getByUri(uri)?.toDomain()
 
+        fun getComicWithProgressById(comicId: Long): Flow<ComicWithProgress?> =
+            comicDao.getComicWithProgressById(comicId).map { it?.toDomain() }
+
         fun getSeriesById(seriesId: Long): Flow<Series?> =
             seriesDao.getSeriesWithStatsById(seriesId).map { it?.toDomain() }
 

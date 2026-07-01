@@ -1,10 +1,24 @@
 package com.jpishimwe.yatta.ui.navigation
 
 import android.net.Uri
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -16,137 +30,177 @@ import com.jpishimwe.yatta.ui.designsystem.LocalAnimatedVisibilityScope
 import com.jpishimwe.yatta.ui.designsystem.LocalSharedTransitionScope
 import com.jpishimwe.yatta.ui.library.LibraryScreen
 import com.jpishimwe.yatta.ui.library.SeriesDetailScreen
+import com.jpishimwe.yatta.ui.library.SeriesPageGridScreen
 import com.jpishimwe.yatta.ui.library.toComicInput
 import com.jpishimwe.yatta.ui.reader.ReaderScreen
 
 private object Routes {
     const val LIBRARY = "library"
     const val SERIES = "library/series/{seriesId}"
-    const val READER = "reader"
     const val ARG_SERIES_ID = "seriesId"
-    const val ARG_URI = "uri"
-    const val ARG_IS_FOLDER = "isFolder"
-    const val ARG_COVER_PATH = "coverPath"
-    const val ARG_COMIC_HASH = "comicHash"
-    const val READER_PATTERN =
-        "$READER?$ARG_URI={$ARG_URI}&$ARG_IS_FOLDER={$ARG_IS_FOLDER}&$ARG_COVER_PATH={$ARG_COVER_PATH}&$ARG_COMIC_HASH={$ARG_COMIC_HASH}"
+    const val PAGES = "library/series/{seriesId}/pages/{comicId}"
+    const val ARG_COMIC_ID = "comicId"
 
     fun series(seriesId: Long) = "library/series/$seriesId"
 
-    fun reader(
-        input: ComicInput,
-        comicHash: String? = null,
-        coverThumbPath: String? = null,
-    ): String {
-        val isFolder = input is ComicInput.Folder
-        val base = "$READER?$ARG_URI=${Uri.encode(input.uri.toString())}&$ARG_IS_FOLDER=$isFolder"
-        val withHash =
-            if (comicHash !=
-                null
-            ) {
-                "$base&$ARG_COVER_PATH=${Uri.encode(
-                    coverThumbPath ?: "",
-                )}&$ARG_COMIC_HASH=${Uri.encode(comicHash)}"
-            } else {
-                base
-            }
-        return withHash
-    }
+    fun pages(
+        seriesId: Long,
+        comicId: Long,
+    ) = "library/series/$seriesId/pages/$comicId"
 }
+
+private data class ActiveReaderInput(
+    val input: ComicInput,
+    val coverPath: String?,
+    val comicHash: String?,
+    val startPage: Int? = null,
+)
+
+private val ActiveReaderInputSaver =
+    Saver<ActiveReaderInput?, Any>(
+        save = { activeInput ->
+            if (activeInput != null) {
+                val isFolder = activeInput.input is ComicInput.Folder
+                listOf(
+                    activeInput.input.uri.toString(),
+                    isFolder,
+                    activeInput.coverPath ?: "",
+                    activeInput.comicHash ?: "",
+                    activeInput.startPage ?: -1,
+                )
+            } else {
+                emptyList<Any>()
+            }
+        },
+        restore = { saved ->
+            val list = saved as? List<*>
+            if (list != null && list.isNotEmpty()) {
+                val uriString = list[0] as String
+                val isFolder = list[1] as Boolean
+                val coverPath = (list[2] as String).takeIf { it.isNotEmpty() }
+                val comicHash = (list[3] as String).takeIf { it.isNotEmpty() }
+                val startPage = (list.getOrNull(4) as? Int)?.takeIf { it != -1 }
+                val input =
+                    if (isFolder) {
+                        ComicInput.Folder(Uri.parse(uriString))
+                    } else {
+                        ComicInput.Archive(Uri.parse(uriString))
+                    }
+                ActiveReaderInput(input, coverPath, comicHash, startPage)
+            } else {
+                null
+            }
+        },
+    )
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun YattaNavHost(navController: NavHostController = rememberNavController()) {
+    var activeReaderInput by rememberSaveable(stateSaver = ActiveReaderInputSaver) {
+        mutableStateOf<ActiveReaderInput?>(null)
+    }
+
     SharedTransitionLayout {
         CompositionLocalProvider(LocalSharedTransitionScope provides this) {
-            NavHost(navController = navController, startDestination = Routes.LIBRARY) {
-                composable(Routes.LIBRARY) {
-                    CompositionLocalProvider(LocalAnimatedVisibilityScope provides this) {
-                        LibraryScreen(
-                            onSeriesTap = { seriesId ->
-                                navController.navigate(Routes.series(seriesId))
-                            },
-                            onComicTap = { cwp ->
-                                val input = cwp.toComicInput()
-                                navController.navigate(
-                                    Routes.reader(
-                                        input,
-                                        cwp.comic.comicHash,
-                                        cwp.comic.coverThumbPath,
-                                    ),
-                                )
-                            },
-                        )
+            Box(modifier = Modifier.fillMaxSize()) {
+                NavHost(navController = navController, startDestination = Routes.LIBRARY) {
+                    composable(Routes.LIBRARY) {
+                        CompositionLocalProvider(LocalAnimatedVisibilityScope provides this) {
+                            LibraryScreen(
+                                onSeriesTap = { seriesId ->
+                                    navController.navigate(Routes.series(seriesId))
+                                },
+                                onComicTap = { cwp ->
+                                    val input = cwp.toComicInput()
+                                    activeReaderInput =
+                                        ActiveReaderInput(
+                                            input = input,
+                                            coverPath = cwp.comic.coverThumbPath,
+                                            comicHash = cwp.comic.comicHash,
+                                        )
+                                },
+                            )
+                        }
+                    }
+
+                    composable(
+                        route = Routes.SERIES,
+                        arguments =
+                            listOf(
+                                navArgument(Routes.ARG_SERIES_ID) { type = NavType.LongType },
+                            ),
+                    ) {
+                        CompositionLocalProvider(LocalAnimatedVisibilityScope provides this) {
+                            SeriesDetailScreen(
+                                onComicTap = { cwp ->
+                                    val input = cwp.toComicInput()
+                                    activeReaderInput =
+                                        ActiveReaderInput(
+                                            input = input,
+                                            coverPath = cwp.comic.coverThumbPath,
+                                            comicHash = cwp.comic.comicHash,
+                                        )
+                                },
+                                onComicGridTap = { cwp ->
+                                    navController.navigate(
+                                        Routes.pages(cwp.comic.seriesId, cwp.comic.id),
+                                    )
+                                },
+                                onBack = { navController.popBackStack() },
+                            )
+                        }
+                    }
+
+                    composable(
+                        route = Routes.PAGES,
+                        arguments =
+                            listOf(
+                                navArgument(Routes.ARG_SERIES_ID) { type = NavType.LongType },
+                                navArgument(Routes.ARG_COMIC_ID) { type = NavType.LongType },
+                            ),
+                    ) {
+                        CompositionLocalProvider(LocalAnimatedVisibilityScope provides this) {
+                            SeriesPageGridScreen(
+                                onBack = { navController.popBackStack() },
+                                onNavigateToReader = { comic, page ->
+                                    val uri = Uri.parse(comic.fileUri)
+                                    val comicInput =
+                                        if (comic.format == "FOLDER") {
+                                            ComicInput.Folder(uri)
+                                        } else {
+                                            ComicInput.Archive(uri)
+                                        }
+                                    activeReaderInput =
+                                        ActiveReaderInput(
+                                            input = comicInput,
+                                            coverPath = comic.coverThumbPath,
+                                            comicHash = comic.comicHash,
+                                            startPage = page,
+                                        )
+                                },
+                            )
+                        }
                     }
                 }
 
-                composable(
-                    route = Routes.SERIES,
-                    arguments =
-                        listOf(
-                            navArgument(Routes.ARG_SERIES_ID) { type = NavType.LongType },
-                        ),
-                ) {
-                    CompositionLocalProvider(LocalAnimatedVisibilityScope provides this) {
-                        SeriesDetailScreen(
-                            onComicTap = { cwp ->
-                                val input = cwp.toComicInput()
-                                navController.navigate(
-                                    Routes.reader(
-                                        input,
-                                        cwp.comic.comicHash,
-                                        cwp.comic.coverThumbPath,
-                                    ),
-                                )
-                            },
-                            onBack = { navController.popBackStack() },
-                        )
-                    }
-                }
-
-                composable(
-                    route = Routes.READER_PATTERN,
-                    arguments =
-                        listOf(
-                            navArgument(Routes.ARG_URI) { type = NavType.StringType },
-                            navArgument(Routes.ARG_IS_FOLDER) {
-                                type = NavType.BoolType
-                                defaultValue = false
-                            },
-                            navArgument(Routes.ARG_COVER_PATH) {
-                                type = NavType.StringType
-                                nullable = true
-                                defaultValue = null
-                            },
-                            navArgument(Routes.ARG_COMIC_HASH) {
-                                type = NavType.StringType
-                                nullable = true
-                                defaultValue = null
-                            },
-                        ),
-                ) { backStackEntry ->
-                    val uriArg = backStackEntry.arguments?.getString(Routes.ARG_URI)
-                    val isFolder =
-                        backStackEntry.arguments?.getBoolean(Routes.ARG_IS_FOLDER) ?: false
-                    val coverPath = backStackEntry.arguments?.getString(Routes.ARG_COVER_PATH)
-                    val comicHash = backStackEntry.arguments?.getString(Routes.ARG_COMIC_HASH)
-
-                    if (uriArg != null) {
-                        val uri = Uri.parse(uriArg)
-                        val input =
-                            if (isFolder) {
-                                ComicInput.Folder(
-                                    uri,
-                                )
-                            } else {
-                                ComicInput.Archive(uri)
-                            }
+                AnimatedContent(
+                    targetState = activeReaderInput,
+                    transitionSpec = {
+                        (
+                            fadeIn(animationSpec = tween(300)) +
+                                scaleIn(initialScale = 0.92f, animationSpec = tween(300))
+                        ).togetherWith(fadeOut(animationSpec = tween(200)))
+                    },
+                    label = "ReaderOverlay",
+                ) { currentActiveInput ->
+                    if (currentActiveInput != null) {
                         CompositionLocalProvider(LocalAnimatedVisibilityScope provides this) {
                             ReaderScreen(
-                                input = input,
-                                onBack = { navController.popBackStack() },
-                                coverThumbPath = coverPath?.takeIf { it.isNotBlank() },
-                                comicHash = comicHash?.takeIf { it.isNotBlank() },
+                                input = currentActiveInput.input,
+                                onBack = { activeReaderInput = null },
+                                coverThumbPath = currentActiveInput.coverPath,
+                                comicHash = currentActiveInput.comicHash,
+                                startPage = currentActiveInput.startPage,
                             )
                         }
                     }

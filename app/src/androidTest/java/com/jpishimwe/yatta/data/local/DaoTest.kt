@@ -110,6 +110,114 @@ class DaoTest {
             assertTrue(series.isEmpty())
         }
 
+    @Test
+    fun seriesCoverQueryWithReadProgress() =
+        runTest {
+            val libId =
+                libraryDao.insert(
+                    LibraryEntity(rootUri = "content://a", displayName = "A", addedAt = 1L),
+                )
+            val seriesId = seriesDao.upsertSeries(libId, "batman", "Batman", null)
+
+            // Insert 3 comics in the series
+            val comicId1 =
+                comicDao.upsertComic(
+                    ComicEntity(
+                        seriesId = seriesId,
+                        fileUri = "content://comic1",
+                        comicHash = "hash1",
+                        format = "CBZ",
+                        pageCount = 20,
+                        addedAt = 1L,
+                        updatedAt = 1L,
+                        contentSignature = 100L,
+                    ),
+                )
+            val comicId2 =
+                comicDao.upsertComic(
+                    ComicEntity(
+                        seriesId = seriesId,
+                        fileUri = "content://comic2",
+                        comicHash = "hash2",
+                        format = "CBZ",
+                        pageCount = 20,
+                        addedAt = 2L,
+                        updatedAt = 2L,
+                        contentSignature = 200L,
+                    ),
+                )
+            val comicId3 =
+                comicDao.upsertComic(
+                    ComicEntity(
+                        seriesId = seriesId,
+                        fileUri = "content://comic3",
+                        comicHash = "hash3",
+                        format = "CBZ",
+                        pageCount = 20,
+                        addedAt = 3L,
+                        updatedAt = 3L,
+                        contentSignature = 300L,
+                    ),
+                )
+
+            // Set thumbnails
+            comicDao.updateCoverThumb(comicId1, "/thumbs/comic1.jpg")
+            comicDao.updateCoverThumb(comicId2, "/thumbs/comic2.jpg")
+            comicDao.updateCoverThumb(comicId3, "/thumbs/comic3.jpg")
+
+            // Set the series cover fallback (comic1)
+            seriesDao.setCoverComicId(seriesId, comicId1)
+
+            // Case 1: Unread. Should fall back to comicId1 cover.
+            val statsUnread = seriesDao.getSeriesWithStatsById(seriesId).first()
+            assertNotNull(statsUnread)
+            assertEquals("/thumbs/comic1.jpg", statsUnread!!.coverThumbPath)
+
+            // Case 2: In progress on middle volume (comic2).
+            // irp.completed = 0 AND irp.page > 0
+            val progress2 =
+                ReadProgressEntity(
+                    comicHash = "hash2",
+                    page = 5,
+                    readingMode = "Single",
+                    direction = "Ltr",
+                    fitMode = "Screen",
+                    completed = false,
+                    lastReadAt = 500L,
+                )
+            readProgressDao.upsert(progress2)
+
+            val statsInProgress = seriesDao.getSeriesWithStatsById(seriesId).first()
+            assertNotNull(statsInProgress)
+            assertEquals("/thumbs/comic2.jpg", statsInProgress!!.coverThumbPath)
+
+            // Case 3: In progress on another volume (comic3) with a later lastReadAt.
+            val progress3 =
+                ReadProgressEntity(
+                    comicHash = "hash3",
+                    page = 1,
+                    readingMode = "Single",
+                    direction = "Ltr",
+                    fitMode = "Screen",
+                    completed = false,
+                    lastReadAt = 600L,
+                )
+            readProgressDao.upsert(progress3)
+
+            val statsInProgressMore = seriesDao.getSeriesWithStatsById(seriesId).first()
+            assertNotNull(statsInProgressMore)
+            assertEquals("/thumbs/comic3.jpg", statsInProgressMore!!.coverThumbPath)
+
+            // Case 4: Fully read (completed = true or completed = 1).
+            // Both comic2 and comic3 are completed now.
+            readProgressDao.upsert(progress2.copy(completed = true, lastReadAt = 700L))
+            readProgressDao.upsert(progress3.copy(completed = true, lastReadAt = 800L))
+
+            val statsCompleted = seriesDao.getSeriesWithStatsById(seriesId).first()
+            assertNotNull(statsCompleted)
+            assertEquals("/thumbs/comic1.jpg", statsCompleted!!.coverThumbPath)
+        }
+
     // ── ComicDao ──────────────────────────────────────────────────────────────
 
     @Test

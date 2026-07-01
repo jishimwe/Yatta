@@ -3,8 +3,8 @@ package com.jpishimwe.yatta.data.scan
 import com.jpishimwe.yatta.di.ThumbnailsDir
 import com.jpishimwe.yatta.reader.ComicSource
 import com.jpishimwe.yatta.reader.PageResult
-import com.jpishimwe.yatta.reader.decode.PageExtractionCache
 import com.jpishimwe.yatta.reader.decode.COVER_THUMB_TARGET_PX
+import com.jpishimwe.yatta.reader.decode.PageExtractionCache
 import com.jpishimwe.yatta.reader.decode.downscaleToJpeg
 import java.io.File
 import javax.inject.Inject

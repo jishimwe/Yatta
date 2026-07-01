@@ -41,6 +41,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -49,6 +51,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.window.core.layout.WindowWidthSizeClass
 import coil3.compose.AsyncImage
+import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.model.Comic
 import com.jpishimwe.yatta.model.ComicWithProgress
 import com.jpishimwe.yatta.model.FitMode
@@ -60,9 +63,6 @@ import com.jpishimwe.yatta.model.Series
 import com.jpishimwe.yatta.ui.theme.BricolageGrotesque
 import com.jpishimwe.yatta.ui.theme.HankenGrotesk
 import com.jpishimwe.yatta.ui.theme.YattaTheme
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.platform.LocalContext
-import com.jpishimwe.yatta.R
 import kotlinx.coroutines.delay
 
 val HeroCoverBottomOverflow = 20.dp
@@ -278,7 +278,8 @@ private fun HeroTextBlock(
     val title =
         when (page) {
             is HeroPage.Tome ->
-                page.comic.comic.title ?: page.comic.comic.seriesName ?: stringResource(R.string.comic_untitled_fallback)
+                page.comic.comic.title ?: page.comic.comic.seriesName
+                    ?: stringResource(R.string.comic_untitled_fallback)
             is HeroPage.SeriesPage -> page.series.name
         }
     val subtitle: String? =
@@ -288,7 +289,7 @@ private fun HeroTextBlock(
                 LocalContext.current.resources.getQuantityString(
                     R.plurals.series_issue_count,
                     page.series.comicCount,
-                    page.series.comicCount
+                    page.series.comicCount,
                 )
             }
         }
@@ -337,7 +338,14 @@ private fun HeroCta(
     onComicTap: (ComicWithProgress) -> Unit,
     onSeriesTap: (Long) -> Unit,
 ) {
-    val label = if (page is HeroPage.Tome) stringResource(R.string.hero_cta_resume) else stringResource(R.string.hero_cta_open)
+    val label =
+        if (page is HeroPage.Tome) {
+            stringResource(
+                R.string.hero_cta_resume,
+            )
+        } else {
+            stringResource(R.string.hero_cta_open)
+        }
     Button(
         onClick = {
             when (page) {
@@ -385,7 +393,11 @@ private fun HeroBottomStrip(
                 color = seedColor,
             )
             Text(
-                stringResource(R.string.reader_page_indicator_short, (page.comic.progress?.page ?: 0) + 1, page.comic.comic.pageCount),
+                stringResource(
+                    R.string.reader_page_indicator_short,
+                    (page.comic.progress?.page ?: 0) + 1,
+                    page.comic.comic.pageCount,
+                ),
                 style = MaterialTheme.typography.labelSmall,
                 color = Color.White.copy(alpha = 0.75f),
             )

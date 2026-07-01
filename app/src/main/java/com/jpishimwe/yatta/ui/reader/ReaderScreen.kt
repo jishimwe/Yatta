@@ -22,10 +22,11 @@ fun ReaderScreen(
     modifier: Modifier = Modifier,
     coverThumbPath: String? = null,
     comicHash: String? = null,
+    startPage: Int? = null,
     viewModel: ReaderViewModel = hiltViewModel(),
 ) {
-    LaunchedEffect(input) {
-        viewModel.onEvent(ReaderEvent.Open(input))
+    LaunchedEffect(input, startPage) {
+        viewModel.onEvent(ReaderEvent.Open(input, startPage))
     }
 
     val state by viewModel.uiState.collectAsStateWithLifecycle()

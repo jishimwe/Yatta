@@ -83,7 +83,7 @@ class ReaderViewModel
 
         fun onEvent(event: ReaderEvent) {
             when (event) {
-                is ReaderEvent.Open -> open(event.input)
+                is ReaderEvent.Open -> open(event.input, startPage = event.startPage)
                 is ReaderEvent.PageChanged -> onPageChanged(event.index)
                 ReaderEvent.ToggleChrome -> toggleChrome()
                 is ReaderEvent.SetReadingMode -> setReadingMode(event.mode)
@@ -146,6 +146,7 @@ class ReaderViewModel
         private fun open(
             input: ComicInput,
             isReopening: Boolean = false,
+            startPage: Int? = null,
         ) {
             _uiState.value = ReaderUiState.Loading(isReopening = isReopening)
             viewModelScope.launch {
@@ -162,11 +163,12 @@ class ReaderViewModel
                 currentComicId = comicId
 
                 val saved = settingsStore.load(comicId)
+                val initialPage = startPage ?: saved?.page ?: 0
 
                 _uiState.value =
                     ReaderUiState.Loaded(
                         pageCount = opened.pageCount,
-                        currentPage = saved?.page ?: 0,
+                        currentPage = initialPage,
                         readingMode = saved?.readingMode ?: ReadingMode.Single,
                         direction = saved?.direction ?: ReadingDirection.Ltr,
                         fitMode = saved?.fitMode ?: FitMode.Screen,

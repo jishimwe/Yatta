@@ -76,6 +76,16 @@
         <item quantity="one">%1$d series</item>
         <item quantity="other">%1$d series</item>
     </plurals>
+    <plurals name="library_volume_count_badge">
+        <item quantity="one">%1$d vol</item>
+        <item quantity="other">%1$d vols</item>
+    </plurals>
+    <plurals name="library_page_count_badge">
+        <item quantity="one">%1$d page</item>
+        <item quantity="other">%1$d pages</item>
+    </plurals>
+    <string name="series_volume_read_desc">Read</string>
+    <string name="library_series_read_desc">Read next volume</string>
     <string name="library_search_empty_title">No series found</string>
     <string name="library_search_empty_subtitle">Try a different search</string>
     <string name="library_rescan_empty_subtitle">Scan your library to find comics</string>

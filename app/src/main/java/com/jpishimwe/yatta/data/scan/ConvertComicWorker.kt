@@ -90,7 +90,8 @@ class ConvertComicWorker
                     inputData.getString(KEY_COMIC_URI)
                         ?: return@withContext Result.failure(
                             workDataOf(
-                                KEY_ERROR to applicationContext.getString(R.string.error_missing_comic_uri),
+                                KEY_ERROR to
+                                    applicationContext.getString(R.string.error_missing_comic_uri),
                             ),
                         )
                 val uri = Uri.parse(uriStr)
@@ -104,7 +105,10 @@ class ConvertComicWorker
                     }.getOrNull()
                         ?: return@withContext Result.failure(
                             workDataOf(
-                                KEY_ERROR to applicationContext.getString(R.string.error_cannot_read_archive),
+                                KEY_ERROR to
+                                    applicationContext.getString(
+                                        R.string.error_cannot_read_archive,
+                                    ),
                             ),
                         )
 
@@ -122,7 +126,10 @@ class ConvertComicWorker
                         )
                     ArchiveFormat.Pdf ->
                         return@withContext Result.failure(
-                            workDataOf(KEY_ERROR to applicationContext.getString(R.string.error_pdf_unsupported)),
+                            workDataOf(
+                                KEY_ERROR to
+                                    applicationContext.getString(R.string.error_pdf_unsupported),
+                            ),
                         )
                     else -> Unit
                 }
@@ -148,7 +155,12 @@ class ConvertComicWorker
                     }.getOrDefault(false)
 
                 if (!convertOk) {
-                    return@withContext Result.failure(workDataOf(KEY_ERROR to applicationContext.getString(R.string.error_conversion_failed)))
+                    return@withContext Result.failure(
+                        workDataOf(
+                            KEY_ERROR to
+                                applicationContext.getString(R.string.error_conversion_failed),
+                        ),
+                    )
                 }
 
                 setProgress(workDataOf(KEY_PROGRESS to 80))
@@ -170,7 +182,8 @@ class ConvertComicWorker
                 if (!writeOk) {
                     return@withContext Result.failure(
                         workDataOf(
-                            KEY_ERROR to applicationContext.getString(R.string.error_write_back_failed),
+                            KEY_ERROR to
+                                applicationContext.getString(R.string.error_write_back_failed),
                         ),
                     )
                 }

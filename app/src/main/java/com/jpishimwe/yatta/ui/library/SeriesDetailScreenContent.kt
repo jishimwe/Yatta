@@ -51,6 +51,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -58,7 +59,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import coil3.compose.AsyncImage
-import androidx.compose.ui.platform.LocalContext
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.model.ComicWithProgress
 import com.jpishimwe.yatta.reader.ComicInput
@@ -77,16 +77,45 @@ import com.jpishimwe.yatta.ui.theme.HankenGrotesk
 import com.jpishimwe.yatta.ui.theme.YattaTheme
 
 /**
- * Selects the featured comic for the series header: the in-progress tome (page > 0) with the most
- * recent [lastReadAt], falling back to the first tome. Returns null for an empty list.
+ * Selects the next read target for a series:
+ * 1. Most-recently-read in-progress tome.
+ * 2. First unread tome (in issue-number order).
+ * 3. First tome (fallback when all are read).
  */
-fun selectFeaturedComic(comics: List<ComicWithProgress>): ComicWithProgress? {
+fun selectReadTarget(comics: List<ComicWithProgress>): ComicWithProgress? {
+    if (comics.isEmpty()) return null
+
+    // 1. Most-recently-read in-progress tome
     val inProgress =
         comics
             .filter { it.progress != null && !it.progress.completed && it.progress.page > 0 }
             .maxByOrNull { it.progress!!.lastReadAt }
-    return inProgress ?: comics.firstOrNull()
+    if (inProgress != null) return inProgress
+
+    // 2. First unread tome (in issue-number order)
+    val sortedComics =
+        comics.sortedWith(
+            compareBy<ComicWithProgress> {
+                it.comic.issueNumber
+            }.thenBy { it.comic.id },
+        )
+    val firstUnread =
+        sortedComics.firstOrNull {
+            val p = it.progress
+            p == null || (p.page == 0 && !p.completed)
+        }
+    if (firstUnread != null) return firstUnread
+
+    // 3. First tome
+    return sortedComics.firstOrNull()
 }
+
+/**
+ * Selects the featured comic for the series header: the in-progress tome (page > 0) with the most
+ * recent [lastReadAt], falling back to the first tome. Returns null for an empty list.
+ */
+fun selectFeaturedComic(comics: List<ComicWithProgress>): ComicWithProgress? =
+    selectReadTarget(comics)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -97,6 +126,7 @@ fun SeriesDetailScreenContent(
     paletteCache: CoverPaletteCache,
     modifier: Modifier = Modifier,
     onConvertToCbz: ((ComicWithProgress) -> Unit)? = null,
+    onComicGridTap: (ComicWithProgress) -> Unit = {},
 ) {
     Scaffold(
         modifier = modifier,
@@ -105,7 +135,10 @@ fun SeriesDetailScreenContent(
                 title = {},
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.reader_back))
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.reader_back),
+                        )
                     }
                 },
                 colors =
@@ -166,16 +199,35 @@ fun SeriesDetailScreenContent(
                                 cwp = cwp,
                                 onTap = { onComicTap(cwp) },
                                 onConvert = { onConvertToCbz!!(cwp) },
+                                onGridClick = { onComicGridTap(cwp) },
                             )
                         } else {
+                            val badgeLabel =
+                                if (cwp.comic.pageCount > 0) {
+                                    LocalContext.current.resources.getQuantityString(
+                                        R.plurals.library_page_count_badge,
+                                        cwp.comic.pageCount,
+                                        cwp.comic.pageCount,
+                                    )
+                                } else {
+                                    null
+                                }
                             CoverCard(
                                 coverPath = cwp.comic.coverThumbPath,
                                 title =
                                     cwp.comic.title
-                                        ?: cwp.comic.issueNumber?.let { stringResource(R.string.series_volume_format, it.toInt()) }
+                                        ?: cwp.comic.issueNumber?.let {
+                                            stringResource(
+                                                R.string.series_volume_format,
+                                                it.toInt(),
+                                            )
+                                        }
                                         ?: stringResource(R.string.series_issue_unknown),
                                 progressFraction = cwp.progressFraction,
                                 overlayTitle = true,
+                                badgeLabel = badgeLabel,
+                                completed = cwp.progress?.completed == true,
+                                onGridClick = { onComicGridTap(cwp) },
                                 onClick = { onComicTap(cwp) },
                             )
                         }
@@ -268,7 +320,14 @@ private fun SeriesHeader(
                                 bottom = Spacing.lg,
                             ),
                     ) {
-                        val eyebrow = if (isInProgress) stringResource(R.string.series_eyebrow_continue) else stringResource(R.string.series_eyebrow_default)
+                        val eyebrow =
+                            if (isInProgress) {
+                                stringResource(
+                                    R.string.series_eyebrow_continue,
+                                )
+                            } else {
+                                stringResource(R.string.series_eyebrow_default)
+                            }
                         Text(
                             text = eyebrow,
                             style =
@@ -292,7 +351,12 @@ private fun SeriesHeader(
                         )
                         val count = series?.comicCount ?: 0
                         Text(
-                            text = LocalContext.current.resources.getQuantityString(R.plurals.series_issue_count, count, count),
+                            text =
+                                LocalContext.current.resources.getQuantityString(
+                                    R.plurals.series_issue_count,
+                                    count,
+                                    count,
+                                ),
                             style =
                                 MaterialTheme.typography.bodyMedium.copy(
                                     color = Color.White.copy(alpha = 0.75f),
@@ -348,7 +412,13 @@ private fun SeriesBottomStrip(
             shape = RoundedCornerShape(50),
         ) {
             Text(
-                if (isInProgress) stringResource(R.string.series_featured_continue) else stringResource(R.string.series_featured_start),
+                if (isInProgress) {
+                    stringResource(
+                        R.string.series_featured_continue,
+                    )
+                } else {
+                    stringResource(R.string.series_featured_start)
+                },
                 fontFamily = HankenGrotesk,
                 fontWeight = FontWeight.SemiBold,
             )
@@ -356,7 +426,11 @@ private fun SeriesBottomStrip(
         if (isInProgress) {
             CoverProgress(fraction = featured.progressFraction, modifier = Modifier.weight(1f))
             Text(
-                stringResource(R.string.reader_page_indicator_short, (featured.progress?.page ?: 0) + 1, featured.comic.pageCount),
+                stringResource(
+                    R.string.reader_page_indicator_short,
+                    (featured.progress?.page ?: 0) + 1,
+                    featured.comic.pageCount,
+                ),
                 style = MaterialTheme.typography.labelSmall,
                 color = Color.White.copy(alpha = 0.75f),
             )
@@ -382,17 +456,38 @@ private fun ConvertibleCoverCard(
     onTap: () -> Unit,
     onConvert: () -> Unit,
     modifier: Modifier = Modifier,
+    onGridClick: (() -> Unit)? = null,
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
+    val badgeLabel =
+        if (cwp.comic.pageCount > 0) {
+            LocalContext.current.resources.getQuantityString(
+                R.plurals.library_page_count_badge,
+                cwp.comic.pageCount,
+                cwp.comic.pageCount,
+            )
+        } else {
+            null
+        }
+    val completed = cwp.progress?.completed == true
+
     Box(modifier = modifier) {
         CoverCard(
             coverPath = cwp.comic.coverThumbPath,
             title =
                 cwp.comic.title
-                    ?: cwp.comic.issueNumber?.let { stringResource(R.string.series_volume_format, it.toInt()) }
+                    ?: cwp.comic.issueNumber?.let {
+                        stringResource(
+                            R.string.series_volume_format,
+                            it.toInt(),
+                        )
+                    }
                     ?: stringResource(R.string.series_issue_unknown),
             progressFraction = cwp.progressFraction,
             overlayTitle = true,
+            badgeLabel = badgeLabel,
+            completed = completed,
+            onGridClick = onGridClick,
             onClick = onTap,
         )
         Box(modifier = Modifier.align(Alignment.TopEnd)) {

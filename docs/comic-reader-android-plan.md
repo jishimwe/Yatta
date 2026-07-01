@@ -442,12 +442,12 @@ Phase 3 consolidated the system; this pass makes it feel *designed*. Specced in 
 
 **Milestone:** feature-complete **local** reader — the v1 we recommend shipping.
 
-### Phase 6 — Ship to the device (personal) 🔜 Landed early (code/CI implemented; manual steps pending)
+### Phase 6 — Ship to the device (personal) ✅ Complete
 - Build a **signed release APK** with a real release keystore (not debug) so R8/minification and Baseline Profiles are active — then sideload via Android Studio or `adb install`.
 - No Play Store, store listing, data-safety form, or review needed; iterate and re-install freely.
 - Keep crash/ANR visibility for yourself (e.g. local logcat or a lightweight self-hosted crash log).
 - **Milestone:** the reader runs as a proper release build on your Tab S11. *(If you later decide to publish, the Play Store track — AAB, Play App Signing, data-safety declaration, staged rollout — slots in here as added scope.)*
-- *(🔜 Pulled forward, implemented 2026-07-01 ahead of Phase 4/5b–e — see [[ship-to-device-design]]. Release signing (release-scoped fail-loud gate, not a config-time error), R8 + resource shrinking, the `:baselineprofile` Macrobenchmark module, and the `release.yml` tag-triggered GitHub Actions workflow are all wired and build-verified. **Deltas:** `androidx.benchmark`/`androidx.baselineprofile` needed the pre-release `1.5.0-alpha06` — AGP 9.0.1 removed the `TestExtension` API the latest *stable* release (1.4.1) depends on; revisit pinning to stable once one ships. **Still the user's to run:** generate the real (non-test) release keystore, register the four `RELEASE_*` GitHub secrets, generate the first real `baseline-prof.txt` on the physical tablet and commit it, run the full format-matrix smoke test on a signed build, and push the first `v*` tag.)*
+- *(🔜 Pulled forward, implemented 2026-07-01 ahead of Phase 4/5b–e — see [[ship-to-device-design]]. Release signing (release-scoped fail-loud gate, not a config-time error), R8 + resource shrinking, the `:baselineprofile` Macrobenchmark module, and the `release.yml` tag-triggered GitHub Actions workflow are all wired and build-verified. **Deltas:** `androidx.benchmark`/`androidx.baselineprofile` needed the pre-release `1.5.0-alpha06` — AGP 9.0.1 removed the `TestExtension` API the latest *stable* release (1.4.1) depends on; revisit pinning to stable once one ships. 
 
 ### Phase 7 — Connectivity *(post-1.0, optional)* ⬜ Planned
 - **OPDS** + Kavita/Komga browsing and download; SMB/WebDAV.
@@ -534,6 +534,8 @@ Build the thing that's hardest to fake (rendering quality and feel) first; every
 A running list of refinements deliberately deferred to a dedicated **polishing pass** (most naturally folded into the Phase 4/5 work on the library and reader surfaces). Captured here so they aren't lost; none block the current phase. *(Started 2026-06-28 during the reader-gestures work.)*
 
 > **Now specced (2026-06-30):** each item below has an independently-shippable plan in `docs/features/polish-XX-<name>/`, linked inline. The cover-resolution item keeps its existing [[cover-resolution-plan]]; the rest are numbered `polish-01`…`polish-09`. Several library items deliberately share a plan (the three corner-badge items map to [[polish-03-card-badges-plan]]; the two recently-added items to [[polish-06-recently-added-plan]]).
+>
+> **Added (2026-07-01), not yet specced:** five more items folded in below — cover layout, cover long-press, button uniformization, a colour/legibility clarity pass, and a first cut at a settings screen. These are captured as backlog entries only; they'll get `polish-10`+ plans when scoped.
 
 **Reader**
 - **Drag-to-dismiss reveal.** The drag-down-to-dismiss gesture (shipped in [[reader-gestures-design]]) currently exposes a black void behind the receding page — the library isn't composed behind a `NavHost` destination, so there is nothing real to reveal. A surface-toned backdrop + lifted-card stand-in was tried (2026-06-28) and does **not** read well on device. The real fix needs the library actually visible beneath: either make the reader an **overlay within the library composition** (the standard photo-viewer pattern) or move to Navigation 3 / `NavDisplay` predictive-back rendering (which would also only cover the system edge-swipe, not the in-content drag). Deferred until the navigation/adaptivity rework in Phase 4. *Specced in [[polish-01-drag-to-dismiss-reveal-plan]].*
@@ -549,6 +551,15 @@ A running list of refinements deliberately deferred to a dedicated **polishing p
 - **Series cover = first or in-progress tome.** On the home/main screen, a series' displayed cover should be either its **first tome's** cover or, when the series is in progress, the **currently-reading volume's** cover (driven by `ReadProgress`). *(2026-06-30)* *Specced in [[polish-02-series-card-cover-plan]].*
 - **Read-volume checkmark badge.** In series detail, mark already-read volumes with a **checkmark-style badge** on their cover. *(2026-06-30)* *Specced in [[polish-03-card-badges-plan]].*
 - **Taller top panel?** Consider making the home top panel / hero taller — to evaluate on device. *(2026-06-30)* *Specced in [[polish-07-hero-height-plan]].*
+- **Cover layout revisit.** Re-evaluate cover/card layout on the library and series-detail grids (proportions, spacing, overlay-title placement) once the cover-resolution and card-badge work has landed — open to a fresh pass rather than incremental tweaks. *(2026-07-01)* Not yet specced.
+- **Cover long press for options.** Give library/series covers a long-press action sheet, mirroring the reader's existing `PageActionsSheet` pattern (Share / Info / Set as cover / Bookmark) — likely surfacing per-comic or per-series actions (e.g. mark as read, remove from library). *(2026-07-01)* Not yet specced.
+
+**Design system & visual consistency**
+- **Button uniformization and redesign.** Audit buttons across library, series detail, and reader chrome for inconsistent shape/size/emphasis and consolidate onto a shared design-system component set. *(2026-07-01)* Not yet specced.
+- **Clarity pass.** Address colour clashing and low-contrast/unreadable text spotted across cover-driven theming (hero backdrops, overlay titles, badges) — likely a contrast/legibility audit against the dynamic per-cover palette. *(2026-07-01)* Not yet specced.
+
+**Settings**
+- **Settings screen.** The `ui/settings/` package is currently unimplemented — stand up a real settings screen. Candidate items to decide scope on: library grid size (density), default reading direction (LTR/RTL), and whether dynamic (cover-derived) colour theming can be toggled off. *(2026-07-01)* Not yet specced.
 
 **Content & copy**
 - **Title standardisation.** Normalise displayed names to drop redundant trailing info — render a clean `Series name — Vol. NN` (or `Tome NN` / `Chapter NNNN`) form rather than the raw filename-derived string. *Specced in [[polish-08-title-standardisation-plan]].*

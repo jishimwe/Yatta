@@ -24,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -69,24 +70,37 @@ fun ReaderScreenContent(
     seedColor: Color = MaterialTheme.colorScheme.primary,
 ) {
     Box(
-        modifier = modifier.fillMaxSize().background(Color.Black),
+        modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,
     ) {
         when (state) {
             is ReaderUiState.Loading -> {
-                CircularProgressIndicator()
-                // Suppress cover overlay for in-place adjacent opens — the shared-element key
-                // and cover path describe the original comic, not the new one.
-                if (coverThumbPath != null && !state.isReopening) {
-                    CoverOverlay(coverPath = coverThumbPath, sharedElementKey = sharedElementKey)
+                Box(
+                    modifier = Modifier.fillMaxSize().background(Color.Black),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CircularProgressIndicator()
+                    // Suppress cover overlay for in-place adjacent opens — the shared-element key
+                    // and cover path describe the original comic, not the new one.
+                    if (coverThumbPath != null && !state.isReopening) {
+                        CoverOverlay(
+                            coverPath = coverThumbPath,
+                            sharedElementKey = sharedElementKey,
+                        )
+                    }
                 }
             }
             is ReaderUiState.Error ->
-                Text(
-                    text = stringResource(state.messageRes),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = Color.White,
-                )
+                Box(
+                    modifier = Modifier.fillMaxSize().background(Color.Black),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = stringResource(state.messageRes),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = Color.White,
+                    )
+                }
             is ReaderUiState.Loaded ->
                 LoadedReader(
                     state = state,
@@ -192,12 +206,17 @@ private fun LoadedReader(
     val hazeState = rememberHazeState()
 
     CompositionLocalProvider(LocalReaderGestureState provides gestureState) {
-        Box(modifier = Modifier.fillMaxSize()) {
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .drawBehind {
+                        drawRect(Color.Black.copy(alpha = 1f - gestureState.exitProgress))
+                    },
+        ) {
             // Reader surface — graphicsLayer driven by exitProgress for the dismiss gesture.
-            // NOTE: during the drag the area behind the receding page is a black void — the library
-            // isn't composed behind a nav destination, so there's nothing real to reveal. Fixing
-            // this (overlay-reader or NavDisplay predictive-back) is deferred to the polish backlog,
-            // see docs/comic-reader-android-plan.md §12.
+            // As the reader is dragged or recedes via predictive back, the alpha of the black
+            // background fades to reveal the live library/series screen composed beneath.
             Box(
                 modifier =
                     Modifier

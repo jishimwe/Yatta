@@ -41,10 +41,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.window.core.layout.WindowWidthSizeClass
+import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.model.ComicWithProgress
 import com.jpishimwe.yatta.model.ScanState
 import com.jpishimwe.yatta.model.Series
@@ -62,9 +65,6 @@ import com.jpishimwe.yatta.ui.designsystem.Spacing
 import com.jpishimwe.yatta.ui.designsystem.YattaShapes
 import com.jpishimwe.yatta.ui.designsystem.rememberHeroHeight
 import com.jpishimwe.yatta.ui.theme.YattaTheme
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.platform.LocalContext
-import com.jpishimwe.yatta.R
 
 /**
  * Selects carousel content from the three library lists using the fallback chain:
@@ -113,6 +113,7 @@ fun LibraryScreenContent(
     onRescan: () -> Unit,
     onSearchQueryChanged: (String) -> Unit,
     modifier: Modifier = Modifier,
+    onSeriesRead: (Long) -> Unit = {},
 ) {
     var searchActive by rememberSaveable { mutableStateOf(false) }
 
@@ -158,6 +159,7 @@ fun LibraryScreenContent(
                     paletteCache = paletteCache,
                     onSeriesTap = onSeriesTap,
                     onComicTap = onComicTap,
+                    onSeriesRead = onSeriesRead,
                     topPadding = heroHeight + HeroCoverBottomOverflow,
                     modifier = Modifier.fillMaxSize(),
                 )
@@ -226,7 +228,10 @@ private fun TopOverlay(
             placeholder = { Text(stringResource(R.string.library_search_placeholder)) },
             leadingIcon = {
                 IconButton(onClick = onSearchClose) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.library_search_close_desc))
+                    Icon(
+                        Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(R.string.library_search_close_desc),
+                    )
                 }
             },
         ) {}
@@ -306,7 +311,11 @@ private fun ScanBanner(scanState: ScanState) {
             Text(
                 text =
                     if (scanState.total > 0) {
-                        stringResource(R.string.library_scanning_progress, scanState.done, scanState.total)
+                        stringResource(
+                            R.string.library_scanning_progress,
+                            scanState.done,
+                            scanState.total,
+                        )
                     } else {
                         stringResource(R.string.library_scanning_generic)
                     },
@@ -324,6 +333,7 @@ private fun LibraryGrid(
     paletteCache: CoverPaletteCache,
     onSeriesTap: (Long) -> Unit,
     onComicTap: (ComicWithProgress) -> Unit,
+    onSeriesRead: (Long) -> Unit,
     topPadding: Dp,
     modifier: Modifier = Modifier,
 ) {
@@ -363,11 +373,12 @@ private fun LibraryGrid(
         }
 
         item(span = { GridItemSpan(columns) }) {
-            val seriesCountText = LocalContext.current.resources.getQuantityString(
-                R.plurals.library_series_count,
-                uiState.series.size,
-                uiState.series.size
-            )
+            val seriesCountText =
+                LocalContext.current.resources.getQuantityString(
+                    R.plurals.library_series_count,
+                    uiState.series.size,
+                    uiState.series.size,
+                )
             SectionHeader(title = seriesCountText)
         }
 
@@ -390,11 +401,19 @@ private fun LibraryGrid(
                 key = { it.id },
                 contentType = { "series_card" },
             ) { series ->
+                val badgeLabel =
+                    LocalContext.current.resources.getQuantityString(
+                        R.plurals.library_volume_count_badge,
+                        series.comicCount,
+                        series.comicCount,
+                    )
                 CoverCard(
                     coverPath = series.coverThumbPath,
                     title = series.name,
                     overlayTitle = true,
                     sharedElementKey = "series-cover-${series.id}",
+                    badgeLabel = badgeLabel,
+                    onReadClick = { onSeriesRead(series.id) },
                     onClick = { onSeriesTap(series.id) },
                 )
             }

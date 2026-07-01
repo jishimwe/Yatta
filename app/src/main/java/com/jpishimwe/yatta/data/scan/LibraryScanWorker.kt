@@ -66,10 +66,18 @@ class LibraryScanWorker
                 val rootUriStr =
                     inputData.getString(KEY_ROOT_URI)
                         ?: return@withContext Result.failure(
-                            workDataOf(KEY_ERROR to applicationContext.getString(R.string.error_missing_root_uri)),
+                            workDataOf(
+                                KEY_ERROR to
+                                    applicationContext.getString(R.string.error_missing_root_uri),
+                            ),
                         )
                 if (libraryId == -1L) {
-                    return@withContext Result.failure(workDataOf(KEY_ERROR to applicationContext.getString(R.string.error_missing_library_id)))
+                    return@withContext Result.failure(
+                        workDataOf(
+                            KEY_ERROR to
+                                applicationContext.getString(R.string.error_missing_library_id),
+                        ),
+                    )
                 }
 
                 val rootUri = Uri.parse(rootUriStr)

@@ -11,10 +11,14 @@ import com.jpishimwe.yatta.model.Series
 import com.jpishimwe.yatta.ui.designsystem.CoverPaletteCache
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
@@ -46,6 +50,9 @@ class LibraryViewModel
         val paletteCache: CoverPaletteCache,
     ) : ViewModel() {
         private val searchQuery = MutableStateFlow("")
+
+        private val _openComic = MutableSharedFlow<ComicWithProgress>(extraBufferCapacity = 1)
+        val openComic: SharedFlow<ComicWithProgress> = _openComic.asSharedFlow()
 
         val uiState: StateFlow<LibraryUiState> =
             libraryRepository
@@ -100,6 +107,16 @@ class LibraryViewModel
             val state = uiState.value as? LibraryUiState.Loaded ?: return
             viewModelScope.launch {
                 scanRepository.startScan(state.library.id, state.library.rootUri)
+            }
+        }
+
+        fun onSeriesRead(seriesId: Long) {
+            viewModelScope.launch {
+                val comics = libraryRepository.getComicsForSeries(seriesId).first()
+                val target = selectReadTarget(comics)
+                if (target != null) {
+                    _openComic.emit(target)
+                }
             }
         }
     }

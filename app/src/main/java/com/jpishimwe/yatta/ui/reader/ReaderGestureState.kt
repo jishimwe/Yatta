@@ -108,7 +108,6 @@ class ReaderGestureState(
                 val commit = resolveDismiss(exitProgress, velocityY, FLING_THRESHOLD)
                 if (commit) {
                     onDismiss()
-                    exitProgress = 0f
                 } else {
                     animate(exitProgress, 0f, animationSpec = spring(stiffness = 300f)) { v, _ ->
                         exitProgress = v

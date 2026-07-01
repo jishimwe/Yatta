@@ -210,4 +210,48 @@ class LibrarySelectorsTest {
         // no in-progress → first
         assertEquals(1L, selectFeaturedComic(comics)!!.comic.id)
     }
+
+    // -----------------------------------------------------------------------
+    // selectReadTarget
+    // -----------------------------------------------------------------------
+
+    @Test
+    fun `selectReadTarget returns null for empty list`() {
+        assertNull(selectReadTarget(emptyList()))
+    }
+
+    @Test
+    fun `selectReadTarget picks most-recently-read in-progress tome`() {
+        val comics =
+            listOf(
+                cwp(1L, page = 2, lastReadAt = 50L),
+                cwp(2L, page = 5, lastReadAt = 200L),
+                cwp(3L, page = 1, lastReadAt = 100L),
+            )
+        assertEquals(2L, selectReadTarget(comics)!!.comic.id)
+    }
+
+    @Test
+    fun `selectReadTarget picks first unread tome in issue number order when no in-progress`() {
+        // Let's have:
+        // Issue 1: completed
+        // Issue 2: unread
+        // Issue 3: unread
+        // Note: they might not be passed in order, so let's pass them shuffled to verify sorting.
+        val c3 = cwp(3L) // unread
+        val c1 = cwp(1L, page = 10, completed = true) // read
+        val c2 = cwp(2L) // unread
+        val comics = listOf(c3, c1, c2)
+        assertEquals(2L, selectReadTarget(comics)!!.comic.id)
+    }
+
+    @Test
+    fun `selectReadTarget falls back to first tome in issue number order when all are read`() {
+        // All completed. Should return issue 1.
+        val c3 = cwp(3L, page = 10, completed = true)
+        val c1 = cwp(1L, page = 10, completed = true)
+        val c2 = cwp(2L, page = 10, completed = true)
+        val comics = listOf(c3, c2, c1)
+        assertEquals(1L, selectReadTarget(comics)!!.comic.id)
+    }
 }

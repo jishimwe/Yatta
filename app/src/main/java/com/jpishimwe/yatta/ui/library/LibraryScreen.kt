@@ -4,6 +4,7 @@ import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -24,6 +25,12 @@ fun LibraryScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
+    LaunchedEffect(viewModel.openComic) {
+        viewModel.openComic.collect { comic ->
+            onComicTap(comic)
+        }
+    }
+
     val treePicker =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
             if (uri != null) {
@@ -43,6 +50,7 @@ fun LibraryScreen(
         paletteCache = viewModel.paletteCache,
         onSeriesTap = onSeriesTap,
         onComicTap = onComicTap,
+        onSeriesRead = viewModel::onSeriesRead,
         onAddLibraryRoot = { treePicker.launch(null) },
         onRescan = viewModel::onStartScan,
         onSearchQueryChanged = viewModel::onSearchQueryChanged,

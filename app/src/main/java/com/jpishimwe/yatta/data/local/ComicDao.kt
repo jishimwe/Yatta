@@ -63,6 +63,20 @@ interface ComicDao {
     )
     fun getComicsWithProgressForSeries(seriesId: Long): Flow<List<ComicWithProgressData>>
 
+    @Query(
+        """
+        SELECT c.id, c.series_id, c.file_uri, c.comic_hash, c.format, c.page_count,
+               c.cover_thumb_path, c.title, c.series_name, c.issue_number, c.added_at,
+               rp.page AS rp_page, rp.reading_mode AS rp_mode, rp.direction AS rp_dir,
+               rp.fit_mode AS rp_fit, rp.completed AS rp_completed, rp.last_read_at AS rp_last_read
+        FROM comics c
+        LEFT JOIN read_progress rp ON rp.comic_hash = c.comic_hash
+        WHERE c.id = :comicId
+        LIMIT 1
+        """,
+    )
+    fun getComicWithProgressById(comicId: Long): Flow<ComicWithProgressData?>
+
     @Query("SELECT content_signature FROM comics WHERE file_uri = :uri LIMIT 1")
     suspend fun getContentSignatureByUri(uri: String): Long?
 

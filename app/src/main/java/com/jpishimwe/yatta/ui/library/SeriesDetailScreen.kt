@@ -10,6 +10,7 @@ import com.jpishimwe.yatta.model.ComicWithProgress
 @Composable
 fun SeriesDetailScreen(
     onComicTap: (ComicWithProgress) -> Unit,
+    onComicGridTap: (ComicWithProgress) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SeriesDetailViewModel = hiltViewModel(),
@@ -18,6 +19,7 @@ fun SeriesDetailScreen(
     SeriesDetailScreenContent(
         uiState = uiState,
         onComicTap = onComicTap,
+        onComicGridTap = onComicGridTap,
         onBack = onBack,
         paletteCache = viewModel.paletteCache,
         onConvertToCbz = viewModel::startConvert,
