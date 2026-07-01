@@ -6,6 +6,7 @@ import java.io.File
 import java.io.InputStream
 
 internal const val THUMB_TARGET_PX = 256
+internal const val COVER_THUMB_TARGET_PX = 960
 internal const val THUMB_JPEG_QUALITY = 85
 
 /**

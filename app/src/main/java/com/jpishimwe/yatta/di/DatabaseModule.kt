@@ -57,5 +57,11 @@ object DatabaseModule {
     @ThumbnailsDir
     fun provideThumbnailsDir(
         @ApplicationContext context: Context,
-    ): File = File(context.filesDir, "thumbs").also { it.mkdirs() }
+    ): File {
+        val oldDir = File(context.filesDir, "thumbs")
+        if (oldDir.exists()) {
+            oldDir.deleteRecursively()
+        }
+        return File(context.filesDir, "thumbs2").also { it.mkdirs() }
+    }
 }

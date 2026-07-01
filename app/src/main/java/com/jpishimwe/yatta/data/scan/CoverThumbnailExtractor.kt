@@ -4,6 +4,7 @@ import com.jpishimwe.yatta.di.ThumbnailsDir
 import com.jpishimwe.yatta.reader.ComicSource
 import com.jpishimwe.yatta.reader.PageResult
 import com.jpishimwe.yatta.reader.decode.PageExtractionCache
+import com.jpishimwe.yatta.reader.decode.COVER_THUMB_TARGET_PX
 import com.jpishimwe.yatta.reader.decode.downscaleToJpeg
 import java.io.File
 import javax.inject.Inject
@@ -35,7 +36,7 @@ class CoverThumbnailExtractor
             val result = source.openPage(pageIndex)
             if (result is PageResult.Failed) return false
             val pageFile = cache.fileFor(comicId, pageIndex).takeIf { it.exists() } ?: return false
-            return downscaleToJpeg(pageFile, destFile)
+            return downscaleToJpeg(pageFile, destFile, targetPx = COVER_THUMB_TARGET_PX)
         }
 
         /** Returns the canonical thumbnail file path for a [comicHash]. */
