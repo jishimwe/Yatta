@@ -119,5 +119,6 @@
     <string name="error_write_back_failed">Write-back to storage failed</string>
     <string name="error_missing_root_uri">Missing root URI</string>
     <string name="error_missing_library_id">Missing library ID</string>
+    <string name="library_see_all">See all</string>
 </resources>
 

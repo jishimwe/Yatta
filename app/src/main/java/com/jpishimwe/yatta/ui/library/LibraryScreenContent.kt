@@ -11,10 +11,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -41,7 +44,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -53,7 +56,6 @@ import com.jpishimwe.yatta.model.ScanState
 import com.jpishimwe.yatta.model.Series
 import com.jpishimwe.yatta.ui.designsystem.CoverCard
 import com.jpishimwe.yatta.ui.designsystem.CoverPaletteCache
-import com.jpishimwe.yatta.ui.designsystem.CoverRail
 import com.jpishimwe.yatta.ui.designsystem.EmptyState
 import com.jpishimwe.yatta.ui.designsystem.HeroCarousel
 import com.jpishimwe.yatta.ui.designsystem.HeroContent
@@ -65,6 +67,18 @@ import com.jpishimwe.yatta.ui.designsystem.Spacing
 import com.jpishimwe.yatta.ui.designsystem.YattaShapes
 import com.jpishimwe.yatta.ui.designsystem.rememberHeroHeight
 import com.jpishimwe.yatta.ui.theme.YattaTheme
+
+/**
+ * Selects and groups recently added comics by their series, preserving the recency order.
+ */
+fun selectRecentlyAddedSeries(
+    recentlyAdded: List<ComicWithProgress>,
+    series: List<Series>,
+): List<Series> {
+    val recentSeriesIds = recentlyAdded.map { it.comic.seriesId }.distinct()
+    val seriesById = series.associateBy { it.id }
+    return recentSeriesIds.mapNotNull { seriesById[it] }
+}
 
 /**
  * Selects carousel content from the three library lists using the fallback chain:
@@ -82,9 +96,9 @@ fun selectHeroContent(
         )
     }
 
-    val recentSeriesIds = recentlyAdded.map { it.comic.seriesId }.distinct()
-    val seriesById = series.associateBy { it.id }
-    val recentSeries = recentSeriesIds.mapNotNull { seriesById[it] }
+    recentlyAdded.map { it.comic.seriesId }.distinct()
+    series.associateBy { it.id }
+    val recentSeries = selectRecentlyAddedSeries(recentlyAdded, series)
     if (recentSeries.isNotEmpty()) {
         return HeroContent(
             pages = recentSeries.map { HeroPage.SeriesPage(it) },
@@ -112,6 +126,7 @@ fun LibraryScreenContent(
     onAddLibraryRoot: () -> Unit,
     onRescan: () -> Unit,
     onSearchQueryChanged: (String) -> Unit,
+    onSeeAllRecentlyAdded: () -> Unit,
     modifier: Modifier = Modifier,
     onSeriesRead: (Long) -> Unit = {},
 ) {
@@ -160,6 +175,7 @@ fun LibraryScreenContent(
                     onSeriesTap = onSeriesTap,
                     onComicTap = onComicTap,
                     onSeriesRead = onSeriesRead,
+                    onSeeAllRecentlyAdded = onSeeAllRecentlyAdded,
                     topPadding = heroHeight + HeroCoverBottomOverflow,
                     modifier = Modifier.fillMaxSize(),
                 )
@@ -334,6 +350,7 @@ private fun LibraryGrid(
     onSeriesTap: (Long) -> Unit,
     onComicTap: (ComicWithProgress) -> Unit,
     onSeriesRead: (Long) -> Unit,
+    onSeeAllRecentlyAdded: () -> Unit,
     topPadding: Dp,
     modifier: Modifier = Modifier,
 ) {
@@ -362,19 +379,56 @@ private fun LibraryGrid(
             item(span = { GridItemSpan(columns) }) { ScanBanner(scanState) }
         }
 
+        val recentSeries = selectRecentlyAddedSeries(uiState.recentlyAdded, uiState.series).take(15)
         if (uiState.recentlyAdded.isNotEmpty() && heroContent?.kind != HeroKind.RecentlyAdded) {
             item(span = { GridItemSpan(columns) }) {
-                CoverRail(
-                    title = stringResource(R.string.library_section_recently_added),
-                    items = uiState.recentlyAdded,
-                    onItemClick = onComicTap,
-                )
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .35f),
+                    shape = MaterialTheme.shapes.large,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier =
+                            Modifier.padding(
+                                horizontal = Spacing.md,
+                                vertical = Spacing.sm,
+                            ),
+                    ) {
+                        SectionHeader(
+                            title = stringResource(R.string.library_section_recently_added),
+                            actionLabel = stringResource(R.string.library_see_all),
+                            onAction = onSeeAllRecentlyAdded,
+                            modifier = Modifier.padding(top = 0.dp),
+                        )
+                        LazyRow(
+                            contentPadding = PaddingValues(bottom = Spacing.md),
+                            horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+                        ) {
+                            this.items(recentSeries, key = { it.id }) { series ->
+                                val badgeLabel =
+                                    LocalResources.current.getQuantityString(
+                                        R.plurals.library_volume_count_badge,
+                                        series.comicCount,
+                                        series.comicCount,
+                                    )
+                                CoverCard(
+                                    coverPath = series.coverThumbPath,
+                                    title = series.name,
+                                    overlayTitle = true,
+                                    badgeLabel = badgeLabel,
+                                    onClick = { onSeriesTap(series.id) },
+                                    modifier = Modifier.width(132.dp),
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
 
         item(span = { GridItemSpan(columns) }) {
             val seriesCountText =
-                LocalContext.current.resources.getQuantityString(
+                LocalResources.current.getQuantityString(
                     R.plurals.library_series_count,
                     uiState.series.size,
                     uiState.series.size,
@@ -402,7 +456,7 @@ private fun LibraryGrid(
                 contentType = { "series_card" },
             ) { series ->
                 val badgeLabel =
-                    LocalContext.current.resources.getQuantityString(
+                    LocalResources.current.getQuantityString(
                         R.plurals.library_volume_count_badge,
                         series.comicCount,
                         series.comicCount,
@@ -433,6 +487,7 @@ private fun LibraryScreenContentLoadingPreview() {
             onAddLibraryRoot = {},
             onRescan = {},
             onSearchQueryChanged = {},
+            onSeeAllRecentlyAdded = {},
         )
     }
 }
@@ -449,6 +504,7 @@ private fun LibraryScreenContentEmptyPreview() {
             onAddLibraryRoot = {},
             onRescan = {},
             onSearchQueryChanged = {},
+            onSeeAllRecentlyAdded = {},
         )
     }
 }
@@ -465,6 +521,7 @@ private fun LibraryScreenContentLoadedPreview() {
             onAddLibraryRoot = {},
             onRescan = {},
             onSearchQueryChanged = {},
+            onSeeAllRecentlyAdded = {},
         )
     }
 }

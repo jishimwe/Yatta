@@ -29,6 +29,7 @@ import com.jpishimwe.yatta.reader.ComicInput
 import com.jpishimwe.yatta.ui.designsystem.LocalAnimatedVisibilityScope
 import com.jpishimwe.yatta.ui.designsystem.LocalSharedTransitionScope
 import com.jpishimwe.yatta.ui.library.LibraryScreen
+import com.jpishimwe.yatta.ui.library.RecentlyAddedScreen
 import com.jpishimwe.yatta.ui.library.SeriesDetailScreen
 import com.jpishimwe.yatta.ui.library.SeriesPageGridScreen
 import com.jpishimwe.yatta.ui.library.toComicInput
@@ -40,6 +41,7 @@ private object Routes {
     const val ARG_SERIES_ID = "seriesId"
     const val PAGES = "library/series/{seriesId}/pages/{comicId}"
     const val ARG_COMIC_ID = "comicId"
+    const val RECENTLY_ADDED = "library/recently-added"
 
     fun series(seriesId: Long) = "library/series/$seriesId"
 
@@ -118,6 +120,20 @@ fun YattaNavHost(navController: NavHostController = rememberNavController()) {
                                             coverPath = cwp.comic.coverThumbPath,
                                             comicHash = cwp.comic.comicHash,
                                         )
+                                },
+                                onSeeAllRecentlyAdded = {
+                                    navController.navigate(Routes.RECENTLY_ADDED)
+                                },
+                            )
+                        }
+                    }
+
+                    composable(Routes.RECENTLY_ADDED) {
+                        CompositionLocalProvider(LocalAnimatedVisibilityScope provides this) {
+                            RecentlyAddedScreen(
+                                onBack = { navController.popBackStack() },
+                                onSeriesTap = { seriesId ->
+                                    navController.navigate(Routes.series(seriesId))
                                 },
                             )
                         }

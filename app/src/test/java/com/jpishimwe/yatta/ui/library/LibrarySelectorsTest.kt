@@ -85,6 +85,42 @@ class LibrarySelectorsTest {
     )
 
     // -----------------------------------------------------------------------
+    // selectRecentlyAddedSeries
+    // -----------------------------------------------------------------------
+
+    @Test
+    fun `selectRecentlyAddedSeries returns empty when recentlyAdded is empty`() {
+        assertEquals(
+            emptyList<Series>(),
+            selectRecentlyAddedSeries(
+                recentlyAdded = emptyList(),
+                series = listOf(series(1L)),
+            ),
+        )
+    }
+
+    @Test
+    fun `selectRecentlyAddedSeries maps and dedupes recentlyAdded to series`() {
+        val recentlyAdded =
+            listOf(
+                cwp(101L, seriesId = 10L),
+                cwp(102L, seriesId = 20L),
+                cwp(103L, seriesId = 10L),
+            )
+        val seriesList =
+            listOf(
+                series(10L),
+                series(20L),
+                series(30L),
+            )
+        val result = selectRecentlyAddedSeries(recentlyAdded, seriesList)
+        assertEquals(
+            listOf(10L, 20L),
+            result.map { it.id },
+        )
+    }
+
+    // -----------------------------------------------------------------------
     // selectHeroContent
     // -----------------------------------------------------------------------
 

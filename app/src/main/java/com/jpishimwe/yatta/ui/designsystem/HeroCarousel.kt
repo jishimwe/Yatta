@@ -41,7 +41,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -286,7 +286,7 @@ private fun HeroTextBlock(
         when (page) {
             is HeroPage.Tome -> null
             is HeroPage.SeriesPage -> {
-                LocalContext.current.resources.getQuantityString(
+                LocalResources.current.getQuantityString(
                     R.plurals.series_issue_count,
                     page.series.comicCount,
                     page.series.comicCount,

@@ -51,7 +51,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -204,7 +204,7 @@ fun SeriesDetailScreenContent(
                         } else {
                             val badgeLabel =
                                 if (cwp.comic.pageCount > 0) {
-                                    LocalContext.current.resources.getQuantityString(
+                                    LocalResources.current.getQuantityString(
                                         R.plurals.library_page_count_badge,
                                         cwp.comic.pageCount,
                                         cwp.comic.pageCount,
@@ -352,7 +352,7 @@ private fun SeriesHeader(
                         val count = series?.comicCount ?: 0
                         Text(
                             text =
-                                LocalContext.current.resources.getQuantityString(
+                                LocalResources.current.getQuantityString(
                                     R.plurals.series_issue_count,
                                     count,
                                     count,
@@ -461,7 +461,7 @@ private fun ConvertibleCoverCard(
     var menuExpanded by remember { mutableStateOf(false) }
     val badgeLabel =
         if (cwp.comic.pageCount > 0) {
-            LocalContext.current.resources.getQuantityString(
+            LocalResources.current.getQuantityString(
                 R.plurals.library_page_count_badge,
                 cwp.comic.pageCount,
                 cwp.comic.pageCount,

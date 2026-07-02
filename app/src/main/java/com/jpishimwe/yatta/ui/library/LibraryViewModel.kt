@@ -72,7 +72,7 @@ class LibraryViewModel
                         },
                         scanRepository.scanState(lib.id),
                         libraryRepository.getContinueReading(lib.id),
-                        libraryRepository.getRecentlyAdded(lib.id),
+                        libraryRepository.getRecentlyAdded(lib.id, limit = 100),
                     ) { series, scanState, continueReading, recentlyAdded ->
                         LibraryUiState.Loaded(
                             library = lib,

@@ -53,7 +53,7 @@ class LibraryViewModelTest {
         Dispatchers.setMain(dispatcher)
         val emptyComics = flowOf(emptyList<ComicWithProgress>())
         every { libraryRepository.getContinueReading(any()) } returns emptyComics
-        every { libraryRepository.getRecentlyAdded(any()) } returns emptyComics
+        every { libraryRepository.getRecentlyAdded(any(), any()) } returns emptyComics
     }
 
     @AfterEach
