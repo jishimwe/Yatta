@@ -14,6 +14,8 @@ fun SeriesDetailScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SeriesDetailViewModel = hiltViewModel(),
+    onFindMetadata: (() -> Unit)? = null,
+    onEditMetadata: ((ComicWithProgress) -> Unit)? = null,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     SeriesDetailScreenContent(
@@ -23,6 +25,8 @@ fun SeriesDetailScreen(
         onBack = onBack,
         paletteCache = viewModel.paletteCache,
         onConvertToCbz = viewModel::startConvert,
+        onFindMetadata = onFindMetadata,
+        onEditMetadata = onEditMetadata,
         modifier = modifier,
     )
 }

@@ -7,9 +7,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.work.WorkManager
 import com.jpishimwe.yatta.data.LibraryRepository
+import com.jpishimwe.yatta.data.MetadataWriteRepository
 import com.jpishimwe.yatta.data.scan.ConvertComicWorker
 import com.jpishimwe.yatta.di.IoDispatcher
 import com.jpishimwe.yatta.model.ComicWithProgress
+import com.jpishimwe.yatta.model.MetadataWriteState
 import com.jpishimwe.yatta.model.Series
 import com.jpishimwe.yatta.reader.ArchiveFormat
 import com.jpishimwe.yatta.reader.archiveFormatFromMagic
@@ -36,6 +38,8 @@ sealed interface SeriesDetailUiState {
         val comics: List<ComicWithProgress>,
         /** Comic IDs whose on-disk format is RAR4 / CB7 / CBT — not yet converted to ZIP. */
         val convertibleComicIds: Set<Long> = emptySet(),
+        /** Non-null only while a metadata write-back is running or has just failed. */
+        val writeState: MetadataWriteState? = null,
     ) : SeriesDetailUiState
 }
 
@@ -46,6 +50,7 @@ class SeriesDetailViewModel
         savedStateHandle: SavedStateHandle,
         private val libraryRepository: LibraryRepository,
         private val workManager: WorkManager,
+        private val metadataWriteRepository: MetadataWriteRepository,
         @ApplicationContext private val context: Context,
         @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
         val paletteCache: CoverPaletteCache,
@@ -76,11 +81,14 @@ class SeriesDetailViewModel
                 libraryRepository.getSeriesById(seriesId),
                 libraryRepository.getComicsForSeries(seriesId),
                 convertibleComicIds,
-            ) { series, comics, convertible ->
+                metadataWriteRepository.writeState(seriesId),
+            ) { series, comics, convertible, writeState ->
                 SeriesDetailUiState.Loaded(
                     series = series,
                     comics = comics,
                     convertibleComicIds = convertible,
+                    writeState =
+                        writeState.takeIf { it.running || it.error != null || it.failed > 0 },
                 )
             }.stateIn(
                 scope = viewModelScope,

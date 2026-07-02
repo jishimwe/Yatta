@@ -1,10 +1,10 @@
 ---
 type: plan
 feature: metadata-fetch
-status: planned
+status: implemented
 tags:
   - type/plan
-  - status/planned
+  - status/implemented
   - feature/metadata-fetch
 ---
 
@@ -64,8 +64,8 @@ opt-in per match the user has explicitly confirmed.
   MangaDex ships).
 - **Write-back for PDF** — out of scope; PDF metadata embedding is a separate problem. Surface as
   "unsupported for this format" rather than failing silently.
-- **Write-back for folder comics** — optional stretch (write a sibling `ComicInfo.xml` into the folder,
-  no archive rewrite); kept behind the same `MetadataWriter` seam but not required for the milestone.
+- **Write-back for folder comics** — deferred entirely (Decision 3). The `MetadataWriter` seam remains
+  so a folder writer (sibling `ComicInfo.xml`, no archive rewrite) can drop in later.
 - **CBR/CB7/CBT write-back** — those formats aren't even readable until Phase 5.
 - **Automatic/bulk "match my whole library" without confirmation** — every write follows an explicit,
   user-confirmed match. A library-wide flow can come later once the single-series flow is trusted.
@@ -119,9 +119,9 @@ data/scan/MetadataWriteWorker.kt # HiltWorker: batch write-back for a series, pr
 
 MangaDex specifics (verified against the live API docs):
 
-- **Search:** `GET /manga?title={q}&limit=10&includes[]=cover_art&contentRating[]=…` → envelope with
-  `data[]` (each `{ id, attributes, relationships[] }`). The `cover_art` relationship carries the
-  cover `fileName`.
+- **Search:** `GET /manga?title={q}&limit=10&includes[]=cover_art` (no `contentRating[]` param — the
+  API default already excludes `pornographic`; Decision 4) → envelope with `data[]` (each
+  `{ id, attributes, relationships[] }`). The `cover_art` relationship carries the cover `fileName`.
 - **Detail (optional):** `GET /manga/{id}?includes[]=author&includes[]=artist&includes[]=cover_art`.
 - **Aggregate (volume/chapter list):** `GET /manga/{id}/aggregate` → `volumes` map keyed by volume
   number, each with a `chapters` map. This is the structure we match local issues against.
@@ -212,7 +212,7 @@ MangaDex specifics (verified against the live API docs):
   the incremental-scan guard treats a written-back file as "changed" and re-reads the new
   `ComicInfo.xml` automatically. (For **folder** comics the signature is the *image count*, which a
   sibling `ComicInfo.xml` would **not** change — one reason the folder writer is a stretch, not a
-  freebie; see Open questions.) `comicHash` is **URI-derived and unchanged**, so resume/progress is
+  freebie; see Decision 3.) `comicHash` is **URI-derived and unchanged**, so resume/progress is
   preserved. This is a clean property worth keeping: *the file is the source of truth; the DB
   reconciles to it.*
 - **Series-rename regrouping is the one sharp edge.** The scan groups by
@@ -228,11 +228,10 @@ MangaDex specifics (verified against the live API docs):
   directly: refresh `ComicEntity` (`series_name`, `title`, `issue_number`) and `SeriesEntity` (canonical
   `name` + `name_key` as above, `reading_direction` from the `Manga` field). A stored direction then
   survives future scans — `upsertSeries` only overwrites it with a non-null value.
-- **Schema change (explicit migration — never destructive, per `docs/dependencies.md`):** add a
-  `mangadex_id` (and optional `metadata_source`) to `SeriesEntity` so we remember the confirmed match and
-  can re-run/refresh without re-searching; optionally add display columns (`summary`, `status`) if the
-  series header should show them. Keep denormalization minimal — `ComicInfo.xml` stays the source of
-  truth, Room caches what the UI needs now.
+- **Schema change (explicit migration — never destructive, per `docs/dependencies.md`):** add
+  `mangadex_id`, `metadata_source`, and the two display columns the series header surfaces — `summary`
+  and `status` — to `SeriesEntity` (Decision 2). The match is remembered for re-runs and nothing else
+  is denormalized: `ComicInfo.xml` stays the source of truth, Room caches what the UI needs now.
 - **Migration-ledger coordination.** The DB is at **version 1** today, and the phase-5 plans assign
   migration numbers **in ship order** (the rule [[reader-power-plan]] states): the product plan
   currently parks these columns in 5c's `v1→v2` and reader-power's `v2→v3`. Since this feature ships
@@ -291,13 +290,14 @@ safe parts first.
 **Stage D — Batch write-back + Room reconcile**
 11. `MetadataWriteWorker` (`@HiltWorker`) + `MatchPlan` handoff; progress surfaced in `SeriesDetail`
     (reuse the scan banner). Per-file result aggregation + partial-success reporting.
-12. Room migration (`mangadex_id` etc. — v1→2 if this ships first; versions are assigned in ship
-    order, see Approach §6); direct Room refresh after a successful write **including
-    `SeriesEntity.name_key`** (merge on collision) so a renamed series converges instead of
-    duplicating; confirm a subsequent scan re-parses rewritten files (content-signature change)
-    without duplicating series or losing resume. DAO/repository tests for the migration, the refresh,
-    and the rename-regroup path. Update the sibling phase-5 migration ledgers (product plan §5c/§5d,
-    [[reader-power-plan]], [[library-power-plan]], [[spen-annotation-plan]]).
+12. Room migration adding `mangadex_id` / `metadata_source` / `summary` / `status` to `SeriesEntity`
+    (Decision 2 — v1→2 if this ships first; versions are assigned in ship order, see Approach §6);
+    direct Room refresh after a successful write **including `SeriesEntity.name_key`** (merge on
+    collision) so a renamed series converges instead of duplicating; surface `summary`/`status` in the
+    `SeriesDetail` header; confirm a subsequent scan re-parses rewritten files (content-signature
+    change) without duplicating series or losing resume. DAO/repository tests for the migration, the
+    refresh, and the rename-regroup path. Update the sibling phase-5 migration ledgers (product plan
+    §5c/§5d, [[reader-power-plan]], [[library-power-plan]], [[spen-annotation-plan]]).
 
 **Stage E — Manual editor (correction layer)**
 13. `MetadataEditScreen` + `MetadataEditViewModel` over `ComicMetadata`; used as the pre-write review and
@@ -330,26 +330,24 @@ New libraries (versions verified for AGP 9.0.1 / Kotlin 2.2.10 / min SDK 34 / Ja
 add `<uses-permission android:name="android.permission.INTERNET"/>` in Stage A (the manifest
 currently declares no permissions at all).
 
-## Open questions
+## Decisions (open questions resolved 2026-07-02)
 
-1. **Legacy read-only library permission.** Confirm the approach for libraries already added read-only:
-   prompt a one-time folder re-pick to gain write access (recommended, trivial under the single-library
-   model), vs. some other recovery. Going forward the picker takes read+write.
-2. **How much metadata to denormalize into Room** vs. relying on the next scan to read the rewritten
-   `ComicInfo.xml`. Recommendation: store only `mangadex_id` + the few fields the series header shows;
-   keep `ComicInfo.xml` as source of truth. Confirm which fields the series header should surface.
-3. **Folder-comic write-back** (sibling `ComicInfo.xml`): include as a Stage-D stretch, or defer
-   entirely? CBZ-only is the safe milestone. Note: a folder's `contentSignature` is its **image
-   count**, so a dropped-in `ComicInfo.xml` would *not* trigger the incremental-scan re-parse — the
-   folder writer needs its own Room refresh (or a signature change) and is not the freebie it looks
-   like.
-4. **Content-rating filter for search.** MangaDex's API default already excludes `pornographic`
-   (returns `safe` + `suggestive` + `erotica`). Keep the API default, or restrict further (e.g.
-   `safe`+`suggestive`) with a toggle? (Recommend: keep the API default — no explicit
-   `contentRating[]` param needed in v1.)
-5. **Edition mismatch UX** (user's omnibus v05 ≈ MangaDex volumes 13–15). For this pass, show the
-   best-effort mapping and let the user skip/remap — no automatic span logic. Confirm that's acceptable
-   for v1.
+1. **Legacy read-only library permission → one-time re-pick.** Going forward the picker takes
+   read+write; a library already added read-only gets a one-time folder re-pick prompt to gain write
+   access (trivial under the single-library model). No other recovery path.
+2. **Room denormalization → minimal.** `SeriesEntity` gains `mangadex_id`, `metadata_source`, and the
+   two display columns the series header surfaces: `summary` and `status`. Nothing else is cached —
+   `ComicInfo.xml` stays the source of truth and the scan reconciles the rest.
+3. **Folder-comic write-back → deferred entirely.** CBZ-only is the milestone. The `MetadataWriter`
+   seam stays so a folder writer can drop in later, but none ships in this pass. (It wouldn't be the
+   freebie it looks like anyway: a folder's `contentSignature` is its **image count**, so a dropped-in
+   `ComicInfo.xml` would *not* trigger the incremental-scan re-parse — a future folder writer needs
+   its own Room refresh or a signature change.)
+4. **Content-rating filter → keep the API default.** MangaDex already excludes `pornographic` by
+   default (returns `safe` + `suggestive` + `erotica`); v1 sends no explicit `contentRating[]` param
+   and adds no toggle.
+5. **Edition mismatch (omnibus v05 ≈ MangaDex volumes 13–15) → manual for v1.** Show the best-effort
+   mapping and let the user skip/remap in the match review; no automatic span logic.
 
 ## Verification
 

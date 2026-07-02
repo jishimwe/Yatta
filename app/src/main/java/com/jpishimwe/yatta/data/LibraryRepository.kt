@@ -151,6 +151,64 @@ class LibraryRepository
             seriesDao.setCoverComicId(seriesId, comicId)
         }
 
+        suspend fun updateComicAfterMetadataWriteBack(
+            comicId: Long,
+            seriesName: String,
+            issueNumber: Float?,
+        ) {
+            comicDao.updateAfterMetadataWriteBack(comicId, seriesName, issueNumber)
+        }
+
+        /**
+         * Renames [seriesId] to [canonicalName] (metadata write-back) and stores the match. If
+         * [canonicalName]'s key collides with a **different** existing series row in the same
+         * library, every comic moves to that row instead — the sharp edge called out in the
+         * metadata-fetch plan's Approach §6: without this, a renamed series would duplicate rather
+         * than converge on re-scan (the scan groups by `name_key`). The original row is left
+         * orphaned with zero comics, same as any other empty series (hidden by `HAVING COUNT > 0`).
+         * Returns the id comics now live under.
+         */
+        suspend fun reconcileSeriesMetadata(
+            seriesId: Long,
+            libraryId: Long,
+            canonicalName: String,
+            readingDirection: String?,
+            mangadexId: String,
+            metadataSource: String,
+            summary: String?,
+            status: String?,
+        ): Long {
+            val nameKey = canonicalName.trim().lowercase()
+            val current = seriesDao.getById(seriesId) ?: return seriesId
+            val colliding = seriesDao.getByNameKey(libraryId, nameKey)
+            return if (colliding != null && colliding.id != seriesId) {
+                comicDao.reassignSeriesId(seriesId, colliding.id)
+                seriesDao.update(
+                    colliding.copy(
+                        readingDirection = readingDirection ?: colliding.readingDirection,
+                        mangadexId = mangadexId,
+                        metadataSource = metadataSource,
+                        summary = summary ?: colliding.summary,
+                        status = status ?: colliding.status,
+                    ),
+                )
+                colliding.id
+            } else {
+                seriesDao.update(
+                    current.copy(
+                        name = canonicalName,
+                        nameKey = nameKey,
+                        readingDirection = readingDirection ?: current.readingDirection,
+                        mangadexId = mangadexId,
+                        metadataSource = metadataSource,
+                        summary = summary,
+                        status = status,
+                    ),
+                )
+                seriesId
+            }
+        }
+
         private fun SeriesWithStats.toDomain(): Series {
             val status =
                 when {
@@ -170,6 +228,8 @@ class LibraryRepository
                     },
                 comicCount = comicCount,
                 readingStatus = status,
+                summary = summary,
+                status = this.status,
             )
         }
 

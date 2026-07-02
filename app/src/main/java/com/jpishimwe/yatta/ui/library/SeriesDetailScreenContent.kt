@@ -25,6 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Book
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -128,6 +129,8 @@ fun SeriesDetailScreenContent(
     modifier: Modifier = Modifier,
     onConvertToCbz: ((ComicWithProgress) -> Unit)? = null,
     onComicGridTap: (ComicWithProgress) -> Unit = {},
+    onFindMetadata: (() -> Unit)? = null,
+    onEditMetadata: ((ComicWithProgress) -> Unit)? = null,
 ) {
     Scaffold(
         modifier = modifier,
@@ -140,6 +143,16 @@ fun SeriesDetailScreenContent(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.reader_back),
                         )
+                    }
+                },
+                actions = {
+                    if (onFindMetadata != null) {
+                        IconButton(onClick = onFindMetadata) {
+                            Icon(
+                                Icons.Default.Search,
+                                contentDescription = stringResource(R.string.metadata_find_action),
+                            )
+                        }
                     }
                 },
                 colors =
@@ -192,15 +205,32 @@ fun SeriesDetailScreenContent(
                             topInset = innerPadding.calculateTopPadding(),
                         )
                     }
+                    uiState.writeState?.let { writeState ->
+                        item(span = { GridItemSpan(maxLineSpan) }) {
+                            MetadataWriteBanner(writeState)
+                        }
+                    }
                     items(comics, key = { it.comic.id }) { cwp ->
                         val isConvertible =
                             onConvertToCbz != null && cwp.comic.id in uiState.convertibleComicIds
-                        if (isConvertible) {
+                        if (isConvertible || onEditMetadata != null) {
                             ConvertibleCoverCard(
                                 cwp = cwp,
                                 seriesName = series?.name,
                                 onTap = { onComicTap(cwp) },
-                                onConvert = { onConvertToCbz!!(cwp) },
+                                onConvert =
+                                    if (isConvertible) {
+                                        (
+                                            {
+                                                onConvertToCbz!!(
+                                                    cwp,
+                                                )
+                                            }
+                                        )
+                                    } else {
+                                        null
+                                    },
+                                onEditMetadata = onEditMetadata?.let { { it(cwp) } },
                                 onGridClick = { onComicGridTap(cwp) },
                             )
                         } else {
@@ -346,16 +376,36 @@ private fun SeriesHeader(
                         val count = series?.comicCount ?: 0
                         Text(
                             text =
-                                LocalResources.current.getQuantityString(
-                                    R.plurals.series_issue_count,
-                                    count,
-                                    count,
-                                ),
+                                LocalResources.current
+                                    .getQuantityString(
+                                        R.plurals.series_issue_count,
+                                        count,
+                                        count,
+                                    ).let { issueCount ->
+                                        series?.status?.let {
+                                            "$issueCount · ${it.replaceFirstChar(
+                                                Char::uppercase,
+                                            )}"
+                                        }
+                                            ?: issueCount
+                                    },
                             style =
                                 MaterialTheme.typography.bodyMedium.copy(
                                     color = Color.White.copy(alpha = 0.75f),
                                 ),
                         )
+                        series?.summary?.let { summary ->
+                            Spacer(Modifier.height(Spacing.xs))
+                            Text(
+                                text = summary,
+                                style =
+                                    MaterialTheme.typography.bodySmall.copy(
+                                        color = Color.White.copy(alpha = 0.75f),
+                                    ),
+                                maxLines = 2,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            )
+                        }
                     }
                 }
 
@@ -440,16 +490,18 @@ fun ComicWithProgress.toComicInput(): ComicInput {
 }
 
 /**
- * A [CoverCard] augmented with a "Convert to CBZ" overflow menu. Shown only for comics whose
- * on-disk format is still RAR4 / CB7 / CBT (confirmed by magic bytes in the ViewModel). A small
- * overflow icon in the top-right corner opens the menu.
+ * A [CoverCard] augmented with an overflow menu: "Convert to CBZ" (only for comics whose on-disk
+ * format is still RAR4 / CB7 / CBT — confirmed by magic bytes in the ViewModel) and/or "Edit
+ * metadata" (the manual editor, always available). A small overflow icon in the top-right corner
+ * opens the menu; it only renders when at least one action is present.
  */
 @Composable
 private fun ConvertibleCoverCard(
     cwp: ComicWithProgress,
     onTap: () -> Unit,
-    onConvert: () -> Unit,
     modifier: Modifier = Modifier,
+    onConvert: (() -> Unit)? = null,
+    onEditMetadata: (() -> Unit)? = null,
     onGridClick: (() -> Unit)? = null,
     seriesName: String? = null,
 ) {
@@ -477,29 +529,42 @@ private fun ConvertibleCoverCard(
             onGridClick = onGridClick,
             onClick = onTap,
         )
-        Box(modifier = Modifier.align(Alignment.TopEnd)) {
-            IconButton(
-                onClick = { menuExpanded = true },
-                modifier = Modifier.size(32.dp),
-            ) {
-                Icon(
-                    Icons.Default.MoreVert,
-                    contentDescription = stringResource(R.string.convert_to_cbz),
-                    tint = Color.White,
-                    modifier = Modifier.size(18.dp),
-                )
-            }
-            DropdownMenu(
-                expanded = menuExpanded,
-                onDismissRequest = { menuExpanded = false },
-            ) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.convert_to_cbz)) },
-                    onClick = {
-                        menuExpanded = false
-                        onConvert()
-                    },
-                )
+        if (onConvert != null || onEditMetadata != null) {
+            Box(modifier = Modifier.align(Alignment.TopEnd)) {
+                IconButton(
+                    onClick = { menuExpanded = true },
+                    modifier = Modifier.size(32.dp),
+                ) {
+                    Icon(
+                        Icons.Default.MoreVert,
+                        contentDescription = stringResource(R.string.convert_to_cbz),
+                        tint = Color.White,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+                DropdownMenu(
+                    expanded = menuExpanded,
+                    onDismissRequest = { menuExpanded = false },
+                ) {
+                    if (onConvert != null) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.convert_to_cbz)) },
+                            onClick = {
+                                menuExpanded = false
+                                onConvert()
+                            },
+                        )
+                    }
+                    if (onEditMetadata != null) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.metadata_edit_action)) },
+                            onClick = {
+                                menuExpanded = false
+                                onEditMetadata()
+                            },
+                        )
+                    }
+                }
             }
         }
     }

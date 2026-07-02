@@ -79,4 +79,22 @@ class ComicDisplayNameTest {
         val comic = createComic("Batman Vol. 1 - The Joker's Revenge", "Batman", 1f)
         assertEquals("Batman Vol. 1 - The Joker's Revenge", ComicDisplayName.label(comic, "Batman"))
     }
+
+    @Test
+    fun `title is raw filename with extension`() {
+        val comic = createComic("Batman #001.cbz", "Batman", 1f)
+        assertEquals("Batman — Vol. 01", ComicDisplayName.label(comic, "Batman"))
+    }
+
+    @Test
+    fun `title is raw filename with extension and tag brackets`() {
+        val comic = createComic("Vinland Saga Tome 27 (2023) [Digital].cbz", "Vinland Saga", 27f)
+        assertEquals("Vinland Saga — Vol. 27", ComicDisplayName.label(comic, "Vinland Saga"))
+    }
+
+    @Test
+    fun `title is distinct title with filename extension`() {
+        val comic = createComic("Batman Vol. 1 - The Joker's Revenge.cbz", "Batman", 1f)
+        assertEquals("Batman Vol. 1 - The Joker's Revenge", ComicDisplayName.label(comic, "Batman"))
+    }
 }

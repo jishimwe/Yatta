@@ -19,9 +19,10 @@ shipping schema until it's built.
 Sibling Phase-5 features: [[archive-formats-plan]], [[page-filters-plan]], [[library-power-plan]],
 [[reader-power-plan]].
 
-> **Migration ordering.** This feature owns the **last** Phase-5 Room migration. If it ships after
-> both [[library-power-plan]] (`v1 → v2`) and [[reader-power-plan]] (`v2 → v3`), it is `v3 → v4`.
-> Assign the version in **ship order** — it is the next version above whatever has shipped. Keeping it
+> **Migration ordering.** This feature owns the **last** Phase-5 Room migration. [[metadata-fetch-plan]]
+> shipped standalone and took `v1 → v2`; if [[library-power-plan]] (`v2 → v3`) and
+> [[reader-power-plan]] (`v3 → v4`) have also shipped by the time this lands, it is `v4 → v5`. Assign
+> the version in **ship order** — it is the next version above whatever has shipped. Keeping it
 > isolated is the whole point: do not fold it into an earlier migration.
 
 ---

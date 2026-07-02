@@ -20,6 +20,8 @@ data class SeriesWithStats(
     @ColumnInfo(name = "comic_count") val comicCount: Int,
     @ColumnInfo(name = "started_count") val startedCount: Int,
     @ColumnInfo(name = "completed_count") val completedCount: Int,
+    val summary: String?,
+    val status: String?,
 )
 
 @Dao
@@ -42,6 +44,7 @@ interface SeriesDao {
     @Query(
         """
         SELECT s.id, s.library_id, s.name, s.name_key, s.reading_direction, s.cover_comic_id,
+               s.summary, s.status,
                COALESCE(
                  (SELECT ic.cover_thumb_path
                     FROM comics ic
@@ -77,6 +80,7 @@ interface SeriesDao {
     @Query(
         """
         SELECT s.id, s.library_id, s.name, s.name_key, s.reading_direction, s.cover_comic_id,
+               s.summary, s.status,
                COALESCE(
                  (SELECT ic.cover_thumb_path
                     FROM comics ic
@@ -105,6 +109,7 @@ interface SeriesDao {
     @Query(
         """
         SELECT s.id, s.library_id, s.name, s.name_key, s.reading_direction, s.cover_comic_id,
+               s.summary, s.status,
                COALESCE(
                  (SELECT ic.cover_thumb_path
                     FROM comics ic

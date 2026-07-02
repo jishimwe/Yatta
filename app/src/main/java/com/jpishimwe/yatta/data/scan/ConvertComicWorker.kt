@@ -166,16 +166,12 @@ class ConvertComicWorker
                 setProgress(workDataOf(KEY_PROGRESS to 80))
 
                 // Write-back in-place: preserves URI/hash so user data survives.
-                // Non-atomic: a crash here can truncate the original.
                 val writeOk =
-                    runCatching {
-                        applicationContext.contentResolver.openOutputStream(uri, "wt")?.use { out ->
-                            tempFile.inputStream().use { it.copyTo(out) }
-                        } != null
-                    }.getOrElse { e ->
-                        Log.e(TAG, "Write-back failed for $uriStr", e)
-                        false
-                    }
+                    ArchiveWriteBack.replaceInPlace(
+                        applicationContext.contentResolver,
+                        uri,
+                        tempFile,
+                    )
 
                 tempFile.delete()
 

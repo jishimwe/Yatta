@@ -90,7 +90,19 @@
       "Bash(./gradlew.bat :app:assembleDebug :app:assembleNonMinifiedRelease -q)",
       "Bash(./gradlew.bat ktlintCheck -q)",
       "Bash(./gradlew.bat :baselineprofile:ktlintCheck -q)",
-      "Bash(./gradlew.bat :baselineprofile:ktlintFormat -q)"
+      "Bash(./gradlew.bat :baselineprofile:ktlintFormat -q)",
+      "Bash(./gradlew.bat compileReleaseKotlin --console=plain)",
+      "Bash(./gradlew.bat testDebugUnitTest --console=plain --tests \"com.jpishimwe.yatta.data.metadata.*\")",
+      "Bash(./gradlew.bat testDebugUnitTest --console=plain --tests \"com.jpishimwe.yatta.data.scan.ComicInfoParserTest\")",
+      "Bash(./gradlew.bat ktlintFormat --console=plain)",
+      "Bash(./gradlew.bat testDebugUnitTest --console=plain --tests \"com.jpishimwe.yatta.ui.metadata.MetadataMatchViewModelTest\")",
+      "Bash(./gradlew.bat assembleDebug test --console=plain)",
+      "Bash('/c/Program Files/Java/jdk-24/bin/javap.exe' -p -classpath /c/Users/ishim/.gradle/caches/modules-2/files-2.1/org.apache.commons/commons-compress/1.28.0/e482f2c7a88dac3c497e96aa420b6a769f59c8d7/commons-compress-1.28.0.jar org.apache.commons.compress.archivers.zip.ZipFile)",
+      "Bash('/c/Program Files/Java/jdk-24/bin/javap.exe' -p -classpath /c/Users/ishim/.gradle/caches/modules-2/files-2.1/org.apache.commons/commons-compress/1.28.0/e482f2c7a88dac3c497e96aa420b6a769f59c8d7/commons-compress-1.28.0.jar:/c/Users/ishim/.gradle/caches/modules-2/files-2.1/commons-io/commons-io/2.20.0/36f3474daec2849c149e877614e7f979b2082cd2/commons-io-2.20.0.jar org.apache.commons.io.build.AbstractStreamBuilder)",
+      "Bash('/c/Program Files/Java/jdk-24/bin/javap.exe' -p -classpath /c/Users/ishim/.gradle/caches/modules-2/files-2.1/org.apache.commons/commons-compress/1.28.0/e482f2c7a88dac3c497e96aa420b6a769f59c8d7/commons-compress-1.28.0.jar:/c/Users/ishim/.gradle/caches/modules-2/files-2.1/commons-io/commons-io/2.20.0/36f3474daec2849c149e877614e7f979b2082cd2/commons-io-2.20.0.jar org.apache.commons.io.build.AbstractOriginSupplier)",
+      "Bash(/c/Program Files/Java/jdk-24/bin/javap.exe *)",
+      "Bash(./gradlew.bat ktlintCheck assembleDebug test --console=plain)",
+      "Bash(./gradlew.bat compileDebugAndroidTestKotlin --console=plain)"
     ]
   }
 }

@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
     alias(libs.plugins.ktlint)
@@ -163,6 +164,14 @@ dependencies {
     implementation(libs.xz)
     // junrar — RAR4 read-only (CBR); pure-Java, no proprietary encoder
     implementation(libs.junrar)
+
+    // Metadata fetch — MangaDex network client (Retrofit + kotlinx.serialization)
+    implementation(libs.kotlinx.serialization.json)
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.converter.kotlinx.serialization)
+    debugImplementation(libs.okhttp.logging.interceptor)
+    // Coil network component — lets the default singleton ImageLoader fetch http(s) cover URLs
+    implementation(libs.coil.network.okhttp)
 
     // Unit tests
     // kxml2: XmlPullParser impl for ComicInfoParserTest (Android stubs don't include it)

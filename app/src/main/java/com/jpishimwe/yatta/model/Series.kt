@@ -8,6 +8,9 @@ data class Series(
     val readingDirection: ReadingDirection?,
     val comicCount: Int,
     val readingStatus: ReadingStatus,
+    /** Fetched via metadata-fetch (MangaDex); null until a match has been written back. */
+    val summary: String? = null,
+    val status: String? = null,
 )
 
 enum class ReadingStatus { Unread, InProgress, Read }

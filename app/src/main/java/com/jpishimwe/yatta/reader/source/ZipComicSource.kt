@@ -130,6 +130,13 @@ class ZipComicSource(
             summary = parsed?.summary,
             writer = parsed?.writer,
             penciller = parsed?.penciller,
+            genre = parsed?.genre,
+            count = parsed?.count,
+            web = parsed?.web,
+            publisher = parsed?.publisher,
+            year = parsed?.year,
+            ageRating = parsed?.ageRating,
+            languageIso = parsed?.languageIso,
         )
     }
 

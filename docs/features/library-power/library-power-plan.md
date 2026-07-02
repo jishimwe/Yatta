@@ -18,11 +18,11 @@ search (FTS5), duplicate detection, and local backup/restore.
 Sibling Phase-5 features: [[archive-formats-plan]], [[page-filters-plan]], [[reader-power-plan]],
 [[spen-annotation-plan]].
 
-> **Migration ordering.** This feature owns the **first** Phase-5 Room migration, `v1 → v2`. The
-> reader-power metadata columns and bookmarks live in a separate `v2 → v3` migration
-> ([[reader-power-plan]]), and S Pen annotations in `v3 → v4` ([[spen-annotation-plan]]). Final
-> version numbers are assigned in **ship order** — whichever schema-touching feature ships first takes
-> `v1 → v2`. Renumber if these ship out of the assumed order.
+> **Migration ordering.** [[metadata-fetch-plan]] shipped standalone ahead of this feature and took
+> `v1 → v2` with only its own `SeriesEntity` columns (`mangadex_id`, `metadata_source`, `summary`,
+> `status`). This feature therefore owns `v2 → v3`. Bookmarks live in a separate `v3 → v4` migration
+> ([[reader-power-plan]]), and S Pen annotations in `v4 → v5` ([[spen-annotation-plan]]). Version
+> numbers are assigned in **ship order** — renumber if these ship out of the assumed order.
 
 ---
 
@@ -32,8 +32,9 @@ Sibling Phase-5 features: [[archive-formats-plan]], [[page-filters-plan]], [[rea
 
 - `ui/library/LibraryViewModel.kt` already observes `getLibraries()` (all roots) but collapses it with
   `firstOrNull()` — multi-root is one ViewModel + UI change away; the Room schema already supports it.
-- Room DB is at **v1** with `LibraryEntity`, `SeriesEntity` (id, libraryId, name, nameKey,
-  readingDirection, coverComicId), `ComicEntity` (autoincrement `id` PK **and** a stable URI-derived
+- Room DB is at **v2** (after [[metadata-fetch-plan]]'s `v1 → v2`) with `LibraryEntity`, `SeriesEntity`
+  (id, libraryId, name, nameKey, readingDirection, coverComicId, plus metadata-fetch's mangadex_id/
+  metadata_source/summary/status), `ComicEntity` (autoincrement `id` PK **and** a stable URI-derived
   `comic_hash`), and `ReadProgressEntity` (keyed by `comicHash`). All additions here build on this via
   an explicit migration — never `fallbackToDestructiveMigration`.
 - `ComicSettingsStore` (Preferences DataStore + per-comic key) is the model for `SeriesSettingsStore`.
@@ -94,10 +95,10 @@ Sibling Phase-5 features: [[archive-formats-plan]], [[page-filters-plan]], [[rea
 
 ## Architecture
 
-### Room schema additions (v1 → v2)
+### Room schema additions (v2 → v3)
 
-A single explicit `Migration(1, 2)` added to `YattaDatabase.addMigrations(...)`; `YattaDatabase`
-bumped to version 2; schema exported (`room.schemaLocation` is already set). Never
+A single explicit `Migration(2, 3)` added to `YattaDatabase.addMigrations(...)`; `YattaDatabase`
+bumped to version 3; schema exported (`room.schemaLocation` is already set). Never
 `fallbackToDestructiveMigration`. The Room `MigrationTestHelper` must cover this migration.
 
 **`SeriesEntity` additions:**
@@ -175,10 +176,10 @@ is crude (reads like a crash); prefer closing the Room instance (`db.close()` ex
 
 Follows the [[process]] incremental-layer pattern.
 
-**1 — Room migration v1 → v2 + FTS5**
-1. Implement `Migration(1, 2)` (SeriesEntity columns + collections/collection_series_xref/tags/
+**1 — Room migration v2 → v3 + FTS5**
+1. Implement `Migration(2, 3)` (SeriesEntity columns + collections/collection_series_xref/tags/
    comic_tag_xref + FTS5 virtual table). Write the `MigrationTestHelper` test. Bump `YattaDatabase` to
-   v2. `assembleDebug` + `test`.
+   v3. `assembleDebug` + `test`.
 
 **2 — Multiple roots + duplicate detection**
 2. Drop `firstOrNull()` in `LibraryViewModel`; update `LibraryUiState` + `LibraryScreenContent` to show
@@ -236,7 +237,7 @@ Room columns/tables and the `series_settings` DataStore are the only schema-leve
 
 `ktlintCheck` + `test` clean at the feature boundary.
 
-- **Unit**: `Migration(1, 2)` via `MigrationTestHelper` (v1 DB upgrades; new tables exist; existing
+- **Unit**: `Migration(2, 3)` via `MigrationTestHelper` (v2 DB upgrades; new tables exist; existing
   rows preserved; FTS5 queryable). `SeriesDao.findDuplicatePairs()` returns expected pairs. FTS5
   `MATCH` returns expected results on a seeded DB. `SeriesSettingsStore` round-trip. Collection CRUD.
 - **Manual**: add two roots → both appear; scan both → series from both show; remove one → its series

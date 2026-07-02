@@ -5,10 +5,12 @@ object ComicDisplayName {
         comic: Comic,
         seriesName: String?,
     ): String {
-        val title = comic.title
+        val rawTitle = comic.title
+        val cleanedTitle = if (rawTitle != null) stripExtension(rawTitle) else null
         val sName = seriesName ?: comic.seriesName
-        if (!title.isNullOrBlank() && !isRestatement(title, sName)) {
-            return title
+
+        if (rawTitle != null && !cleanedTitle.isNullOrBlank() && !isRestatement(rawTitle, sName)) {
+            return cleanedTitle
         }
 
         val issueNum = comic.issueNumber
@@ -17,19 +19,38 @@ object ComicDisplayName {
             return "$sName — Vol. $formattedIssue"
         }
 
-        return sName ?: title ?: (issueNum?.let { "Vol. ${formatIssueNumber(it)}" }) ?: "Issue ?"
+        return sName ?: cleanedTitle ?: (issueNum?.let { "Vol. ${formatIssueNumber(it)}" })
+            ?: "Issue ?"
+    }
+
+    private fun stripExtension(title: String): String {
+        val dotIndex = title.lastIndexOf('.')
+        if (dotIndex != -1 && dotIndex > title.length - 6) {
+            val ext = title.substring(dotIndex + 1).lowercase()
+            val standardExts = setOf("cbz", "zip", "cbr", "rar", "cb7", "7z", "cbt", "tar", "pdf")
+            if (ext in standardExts) {
+                return title.substring(0, dotIndex)
+            }
+        }
+        return title
     }
 
     private fun isRestatement(
         title: String,
         seriesName: String?,
     ): Boolean {
-        var cleaned = title.trim()
+        // Strip common filename extensions
+        var cleaned = stripExtension(title).trim()
+
+        // Strip any parentheses and brackets
+        cleaned = cleaned.replace(Regex("""\([^\)]*\)"""), " ")
+        cleaned = cleaned.replace(Regex("""\[[^\]]*\]"""), " ")
+
         if (seriesName != null) {
             val seriesLower = seriesName.trim().lowercase()
-            val titleLower = cleaned.lowercase()
+            val titleLower = cleaned.lowercase().trim()
             if (titleLower.startsWith(seriesLower)) {
-                cleaned = cleaned.substring(seriesLower.length)
+                cleaned = cleaned.substring(titleLower.indexOf(seriesLower) + seriesLower.length)
             } else if (titleLower.endsWith(seriesLower)) {
                 cleaned = cleaned.substring(0, cleaned.length - seriesLower.length)
             }

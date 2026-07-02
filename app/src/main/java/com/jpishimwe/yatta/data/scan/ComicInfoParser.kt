@@ -38,6 +38,13 @@ object ComicInfoParser {
         var writer: String? = null
         var penciller: String? = null
         var direction: ReadingDirection? = null
+        var genre: String? = null
+        var count: Int? = null
+        var web: String? = null
+        var publisher: String? = null
+        var year: Int? = null
+        var ageRating: String? = null
+        var languageIso: String? = null
 
         parser.next()
         while (!(parser.eventType == XmlPullParser.END_TAG && parser.name == "ComicInfo")) {
@@ -52,6 +59,13 @@ object ComicInfoParser {
                     "Writer" -> writer = parser.nextText()
                     "Penciller" -> penciller = parser.nextText()
                     "Manga" -> direction = parseManga(parser.nextText())
+                    "Genre" -> genre = parser.nextText()
+                    "Count" -> count = parser.nextText().trim().toIntOrNull()
+                    "Web" -> web = parser.nextText()
+                    "Publisher" -> publisher = parser.nextText()
+                    "Year" -> year = parser.nextText().trim().toIntOrNull()
+                    "AgeRating" -> ageRating = parser.nextText()
+                    "LanguageISO" -> languageIso = parser.nextText()
                     else -> parser.next()
                 }
             } else {
@@ -69,6 +83,13 @@ object ComicInfoParser {
             summary = summary,
             writer = writer,
             penciller = penciller,
+            genre = genre,
+            count = count,
+            web = web,
+            publisher = publisher,
+            year = year,
+            ageRating = ageRating,
+            languageIso = languageIso,
         )
     }
 

@@ -120,5 +120,56 @@
     <string name="error_missing_root_uri">Missing root URI</string>
     <string name="error_missing_library_id">Missing library ID</string>
     <string name="library_see_all">See all</string>
+
+    <!-- Metadata fetch: search & match -->
+    <string name="metadata_find_action">Find metadata</string>
+    <string name="metadata_match_title_search">Find metadata</string>
+    <string name="metadata_match_title_review">Review match</string>
+    <string name="metadata_match_search_placeholder">Series title…</string>
+    <string name="metadata_match_search_action">Search</string>
+    <string name="metadata_match_searching">Searching…</string>
+    <string name="metadata_match_empty_title">No matches found</string>
+    <string name="metadata_match_empty_subtitle">Try a different search term</string>
+    <string name="metadata_match_error">Search failed: %1$s</string>
+    <string name="metadata_match_back_to_search">Back to search</string>
+    <plurals name="metadata_match_review_subtitle">
+        <item quantity="one">%1$d issue</item>
+        <item quantity="other">%1$d issues</item>
+    </plurals>
+    <string name="metadata_match_entry_unmatched">No match</string>
+    <string name="metadata_match_entry_volume">Vol. %1$s</string>
+    <string name="metadata_match_entry_chapters">%1$d ch</string>
+    <string name="metadata_match_entry_skip">Skip</string>
+    <string name="metadata_match_entry_series_only">Series info only</string>
+    <string name="metadata_match_write_back">Write back</string>
+    <string name="metadata_match_aggregate_error">Couldn\'t load volumes: %1$s</string>
+
+    <!-- Metadata write-back -->
+    <string name="error_missing_write_plan">Missing metadata write plan</string>
+    <string name="error_corrupt_write_plan">Metadata write plan is corrupt</string>
+    <string name="error_all_writes_failed">All writes failed</string>
+    <string name="metadata_write_progress">Writing metadata %1$d/%2$d…</string>
+    <string name="metadata_write_progress_generic">Writing metadata…</string>
+    <string name="metadata_write_failed_partial">%1$d of %2$d writes failed</string>
+    <string name="metadata_write_failed">Write-back failed: %1$s</string>
+
+    <!-- Manual metadata editor -->
+    <string name="metadata_edit_title">Edit metadata</string>
+    <string name="metadata_edit_field_title">Title</string>
+    <string name="metadata_edit_field_series">Series</string>
+    <string name="metadata_edit_field_issue_number">Issue number</string>
+    <string name="metadata_edit_field_volume">Volume</string>
+    <string name="metadata_edit_field_summary">Summary</string>
+    <string name="metadata_edit_field_writer">Writer</string>
+    <string name="metadata_edit_field_penciller">Penciller</string>
+    <string name="metadata_edit_field_genre">Genre</string>
+    <string name="metadata_edit_field_publisher">Publisher</string>
+    <string name="metadata_edit_field_year">Year</string>
+    <string name="metadata_edit_direction_unset">Reading direction: unset</string>
+    <string name="metadata_edit_direction_ltr">Reading direction: LTR</string>
+    <string name="metadata_edit_direction_rtl">Reading direction: RTL</string>
+    <string name="metadata_edit_save">Save</string>
+    <string name="metadata_edit_load_failed">Couldn\'t load this comic</string>
+    <string name="metadata_edit_action">Edit metadata</string>
 </resources>
 

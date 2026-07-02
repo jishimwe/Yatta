@@ -49,6 +49,29 @@ interface ComicDao {
         path: String,
     )
 
+    /** All comics under [oldSeriesId] move to [newSeriesId] — used when a metadata write-back rename
+     * collides with an existing series row (see `LibraryRepository.reconcileSeriesMetadata`). */
+    @Query("UPDATE comics SET series_id = :newSeriesId WHERE series_id = :oldSeriesId")
+    suspend fun reassignSeriesId(
+        oldSeriesId: Long,
+        newSeriesId: Long,
+    )
+
+    /** [issueNumber] only overwrites when non-null — an unmatched/series-only write leaves it alone. */
+    @Query(
+        """
+        UPDATE comics
+           SET series_name = :seriesName,
+               issue_number = COALESCE(:issueNumber, issue_number)
+         WHERE id = :comicId
+        """,
+    )
+    suspend fun updateAfterMetadataWriteBack(
+        comicId: Long,
+        seriesName: String,
+        issueNumber: Float?,
+    )
+
     @Query(
         """
         SELECT c.id, c.series_id, c.file_uri, c.comic_hash, c.format, c.page_count,

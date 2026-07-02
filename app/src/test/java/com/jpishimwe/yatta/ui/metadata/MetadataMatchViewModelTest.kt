@@ -1,0 +1,280 @@
+package com.jpishimwe.yatta.ui.metadata
+
+import androidx.lifecycle.SavedStateHandle
+import app.cash.turbine.ReceiveTurbine
+import app.cash.turbine.test
+import com.jpishimwe.yatta.data.LibraryRepository
+import com.jpishimwe.yatta.data.MetadataWriteRepository
+import com.jpishimwe.yatta.data.metadata.MetadataProvider
+import com.jpishimwe.yatta.data.metadata.write.MetadataWritePlan
+import com.jpishimwe.yatta.model.AggregateVolume
+import com.jpishimwe.yatta.model.Comic
+import com.jpishimwe.yatta.model.ComicWithProgress
+import com.jpishimwe.yatta.model.ReadingStatus
+import com.jpishimwe.yatta.model.Series
+import com.jpishimwe.yatta.model.SeriesAggregate
+import com.jpishimwe.yatta.model.SeriesMetadata
+import io.mockk.coEvery
+import io.mockk.every
+import io.mockk.just
+import io.mockk.mockk
+import io.mockk.runs
+import io.mockk.slot
+import io.mockk.verify
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class MetadataMatchViewModelTest {
+    private val dispatcher = UnconfinedTestDispatcher()
+    private val libraryRepository = mockk<LibraryRepository>()
+    private val metadataProvider = mockk<MetadataProvider>()
+    private val metadataWriteRepository = mockk<MetadataWriteRepository>()
+
+    private val series =
+        Series(
+            id = 10L,
+            libraryId = 1L,
+            name = "Monster",
+            coverThumbPath = null,
+            readingDirection = null,
+            comicCount = 2,
+            readingStatus = ReadingStatus.Unread,
+        )
+
+    private fun comic(
+        id: Long,
+        issueNumber: Float?,
+    ) = Comic(
+        id = id,
+        seriesId = 10L,
+        fileUri = "content://x/$id",
+        comicHash = "hash-$id",
+        format = "CBZ",
+        pageCount = 200,
+        coverThumbPath = null,
+        title = null,
+        seriesName = "Monster",
+        issueNumber = issueNumber,
+        addedAt = 0,
+    )
+
+    private val searchResult =
+        SeriesMetadata(
+            id = "manga-1",
+            title = "Monster",
+            coverUrl = null,
+            year = 1994,
+            author = "Naoki Urasawa",
+            artist = "Naoki Urasawa",
+            status = "completed",
+            demographic = "seinen",
+            summary = "A thriller.",
+        )
+
+    @BeforeEach
+    fun setUp() {
+        Dispatchers.setMain(dispatcher)
+        every { libraryRepository.getSeriesById(10L) } returns flowOf(series)
+        every { libraryRepository.getComicsForSeries(10L) } returns
+            flowOf(
+                listOf(
+                    ComicWithProgress(comic(1, 1.0f), null),
+                    ComicWithProgress(comic(2, 2.0f), null),
+                ),
+            )
+    }
+
+    @AfterEach
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    private fun viewModel() =
+        MetadataMatchViewModel(
+            savedStateHandle = SavedStateHandle(mapOf("seriesId" to 10L)),
+            libraryRepository = libraryRepository,
+            metadataProvider = metadataProvider,
+            metadataWriteRepository = metadataWriteRepository,
+        )
+
+    @Test
+    fun `prefills query with series name and auto-searches`() =
+        runTest(dispatcher) {
+            coEvery { metadataProvider.search("Monster") } returns
+                Result.success(listOf(searchResult))
+
+            viewModel().uiState.test {
+                val state = awaitItem() as MetadataMatchUiState.Search
+                assertEquals("Monster", state.query)
+                assertEquals(listOf(searchResult), state.results)
+                assertEquals(false, state.isSearching)
+            }
+        }
+
+    @Test
+    fun `search failure surfaces error message`() =
+        runTest(dispatcher) {
+            coEvery { metadataProvider.search("Monster") } returns
+                Result.failure(RuntimeException("boom"))
+
+            viewModel().uiState.test {
+                val state = awaitItem() as MetadataMatchUiState.Search
+                assertEquals("boom", state.error)
+                assertTrue(state.results.isEmpty())
+            }
+        }
+
+    /** [MetadataMatchEvent.ResultSelected] emits an `isLoading = true` Review before the loaded one. */
+    private suspend fun ReceiveTurbine<MetadataMatchUiState>.awaitLoadedReview():
+        MetadataMatchUiState.Review {
+        var item = awaitItem() as MetadataMatchUiState.Review
+        while (item.isLoading) {
+            item = awaitItem() as MetadataMatchUiState.Review
+        }
+        return item
+    }
+
+    @Test
+    fun `selecting a result loads the aggregate and builds a match plan`() =
+        runTest(dispatcher) {
+            coEvery { metadataProvider.search("Monster") } returns
+                Result.success(listOf(searchResult))
+            coEvery { metadataProvider.aggregate("manga-1") } returns
+                Result.success(
+                    SeriesAggregate(listOf(AggregateVolume("1", 8), AggregateVolume("2", 7))),
+                )
+
+            val vm = viewModel()
+            vm.uiState.test {
+                awaitItem() // initial Search
+                vm.onEvent(MetadataMatchEvent.ResultSelected(searchResult))
+
+                val review = awaitLoadedReview()
+                assertEquals(2, review.entries.size)
+                assertEquals("1", review.entries[0].entry.matchedVolume)
+                assertEquals("2", review.entries[1].entry.matchedVolume)
+                assertEquals(listOf("1", "2"), review.availableVolumes)
+            }
+        }
+
+    @Test
+    fun `toggle skip flips only the targeted entry`() =
+        runTest(dispatcher) {
+            coEvery { metadataProvider.search("Monster") } returns
+                Result.success(listOf(searchResult))
+            coEvery { metadataProvider.aggregate("manga-1") } returns
+                Result.success(
+                    SeriesAggregate(listOf(AggregateVolume("1", 8), AggregateVolume("2", 7))),
+                )
+
+            val vm = viewModel()
+            vm.uiState.test {
+                awaitItem()
+                vm.onEvent(MetadataMatchEvent.ResultSelected(searchResult))
+                awaitLoadedReview()
+
+                vm.onEvent(MetadataMatchEvent.ToggleSkip(1L))
+                val updated = awaitItem() as MetadataMatchUiState.Review
+                assertTrue(
+                    updated.entries
+                        .first { it.comic.id == 1L }
+                        .entry.skipped,
+                )
+                assertTrue(
+                    !updated.entries
+                        .first { it.comic.id == 2L }
+                        .entry.skipped,
+                )
+            }
+        }
+
+    @Test
+    fun `back to search restores the search step`() =
+        runTest(dispatcher) {
+            coEvery { metadataProvider.search("Monster") } returns
+                Result.success(listOf(searchResult))
+            coEvery { metadataProvider.aggregate("manga-1") } returns
+                Result.success(SeriesAggregate(emptyList()))
+
+            val vm = viewModel()
+            vm.uiState.test {
+                awaitItem()
+                vm.onEvent(MetadataMatchEvent.ResultSelected(searchResult))
+                awaitLoadedReview()
+
+                vm.onEvent(MetadataMatchEvent.BackToSearch)
+                val backToSearch = awaitItem() as MetadataMatchUiState.Search
+                assertEquals("Monster", backToSearch.query)
+            }
+        }
+
+    @Test
+    fun `remap volume clears chapter count`() =
+        runTest(dispatcher) {
+            coEvery { metadataProvider.search("Monster") } returns
+                Result.success(listOf(searchResult))
+            coEvery { metadataProvider.aggregate("manga-1") } returns
+                Result.success(
+                    SeriesAggregate(listOf(AggregateVolume("1", 8), AggregateVolume("2", 7))),
+                )
+
+            val vm = viewModel()
+            vm.uiState.test {
+                awaitItem()
+                vm.onEvent(MetadataMatchEvent.ResultSelected(searchResult))
+                awaitLoadedReview()
+
+                vm.onEvent(MetadataMatchEvent.RemapVolume(2L, null))
+                val updated = awaitItem() as MetadataMatchUiState.Review
+                val entry = updated.entries.first { it.comic.id == 2L }.entry
+                assertNull(entry.matchedVolume)
+                assertNull(entry.chapterCount)
+            }
+        }
+
+    @Test
+    fun `confirm write back excludes skipped entries and fires writeBackStarted`() =
+        runTest(dispatcher) {
+            coEvery { metadataProvider.search("Monster") } returns
+                Result.success(listOf(searchResult))
+            coEvery { metadataProvider.aggregate("manga-1") } returns
+                Result.success(
+                    SeriesAggregate(listOf(AggregateVolume("1", 8), AggregateVolume("2", 7))),
+                )
+            val planSlot = slot<MetadataWritePlan>()
+            every { metadataWriteRepository.enqueueWriteBack(capture(planSlot)) } just runs
+
+            val vm = viewModel()
+            vm.writeBackStarted.test {
+                vm.uiState.test {
+                    awaitItem()
+                    vm.onEvent(MetadataMatchEvent.ResultSelected(searchResult))
+                    awaitLoadedReview()
+
+                    vm.onEvent(MetadataMatchEvent.ToggleSkip(1L))
+                    awaitItem()
+
+                    vm.onEvent(MetadataMatchEvent.ConfirmWriteBack)
+                }
+                awaitItem()
+
+                verify(exactly = 1) { metadataWriteRepository.enqueueWriteBack(any()) }
+                val plan = planSlot.captured
+                assertEquals(10L, plan.seriesId)
+                assertEquals(1L, plan.libraryId)
+                assertEquals(listOf(2L), plan.items.map { it.comicId })
+            }
+        }
+}

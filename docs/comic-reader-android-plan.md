@@ -364,9 +364,9 @@ Phase 3 consolidated the system; this pass makes it feel *designed*. Specced in 
 - **Deferred:** compact-phone single-pane layouts and foldable hinge handling — not built unless the app ever targets those devices. The adaptive structure above means adding them later is cheap.
 - **Milestone:** flawless across rotation, split-screen, and DeX on the Tab S11.
 
-### Phase 5 — Breadth & power features 🔜 In progress (5a complete)
+### Phase 5 — Breadth & power features 🔜 In progress (5a + metadata-fetch complete)
 
-> Full implementation specs (one independently-shippable plan per sub-milestone): [[archive-formats-plan]] (5a, ✅ implemented — see [[archive-formats-design]]), [[page-filters-plan]] (5b), [[library-power-plan]] (5c), [[reader-power-plan]] (5d, incl. the metadata editor), and the optional [[spen-annotation-plan]] (5e). The sub-milestones below mirror those docs and each builds and verifies independently. This phase also closes the Phase 4 deferrals (volume-key paging, per-series settings, multiple library roots).
+> Full implementation specs (one independently-shippable plan per sub-milestone): [[archive-formats-plan]] (5a, ✅ implemented — see [[archive-formats-design]]), [[page-filters-plan]] (5b), [[library-power-plan]] (5c), [[reader-power-plan]] (5d), and the optional [[spen-annotation-plan]] (5e). The metadata editor / MangaDex auto-fetch scope originally folded into 5d shipped standalone ahead of the rest of Phase 5 as [[metadata-fetch-plan]] (✅ implemented — see [[metadata-fetch-design]]) and took Room migration `v1 → v2` on its own. The sub-milestones below mirror those docs and each builds and verifies independently. This phase also closes the Phase 4 deferrals (volume-key paging, per-series settings, multiple library roots).
 
 #### 5a — Format breadth: CBR/CB7/CBT ✅ Complete
 - **`RarComicSource`** (junrar for RAR4). `ArchiveFormat` extended to distinguish RAR4 from RAR5
@@ -412,12 +412,13 @@ Phase 3 consolidated the system; this pass makes it feel *designed*. Specced in 
   "Duplicates" filter chip; "Remove from library" action (no file deletion).
 - **Backup/restore**: WAL checkpoint + ZIP of the Room db file + DataStore prefs files, written to a
   SAF URI. Restore copies the files back and restarts the process. Settings screen.
-- **Room migration v1 → v2**: all 5c + 5d non-optional additions in one explicit migration (SeriesEntity
-  new columns, BookmarkEntity, CollectionEntity, TagEntity, cross-ref tables, FTS5 virtual table).
+- **Room migration v2 → v3**: all 5c non-optional additions in one explicit migration (SeriesEntity
+  new columns, CollectionEntity, TagEntity, cross-ref tables, FTS5 virtual table). `v2` is
+  [[metadata-fetch-plan]]'s post-`v1 → v2` state, since that feature shipped first.
 
-#### 5d — Reader power features + metadata editor
+#### 5d — Reader power features
 - **Bookmarks**: `BookmarkEntity` (comicHash, pageIndex, label, createdAt); bookmark icon in reader
-  chrome; `BookmarkSheet` listing bookmarks with tap-to-seek + swipe-to-delete.
+  chrome; `BookmarkSheet` listing bookmarks with tap-to-seek + swipe-to-delete. Room migration `v3 → v4`.
 - **Volume-key paging** (Phase 4 D8 deferral): opt-in setting; `MainActivity.dispatchKeyEvent`
   intercept (outside Compose's key pipeline); `VOLUME_DOWN` = next, `VOLUME_UP` = prev; fires only
   when the reader is the foreground destination.
@@ -425,17 +426,17 @@ Phase 3 consolidated the system; this pass makes it feel *designed*. Specced in 
   reading" rail visibility while active.
 - **App lock**: `BiometricPrompt`-gated lock screen wrapping `YattaNavHost`; locks on `ON_STOP`;
   "App lock" toggle in Settings.
-- **Metadata editor + MangaDex auto-fetch**: full scope of [[metadata-fetch-plan]] (Stages A–E
-  in that doc). MangaDex network client (Retrofit + kotlinx.serialization), search + match review UI,
-  `ComicInfo.xml` write-back (`CbzMetadataWriter`, temp-then-replace, SAF write permission upgrade),
-  `MetadataWriteWorker`, and the manual editor correction layer. The mangadex_id / metadata_source
-  Room columns ride whichever migration ships first — the 5c v1→v2, or [[metadata-fetch-plan]]'s own
-  v1→v2 if it ships standalone ahead of 5c (migration numbers are assigned in ship order).
+- **Metadata editor + MangaDex auto-fetch**: ✅ shipped standalone as [[metadata-fetch-plan]] ahead of
+  the rest of Phase 5 — no longer part of this sub-milestone's task list. MangaDex network client
+  (Retrofit + kotlinx.serialization), search + match review UI, `ComicInfo.xml` write-back
+  (`CbzMetadataWriter`, temp-then-replace, SAF write permission upgrade), `MetadataWriteWorker`, and the
+  manual editor correction layer, all behind Room migration `v1 → v2` (its own `mangadex_id` /
+  `metadata_source` / `summary` / `status` `SeriesEntity` columns).
 
 #### 5e — S Pen annotation (optional, Tab S11)
 - **Annotation overlay** (`AnnotationCanvas`): transparent Compose Canvas above each page; captures
   `PointerType.Stylus` ink events while touch events pass through to telephoto zoom. Strokes stored as
-  normalized-coordinate point lists in `AnnotationEntity` (Room, v2→v3 migration — isolated and skippable).
+  normalized-coordinate point lists in `AnnotationEntity` (Room, v4→v5 migration — isolated and skippable).
 - **Hover preview**: stylus hover over a cover card or page thumbnail triggers a popup preview at the
   stylus position.
 - **Region-select zoom**: stylus long-press + drag draws a selection rectangle; on release, telephoto

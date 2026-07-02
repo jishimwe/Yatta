@@ -28,4 +28,10 @@ data class SeriesEntity(
     @ColumnInfo(name = "name_key") val nameKey: String,
     @ColumnInfo(name = "reading_direction") val readingDirection: String? = null,
     @ColumnInfo(name = "cover_comic_id") val coverComicId: Long? = null,
+    /** MangaDex series id this row was matched to (metadata-fetch); null until a match is confirmed. */
+    @ColumnInfo(name = "mangadex_id") val mangadexId: String? = null,
+    /** Provider name the match came from, e.g. `"MangaDex"`; null until a match is confirmed. */
+    @ColumnInfo(name = "metadata_source") val metadataSource: String? = null,
+    val summary: String? = null,
+    val status: String? = null,
 )

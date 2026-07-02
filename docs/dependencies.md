@@ -72,6 +72,17 @@ All dependencies are managed via the Gradle version catalog: `gradle/libs.versio
 | telephoto `sub-sampling-image`   | 0.19.0 | me.saket.telephoto | Tile-based subsampling primitive                 |
 | Palette KTX                   | 1.0.0   | androidx.palette | Cover-driven theming (color extraction)            |
 
+### Network (MangaDex client — [[metadata-fetch-design]])
+
+| Library                       | Version | Group ID                             | Notes                                              |
+|--------------------------------|---------|---------------------------------------|----------------------------------------------------|
+| Kotlin Serialization plugin    | 2.2.10  | org.jetbrains.kotlin.plugin.serialization | Matches AGP-bundled Kotlin; add to `[plugins]` |
+| kotlinx-serialization-json     | 1.11.0  | org.jetbrains.kotlinx                | DTOs + `MetadataWritePlan` (WorkManager cache-file handoff) |
+| Retrofit                       | 3.0.0   | com.squareup.retrofit2               | Bundles OkHttp 4.12                                |
+| Retrofit kotlinx converter     | 3.0.0   | com.squareup.retrofit2               | Official first-party converter (was JakeWharton's) |
+| OkHttp logging interceptor     | 4.12.0  | com.squareup.okhttp3                 | `debugImplementation` only — contributed into `NetworkModule`'s `@Multibinds Set<Interceptor>` via a debug-source-set `@IntoSet` module, since `NetworkModule` itself compiles for every variant |
+| Coil 3 network (OkHttp)        | 3.1.0   | io.coil-kt.coil3                     | Lets Coil load `http(s)` cover URLs (MangaDex covers); self-registers via ServiceLoader |
+
 ### Testing
 
 | Library                  | Version | Group ID            | Notes                                               |

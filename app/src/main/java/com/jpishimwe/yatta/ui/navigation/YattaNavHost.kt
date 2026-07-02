@@ -33,6 +33,8 @@ import com.jpishimwe.yatta.ui.library.RecentlyAddedScreen
 import com.jpishimwe.yatta.ui.library.SeriesDetailScreen
 import com.jpishimwe.yatta.ui.library.SeriesPageGridScreen
 import com.jpishimwe.yatta.ui.library.toComicInput
+import com.jpishimwe.yatta.ui.metadata.MetadataEditScreen
+import com.jpishimwe.yatta.ui.metadata.MetadataMatchScreen
 import com.jpishimwe.yatta.ui.reader.ReaderScreen
 
 private object Routes {
@@ -42,6 +44,8 @@ private object Routes {
     const val PAGES = "library/series/{seriesId}/pages/{comicId}"
     const val ARG_COMIC_ID = "comicId"
     const val RECENTLY_ADDED = "library/recently-added"
+    const val METADATA_MATCH = "library/series/{seriesId}/match"
+    const val METADATA_EDIT = "metadata/edit/{comicId}"
 
     fun series(seriesId: Long) = "library/series/$seriesId"
 
@@ -49,6 +53,10 @@ private object Routes {
         seriesId: Long,
         comicId: Long,
     ) = "library/series/$seriesId/pages/$comicId"
+
+    fun metadataMatch(seriesId: Long) = "library/series/$seriesId/match"
+
+    fun metadataEdit(comicId: Long) = "metadata/edit/$comicId"
 }
 
 private data class ActiveReaderInput(
@@ -145,8 +153,10 @@ fun YattaNavHost(navController: NavHostController = rememberNavController()) {
                             listOf(
                                 navArgument(Routes.ARG_SERIES_ID) { type = NavType.LongType },
                             ),
-                    ) {
+                    ) { backStackEntry ->
                         CompositionLocalProvider(LocalAnimatedVisibilityScope provides this) {
+                            val seriesId =
+                                backStackEntry.arguments?.getLong(Routes.ARG_SERIES_ID) ?: -1L
                             SeriesDetailScreen(
                                 onComicTap = { cwp ->
                                     val input = cwp.toComicInput()
@@ -163,8 +173,34 @@ fun YattaNavHost(navController: NavHostController = rememberNavController()) {
                                     )
                                 },
                                 onBack = { navController.popBackStack() },
+                                onFindMetadata = {
+                                    navController.navigate(Routes.metadataMatch(seriesId))
+                                },
+                                onEditMetadata = { cwp ->
+                                    navController.navigate(Routes.metadataEdit(cwp.comic.id))
+                                },
                             )
                         }
+                    }
+
+                    composable(
+                        route = Routes.METADATA_MATCH,
+                        arguments =
+                            listOf(
+                                navArgument(Routes.ARG_SERIES_ID) { type = NavType.LongType },
+                            ),
+                    ) {
+                        MetadataMatchScreen(onBack = { navController.popBackStack() })
+                    }
+
+                    composable(
+                        route = Routes.METADATA_EDIT,
+                        arguments =
+                            listOf(
+                                navArgument(Routes.ARG_COMIC_ID) { type = NavType.LongType },
+                            ),
+                    ) {
+                        MetadataEditScreen(onBack = { navController.popBackStack() })
                     }
 
                     composable(

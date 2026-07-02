@@ -1,0 +1,248 @@
+package com.jpishimwe.yatta.ui.metadata
+
+import android.net.Uri
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.workDataOf
+import com.jpishimwe.yatta.data.LibraryRepository
+import com.jpishimwe.yatta.data.metadata.write.MetadataWriteResult
+import com.jpishimwe.yatta.data.metadata.write.MetadataWriter
+import com.jpishimwe.yatta.data.scan.LibraryScanWorker
+import com.jpishimwe.yatta.di.IoDispatcher
+import com.jpishimwe.yatta.model.Comic
+import com.jpishimwe.yatta.model.ComicMetadata
+import com.jpishimwe.yatta.model.ReadingDirection
+import com.jpishimwe.yatta.reader.ComicSourceFactory
+import com.jpishimwe.yatta.ui.library.toComicInput
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import javax.inject.Inject
+
+/** All-string editable mirror of [com.jpishimwe.yatta.model.ComicMetadata] — numeric fields parse
+ * best-effort at save time so free typing (e.g. "12.") never fights the text field. */
+data class MetadataEditForm(
+    val title: String = "",
+    val series: String = "",
+    val issueNumber: String = "",
+    val volume: String = "",
+    val summary: String = "",
+    val writer: String = "",
+    val penciller: String = "",
+    val genre: String = "",
+    val publisher: String = "",
+    val year: String = "",
+    val readingDirection: ReadingDirection? = null,
+)
+
+enum class MetadataField {
+    Title,
+    Series,
+    IssueNumber,
+    Volume,
+    Summary,
+    Writer,
+    Penciller,
+    Genre,
+    Publisher,
+    Year,
+}
+
+sealed interface MetadataEditUiState {
+    data object Loading : MetadataEditUiState
+
+    data object Error : MetadataEditUiState
+
+    data class Loaded(
+        val comic: Comic,
+        val form: MetadataEditForm,
+        val isSaving: Boolean = false,
+        val error: String? = null,
+        val saved: Boolean = false,
+    ) : MetadataEditUiState
+}
+
+sealed interface MetadataEditEvent {
+    data class FieldChanged(
+        val field: MetadataField,
+        val value: String,
+    ) : MetadataEditEvent
+
+    data object ToggleReadingDirection : MetadataEditEvent
+
+    data object Save : MetadataEditEvent
+}
+
+/**
+ * The manual editor — a form over one comic's [com.jpishimwe.yatta.model.ComicMetadata], reached
+ * standalone from `SeriesDetail`'s per-comic overflow menu (no fetch involved). Loads the comic's
+ * existing `ComicInfo.xml` (if any) via its [com.jpishimwe.yatta.reader.ComicSource], lets the user
+ * edit every field the writer schema supports, and persists through the same [MetadataWriter] +
+ * temp-then-replace path the auto-fetch flow uses (Stage C/D of the metadata-fetch plan).
+ */
+@HiltViewModel
+class MetadataEditViewModel
+    @Inject
+    constructor(
+        savedStateHandle: SavedStateHandle,
+        private val libraryRepository: LibraryRepository,
+        private val comicSourceFactory: ComicSourceFactory,
+        private val metadataWriter: MetadataWriter,
+        private val workManager: WorkManager,
+        @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
+    ) : ViewModel() {
+        private val comicId: Long = checkNotNull(savedStateHandle["comicId"])
+
+        private val _uiState = MutableStateFlow<MetadataEditUiState>(MetadataEditUiState.Loading)
+        val uiState: StateFlow<MetadataEditUiState> = _uiState.asStateFlow()
+
+        init {
+            viewModelScope.launch {
+                val cwp = libraryRepository.getComicWithProgressById(comicId).first()
+                if (cwp == null) {
+                    _uiState.value = MetadataEditUiState.Error
+                    return@launch
+                }
+                val comic = cwp.comic
+                val existing =
+                    runCatching {
+                        withContext(ioDispatcher) {
+                            val source = comicSourceFactory.open(cwp.toComicInput())
+                            val metadata = source.metadata()
+                            source.close()
+                            metadata
+                        }
+                    }.getOrNull()
+
+                val form =
+                    MetadataEditForm(
+                        title = existing?.title ?: comic.title.orEmpty(),
+                        series = existing?.series ?: comic.seriesName.orEmpty(),
+                        issueNumber =
+                            (existing?.issueNumber ?: comic.issueNumber)
+                                ?.toString()
+                                .orEmpty(),
+                        volume = existing?.volume?.toString().orEmpty(),
+                        summary = existing?.summary.orEmpty(),
+                        writer = existing?.writer.orEmpty(),
+                        penciller = existing?.penciller.orEmpty(),
+                        genre = existing?.genre.orEmpty(),
+                        publisher = existing?.publisher.orEmpty(),
+                        year = existing?.year?.toString().orEmpty(),
+                        readingDirection = existing?.readingDirection,
+                    )
+                _uiState.value = MetadataEditUiState.Loaded(comic = comic, form = form)
+            }
+        }
+
+        fun onEvent(event: MetadataEditEvent) {
+            when (event) {
+                is MetadataEditEvent.FieldChanged -> updateField(event.field, event.value)
+                MetadataEditEvent.ToggleReadingDirection -> toggleDirection()
+                MetadataEditEvent.Save -> save()
+            }
+        }
+
+        private fun loaded() = _uiState.value as? MetadataEditUiState.Loaded
+
+        private fun updateField(
+            field: MetadataField,
+            value: String,
+        ) {
+            val state = loaded() ?: return
+            val form =
+                when (field) {
+                    MetadataField.Title -> state.form.copy(title = value)
+                    MetadataField.Series -> state.form.copy(series = value)
+                    MetadataField.IssueNumber -> state.form.copy(issueNumber = value)
+                    MetadataField.Volume -> state.form.copy(volume = value)
+                    MetadataField.Summary -> state.form.copy(summary = value)
+                    MetadataField.Writer -> state.form.copy(writer = value)
+                    MetadataField.Penciller -> state.form.copy(penciller = value)
+                    MetadataField.Genre -> state.form.copy(genre = value)
+                    MetadataField.Publisher -> state.form.copy(publisher = value)
+                    MetadataField.Year -> state.form.copy(year = value)
+                }
+            _uiState.value = state.copy(form = form)
+        }
+
+        private fun toggleDirection() {
+            val state = loaded() ?: return
+            val next =
+                when (state.form.readingDirection) {
+                    null -> ReadingDirection.Ltr
+                    ReadingDirection.Ltr -> ReadingDirection.Rtl
+                    ReadingDirection.Rtl -> null
+                }
+            _uiState.value = state.copy(form = state.form.copy(readingDirection = next))
+        }
+
+        private fun save() {
+            val state = loaded() ?: return
+            _uiState.value = state.copy(isSaving = true, error = null)
+            viewModelScope.launch {
+                val form = state.form
+                val metadata =
+                    ComicMetadata(
+                        pageCount = 0,
+                        title = form.title.ifBlank { null },
+                        series = form.series.ifBlank { null },
+                        issueNumber = form.issueNumber.toFloatOrNull(),
+                        volume = form.volume.toIntOrNull(),
+                        summary = form.summary.ifBlank { null },
+                        writer = form.writer.ifBlank { null },
+                        penciller = form.penciller.ifBlank { null },
+                        genre = form.genre.ifBlank { null },
+                        publisher = form.publisher.ifBlank { null },
+                        year = form.year.toIntOrNull(),
+                        readingDirection = form.readingDirection,
+                    )
+                val result =
+                    metadataWriter.writeMetadata(
+                        Uri.parse(state.comic.fileUri),
+                        state.comic.format,
+                        metadata,
+                    )
+                when (result) {
+                    MetadataWriteResult.Success -> {
+                        libraryRepository.updateComicAfterMetadataWriteBack(
+                            comicId = state.comic.id,
+                            seriesName = form.series.ifBlank { state.comic.seriesName ?: "" },
+                            issueNumber = form.issueNumber.toFloatOrNull(),
+                        )
+                        enqueueRescan()
+                        _uiState.value = state.copy(isSaving = false, saved = true)
+                    }
+                    is MetadataWriteResult.UnsupportedFormat ->
+                        _uiState.value =
+                            state.copy(
+                                isSaving = false,
+                                error = "Unsupported format: ${result.format}",
+                            )
+                    is MetadataWriteResult.Failed ->
+                        _uiState.value = state.copy(isSaving = false, error = result.message)
+                }
+            }
+        }
+
+        private suspend fun enqueueRescan() {
+            val library = runCatching { libraryRepository.getFirstLibrary() }.getOrNull() ?: return
+            workManager.enqueue(
+                OneTimeWorkRequestBuilder<LibraryScanWorker>()
+                    .setInputData(
+                        workDataOf(
+                            LibraryScanWorker.KEY_LIBRARY_ID to library.id,
+                            LibraryScanWorker.KEY_ROOT_URI to library.rootUri,
+                        ),
+                    ).build(),
+            )
+        }
+    }

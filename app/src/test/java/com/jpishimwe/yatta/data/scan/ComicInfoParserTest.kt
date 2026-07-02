@@ -38,6 +38,30 @@ class ComicInfoParserTest {
     }
 
     @Test
+    fun `metadata-fetch fields parsed`() {
+        val input =
+            xml(
+                """
+                <Genre>Action, Adventure</Genre>
+                <Count>34</Count>
+                <Web>https://example.com/batman</Web>
+                <Publisher>DC Comics</Publisher>
+                <Year>1939</Year>
+                <AgeRating>Teen</AgeRating>
+                <LanguageISO>en</LanguageISO>
+                """.trimIndent(),
+            )
+        val meta = ComicInfoParser.parse(input)!!
+        assertEquals("Action, Adventure", meta.genre)
+        assertEquals(34, meta.count)
+        assertEquals("https://example.com/batman", meta.web)
+        assertEquals("DC Comics", meta.publisher)
+        assertEquals(1939, meta.year)
+        assertEquals("Teen", meta.ageRating)
+        assertEquals("en", meta.languageIso)
+    }
+
+    @Test
     fun `partial XML - missing fields stay null`() {
         val input = xml("<Series>X-Men</Series>")
         val meta = ComicInfoParser.parse(input)!!

@@ -35,9 +35,11 @@ fun LibraryScreen(
     val treePicker =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
             if (uri != null) {
+                // ACTION_OPEN_DOCUMENT_TREE grants read+write; persist both so a later metadata
+                // write-back (CbzMetadataWriter) can open the document for writing without a re-pick.
                 context.contentResolver.takePersistableUriPermission(
                     uri,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
                 )
                 val displayName =
                     uri.lastPathSegment?.substringAfterLast(':')?.substringAfterLast('/')

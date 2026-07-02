@@ -1,0 +1,243 @@
+package com.jpishimwe.yatta.ui.metadata
+
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.jpishimwe.yatta.data.LibraryRepository
+import com.jpishimwe.yatta.data.MetadataWriteRepository
+import com.jpishimwe.yatta.data.metadata.MetadataProvider
+import com.jpishimwe.yatta.data.metadata.match.MatchEntry
+import com.jpishimwe.yatta.data.metadata.match.VolumeMatcher
+import com.jpishimwe.yatta.data.metadata.write.MetadataWriteItem
+import com.jpishimwe.yatta.data.metadata.write.MetadataWritePlan
+import com.jpishimwe.yatta.model.Comic
+import com.jpishimwe.yatta.model.SeriesMetadata
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+/** One local comic paired with its [MatchEntry] for the review list. */
+data class MatchReviewEntry(
+    val comic: Comic,
+    val entry: MatchEntry,
+)
+
+sealed interface MetadataMatchUiState {
+    data class Search(
+        val query: String,
+        val results: List<SeriesMetadata> = emptyList(),
+        val isSearching: Boolean = false,
+        val error: String? = null,
+    ) : MetadataMatchUiState
+
+    data class Review(
+        val series: SeriesMetadata,
+        val entries: List<MatchReviewEntry> = emptyList(),
+        val availableVolumes: List<String> = emptyList(),
+        val isLoading: Boolean = false,
+        val error: String? = null,
+    ) : MetadataMatchUiState
+}
+
+sealed interface MetadataMatchEvent {
+    data class QueryChanged(
+        val query: String,
+    ) : MetadataMatchEvent
+
+    data object Search : MetadataMatchEvent
+
+    data class ResultSelected(
+        val result: SeriesMetadata,
+    ) : MetadataMatchEvent
+
+    data object BackToSearch : MetadataMatchEvent
+
+    data class ToggleSkip(
+        val comicId: Long,
+    ) : MetadataMatchEvent
+
+    data class ToggleSeriesOnly(
+        val comicId: Long,
+    ) : MetadataMatchEvent
+
+    data class RemapVolume(
+        val comicId: Long,
+        val volume: String?,
+    ) : MetadataMatchEvent
+
+    data object ConfirmWriteBack : MetadataMatchEvent
+}
+
+/**
+ * Drives the two-step "Find metadata" flow: free-text [MetadataMatchUiState.Search] against
+ * [MetadataProvider], then — once a result is picked — [MetadataMatchUiState.Review] of the
+ * [VolumeMatcher] plan against the series' local comics. [MetadataMatchEvent.ConfirmWriteBack] hands
+ * the confirmed plan to [MetadataWriteRepository] (which runs it in [com.jpishimwe.yatta.data.scan.MetadataWriteWorker])
+ * and fires [writeBackStarted] so the screen can pop back to `SeriesDetail`, where progress is shown
+ * (reusing the scan-progress banner pattern).
+ */
+@HiltViewModel
+class MetadataMatchViewModel
+    @Inject
+    constructor(
+        savedStateHandle: SavedStateHandle,
+        private val libraryRepository: LibraryRepository,
+        private val metadataProvider: MetadataProvider,
+        private val metadataWriteRepository: MetadataWriteRepository,
+    ) : ViewModel() {
+        private val seriesId: Long = checkNotNull(savedStateHandle["seriesId"])
+        private var libraryId: Long = -1L
+
+        private val _uiState =
+            MutableStateFlow<MetadataMatchUiState>(MetadataMatchUiState.Search(query = ""))
+        val uiState: StateFlow<MetadataMatchUiState> = _uiState.asStateFlow()
+
+        private val _writeBackStarted = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+        val writeBackStarted: SharedFlow<Unit> = _writeBackStarted.asSharedFlow()
+
+        init {
+            viewModelScope.launch {
+                val series = libraryRepository.getSeriesById(seriesId).first()
+                libraryId = series?.libraryId ?: -1L
+                val seriesName = series?.name.orEmpty()
+                _uiState.value = MetadataMatchUiState.Search(query = seriesName)
+                if (seriesName.isNotBlank()) runSearch(seriesName)
+            }
+        }
+
+        fun onEvent(event: MetadataMatchEvent) {
+            when (event) {
+                is MetadataMatchEvent.QueryChanged -> updateQuery(event.query)
+                MetadataMatchEvent.Search -> searchState()?.let { runSearch(it.query) }
+                is MetadataMatchEvent.ResultSelected -> selectResult(event.result)
+                MetadataMatchEvent.BackToSearch -> backToSearch()
+                is MetadataMatchEvent.ToggleSkip ->
+                    updateEntry(event.comicId) { it.copy(skipped = !it.skipped) }
+                is MetadataMatchEvent.ToggleSeriesOnly ->
+                    updateEntry(event.comicId) { it.copy(applySeriesOnly = !it.applySeriesOnly) }
+                is MetadataMatchEvent.RemapVolume ->
+                    updateEntry(event.comicId) {
+                        it.copy(matchedVolume = event.volume, chapterCount = null)
+                    }
+                MetadataMatchEvent.ConfirmWriteBack -> confirmWriteBack()
+            }
+        }
+
+        private fun searchState() = _uiState.value as? MetadataMatchUiState.Search
+
+        private fun updateQuery(query: String) {
+            val current = searchState() ?: return
+            _uiState.value = current.copy(query = query)
+        }
+
+        private fun runSearch(query: String) {
+            if (query.isBlank()) return
+            val current = searchState() ?: return
+            _uiState.value = current.copy(query = query, isSearching = true, error = null)
+            viewModelScope.launch {
+                metadataProvider.search(query).fold(
+                    onSuccess = { results ->
+                        val latest = searchState() ?: return@fold
+                        _uiState.value = latest.copy(results = results, isSearching = false)
+                    },
+                    onFailure = { e ->
+                        val latest = searchState() ?: return@fold
+                        _uiState.value = latest.copy(isSearching = false, error = e.message)
+                    },
+                )
+            }
+        }
+
+        private fun backToSearch() {
+            val review = _uiState.value as? MetadataMatchUiState.Review ?: return
+            _uiState.value = MetadataMatchUiState.Search(query = review.series.title)
+        }
+
+        private fun selectResult(result: SeriesMetadata) {
+            _uiState.value = MetadataMatchUiState.Review(series = result, isLoading = true)
+            viewModelScope.launch {
+                val comics = libraryRepository.getComicsForSeries(seriesId).first().map { it.comic }
+                metadataProvider.aggregate(result.id).fold(
+                    onSuccess = { aggregate ->
+                        val plan = VolumeMatcher.match(comics, aggregate)
+                        val entries =
+                            comics
+                                .map { comic ->
+                                    MatchReviewEntry(
+                                        comic = comic,
+                                        entry = plan.entries.first { it.comicId == comic.id },
+                                    )
+                                }.sortedBy { it.comic.issueNumber ?: Float.MAX_VALUE }
+                        _uiState.value =
+                            MetadataMatchUiState.Review(
+                                series = result,
+                                entries = entries,
+                                availableVolumes =
+                                    aggregate.volumes
+                                        .map { it.volume }
+                                        .filter { it != "none" }
+                                        .sortedBy { it.toIntOrNull() ?: Int.MAX_VALUE },
+                                isLoading = false,
+                            )
+                    },
+                    onFailure = { e ->
+                        _uiState.value =
+                            MetadataMatchUiState.Review(
+                                series = result,
+                                isLoading = false,
+                                error = e.message,
+                            )
+                    },
+                )
+            }
+        }
+
+        private fun updateEntry(
+            comicId: Long,
+            transform: (MatchEntry) -> MatchEntry,
+        ) {
+            val review = _uiState.value as? MetadataMatchUiState.Review ?: return
+            _uiState.value =
+                review.copy(
+                    entries =
+                        review.entries.map {
+                            if (it.comic.id == comicId) it.copy(entry = transform(it.entry)) else it
+                        },
+                )
+        }
+
+        private fun confirmWriteBack() {
+            val review = _uiState.value as? MetadataMatchUiState.Review ?: return
+            if (libraryId == -1L) return
+            val items =
+                review.entries
+                    .filterNot { it.entry.skipped }
+                    .map { reviewEntry ->
+                        MetadataWriteItem(
+                            comicId = reviewEntry.comic.id,
+                            uri = reviewEntry.comic.fileUri,
+                            format = reviewEntry.comic.format,
+                            matchedVolume = reviewEntry.entry.matchedVolume,
+                            chapterCount = reviewEntry.entry.chapterCount,
+                            applySeriesOnly = reviewEntry.entry.applySeriesOnly,
+                        )
+                    }
+            if (items.isEmpty()) return
+            metadataWriteRepository.enqueueWriteBack(
+                MetadataWritePlan(
+                    seriesId = seriesId,
+                    libraryId = libraryId,
+                    series = review.series,
+                    items = items,
+                ),
+            )
+            _writeBackStarted.tryEmit(Unit)
+        }
+    }

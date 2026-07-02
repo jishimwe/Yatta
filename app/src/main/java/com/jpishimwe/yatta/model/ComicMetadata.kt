@@ -15,4 +15,11 @@ data class ComicMetadata(
     val summary: String? = null,
     val writer: String? = null,
     val penciller: String? = null,
+    val genre: String? = null,
+    val count: Int? = null,
+    val web: String? = null,
+    val publisher: String? = null,
+    val year: Int? = null,
+    val ageRating: String? = null,
+    val languageIso: String? = null,
 )
