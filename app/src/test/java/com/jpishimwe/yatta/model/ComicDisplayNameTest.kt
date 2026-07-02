@@ -1,0 +1,82 @@
+package com.jpishimwe.yatta.model
+
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+
+class ComicDisplayNameTest {
+    private fun createComic(
+        title: String?,
+        seriesName: String?,
+        issueNumber: Float?,
+    ): Comic =
+        Comic(
+            id = 1L,
+            seriesId = 1L,
+            fileUri = "file://some/path/comic.cbz",
+            comicHash = "hash",
+            format = "CBZ",
+            pageCount = 100,
+            coverThumbPath = null,
+            title = title,
+            seriesName = seriesName,
+            issueNumber = issueNumber,
+            addedAt = 123456789L,
+        )
+
+    @Test
+    fun `title is present and is not a restatement`() {
+        val comic = createComic("The Joker's Revenge", "Batman", 1f)
+        assertEquals("The Joker's Revenge", ComicDisplayName.label(comic, "Batman"))
+    }
+
+    @Test
+    fun `title is restatement of series and issue`() {
+        val comic = createComic("Batman #01", "Batman", 1f)
+        assertEquals("Batman — Vol. 01", ComicDisplayName.label(comic, "Batman"))
+    }
+
+    @Test
+    fun `title is restatement of volume only`() {
+        val comic = createComic("Vol. 01", "Batman", 1f)
+        assertEquals("Batman — Vol. 01", ComicDisplayName.label(comic, "Batman"))
+    }
+
+    @Test
+    fun `no title but numbered`() {
+        val comic = createComic(null, "Batman", 1f)
+        assertEquals("Batman — Vol. 01", ComicDisplayName.label(comic, "Batman"))
+    }
+
+    @Test
+    fun `no title and unnumbered`() {
+        val comic = createComic(null, "Batman", null)
+        assertEquals("Batman", ComicDisplayName.label(comic, "Batman"))
+    }
+
+    @Test
+    fun `fractional issue number`() {
+        val comic = createComic(null, "X-Men", 12.5f)
+        assertEquals("X-Men — Vol. 12.5", ComicDisplayName.label(comic, "X-Men"))
+    }
+
+    @Test
+    fun `fractional issue number zero padded`() {
+        val comic = createComic(null, "X-Men", 5.5f)
+        assertEquals("X-Men — Vol. 05.5", ComicDisplayName.label(comic, "X-Men"))
+    }
+
+    @Test
+    fun `large issue number not padded`() {
+        val comic = createComic(null, "Amazing Spider-Man", 123f)
+        assertEquals(
+            "Amazing Spider-Man — Vol. 123",
+            ComicDisplayName.label(comic, "Amazing Spider-Man"),
+        )
+    }
+
+    @Test
+    fun `title contains series name and volume and distinct subtitle`() {
+        val comic = createComic("Batman Vol. 1 - The Joker's Revenge", "Batman", 1f)
+        assertEquals("Batman Vol. 1 - The Joker's Revenge", ComicDisplayName.label(comic, "Batman"))
+    }
+}

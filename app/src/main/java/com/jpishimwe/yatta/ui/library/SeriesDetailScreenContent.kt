@@ -60,6 +60,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import coil3.compose.AsyncImage
 import com.jpishimwe.yatta.R
+import com.jpishimwe.yatta.model.ComicDisplayName
 import com.jpishimwe.yatta.model.ComicWithProgress
 import com.jpishimwe.yatta.reader.ComicInput
 import com.jpishimwe.yatta.ui.designsystem.CoverCard
@@ -197,6 +198,7 @@ fun SeriesDetailScreenContent(
                         if (isConvertible) {
                             ConvertibleCoverCard(
                                 cwp = cwp,
+                                seriesName = series?.name,
                                 onTap = { onComicTap(cwp) },
                                 onConvert = { onConvertToCbz!!(cwp) },
                                 onGridClick = { onComicGridTap(cwp) },
@@ -214,15 +216,7 @@ fun SeriesDetailScreenContent(
                                 }
                             CoverCard(
                                 coverPath = cwp.comic.coverThumbPath,
-                                title =
-                                    cwp.comic.title
-                                        ?: cwp.comic.issueNumber?.let {
-                                            stringResource(
-                                                R.string.series_volume_format,
-                                                it.toInt(),
-                                            )
-                                        }
-                                        ?: stringResource(R.string.series_issue_unknown),
+                                title = ComicDisplayName.label(cwp.comic, series?.name),
                                 progressFraction = cwp.progressFraction,
                                 overlayTitle = true,
                                 badgeLabel = badgeLabel,
@@ -457,6 +451,7 @@ private fun ConvertibleCoverCard(
     onConvert: () -> Unit,
     modifier: Modifier = Modifier,
     onGridClick: (() -> Unit)? = null,
+    seriesName: String? = null,
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
     val badgeLabel =
@@ -474,15 +469,7 @@ private fun ConvertibleCoverCard(
     Box(modifier = modifier) {
         CoverCard(
             coverPath = cwp.comic.coverThumbPath,
-            title =
-                cwp.comic.title
-                    ?: cwp.comic.issueNumber?.let {
-                        stringResource(
-                            R.string.series_volume_format,
-                            it.toInt(),
-                        )
-                    }
-                    ?: stringResource(R.string.series_issue_unknown),
+            title = ComicDisplayName.label(cwp.comic, seriesName),
             progressFraction = cwp.progressFraction,
             overlayTitle = true,
             badgeLabel = badgeLabel,

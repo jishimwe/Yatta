@@ -53,6 +53,7 @@ import androidx.window.core.layout.WindowWidthSizeClass
 import coil3.compose.AsyncImage
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.model.Comic
+import com.jpishimwe.yatta.model.ComicDisplayName
 import com.jpishimwe.yatta.model.ComicWithProgress
 import com.jpishimwe.yatta.model.FitMode
 import com.jpishimwe.yatta.model.ReadProgress
@@ -278,8 +279,7 @@ private fun HeroTextBlock(
     val title =
         when (page) {
             is HeroPage.Tome ->
-                page.comic.comic.title ?: page.comic.comic.seriesName
-                    ?: stringResource(R.string.comic_untitled_fallback)
+                ComicDisplayName.label(page.comic.comic, page.comic.comic.seriesName)
             is HeroPage.SeriesPage -> page.series.name
         }
     val subtitle: String? =
