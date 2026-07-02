@@ -1,10 +1,10 @@
 ---
 type: plan
 feature: polish-08-title-standardisation
-status: planned
+status: implemented
 tags:
   - type/plan
-  - status/planned
+  - status/implemented
   - feature/polish-08-title-standardisation
   - polish-backlog
 ---

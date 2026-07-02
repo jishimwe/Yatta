@@ -1,10 +1,10 @@
 ---
 type: plan
 feature: polish-03-card-badges
-status: completed
+status: implemented
 tags:
   - type/plan
-  - status/completed
+  - status/implemented
   - feature/polish-03-card-badges
   - polish-backlog
 ---

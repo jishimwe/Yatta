@@ -20,10 +20,13 @@ is heuristic. The product vision calls this out directly — *"Thin metadata sup
 `ComicInfo.xml` standard well"* (`docs/comic-reader-android-plan.md` §1) — and lists *"Metadata editor
 (write `ComicInfo.xml`); batch edit"* as a library requirement (§8).
 
-Phase 4 was originally scoped as a **manual** `ComicInfo.xml` editor. This feature reframes it: an
-**auto-fetch first pass** that pulls metadata from an online source and writes it back into the user's
-CBZ files, with the **manual editor as a correction layer** on top. The parsed `Series.name` already
-in Room is the search seed.
+The product plan scopes this work into **Phase 5d** ("Metadata editor + MangaDex auto-fetch",
+`docs/comic-reader-android-plan.md` §5d), whose original kernel was a **manual** `ComicInfo.xml`
+editor. This feature reframes it: an **auto-fetch first pass** that pulls metadata from an online
+source and writes it back into the user's CBZ files, with the **manual editor as a correction layer**
+on top. The parsed `Series.name` already in Room is the search seed. The feature has no dependency on
+the rest of Phase 5 and can ship ahead of 5b/5c — see the migration-ledger note in §6 (Approach) for
+the one coordination point.
 
 Primary source: **MangaDex** (`https://api.mangadex.org`) — no API key, public REST, manga-heavy,
 returns volume/chapter structure and covers. **Comic Vine** (Western comics, free API key) is designed
@@ -88,7 +91,7 @@ data/metadata/
 ├── write/
 │   ├── ComicInfoWriter.kt       # pure Kotlin: ComicMetadata → ComicInfo.xml bytes (mirror of parser)
 │   ├── MetadataWriter.kt        # interface: writeMetadata(input, ComicMetadata)
-│   └── CbzMetadataWriter.kt     # Commons Compress rewrite over SAF (Android)
+│   └── CbzMetadataWriter.kt     # Commons Compress rewrite over SAF (shares ConvertComicWorker's pipeline)
 ├── match/
 │   └── VolumeMatcher.kt         # pure Kotlin: List<Comic> + aggregate → MatchPlan
 model/
@@ -108,7 +111,11 @@ data/scan/MetadataWriteWorker.kt # HiltWorker: batch write-back for a series, pr
 - **Retrofit 3.0.0** ships an official `converter-kotlinx-serialization` (3.0.0) and bundles OkHttp
   4.12 (min API 21, Java 8+ — fine for min SDK 34 / Java 11).
 - **Coil 3 needs a network component** to load `http(s)` cover URLs — currently only `coil-compose`
-  is present (local files only). Add `coil-network-okhttp:3.1.0` (matches the catalog's Coil 3.1.0).
+  is present (local files only), and the app runs on Coil's **default singleton `ImageLoader`** (no
+  custom loader is configured anywhere). Adding `coil-network-okhttp:3.1.0` (matches the catalog's
+  Coil 3.1.0) is enough — the fetcher self-registers via ServiceLoader. Optionally provide a
+  `SingletonImageLoader.Factory` that reuses the Retrofit `OkHttpClient`, so the descriptive
+  User-Agent rides on cover requests too.
 
 MangaDex specifics (verified against the live API docs):
 
@@ -140,8 +147,13 @@ MangaDex specifics (verified against the live API docs):
 - `VolumeMatcher` (pure Kotlin, unit-testable) takes the series' `List<Comic>` (with `issueNumber`) and
   the fetched aggregate, and produces a `MatchPlan`: per comic, either a matched volume + the fields to
   apply, or `Unmatched`.
-- Matching is **best-effort and always shown for review**: integer `issueNumber` → aggregate volume key;
-  series-level fields (Series, Author, Summary, Genre, Status, `Manga` direction) come from the manga
+- Matching is **best-effort and always shown for review**. Local `issueNumber` is a **`Float?`**
+  (fractional issues like `5.5` exist — `ComicMetadata.issueNumber` / `ComicEntity.issue_number`), and
+  the aggregate's volume keys are **strings** (`"1"`, `"2"`, …, plus a `"none"` bucket for volume-less
+  chapters) — normalize whole floats to their integer key (`5.0f → "5"`); fractional numbers and the
+  `"none"` bucket fall out as `Unmatched`. A parsed number can also be a *chapter* count rather than a
+  volume (chapter-scanned collections) — one more reason every plan is reviewed, never auto-applied.
+  Series-level fields (Series, Author, Summary, Genre, Status, `Manga` direction) come from the manga
   detail and apply to every comic; per-comic fields are Volume number and Count.
 - **Honest limitation, stated up front:** MangaDex's aggregate is volume→chapter *structure*, not rich
   per-volume titles/summaries. So write-back mostly fills **series-level** fields plus Volume/Count — it
@@ -155,22 +167,31 @@ MangaDex specifics (verified against the live API docs):
   canonical `ComicInfo.xml` bytes (ComicRack schema: `Title, Series, Number, Volume, Count, Summary,
   Writer, Penciller, Genre, Web, LanguageISO, Manga, AgeRating, Year, Publisher`). Uses `XmlSerializer`
   (org.xmlpull, already on the Android + test classpath like the parser).
-- **`CbzMetadataWriter`** (Android, **reuses the already-present Commons Compress 1.28.0**):
+- **`CbzMetadataWriter`** (Android, **reuses the already-present Commons Compress 1.28.0** — and a
+  **proven pipeline**: `ConvertComicWorker` (Phase 5a) already does temp-file `ZipArchiveOutputStream`
+  assembly + `openOutputStream(uri, "wt")` in-place overwrite for repack-to-CBZ. Extract that
+  temp-then-replace scaffold into a shared helper rather than building a parallel one; only the
+  raw-entry ZIP→ZIP copy is new code):
   1. Open the original CBZ random-access via the existing `SeekableChannelOpener`/PFD `ZipFile`.
   2. Stream every entry **except** an existing `ComicInfo.xml` into a `ZipArchiveOutputStream` writing
      to a **temp file in app cache**, using `addRawArchiveEntry` so page bytes are **copied without
      recompression** — lossless, fast, fidelity-preserving (a hard rule: never re-encode page images).
   3. Append the new `ComicInfo.xml` as a fresh DEFLATED entry.
   4. Validate the temp archive opens and entry count == original (+/- the ComicInfo entry).
-  5. Copy the temp file back over the SAF document with `contentResolver.openOutputStream(uri, "wt")`.
+  5. Copy the temp file back over the SAF document with `contentResolver.openOutputStream(uri, "wt")`,
+     then verify the document's reported size equals the temp file's (providers have historically
+     mishandled truncating modes — fail loudly rather than leave a corrupt tail).
   - The original is never edited in place; a crash mid-write leaves the original intact (temp-then-replace).
 - **SAF write permission is the gating blocker.** The library tree is currently persisted **read-only**
-  — `LibraryScreen.kt:32` calls `takePersistableUriPermission(uri, FLAG_GRANT_READ_URI_PERMISSION)`.
+  — the `treePicker` launcher in `LibraryScreen.kt` calls
+  `takePersistableUriPermission(uri, FLAG_GRANT_READ_URI_PERMISSION)`.
   `ACTION_OPEN_DOCUMENT_TREE` *grants* read+write, so the fix going forward is
   `FLAG_GRANT_READ_URI_PERMISSION or FLAG_GRANT_WRITE_URI_PERMISSION` at pick time. For a library
   already added read-only, we can't retroactively upgrade the grant — detect missing write
   (`contentResolver.persistedUriPermissions.find { it.isWritePermission }`) and prompt a one-time
   folder re-pick (cheap under the single-library model). **This is a required user action.**
+  Fixing it also hardens `ConvertComicWorker`, whose in-place overwrite today rides on the
+  *non-persisted* session write grant (lost after a reboot) with no permission check of its own.
 
 ### 5. Run in WorkManager (not inline)
 
@@ -187,18 +208,37 @@ MangaDex specifics (verified against the live API docs):
 
 - The scan already prefers embedded metadata (`metadata?.series ?: parsedSeries` in
   `LibraryScanWorker.collectMetadata`) and **re-parses a file when its `contentSignature` changes**.
-  `contentSignature` is the archive's **byte size**, which changes when we rewrite the CBZ — so the
-  incremental-scan guard treats a written-back file as "changed" and re-reads the new `ComicInfo.xml`
-  automatically. `comicHash` is **URI-derived and unchanged**, so resume/progress is preserved. This is
-  a clean property worth keeping: *the file is the source of truth; the DB reconciles to it.*
+  For archives, `contentSignature` is the **byte size**, which changes when we rewrite the CBZ — so
+  the incremental-scan guard treats a written-back file as "changed" and re-reads the new
+  `ComicInfo.xml` automatically. (For **folder** comics the signature is the *image count*, which a
+  sibling `ComicInfo.xml` would **not** change — one reason the folder writer is a stretch, not a
+  freebie; see Open questions.) `comicHash` is **URI-derived and unchanged**, so resume/progress is
+  preserved. This is a clean property worth keeping: *the file is the source of truth; the DB
+  reconciles to it.*
+- **Series-rename regrouping is the one sharp edge.** The scan groups by
+  `seriesName.trim().lowercase()`, `SeriesDao.upsertSeries` keys on that `name_key`, and there is **no
+  orphan-series cleanup** (empty series are merely hidden by a `HAVING COUNT > 0`). If write-back
+  changes the canonical series name (parsed "berserk deluxe" → fetched "Berserk") without also
+  updating the row's `name_key`, the next scan files the comics under a **new** `SeriesEntity` —
+  duplicating the series and stranding `mangadex_id`, cover, and direction on the old, now-invisible
+  row. So the post-write Room refresh must update `SeriesEntity.name` **and `name_key`** (merging into
+  an existing row if the new key collides), plus each `ComicEntity.series_name`, so the next scan
+  converges on the same row.
 - For **immediate** UI feedback (without forcing a full re-scan), the write-back flow also updates Room
   directly: refresh `ComicEntity` (`series_name`, `title`, `issue_number`) and `SeriesEntity` (canonical
-  `name`, `reading_direction` from the `Manga` field).
-- **Schema change (explicit migration, v1→2 — never destructive, per `docs/dependencies.md`):** add a
+  `name` + `name_key` as above, `reading_direction` from the `Manga` field). A stored direction then
+  survives future scans — `upsertSeries` only overwrites it with a non-null value.
+- **Schema change (explicit migration — never destructive, per `docs/dependencies.md`):** add a
   `mangadex_id` (and optional `metadata_source`) to `SeriesEntity` so we remember the confirmed match and
   can re-run/refresh without re-searching; optionally add display columns (`summary`, `status`) if the
   series header should show them. Keep denormalization minimal — `ComicInfo.xml` stays the source of
   truth, Room caches what the UI needs now.
+- **Migration-ledger coordination.** The DB is at **version 1** today, and the phase-5 plans assign
+  migration numbers **in ship order** (the rule [[reader-power-plan]] states): the product plan
+  currently parks these columns in 5c's `v1→v2` and reader-power's `v2→v3`. Since this feature ships
+  standalone and likely first, it takes **v1→2 with only its own columns**, and the sibling ledgers
+  renumber. Shipping this feature therefore includes updating the migration notes in the product plan
+  (§5c/§5d) and in [[reader-power-plan]] / [[library-power-plan]] / [[spen-annotation-plan]].
 
 ### 7. Manual editor (correction layer)
 
@@ -210,44 +250,56 @@ MangaDex specifics (verified against the live API docs):
 
 ## Tasks
 
-Phased like the project's prior milestones (Phase 2 shipped as sub-milestones 2a–d). Each builds and is
-verified before the next, per `docs/process.md`. **Write-back (4c+) ships only after the read-only
-search/UI path (4a–4b) is proven** — the safe parts first.
+Staged like the project's prior milestones (Phase 2 shipped as sub-milestones 2a–d), but lettered
+**A–E** to avoid colliding with the roadmap's Phase 4 (window adaptivity) — in the product plan this
+feature is **Phase 5d**. Each stage builds and is verified before the next, per `docs/process.md`.
+**Write-back (Stage C+) ships only after the read-only search/UI path (Stages A–B) is proven** — the
+safe parts first.
 
-**Phase 4a — Network layer & MangaDex client (read-only, no UI risk)**
+**Stage A — Network layer & MangaDex client (read-only, no UI risk)**
 1. Add deps to `gradle/libs.versions.toml` + the serialization plugin to `build.gradle.kts`; confirm a
    clean `assembleDebug`. (Versions in Dependencies below.)
 2. `MetadataProvider` interface + domain models (`SeriesMetadata`, volume aggregate model); extend
-   `ComicMetadata` with the new ComicInfo fields.
+   `ComicMetadata` with the new ComicInfo fields **and extend `ComicInfoParser` to read them** — today
+   it parses only Title/Series/Number/Volume/Summary/Writer/Penciller/Manga, and both the Stage-C
+   round-trip test and the rescan reconciliation need parser coverage of every field the writer emits.
 3. `MangaDexApi` (Retrofit) + `@Serializable` DTOs for the `data[]/relationships[]/attributes` envelope;
    `MangaDexProvider` mapping DTO → domain, including cover-URL construction.
 4. `MangaDexInterceptors` (User-Agent, 429 backoff) + `NetworkModule` (OkHttp/Json/Retrofit/Api) + Coil
-   network component registered in the existing image loader.
+   network component (ServiceLoader pickup by the default singleton loader, or a
+   `SingletonImageLoader.Factory` sharing the OkHttp client — see Approach §1).
 5. Unit tests: DTO deserialization against captured MangaDex JSON fixtures; cover-URL building;
    `VolumeMatcher` against hand-built aggregates (exact, off-by-one, gaps, omnibus, no-match).
 
-**Phase 4b — Search & disambiguation UI (still read-only)**
+**Stage B — Search & disambiguation UI (still read-only)**
 6. `MetadataMatchViewModel` (search state, results, query edit) + `MetadataMatchScreen` /
    `…Content`; "Find metadata" action on `SeriesDetail`; nav route + wiring; Coil network cover load.
 7. Match-review step UI: render the `MatchPlan`, per-comic mapping, edit/skip/series-only controls — no
    write yet. ViewModel state tests (Turbine).
 
-**Phase 4c — Write-back engine (the irreversible core, behind confirmation)**
-8. `ComicInfoWriter` (+ round-trip unit test: `writer → ComicInfoParser` reproduces the model).
-9. `CbzMetadataWriter` over Commons Compress with `addRawArchiveEntry` + temp-then-replace; instrumented
-   test on a real CBZ (entry count preserved, page bytes byte-identical, `ComicInfo.xml` replaced not
-   duplicated, original intact on simulated mid-write failure).
+**Stage C — Write-back engine (the irreversible core, behind confirmation)**
+8. `ComicInfoWriter` (+ round-trip unit test: `writer → ComicInfoParser` reproduces the model — depends
+   on the task-2 parser extension).
+9. `CbzMetadataWriter` over Commons Compress with `addRawArchiveEntry` + temp-then-replace, extracting
+   the temp-file/`"wt"`-overwrite scaffold already proven in `ConvertComicWorker` into a shared helper;
+   instrumented test on a real CBZ (entry count preserved, page bytes byte-identical, `ComicInfo.xml`
+   replaced not duplicated, original intact on simulated mid-write failure).
 10. SAF write permission: update the picker to take read+write; detect read-only legacy grants and
     prompt re-pick; surface clearly in the "Find metadata" flow. **(Required user action documented.)**
+    Also benefits `ConvertComicWorker`, which today writes on the non-persisted session grant.
 
-**Phase 4d — Batch write-back + Room reconcile**
+**Stage D — Batch write-back + Room reconcile**
 11. `MetadataWriteWorker` (`@HiltWorker`) + `MatchPlan` handoff; progress surfaced in `SeriesDetail`
     (reuse the scan banner). Per-file result aggregation + partial-success reporting.
-12. Room migration v1→2 (`mangadex_id` etc.); direct Room refresh after a successful write; confirm a
-    subsequent scan re-parses rewritten files (content-signature change) without duplicating or losing
-    resume. DAO/repository tests for the migration and the refresh.
+12. Room migration (`mangadex_id` etc. — v1→2 if this ships first; versions are assigned in ship
+    order, see Approach §6); direct Room refresh after a successful write **including
+    `SeriesEntity.name_key`** (merge on collision) so a renamed series converges instead of
+    duplicating; confirm a subsequent scan re-parses rewritten files (content-signature change)
+    without duplicating series or losing resume. DAO/repository tests for the migration, the refresh,
+    and the rename-regroup path. Update the sibling phase-5 migration ledgers (product plan §5c/§5d,
+    [[reader-power-plan]], [[library-power-plan]], [[spen-annotation-plan]]).
 
-**Phase 4e — Manual editor (correction layer)**
+**Stage E — Manual editor (correction layer)**
 13. `MetadataEditScreen` + `MetadataEditViewModel` over `ComicMetadata`; used as the pre-write review and
     as a standalone edit entry; persists through `MetadataWriter`. State tests.
 
@@ -267,15 +319,16 @@ New libraries (versions verified for AGP 9.0.1 / Kotlin 2.2.10 / min SDK 34 / Ja
 
 **Already present — reused, no add:**
 
-- **Apache Commons Compress 1.28.0** — already in the catalog and used by `ZipComicSource` for
-  random-access reads. The CBZ rewrite reuses it via `ZipArchiveOutputStream` / `addRawArchiveEntry`.
-  *(`docs/dependencies.md` still lists Commons Compress as a Phase-5 item; it was pulled forward in the
-  reader-engine work. Update that note when this ships.)*
+- **Apache Commons Compress 1.28.0** — already in the catalog, used by `ZipComicSource` for
+  random-access reads **and by `ConvertComicWorker` (Phase 5a) for `ZipArchiveOutputStream`
+  repacking** — the CBZ rewrite reuses both the library and the converter's temp-then-replace
+  pipeline (see Approach §4).
 - **WorkManager 2.11.2 + Hilt worker factory** — reused for `MetadataWriteWorker` exactly as the scan
   worker uses them.
 
 **Network/manifest:** the app needs the `INTERNET` permission (first network feature in the project) —
-add `<uses-permission android:name="android.permission.INTERNET"/>` in Phase 4a.
+add `<uses-permission android:name="android.permission.INTERNET"/>` in Stage A (the manifest
+currently declares no permissions at all).
 
 ## Open questions
 
@@ -285,11 +338,15 @@ add `<uses-permission android:name="android.permission.INTERNET"/>` in Phase 4a.
 2. **How much metadata to denormalize into Room** vs. relying on the next scan to read the rewritten
    `ComicInfo.xml`. Recommendation: store only `mangadex_id` + the few fields the series header shows;
    keep `ComicInfo.xml` as source of truth. Confirm which fields the series header should surface.
-3. **Folder-comic write-back** (sibling `ComicInfo.xml`): include as a Phase-4d stretch, or defer
-   entirely? CBZ-only is the safe milestone.
-4. **Content-rating filter for search.** MangaDex returns adult content by default unless filtered.
-   Default the search to safe ratings with a toggle, or include everything? (Recommend: exclude
-   pornographic by default, user-toggle.)
+3. **Folder-comic write-back** (sibling `ComicInfo.xml`): include as a Stage-D stretch, or defer
+   entirely? CBZ-only is the safe milestone. Note: a folder's `contentSignature` is its **image
+   count**, so a dropped-in `ComicInfo.xml` would *not* trigger the incremental-scan re-parse — the
+   folder writer needs its own Room refresh (or a signature change) and is not the freebie it looks
+   like.
+4. **Content-rating filter for search.** MangaDex's API default already excludes `pornographic`
+   (returns `safe` + `suggestive` + `erotica`). Keep the API default, or restrict further (e.g.
+   `safe`+`suggestive`) with a toggle? (Recommend: keep the API default — no explicit
+   `contentRating[]` param needed in v1.)
 5. **Edition mismatch UX** (user's omnibus v05 ≈ MangaDex volumes 13–15). For this pass, show the
    best-effort mapping and let the user skip/remap — no automatic span logic. Confirm that's acceptable
    for v1.
@@ -311,7 +368,9 @@ add `<uses-permission android:name="android.permission.INTERNET"/>` in Phase 4a.
   3. Reopen the series — fetched series name/credits/summary now show; reading direction reflects the
      `Manga` field.
   4. Re-scan the library — the rewritten files are re-read (content-signature changed) with **no**
-     duplicates and **resume position preserved** (URI-derived `comicHash` unchanged).
+     duplicates and **resume position preserved** (URI-derived `comicHash` unchanged). Do this once
+     with a series whose fetched canonical name **differs** from the parsed one — it must converge on
+     the same series row (no duplicate series, `mangadex_id` retained).
   5. Revoke/await a network failure mid-search and a write failure mid-batch — both report clearly and
      leave originals untouched.
 - **Etiquette:** confirm the descriptive `User-Agent` is sent and 429s back off (no IP ban under normal

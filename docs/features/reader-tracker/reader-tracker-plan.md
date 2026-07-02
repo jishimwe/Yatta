@@ -1,10 +1,10 @@
 ---
 type: plan
 feature: reader-tracker
-status: planned
+status: implemented
 tags:
   - type/plan
-  - status/planned
+  - status/implemented
   - feature/reader-tracker
 ---
 

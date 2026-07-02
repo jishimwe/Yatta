@@ -1,10 +1,10 @@
 ---
 type: plan
 feature: polish-04-series-read-affordances
-status: planned
+status: implemented
 tags:
   - type/plan
-  - status/planned
+  - status/implemented
   - feature/polish-04-series-read-affordances
   - polish-backlog
 ---

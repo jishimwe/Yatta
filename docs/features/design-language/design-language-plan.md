@@ -1,14 +1,16 @@
 ---
 type: plan
 feature: design-language
-status: planned
+status: implemented
 tags:
   - type/plan
-  - status/planned
+  - status/implemented
   - feature/design-language
 ---
 
 # Yatta Design Language — Plan
+
+> **Status:** shipped as Phase 3.5 — the browsing half via the library redesign ([[library-redesign-design]], [[hero-fullbleed-design]]) and the reader half via reader immersion ([[reader-immersion-design]]). This doc remains the binding visual-language reference.
 
 The binding visual system for Yatta's browsing surfaces (library, home, series detail) and the
 reader. This is the source of truth that stops the UI drifting back to stock Material defaults — the

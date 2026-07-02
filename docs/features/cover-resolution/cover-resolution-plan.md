@@ -1,10 +1,10 @@
 ---
 type: plan
 feature: cover-resolution
-status: planned
+status: implemented
 tags:
   - type/plan
-  - status/planned
+  - status/implemented
   - feature/cover-resolution
 ---
 

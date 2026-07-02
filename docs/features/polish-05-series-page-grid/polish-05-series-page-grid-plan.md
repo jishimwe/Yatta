@@ -1,10 +1,10 @@
 ---
 type: plan
 feature: polish-05-series-page-grid
-status: planned
+status: implemented
 tags:
   - type/plan
-  - status/planned
+  - status/implemented
   - feature/polish-05-series-page-grid
   - polish-backlog
 ---

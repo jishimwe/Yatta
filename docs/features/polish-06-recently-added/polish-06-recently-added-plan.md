@@ -1,10 +1,10 @@
 ---
 type: plan
 feature: polish-06-recently-added
-status: planned
+status: implemented
 tags:
   - type/plan
-  - status/planned
+  - status/implemented
   - feature/polish-06-recently-added
   - polish-backlog
 ---

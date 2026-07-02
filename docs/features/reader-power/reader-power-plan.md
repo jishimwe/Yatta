@@ -71,8 +71,8 @@ and imported here rather than duplicated.
   `@Singleton LockViewModel`) and re-locks on `ON_STOP`. "Incognito mode" is a second toggle that
   suppresses `ReadProgress` writes and hides the current comic from "Continue reading" — nothing is
   persisted while active. Neither stores PII.
-- **Metadata editor + MangaDex auto-fetch**: the full scope of [[metadata-fetch-plan]] (its Phases
-  4a–4e) ships here: MangaDex network client (Retrofit + kotlinx.serialization), `MetadataProvider`
+- **Metadata editor + MangaDex auto-fetch**: the full scope of [[metadata-fetch-plan]] (its Stages
+  A–E) ships here: MangaDex network client (Retrofit + kotlinx.serialization), `MetadataProvider`
   interface, search + match-review UI, `ComicInfo.xml` write-back (`CbzMetadataWriter` + the SAF write
   permission upgrade), `MetadataWriteWorker`, the `SeriesEntity` metadata columns (folded into this
   feature's `v2 → v3` migration), and the manual editor correction layer. See [[metadata-fetch-plan]]
@@ -169,7 +169,7 @@ Follows the [[process]] incremental-layer pattern.
    with the gate. `assembleDebug`.
 
 **4 — Metadata editor + MangaDex fetch**
-6. Implement Phases 4a–4e of [[metadata-fetch-plan]] verbatim (network layer, search UI, volume
+6. Implement Stages A–E of [[metadata-fetch-plan]] verbatim (network layer, search UI, volume
    matcher, write-back engine, Room reconcile, manual editor). The `mangadex_id` / `metadata_source` /
    `summary` / `status` columns are already in this feature's `v2 → v3` migration. Add the SAF **write**
    permission upgrade (library root picker takes `FLAG_GRANT_READ_URI_PERMISSION or
