@@ -31,6 +31,7 @@ class LibraryRepositoryTest {
             coEvery { seriesDao.getById(5) } returns existing
             coEvery { seriesDao.getByNameKey(1, "berserk") } returns null
             coEvery { seriesDao.update(any()) } returns Unit
+            coEvery { comicDao.updateSeriesNameForSeriesId(5, "Berserk") } returns Unit
 
             val finalId =
                 repository.reconcileSeriesMetadata(
@@ -45,6 +46,7 @@ class LibraryRepositoryTest {
                 )
 
             assertEquals(5L, finalId)
+            coVerify { comicDao.updateSeriesNameForSeriesId(5, "Berserk") }
             coVerify {
                 seriesDao.update(
                     match {
@@ -75,6 +77,7 @@ class LibraryRepositoryTest {
             coEvery { seriesDao.getById(5) } returns existing
             coEvery { seriesDao.getByNameKey(1, "x") } returns null
             coEvery { seriesDao.update(any()) } returns Unit
+            coEvery { comicDao.updateSeriesNameForSeriesId(5, "X") } returns Unit
 
             repository.reconcileSeriesMetadata(5, 1, "X", null, "id", "MangaDex", null, null)
 
@@ -102,6 +105,7 @@ class LibraryRepositoryTest {
             coEvery { seriesDao.getById(5) } returns renamed
             coEvery { seriesDao.getByNameKey(1, "berserk") } returns colliding
             coEvery { comicDao.reassignSeriesId(5, 9) } returns Unit
+            coEvery { comicDao.updateSeriesNameForSeriesId(5, "Berserk") } returns Unit
             coEvery { seriesDao.update(any()) } returns Unit
 
             val finalId =

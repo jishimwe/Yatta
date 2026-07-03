@@ -1,6 +1,7 @@
 package com.jpishimwe.yatta.data.metadata.remote
 
 import com.jpishimwe.yatta.data.metadata.MetadataProvider
+import com.jpishimwe.yatta.data.metadata.remote.dto.MangaAttributesDto
 import com.jpishimwe.yatta.data.metadata.remote.dto.MangaDto
 import com.jpishimwe.yatta.model.AggregateVolume
 import com.jpishimwe.yatta.model.ReadingDirection
@@ -10,6 +11,19 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 private const val TAG_GROUP_GENRE = "genre"
+
+/**
+ * Picks the title a user is most likely to recognize. MangaDex's canonical `title` is the
+ * original-language romanization (e.g. "Shingeki no Kyojin"); the English title ("Attack on Titan")
+ * usually lives in `altTitles`. Prefer an explicit English title, then the canonical romanization,
+ * then anything at all — so results are identifiable instead of showing romaji or foreign script.
+ */
+private fun MangaAttributesDto.bestDisplayTitle(): String =
+    title["en"]
+        ?: altTitles.firstNotNullOfOrNull { it["en"] }
+        ?: title["ja-ro"]
+        ?: title.values.firstOrNull()
+        ?: ""
 
 /** Built client-side from the `cover_art` relationship — MangaDex serves no absolute cover URL. */
 fun mangaDexCoverUrl(
@@ -57,7 +71,7 @@ class MangaDexProvider
                     .mapNotNull { it.attributes.name["en"] }
             return SeriesMetadata(
                 id = id,
-                title = attributes.title["en"] ?: attributes.title.values.firstOrNull() ?: "",
+                title = attributes.bestDisplayTitle(),
                 coverUrl = coverUrl,
                 year = attributes.year,
                 author = author,

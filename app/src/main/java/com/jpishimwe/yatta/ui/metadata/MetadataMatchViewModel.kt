@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import com.jpishimwe.yatta.data.LibraryRepository
 import com.jpishimwe.yatta.data.MetadataWriteRepository
 import com.jpishimwe.yatta.data.metadata.MetadataProvider
+import com.jpishimwe.yatta.data.metadata.SeriesQueryNormalizer
+import com.jpishimwe.yatta.data.metadata.match.EditionDetector
 import com.jpishimwe.yatta.data.metadata.match.MatchEntry
 import com.jpishimwe.yatta.data.metadata.match.VolumeMatcher
 import com.jpishimwe.yatta.data.metadata.write.MetadataWriteItem
@@ -41,6 +43,12 @@ sealed interface MetadataMatchUiState {
         val series: SeriesMetadata,
         val entries: List<MatchReviewEntry> = emptyList(),
         val availableVolumes: List<String> = emptyList(),
+        /**
+         * Non-null when the local series is a republished edition ("Deluxe Edition", "Omnibus", …)
+         * whose volume numbering can't be matched onto the provider's. Entries default to
+         * `applySeriesOnly` and the review UI shows an explanatory banner. Holds the edition label.
+         */
+        val editionLabel: String? = null,
         val isLoading: Boolean = false,
         val error: String? = null,
     ) : MetadataMatchUiState
@@ -95,6 +103,13 @@ class MetadataMatchViewModel
         private val seriesId: Long = checkNotNull(savedStateHandle["seriesId"])
         private var libraryId: Long = -1L
 
+        /**
+         * The edition qualifier parsed from the local series name (e.g. "Deluxe Edition"), or null.
+         * Its volumes don't line up with the provider's original numbering, so a detected edition
+         * defaults every match entry to "series info only" — see [selectResult].
+         */
+        private var editionLabel: String? = null
+
         private val _uiState =
             MutableStateFlow<MetadataMatchUiState>(MetadataMatchUiState.Search(query = ""))
         val uiState: StateFlow<MetadataMatchUiState> = _uiState.asStateFlow()
@@ -106,9 +121,13 @@ class MetadataMatchViewModel
             viewModelScope.launch {
                 val series = libraryRepository.getSeriesById(seriesId).first()
                 libraryId = series?.libraryId ?: -1L
-                val seriesName = series?.name.orEmpty()
-                _uiState.value = MetadataMatchUiState.Search(query = seriesName)
-                if (seriesName.isNotBlank()) runSearch(seriesName)
+                editionLabel = EditionDetector.detect(series?.name.orEmpty())
+                // Search MangaDex with the base title, not the raw parsed name: edition/format
+                // qualifiers ("Deluxe Edition", "Omnibus", "Digital", …) are the main reason the
+                // seed fails to match. The field stays editable so the user can refine.
+                val query = SeriesQueryNormalizer.normalize(series?.name.orEmpty())
+                _uiState.value = MetadataMatchUiState.Search(query = query)
+                if (query.isNotBlank()) runSearch(query)
             }
         }
 
@@ -167,12 +186,25 @@ class MetadataMatchViewModel
                 metadataProvider.aggregate(result.id).fold(
                     onSuccess = { aggregate ->
                         val plan = VolumeMatcher.match(comics, aggregate)
+                        // A republished edition (Deluxe/Omnibus/…) is numbered differently from the
+                        // provider's original volumes, so its 1:1 volume match would be wrong. Keep
+                        // the user's own volume numbers by defaulting every entry to series-info-only;
+                        // the matched volume is still populated so the user can opt back in per entry.
+                        val isEdition = editionLabel != null
                         val entries =
                             comics
                                 .map { comic ->
+                                    val entry = plan.entries.first { it.comicId == comic.id }
                                     MatchReviewEntry(
                                         comic = comic,
-                                        entry = plan.entries.first { it.comicId == comic.id },
+                                        entry =
+                                            if (isEdition) {
+                                                entry.copy(
+                                                    applySeriesOnly = true,
+                                                )
+                                            } else {
+                                                entry
+                                            },
                                     )
                                 }.sortedBy { it.comic.issueNumber ?: Float.MAX_VALUE }
                         _uiState.value =
@@ -184,6 +216,7 @@ class MetadataMatchViewModel
                                         .map { it.volume }
                                         .filter { it != "none" }
                                         .sortedBy { it.toIntOrNull() ?: Int.MAX_VALUE },
+                                editionLabel = editionLabel,
                                 isLoading = false,
                             )
                     },

@@ -102,7 +102,12 @@
       "Bash('/c/Program Files/Java/jdk-24/bin/javap.exe' -p -classpath /c/Users/ishim/.gradle/caches/modules-2/files-2.1/org.apache.commons/commons-compress/1.28.0/e482f2c7a88dac3c497e96aa420b6a769f59c8d7/commons-compress-1.28.0.jar:/c/Users/ishim/.gradle/caches/modules-2/files-2.1/commons-io/commons-io/2.20.0/36f3474daec2849c149e877614e7f979b2082cd2/commons-io-2.20.0.jar org.apache.commons.io.build.AbstractOriginSupplier)",
       "Bash(/c/Program Files/Java/jdk-24/bin/javap.exe *)",
       "Bash(./gradlew.bat ktlintCheck assembleDebug test --console=plain)",
-      "Bash(./gradlew.bat compileDebugAndroidTestKotlin --console=plain)"
+      "Bash(./gradlew.bat compileDebugAndroidTestKotlin --console=plain)",
+      "WebFetch(domain:mangabaka.org)",
+      "WebFetch(domain:api.mangabaka.org)",
+      "Bash(./gradlew.bat ktlintFormat testDebugUnitTest --tests \"com.jpishimwe.yatta.data.metadata.SeriesQueryNormalizerTest\" --tests \"com.jpishimwe.yatta.ui.metadata.MetadataMatchViewModelTest\" --tests \"com.jpishimwe.yatta.ui.metadata.MetadataEditViewModelTest\" --tests \"com.jpishimwe.yatta.data.metadata.remote.MangaDexProviderTest\")",
+      "Bash(./gradlew.bat testDebugUnitTest --tests \"com.jpishimwe.yatta.data.metadata.SeriesQueryNormalizerTest\" --tests \"com.jpishimwe.yatta.ui.metadata.MetadataMatchViewModelTest\" --tests \"com.jpishimwe.yatta.ui.metadata.MetadataEditViewModelTest\")",
+      "Bash(./gradlew.bat ktlintCheck assembleDebug)"
     ]
   }
 }

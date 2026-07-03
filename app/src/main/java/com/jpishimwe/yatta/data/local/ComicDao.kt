@@ -57,6 +57,16 @@ interface ComicDao {
         newSeriesId: Long,
     )
 
+    /** Renames every comic under [seriesId] to the canonical [seriesName] after a metadata write-back
+     * — including entries the user *skipped* in the match review (whose files weren't rewritten). The
+     * next scan reuses this stored name for unchanged files, so they regroup under the canonical
+     * series instead of spawning a duplicate row from their old parsed name. */
+    @Query("UPDATE comics SET series_name = :seriesName WHERE series_id = :seriesId")
+    suspend fun updateSeriesNameForSeriesId(
+        seriesId: Long,
+        seriesName: String,
+    )
+
     /** [issueNumber] only overwrites when non-null — an unmatched/series-only write leaves it alone. */
     @Query(
         """

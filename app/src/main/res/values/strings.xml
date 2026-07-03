@@ -143,11 +143,13 @@
     <string name="metadata_match_entry_series_only">Series info only</string>
     <string name="metadata_match_write_back">Write back</string>
     <string name="metadata_match_aggregate_error">Couldn\'t load volumes: %1$s</string>
+    <string name="metadata_match_edition_notice">This looks like a %1$s. Its volumes are numbered differently from the source, so your volume numbers are kept and only series info is applied. Turn off \"Series info only\" on an entry to map it manually.</string>
 
     <!-- Metadata write-back -->
     <string name="error_missing_write_plan">Missing metadata write plan</string>
     <string name="error_corrupt_write_plan">Metadata write plan is corrupt</string>
     <string name="error_all_writes_failed">All writes failed</string>
+    <string name="error_no_write_permission">No write access to your library folder. Re-add the folder from the library screen to grant write access, then try again.</string>
     <string name="metadata_write_progress">Writing metadata %1$d/%2$d…</string>
     <string name="metadata_write_progress_generic">Writing metadata…</string>
     <string name="metadata_write_failed_partial">%1$d of %2$d writes failed</string>

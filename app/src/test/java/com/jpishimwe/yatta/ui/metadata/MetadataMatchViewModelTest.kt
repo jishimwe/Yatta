@@ -170,6 +170,53 @@ class MetadataMatchViewModelTest {
         }
 
     @Test
+    fun `edition series defaults every entry to series-only and surfaces the label`() =
+        runTest(dispatcher) {
+            // A Deluxe Edition's volumes don't line up with the provider's original numbering, so
+            // the match must not write the source's volume numbers over the user's.
+            every { libraryRepository.getSeriesById(10L) } returns
+                flowOf(series.copy(name = "Monster Perfect Edition"))
+            coEvery { metadataProvider.search(any()) } returns Result.success(listOf(searchResult))
+            coEvery { metadataProvider.aggregate("manga-1") } returns
+                Result.success(
+                    SeriesAggregate(listOf(AggregateVolume("1", 8), AggregateVolume("2", 7))),
+                )
+
+            val vm = viewModel()
+            vm.uiState.test {
+                awaitItem() // initial Search
+                vm.onEvent(MetadataMatchEvent.ResultSelected(searchResult))
+
+                val review = awaitLoadedReview()
+                assertEquals("Perfect Edition", review.editionLabel)
+                assertTrue(review.entries.all { it.entry.applySeriesOnly })
+                // The matched volume is still populated so the user can opt an entry back in.
+                assertEquals("1", review.entries[0].entry.matchedVolume)
+            }
+        }
+
+    @Test
+    fun `non-edition series does not force series-only`() =
+        runTest(dispatcher) {
+            coEvery { metadataProvider.search("Monster") } returns
+                Result.success(listOf(searchResult))
+            coEvery { metadataProvider.aggregate("manga-1") } returns
+                Result.success(
+                    SeriesAggregate(listOf(AggregateVolume("1", 8), AggregateVolume("2", 7))),
+                )
+
+            val vm = viewModel()
+            vm.uiState.test {
+                awaitItem()
+                vm.onEvent(MetadataMatchEvent.ResultSelected(searchResult))
+
+                val review = awaitLoadedReview()
+                assertNull(review.editionLabel)
+                assertTrue(review.entries.none { it.entry.applySeriesOnly })
+            }
+        }
+
+    @Test
     fun `toggle skip flips only the targeted entry`() =
         runTest(dispatcher) {
             coEvery { metadataProvider.search("Monster") } returns

@@ -1,12 +1,14 @@
 package com.jpishimwe.yatta.ui.metadata
 
+import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
-import androidx.work.WorkManager
 import app.cash.turbine.test
 import com.jpishimwe.yatta.data.LibraryRepository
+import com.jpishimwe.yatta.data.ScanRepository
 import com.jpishimwe.yatta.data.metadata.write.MetadataWriteResult
 import com.jpishimwe.yatta.data.metadata.write.MetadataWriter
+import com.jpishimwe.yatta.data.scan.SafPermissions
 import com.jpishimwe.yatta.model.Comic
 import com.jpishimwe.yatta.model.ComicMetadata
 import com.jpishimwe.yatta.model.ComicWithProgress
@@ -17,6 +19,7 @@ import com.jpishimwe.yatta.reader.ComicSourceFactory
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkObject
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import kotlinx.coroutines.Dispatchers
@@ -39,7 +42,8 @@ class MetadataEditViewModelTest {
     private val libraryRepository = mockk<LibraryRepository>(relaxed = true)
     private val comicSourceFactory = mockk<ComicSourceFactory>()
     private val metadataWriter = mockk<MetadataWriter>()
-    private val workManager = mockk<WorkManager>(relaxed = true)
+    private val scanRepository = mockk<ScanRepository>(relaxed = true)
+    private val context = mockk<Context>(relaxed = true)
 
     private val comic =
         Comic(
@@ -61,6 +65,8 @@ class MetadataEditViewModelTest {
         Dispatchers.setMain(dispatcher)
         mockkStatic(Uri::class)
         every { Uri.parse(any()) } returns mockk(relaxed = true)
+        mockkObject(SafPermissions)
+        every { SafPermissions.hasWritePermission(any(), any()) } returns true
         every { libraryRepository.getComicWithProgressById(1L) } returns
             flowOf(ComicWithProgress(comic, null))
     }
@@ -77,7 +83,8 @@ class MetadataEditViewModelTest {
             libraryRepository = libraryRepository,
             comicSourceFactory = comicSourceFactory,
             metadataWriter = metadataWriter,
-            workManager = workManager,
+            scanRepository = scanRepository,
+            context = context,
             ioDispatcher = dispatcher,
         )
 

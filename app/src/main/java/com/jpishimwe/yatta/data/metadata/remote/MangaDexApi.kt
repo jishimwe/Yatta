@@ -16,6 +16,10 @@ interface MangaDexApi {
         @Query("title") title: String,
         @Query("limit") limit: Int = 10,
         @Query("includes[]") includes: List<String> = listOf("cover_art", "author", "artist"),
+        // Without an explicit order, MangaDex sorts by *latest chapter uploaded* — so the actual
+        // title match is buried among unrelated series with recent uploads. Relevance-ranking the
+        // title query is what puts the real match first.
+        @Query("order[relevance]") orderRelevance: String = "desc",
     ): MangaDexSearchResponseDto
 
     @GET("manga/{id}/aggregate")

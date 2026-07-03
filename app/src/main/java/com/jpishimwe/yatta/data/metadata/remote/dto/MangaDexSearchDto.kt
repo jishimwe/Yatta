@@ -19,6 +19,10 @@ data class MangaDto(
 @Serializable
 data class MangaAttributesDto(
     val title: Map<String, String> = emptyMap(),
+    // MangaDex stores the canonical `title` in the original-language romanization (e.g.
+    // `{"ja-ro":"Berserk"}`); the English title a user recognizes usually lives here, one
+    // single-key map per alt title (e.g. `[{"en":"Attack on Titan"}, {"ja":"進撃の巨人"}, …]`).
+    val altTitles: List<Map<String, String>> = emptyList(),
     val description: Map<String, String> = emptyMap(),
     val status: String? = null,
     val year: Int? = null,

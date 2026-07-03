@@ -1,16 +1,16 @@
 package com.jpishimwe.yatta.ui.metadata
 
+import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.work.OneTimeWorkRequestBuilder
-import androidx.work.WorkManager
-import androidx.work.workDataOf
+import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.data.LibraryRepository
+import com.jpishimwe.yatta.data.ScanRepository
 import com.jpishimwe.yatta.data.metadata.write.MetadataWriteResult
 import com.jpishimwe.yatta.data.metadata.write.MetadataWriter
-import com.jpishimwe.yatta.data.scan.LibraryScanWorker
+import com.jpishimwe.yatta.data.scan.SafPermissions
 import com.jpishimwe.yatta.di.IoDispatcher
 import com.jpishimwe.yatta.model.Comic
 import com.jpishimwe.yatta.model.ComicMetadata
@@ -18,6 +18,7 @@ import com.jpishimwe.yatta.model.ReadingDirection
 import com.jpishimwe.yatta.reader.ComicSourceFactory
 import com.jpishimwe.yatta.ui.library.toComicInput
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -96,7 +97,8 @@ class MetadataEditViewModel
         private val libraryRepository: LibraryRepository,
         private val comicSourceFactory: ComicSourceFactory,
         private val metadataWriter: MetadataWriter,
-        private val workManager: WorkManager,
+        private val scanRepository: ScanRepository,
+        @ApplicationContext private val context: Context,
         @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     ) : ViewModel() {
         private val comicId: Long = checkNotNull(savedStateHandle["comicId"])
@@ -189,6 +191,22 @@ class MetadataEditViewModel
             val state = loaded() ?: return
             _uiState.value = state.copy(isSaving = true, error = null)
             viewModelScope.launch {
+                // Fail fast on a legacy read-only library grant with an actionable message, rather
+                // than a generic "storage failed" the user can only retry into.
+                val library = runCatching { libraryRepository.getFirstLibrary() }.getOrNull()
+                if (library != null &&
+                    !SafPermissions.hasWritePermission(
+                        context.contentResolver,
+                        Uri.parse(library.rootUri),
+                    )
+                ) {
+                    _uiState.value =
+                        state.copy(
+                            isSaving = false,
+                            error = context.getString(R.string.error_no_write_permission),
+                        )
+                    return@launch
+                }
                 val form = state.form
                 val metadata =
                     ComicMetadata(
@@ -235,14 +253,8 @@ class MetadataEditViewModel
 
         private suspend fun enqueueRescan() {
             val library = runCatching { libraryRepository.getFirstLibrary() }.getOrNull() ?: return
-            workManager.enqueue(
-                OneTimeWorkRequestBuilder<LibraryScanWorker>()
-                    .setInputData(
-                        workDataOf(
-                            LibraryScanWorker.KEY_LIBRARY_ID to library.id,
-                            LibraryScanWorker.KEY_ROOT_URI to library.rootUri,
-                        ),
-                    ).build(),
-            )
+            // Reuse the single unique "library_scan" work (deduped + visible) rather than stacking
+            // an invisible parallel full-library scan on every save.
+            scanRepository.startScan(library.id, library.rootUri)
         }
     }

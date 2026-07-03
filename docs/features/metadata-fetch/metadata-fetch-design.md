@@ -154,6 +154,38 @@ Shipped standalone, ahead of the rest of Phase 5 — see the migration-ordering 
 
 ---
 
+## Post-ship fixes (2026-07-03)
+
+First on-device use surfaced two problems — search "didn't reliably find the series" and write-back
+"seemed to loop." Fixes:
+
+- **Search seed normalization.** The auto-search used the raw parsed `Series.name`, which keeps
+  plain-text edition/format qualifiers (`Deluxe Edition`, `Omnibus`, `Full Color`, `Digital`, …) that
+  `FilenameParser` doesn't strip. MangaDex indexes the *base* title, so those words were the main
+  cause of empty results. New `data/metadata/SeriesQueryNormalizer` (pure, unit-tested) strips
+  qualifier vocabulary, leftover bracket groups, and trailing volume/issue tokens;
+  `MetadataMatchViewModel` seeds the auto-search with it (the field stays editable).
+- **Re-scan churn → unique visible work.** `MetadataWriteWorker` and `MetadataEditViewModel` enqueued
+  their post-write re-scan with a bare non-unique `workManager.enqueue(LibraryScanWorker)`, so every
+  write stacked an **invisible** full-library scan that never deduped with `ScanRepository`'s
+  `library_scan_$id` unique work. Both now call `ScanRepository.startScan` (unique `KEEP`, shown in
+  the library banner).
+- **Series duplicated after writing.** `reconcileSeriesMetadata` renamed the series' `name_key` to the
+  canonical name, but comics the user *skipped* in the match review kept their old parsed name and an
+  unchanged content-signature, so the next scan regrouped them under a fresh duplicate row. Reconcile
+  now bulk-renames **every** comic under the series (`ComicDao.updateSeriesNameForSeriesId`) so skipped
+  entries converge via the scan's reuse path.
+- **Issue number reverted after writing.** `MetadataApplier` wrote `<Volume>` only, but the worker set
+  Room's `issue_number` to the matched volume — so the re-scan (which reads `<Number>`, not `<Volume>`,
+  for the issue) reverted it to the filename-parsed value. `MetadataApplier` now also writes `<Number>`
+  = matched volume, so the value round-trips.
+- **Read-only library → actionable failure.** A library added before this feature holds a read-only
+  SAF grant, so every write returned a generic "storage failed" the user could only retry into. Both
+  the batch worker and the manual editor now check `SafPermissions.hasWritePermission` up front and
+  fail fast with `error_no_write_permission` ("Re-add the folder … to grant write access"). The picker
+  already requests read+write, so re-adding the same folder upgrades the grant. (A proactive in-app
+  re-pick launcher is still not built — see Known gaps.)
+
 ## Known gaps
 
 - **Comic Vine** (second provider) not implemented — `MetadataProvider` is designed for it.
@@ -165,11 +197,11 @@ Shipped standalone, ahead of the rest of Phase 5 — see the migration-ordering 
 - **Manual editor is standalone-only.** It is not reachable as an inline per-entry field override
   inside the Stage B/D match-review screen; the review screen's own skip/series-only/remap-volume
   controls are the correction surface there for this pass.
-- **SAF write-permission re-pick prompt UI not built.** `SafPermissions.hasWritePermission()` exists,
-  but nothing in the "Find metadata" flow calls it yet to detect a legacy read-only grant and prompt
-  a folder re-pick. A library added before this feature shipped will hit a write failure (surfaced
-  via `MetadataWriteResult.Failed` / the write banner) rather than a proactive prompt — the picker
-  itself now requests read+write, but only for any *newly* added library.
+- **SAF write-permission re-pick prompt UI not built.** The write path now checks
+  `SafPermissions.hasWritePermission()` up front and fails fast with an actionable message telling the
+  user to re-add the folder (see Post-ship fixes), but there is still no *proactive* in-flow prompt or
+  one-tap re-pick launcher — the user has to re-add the library folder from the library screen, which
+  the picker upgrades to read+write.
 - **Coil `SingletonImageLoader.Factory` reuse of the shared `OkHttpClient`** (explicitly optional in
   the plan) was not wired — MangaDex cover thumbnails load via Coil's default ServiceLoader-
   registered `coil-network-okhttp` fetcher, which works but doesn't carry the descriptive User-Agent.

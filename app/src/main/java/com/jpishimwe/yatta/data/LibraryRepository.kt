@@ -180,6 +180,11 @@ class LibraryRepository
         ): Long {
             val nameKey = canonicalName.trim().lowercase()
             val current = seriesDao.getById(seriesId) ?: return seriesId
+            // Converge EVERY comic under this series on the canonical name — including entries the
+            // user skipped in the match review. Their files weren't rewritten, so the next scan
+            // reuses this stored name; without it they'd regroup under their old parsed name and
+            // spawn a duplicate series row (the "series duplicates after writing" symptom).
+            comicDao.updateSeriesNameForSeriesId(seriesId, canonicalName)
             val colliding = seriesDao.getByNameKey(libraryId, nameKey)
             return if (colliding != null && colliding.id != seriesId) {
                 comicDao.reassignSeriesId(seriesId, colliding.id)

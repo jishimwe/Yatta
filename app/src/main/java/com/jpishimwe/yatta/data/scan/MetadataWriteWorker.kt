@@ -5,12 +5,11 @@ import android.net.Uri
 import android.util.Log
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
-import androidx.work.OneTimeWorkRequestBuilder
-import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.data.LibraryRepository
+import com.jpishimwe.yatta.data.ScanRepository
 import com.jpishimwe.yatta.data.metadata.write.MetadataApplier
 import com.jpishimwe.yatta.data.metadata.write.MetadataWritePlan
 import com.jpishimwe.yatta.data.metadata.write.MetadataWriteResult
@@ -40,7 +39,7 @@ class MetadataWriteWorker
         @Assisted params: WorkerParameters,
         private val libraryRepository: LibraryRepository,
         private val metadataWriter: MetadataWriter,
-        private val workManager: WorkManager,
+        private val scanRepository: ScanRepository,
         @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     ) : CoroutineWorker(context, params) {
         companion object {
@@ -73,6 +72,25 @@ class MetadataWriteWorker
                                     applicationContext.getString(R.string.error_corrupt_write_plan),
                             ),
                         )
+
+                // Fail fast (before touching any archive) if the library folder is a legacy
+                // read-only SAF grant — otherwise every write silently returns "Write-back to
+                // storage failed" and the user retries forever with no idea it's a permission issue.
+                val library = runCatching { libraryRepository.getFirstLibrary() }.getOrNull()
+                if (library != null &&
+                    !SafPermissions.hasWritePermission(
+                        applicationContext.contentResolver,
+                        Uri.parse(library.rootUri),
+                    )
+                ) {
+                    planFile.delete()
+                    return@withContext Result.failure(
+                        workDataOf(
+                            KEY_ERROR to
+                                applicationContext.getString(R.string.error_no_write_permission),
+                        ),
+                    )
+                }
 
                 var done = 0
                 var succeeded = 0
@@ -132,19 +150,12 @@ class MetadataWriteWorker
 
                 planFile.delete()
 
-                if (succeeded > 0) {
-                    val library = runCatching { libraryRepository.getFirstLibrary() }.getOrNull()
-                    if (library != null) {
-                        workManager.enqueue(
-                            OneTimeWorkRequestBuilder<LibraryScanWorker>()
-                                .setInputData(
-                                    workDataOf(
-                                        LibraryScanWorker.KEY_LIBRARY_ID to library.id,
-                                        LibraryScanWorker.KEY_ROOT_URI to library.rootUri,
-                                    ),
-                                ).build(),
-                        )
-                    }
+                if (succeeded > 0 && library != null) {
+                    // Reconcile the DB to the rewritten files. Route through ScanRepository so this
+                    // reuses the single unique "library_scan" work — deduped with a manual scan and
+                    // visible in the library banner — instead of stacking an invisible parallel
+                    // full-library scan on every write-back.
+                    scanRepository.startScan(library.id, library.rootUri)
                 }
 
                 val outputData =

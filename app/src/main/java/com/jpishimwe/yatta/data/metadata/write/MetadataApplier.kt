@@ -15,10 +15,15 @@ object MetadataApplier {
         item: MetadataWriteItem,
     ): ComicMetadata {
         val includeVolumeFields = !item.applySeriesOnly
+        val volume = if (includeVolumeFields) item.matchedVolume?.toIntOrNull() else null
         return ComicMetadata(
             pageCount = 0,
             series = series.title,
-            volume = if (includeVolumeFields) item.matchedVolume?.toIntOrNull() else null,
+            // Write Number too (not just Volume): the worker sets Room's issue_number to the
+            // matched volume, so ComicInfo must carry the same value or the next scan — which reads
+            // Number, not Volume, for the issue — reverts it to the filename-parsed number.
+            issueNumber = volume?.toFloat(),
+            volume = volume,
             count = if (includeVolumeFields) item.chapterCount else null,
             summary = series.summary,
             writer = series.author,

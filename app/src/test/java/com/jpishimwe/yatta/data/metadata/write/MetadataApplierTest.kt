@@ -36,6 +36,8 @@ class MetadataApplierTest {
 
         assertEquals("Monster", metadata.series)
         assertEquals(5, metadata.volume)
+        // Number mirrors the matched volume so it survives a re-scan (which reads Number as issue).
+        assertEquals(5f, metadata.issueNumber)
         assertEquals(8, metadata.count)
         assertEquals("Naoki Urasawa", metadata.writer)
         assertEquals("Naoki Urasawa", metadata.penciller)
@@ -60,6 +62,7 @@ class MetadataApplierTest {
         val metadata = MetadataApplier.buildComicMetadata(series, item)
 
         assertNull(metadata.volume)
+        assertNull(metadata.issueNumber)
         assertNull(metadata.count)
         assertEquals("Monster", metadata.series)
     }

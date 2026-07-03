@@ -96,6 +96,30 @@ class MangaDexProviderTest {
         }
 
     @Test
+    fun `English title is taken from altTitles when the canonical title is romanized`() =
+        runTest {
+            // Real MangaDex shape: canonical title is the ja-ro romanization, the English title the
+            // user recognizes lives in altTitles.
+            val altTitleJson =
+                SEARCH_JSON
+                    .replace(
+                        "\"title\": { \"en\": \"Monster\" }",
+                        "\"title\": { \"ja-ro\": \"Kaibutsu\" }",
+                    ).replace(
+                        "\"description\": { \"en\": \"A gripping thriller.\" }",
+                        "\"altTitles\": [ { \"ja\": \"MONSTER\" }, { \"en\": \"Monster\" } ]," +
+                            "\"description\": { \"en\": \"A gripping thriller.\" }",
+                    )
+            val api = mockk<MangaDexApi>()
+            coEvery { api.search(title = "Monster") } returns
+                json.decodeFromString(MangaDexSearchResponseDto.serializer(), altTitleJson)
+            val provider = MangaDexProvider(api)
+
+            val result = provider.search("Monster").getOrThrow().first()
+            assertEquals("Monster", result.title)
+        }
+
+    @Test
     fun `manga with no cover_art relationship has null coverUrl`() =
         runTest {
             val noCoverJson = SEARCH_JSON.replace("\"cover_art\"", "\"cover_art_missing\"")
@@ -140,6 +164,22 @@ class MangaDexProviderTest {
             assertEquals(1, volumeOne.chapterCount)
             val none = aggregate.volumes.first { it.volume == "none" }
             assertEquals(1, none.chapterCount)
+        }
+
+    @Test
+    fun `aggregate with no data deserializes MangaDex's empty-array volumes`() =
+        runTest {
+            // Confirmed live against api.mangadex.org: a manga with no aggregate data returns
+            // "volumes":[] (a JSON array), not "volumes":{} — a bare Map<String,T> can't parse that.
+            val emptyAggregateJson = """{"result":"ok","volumes":[]}"""
+            val api = mockk<MangaDexApi>()
+            coEvery { api.aggregate("id-empty") } returns
+                json.decodeFromString(MangaDexAggregateResponseDto.serializer(), emptyAggregateJson)
+            val provider = MangaDexProvider(api)
+
+            val aggregate = provider.aggregate("id-empty").getOrThrow()
+
+            assertEquals(0, aggregate.volumes.size)
         }
 
     @Test
