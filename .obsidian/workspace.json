@@ -92,7 +92,7 @@
             }
           }
         ],
-        "currentTab": 4
+        "currentTab": 2
       }
     ],
     "direction": "vertical"
@@ -227,13 +227,13 @@
             "state": {
               "type": "outline",
               "state": {
-                "file": "docs/features/metadata-fetch/metadata-fetch-plan.md",
+                "file": "docs/comic-reader-android-plan.md",
                 "followCursor": false,
                 "showSearch": false,
                 "searchQuery": ""
               },
               "icon": "lucide-list",
-              "title": "Outline of metadata-fetch-plan"
+              "title": "Outline of comic-reader-android-plan"
             }
           }
         ],
@@ -254,24 +254,30 @@
       "bases:Create new base": false
     }
   },
-  "active": "5a448f470f4fcc0b",
+  "active": "8b859b2ba62b579c",
   "lastOpenFiles": [
-    "app/build/reports/tests/testDebugUnitTest/classes/com.jpishimwe.yatta.ui.library.LibrarySelectorsTest.html",
-    "app/build/reports/tests/testDebugUnitTest/packages/com.jpishimwe.yatta.model.html",
-    "app/build/reports/tests/testDebugUnitTest/classes/com.jpishimwe.yatta.reader.decode.ExifOrientationReaderTest.html",
-    "app/build/reports/tests/testDebugUnitTest/classes/com.jpishimwe.yatta.data.metadata.write.ComicInfoWriterTest.html",
-    "app/build/reports/tests/testDebugUnitTest/classes/com.jpishimwe.yatta.model.FitModeTest.html",
-    "app/build/test-results/testDebugUnitTest/binary/results.bin",
-    "app/build/test-results/testDebugUnitTest/binary/output.bin.idx",
-    "app/build/intermediates/hilt/copy/debugUnitTest/com/jpishimwe/yatta/ui/metadata/MetadataEditViewModel_HiltModules_BindsModule_Binds_LazyMapKey.class",
-    "app/build/intermediates/hilt/copy/debugUnitTest/com/jpishimwe/yatta/ui/metadata/MetadataEditViewModel_HiltModules.class",
-    "app/build/intermediates/hilt/copy/debugUnitTest/com/jpishimwe/yatta/data/metadata/write/MetadataWritePlan.class",
-    "app/build/intermediates/hilt/copy/debugUnitTest/com/jpishimwe/yatta/data/metadata/remote/dto/MangaDexAggregateDtoKt.class",
+    "docs/comic-reader-android-plan.md.tmp.3068.7ede772942e5",
+    "docs/comic-reader-android-plan.md.tmp.3068.178886d8389b",
+    "docs/comic-reader-android-plan.md.tmp.3068.c1b21175a134",
+    "docs/features/library-power/library-power-plan.md.tmp.3068.6e6636e9ce84",
+    "docs/features/polish-12-multiple-library-roots/polish-12-multiple-library-roots-plan.md.tmp.3068.0496aeecbe03",
+    "docs/features/polish-11-cover-long-press-actions/polish-11-cover-long-press-actions-plan.md.tmp.3068.858879811b53",
+    "docs/features/polish-11-cover-long-press-actions/polish-11-cover-long-press-actions-plan.md.tmp.3068.3af6e9d34e65",
+    "docs/features/polish-10-cover-layout-revisit/polish-10-cover-layout-revisit-plan.md.tmp.3068.91a290a7e5f2",
+    "docs/features/polish-11-cover-long-press-actions/polish-11-cover-long-press-actions-plan.md.tmp.3068.784de5557c1a",
+    "docs/features/polish-10-cover-layout-revisit/polish-10-cover-layout-revisit-plan.md.tmp.3068.c3125d9a4e9c",
+    "docs/features/polish-12-multiple-library-roots/polish-12-multiple-library-roots-plan.md",
+    "docs/features/polish-11-cover-long-press-actions/polish-11-cover-long-press-actions-plan.md",
+    "docs/features/polish-10-cover-layout-revisit/polish-10-cover-layout-revisit-plan.md",
+    "docs/features/polish-12-multiple-library-roots",
+    "docs/features/multiple-library-roots/multiple-library-roots-plan.md",
+    "docs/features/cover-long-press-actions/cover-long-press-actions-plan.md",
+    "docs/features/cover-layout-revisit/cover-layout-revisit-plan.md",
+    "docs/features/metadata-fetch/metadata-fetch-plan.md",
     "docs/features/metadata-fetch/metadata-fetch-design.md",
     "docs/comic-reader-android-plan.md",
     "docs/features/ship-to-device/ship-to-device-plan.md",
     "docs/features/page-thumbnails/page-thumbnails-design.md",
-    "docs/features/metadata-fetch/metadata-fetch-plan.md",
     "docs/features/polish-06-recently-added/polish-06-recently-added-plan.md",
     "docs/features/polish-05-series-page-grid/polish-05-series-page-grid-plan.md",
     "docs/features/polish-04-series-read-affordances/polish-04-series-read-affordances-plan.md",
@@ -295,12 +301,6 @@
     "docs/features/polish-07-hero-height/polish-07-hero-height-plan.md",
     "docs/features/reader-power/reader-power-plan.md",
     "docs/features/reader-tracker/reader-tracker-plan.md",
-    "docs/features/page-filters/page-filters-plan.md",
-    "docs/features/library-redesign/hero-fullbleed-plan.md",
-    "docs/features/library-redesign/hero-fullbleed-design.md",
-    "docs/features/archive-formats/archive-formats-plan.md",
-    "docs/features/archive-formats/archive-formats-design.md",
-    "docs/features/reader-gestures/reader-gestures-plan.md",
-    "docs/features/phase5/phase5-plan.md"
+    "docs/features/page-filters/page-filters-plan.md"
   ]
 }

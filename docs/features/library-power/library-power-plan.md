@@ -50,9 +50,12 @@ Sibling Phase-5 features: [[archive-formats-plan]], [[page-filters-plan]], [[rea
 ## Scope
 
 **Included:**
-- **Multiple watched roots**: `LibraryViewModel` observes all `getLibraries()` flows (drop
-  `firstOrNull()`); `LibraryScreenContent` shows all roots (the simplest v1 is a flat union of series).
-  "Remove root" action + `LibraryRepository.removeLibrary(id)`. Re-scan stays per-root.
+- **Multiple watched roots** — **carved out to ship standalone as [[polish-12-multiple-library-roots-plan]]**
+  (it needs no schema change, so it need not wait on this plan's `v2 → v3` migration). Kept listed here
+  for context: `LibraryViewModel` observes all `getLibraries()` flows (drop `firstOrNull()`);
+  `LibraryScreenContent` shows all roots (the simplest v1 is a flat union of series); "Remove root"
+  action + `LibraryRepository.removeLibrary(id)`; re-scan stays per-root. If that plan ships first,
+  treat this bullet as done.
 - **Collections** (user groups of **series** — see Open questions Q3): `CollectionEntity(id, name,
   iconName?, color?)`; `CollectionSeriesCrossRef(collectionId, seriesId)`. CRUD in `LibraryRepository`.
   UI: a "Collections" rail on library home (reuse `CoverRail`); a collection-picker sheet from the
