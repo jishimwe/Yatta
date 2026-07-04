@@ -1,10 +1,10 @@
 ---
 type: plan
 feature: polish-11-cover-long-press-actions
-status: planned
+status: complete
 tags:
   - type/plan
-  - status/planned
+  - status/complete
   - feature/polish-11-cover-long-press-actions
   - polish-backlog
 ---

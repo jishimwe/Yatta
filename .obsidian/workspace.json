@@ -41,12 +41,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "docs/comic-reader-android-plan.md",
+                "file": "docs/features/polish-12-multiple-library-roots/polish-12-multiple-library-roots-plan.md",
                 "mode": "preview",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "comic-reader-android-plan"
+              "title": "polish-12-multiple-library-roots-plan"
             }
           },
           {
@@ -227,13 +227,13 @@
             "state": {
               "type": "outline",
               "state": {
-                "file": "docs/comic-reader-android-plan.md",
+                "file": "docs/features/polish-12-multiple-library-roots/polish-12-multiple-library-roots-plan.md",
                 "followCursor": false,
                 "showSearch": false,
                 "searchQuery": ""
               },
               "icon": "lucide-list",
-              "title": "Outline of comic-reader-android-plan"
+              "title": "Outline of polish-12-multiple-library-roots-plan"
             }
           }
         ],
@@ -256,26 +256,29 @@
   },
   "active": "8b859b2ba62b579c",
   "lastOpenFiles": [
-    "docs/comic-reader-android-plan.md.tmp.3068.7ede772942e5",
-    "docs/comic-reader-android-plan.md.tmp.3068.178886d8389b",
-    "docs/comic-reader-android-plan.md.tmp.3068.c1b21175a134",
-    "docs/features/library-power/library-power-plan.md.tmp.3068.6e6636e9ce84",
-    "docs/features/polish-12-multiple-library-roots/polish-12-multiple-library-roots-plan.md.tmp.3068.0496aeecbe03",
-    "docs/features/polish-11-cover-long-press-actions/polish-11-cover-long-press-actions-plan.md.tmp.3068.858879811b53",
-    "docs/features/polish-11-cover-long-press-actions/polish-11-cover-long-press-actions-plan.md.tmp.3068.3af6e9d34e65",
-    "docs/features/polish-10-cover-layout-revisit/polish-10-cover-layout-revisit-plan.md.tmp.3068.91a290a7e5f2",
-    "docs/features/polish-11-cover-long-press-actions/polish-11-cover-long-press-actions-plan.md.tmp.3068.784de5557c1a",
-    "docs/features/polish-10-cover-layout-revisit/polish-10-cover-layout-revisit-plan.md.tmp.3068.c3125d9a4e9c",
+    "app/build/intermediates/apks_from_bundle/debug/makeApkFromBundleForDebug/bundle.apks",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/ui/library/LibraryScreenKt$LibraryScreen$1$1$1.dex",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/ui/library/LibraryScreenContentKt$LibraryGrid_tJlDC5Y$lambda$76$lambda$75$$inlined$items$default$3.dex",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/ui/library/SeriesDetailScreenKt$SeriesDetailScreen$4$1.dex",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/ui/library/SeriesDetailScreenContentKt$SeriesDetailScreenContent$lambda$38$lambda$31$lambda$30$$inlined$items$default$2.dex",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/data/LibraryRepository$getLibraries$$inlined$map$1$2.dex",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/45150dbebae96ec321ba0936f2d2f73f9d32b096feafb0ae51f86738b1d28976_7.jar",
+    "app/build/kspCaches/debug/caches.uptodate",
+    "app/build/kspCaches/debug/backups/java/com/jpishimwe/yatta/data/metadata/remote/MangaDexProvider_Factory.java",
+    "app/build/kspCaches/debug/backups/java/com/jpishimwe/yatta/data/metadata/write/CbzMetadataWriter_Factory.java",
+    "app/build/kspCaches/debug/backups/kotlin/com/jpishimwe/yatta/data/local/ReadProgressDao_Impl.kt",
+    "docs/features/polish-11-cover-long-press-actions/polish-11-cover-long-press-actions-design.md",
+    "docs/features/design-language/design-language-plan.md",
+    "docs/comic-reader-android-plan.md",
+    "docs/features/polish-10-cover-layout-revisit/polish-10-cover-layout-revisit-design.md",
     "docs/features/polish-12-multiple-library-roots/polish-12-multiple-library-roots-plan.md",
     "docs/features/polish-11-cover-long-press-actions/polish-11-cover-long-press-actions-plan.md",
     "docs/features/polish-10-cover-layout-revisit/polish-10-cover-layout-revisit-plan.md",
-    "docs/features/polish-12-multiple-library-roots",
     "docs/features/multiple-library-roots/multiple-library-roots-plan.md",
     "docs/features/cover-long-press-actions/cover-long-press-actions-plan.md",
     "docs/features/cover-layout-revisit/cover-layout-revisit-plan.md",
     "docs/features/metadata-fetch/metadata-fetch-plan.md",
     "docs/features/metadata-fetch/metadata-fetch-design.md",
-    "docs/comic-reader-android-plan.md",
     "docs/features/ship-to-device/ship-to-device-plan.md",
     "docs/features/page-thumbnails/page-thumbnails-design.md",
     "docs/features/polish-06-recently-added/polish-06-recently-added-plan.md",
@@ -298,9 +301,6 @@
     "docs/features/cover-resolution/cover-resolution-plan.md",
     "docs/features/polish-09-string-externalisation/polish-09-string-externalisation-plan.md",
     "docs/features/polish-08-title-standardisation/polish-08-title-standardisation-plan.md",
-    "docs/features/polish-07-hero-height/polish-07-hero-height-plan.md",
-    "docs/features/reader-power/reader-power-plan.md",
-    "docs/features/reader-tracker/reader-tracker-plan.md",
-    "docs/features/page-filters/page-filters-plan.md"
+    "docs/features/polish-07-hero-height/polish-07-hero-height-plan.md"
   ]
 }

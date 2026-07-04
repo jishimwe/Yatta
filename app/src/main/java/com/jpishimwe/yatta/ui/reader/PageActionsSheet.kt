@@ -1,7 +1,6 @@
 package com.jpishimwe.yatta.ui.reader
 
 import android.content.Intent
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -13,20 +12,18 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import com.jpishimwe.yatta.R
+import com.jpishimwe.yatta.ui.designsystem.SheetAction
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -135,35 +132,4 @@ fun PageActionsSheet(
             }
         }
     }
-}
-
-@Composable
-private fun SheetAction(
-    icon: ImageVector,
-    label: String,
-    enabled: Boolean,
-    onClick: () -> Unit,
-    trailingContent: (@Composable () -> Unit)? = null,
-) {
-    val contentAlpha = if (enabled) 1f else 0.38f
-    ListItem(
-        headlineContent = {
-            Text(
-                label,
-                color =
-                    MaterialTheme.colorScheme.onSurface.copy(
-                        alpha = contentAlpha,
-                    ),
-            )
-        },
-        leadingContent = {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurface.copy(alpha = contentAlpha),
-            )
-        },
-        trailingContent = trailingContent,
-        modifier = Modifier.clickable(enabled = enabled, onClick = onClick),
-    )
 }

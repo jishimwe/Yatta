@@ -2,8 +2,11 @@ package com.jpishimwe.yatta.ui.library
 
 import com.jpishimwe.yatta.model.Comic
 import com.jpishimwe.yatta.model.ComicWithProgress
+import com.jpishimwe.yatta.model.FitMode
 import com.jpishimwe.yatta.model.Library
+import com.jpishimwe.yatta.model.ReadProgress
 import com.jpishimwe.yatta.model.ReadingDirection
+import com.jpishimwe.yatta.model.ReadingMode
 import com.jpishimwe.yatta.model.ReadingStatus
 import com.jpishimwe.yatta.model.Series
 
@@ -23,6 +26,25 @@ internal fun fakeComic(index: Int) =
     )
 
 internal fun fakeComicWithProgress(index: Int) = ComicWithProgress(fakeComic(index), null)
+
+/** A [ComicWithProgress] mid-read at [page], or completed — for previewing the series-detail
+ * volume card's busiest overlay combo (badge + progress + read-check). */
+internal fun fakeComicWithReadState(
+    index: Int,
+    page: Int,
+    completed: Boolean = false,
+) = ComicWithProgress(
+    fakeComic(index),
+    ReadProgress(
+        comicHash = "hash$index",
+        page = page,
+        readingMode = ReadingMode.Single,
+        direction = ReadingDirection.Ltr,
+        fitMode = FitMode.Screen,
+        completed = completed,
+        lastReadAt = 0L,
+    ),
+)
 
 internal fun fakeSeries(index: Int) =
     Series(

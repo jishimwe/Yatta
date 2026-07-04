@@ -1,9 +1,17 @@
 package com.jpishimwe.yatta.ui.designsystem
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -13,9 +21,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.ui.theme.HankenGrotesk
@@ -59,5 +72,133 @@ fun CoverCheckBadge(modifier: Modifier = Modifier) {
             tint = MaterialTheme.colorScheme.onPrimary,
             modifier = Modifier.size(14.dp),
         )
+    }
+}
+
+/** A 48 dp [YattaShapes.action] disc — every interactive glyph over art gets this treatment. */
+@Composable
+fun CoverActionButton(
+    icon: ImageVector,
+    contentDescription: String,
+    containerColor: Color,
+    iconColor: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier =
+            modifier
+                .size(Spacing.xxxl)
+                .clip(YattaShapes.action)
+                .background(containerColor)
+                .clickable(onClickLabel = contentDescription, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = iconColor,
+            modifier = Modifier.size(22.dp),
+        )
+    }
+}
+
+/**
+ * Title + read-check as one composed unit (the "bottom strip" of [CoverCard]'s slot contract). In
+ * [isOverlay] mode it paints a text-only scrim behind itself and includes the progress bar inline
+ * (there's no separate cover/plate split to seam); in caption mode it's a solid plate fused to the
+ * cover's bottom edge (same shape, same width, zero gap) so the title reads as physically part of
+ * its own cover rather than floating between it and the next row — progress instead renders in
+ * [CoverProgressSeam], between the art and this plate. The title always reserves 2 lines' height
+ * (via `minLines`) so every card in a grid is the same height regardless of title length. Reserves
+ * end-padding for [reserveActionInset] so a long title never runs under the BottomEnd action
+ * button.
+ */
+@Composable
+fun CoverBottomStrip(
+    title: String,
+    completed: Boolean,
+    progressFraction: Float,
+    progressColor: Color?,
+    reserveActionInset: Boolean,
+    isOverlay: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val plateColor = MaterialTheme.colorScheme.surfaceVariant
+    Column(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .background(
+                    if (isOverlay) {
+                        Brush.verticalGradient(
+                            0.35f to Color.Transparent,
+                            1f to Color.Black.copy(alpha = 0.55f),
+                        )
+                    } else {
+                        SolidColor(plateColor)
+                    },
+                ).padding(
+                    start = Spacing.sm,
+                    end = if (reserveActionInset) Spacing.xxxl + Spacing.xs else Spacing.sm,
+                    top = Spacing.sm,
+                    bottom = Spacing.sm,
+                ),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (completed) {
+                CoverCheckBadge()
+                Spacer(Modifier.width(Spacing.xs))
+            }
+            val titleColor =
+                if (isOverlay) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+            Text(
+                text = title,
+                style =
+                    MaterialTheme.typography.labelMedium.copy(
+                        fontFamily = HankenGrotesk,
+                        fontWeight = FontWeight.SemiBold,
+                        color = titleColor,
+                    ),
+                maxLines = 2,
+                minLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        if (isOverlay && progressFraction > 0f) {
+            CoverProgress(
+                fraction = progressFraction,
+                color = progressColor ?: MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(top = Spacing.xs),
+            )
+        }
+    }
+}
+
+/** Fixed height of [CoverProgressSeam] — must match [CoverProgress]'s own default bar height. */
+val CoverProgressSeamHeight = 3.dp
+
+/**
+ * The seam between cover art and its caption plate: empty when there's no reading progress,
+ * otherwise the progress track itself. Reserving this space either way means a card's total
+ * height never depends on whether it happens to have progress — the same band is either a closer
+ * or an indicator, never extra height.
+ */
+@Composable
+fun CoverProgressSeam(
+    fraction: Float,
+    color: Color?,
+    modifier: Modifier = Modifier,
+) {
+    Box(modifier = modifier.fillMaxWidth().height(CoverProgressSeamHeight)) {
+        if (fraction > 0f) {
+            CoverProgress(
+                fraction = fraction,
+                color = color ?: MaterialTheme.colorScheme.primary,
+                modifier = Modifier.fillMaxSize(),
+                height = CoverProgressSeamHeight,
+            )
+        }
     }
 }

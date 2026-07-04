@@ -2,7 +2,7 @@ package com.jpishimwe.yatta.ui.designsystem
 
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
@@ -10,39 +10,76 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Book
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.jpishimwe.yatta.R
-import com.jpishimwe.yatta.ui.theme.BricolageGrotesque
 import com.jpishimwe.yatta.ui.theme.YattaTheme
 
 /**
- * Flat, cover-forward card for the library grid and rails. **No Material card chrome, no elevation**
- * — the art is the surface (design-language §6). A thin reading-progress bar sits on the bottom edge.
- * When [overlayTitle] is true the title is rendered over the art with a gradient scrim (grid/rail
- * mode); when false the optional [showCaption] renders it as a below-art label. Participates in
+ * Card width floor shared by every [CoverCard] grid and rail (polish-10 I1) — one sizing token
+ * instead of three divergent strategies, keeping card width in a narrow, consistent band across
+ * window classes.
+ */
+val CoverCardMinWidth = 160.dp
+
+/**
+ * Where [CoverCard] renders its title: [Caption] below the art (grids — sharp 960px covers carry
+ * their own visual weight without a scrim) or [Overlay] on the art with a text-only scrim (132 dp
+ * rails, where there's no room below the art).
+ */
+enum class CoverTitleStyle { Caption, Overlay }
+
+/**
+ * The single primary action a [CoverCard] can offer. Sealed so read (series cards) and grid
+ * (volume cards) can never legally co-occur on one card (polish-10 C4) — a card type gets one or
+ * the other, enforced by the type rather than by caller convention.
+ */
+sealed interface CoverPrimaryAction {
+    data class Read(
+        val onClick: () -> Unit,
+    ) : CoverPrimaryAction
+
+    data class Grid(
+        val onClick: () -> Unit,
+    ) : CoverPrimaryAction
+}
+
+/**
+ * Flat, cover-forward card for the library grid, series detail, and rails. **No Material card
+ * chrome, no elevation** — the art is the surface (design-language §6). Participates in
  * shared-element transitions when [sharedElementKey] and both transition scopes are present.
+ *
+ * ### Overlay-slot contract (polish-10)
+ * Each region of the card has exactly one job so overlays can't collide — see
+ * `polish-10-cover-layout-revisit-design.md` for the audit that motivated this:
+ * - **TopStart** — [badgeLabel]. Informational only, never interactive.
+ * - **TopEnd** — reserved for the card's face. Interim state: callers may still overlay their own
+ *   interactive affordance here (e.g. series-detail's ⋮ menu) on a scrimmed 48 dp disc; polish-11's
+ *   long-press sheet empties this corner for good.
+ * - **BottomEnd** — [primaryAction], the single primary action, 48 dp touch target.
+ * - **Bottom strip** — title + the read-check (relocated off TopEnd; fixes the
+ *   check/⋮ collision) + progress as one composed unit. The title reserves [primaryAction]'s inset
+ *   so long titles never run under the button.
+ * - **Cover center** — reserved for polish-11's long-press sheet ([onLongClick]). No new permanent
+ *   overlays.
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -50,16 +87,15 @@ fun CoverCard(
     coverPath: String?,
     title: String,
     modifier: Modifier = Modifier,
+    titleStyle: CoverTitleStyle = CoverTitleStyle.Caption,
     progressFraction: Float = 0f,
     progressColor: Color? = null,
-    showCaption: Boolean = false,
-    overlayTitle: Boolean = false,
-    sharedElementKey: Any? = null,
-    badgeLabel: String? = null,
     completed: Boolean = false,
-    onReadClick: (() -> Unit)? = null,
-    onGridClick: (() -> Unit)? = null,
+    badgeLabel: String? = null,
+    primaryAction: CoverPrimaryAction? = null,
+    sharedElementKey: Any? = null,
     onClick: () -> Unit = {},
+    onLongClick: (() -> Unit)? = null,
 ) {
     val sharedTransitionScope = LocalSharedTransitionScope.current
     val animatedVisibilityScope = LocalAnimatedVisibilityScope.current
@@ -68,17 +104,21 @@ fun CoverCard(
         modifier =
             modifier
                 .clip(YattaShapes.cover)
-                .clickable(onClick = onClick)
+                .combinedClickable(onClick = onClick, onLongClick = onLongClick)
                 // Macrobenchmark UI-tree anchor for the :baselineprofile generator journey.
                 .testTag("cover_card")
                 .semantics { contentDescription = title },
     ) {
+        // Square on the bottom in Caption mode so the art fuses with the caption plate directly
+        // below it, with no rounded notch at the seam.
+        val artShape =
+            if (titleStyle == CoverTitleStyle.Caption) YattaShapes.coverTop else YattaShapes.cover
         Box(
             modifier =
                 Modifier
                     .fillMaxWidth()
                     .aspectRatio(2f / 3f)
-                    .clip(YattaShapes.cover)
+                    .clip(artShape)
                     .background(MaterialTheme.colorScheme.surfaceVariant),
         ) {
             var imageModifier: Modifier = Modifier.fillMaxSize()
@@ -113,42 +153,15 @@ fun CoverCard(
                 }
             }
 
-            if (overlayTitle) {
-                Box(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .align(Alignment.BottomCenter)
-                            .background(
-                                Brush.verticalGradient(
-                                    listOf(Color.Transparent, Color.Black.copy(alpha = 0.72f)),
-                                ),
-                            ).padding(horizontal = Spacing.sm, vertical = Spacing.sm),
-                ) {
-                    Text(
-                        text = title,
-                        style =
-                            MaterialTheme.typography.labelMedium.copy(
-                                fontFamily = BricolageGrotesque,
-                                fontWeight = FontWeight.SemiBold,
-                                color = Color.White,
-                            ),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-            }
-
-            if (progressFraction > 0f) {
-                CoverProgress(
-                    fraction = progressFraction,
-                    color = progressColor ?: MaterialTheme.colorScheme.primary,
-                    modifier =
-                        Modifier
-                            .align(Alignment.BottomCenter)
-                            .padding(horizontal = Spacing.sm)
-                            .padding(bottom = Spacing.sm),
+            if (titleStyle == CoverTitleStyle.Overlay) {
+                CoverBottomStrip(
+                    title = title,
+                    completed = completed,
+                    progressFraction = progressFraction,
+                    progressColor = progressColor,
+                    reserveActionInset = primaryAction != null,
+                    isOverlay = true,
+                    modifier = Modifier.align(Alignment.BottomCenter),
                 )
             }
 
@@ -162,74 +175,48 @@ fun CoverCard(
                 )
             }
 
-            if (completed) {
-                CoverCheckBadge(
-                    modifier =
-                        Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(Spacing.sm),
-                )
-            }
-
-            if (onReadClick != null) {
-                Box(
-                    modifier =
-                        Modifier
-                            .align(Alignment.BottomEnd)
-                            .padding(Spacing.sm)
-                            .padding(bottom = if (progressFraction > 0f) Spacing.md else 0.dp)
-                            .size(36.dp)
-                            .clip(androidx.compose.foundation.shape.CircleShape)
-                            .background(MaterialTheme.colorScheme.primary)
-                            .clickable(
-                                onClickLabel = stringResource(R.string.library_series_read_desc),
-                                onClick = onReadClick,
-                            ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.PlayArrow,
+            when (primaryAction) {
+                is CoverPrimaryAction.Read ->
+                    CoverActionButton(
+                        icon = Icons.Filled.PlayArrow,
                         contentDescription = stringResource(R.string.library_series_read_desc),
-                        tint = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.size(20.dp),
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        iconColor = MaterialTheme.colorScheme.onPrimary,
+                        onClick = primaryAction.onClick,
+                        modifier = Modifier.align(Alignment.BottomEnd).padding(Spacing.sm),
                     )
-                }
-            }
 
-            if (onGridClick != null) {
-                Box(
-                    modifier =
-                        Modifier
-                            .align(Alignment.BottomEnd)
-                            .padding(Spacing.sm)
-                            .padding(bottom = if (progressFraction > 0f) Spacing.md else 0.dp)
-                            .size(36.dp)
-                            .clip(androidx.compose.foundation.shape.CircleShape)
-                            .background(Color.Black.copy(alpha = 0.6f))
-                            .clickable(
-                                onClickLabel = stringResource(R.string.reader_page_grid_open),
-                                onClick = onGridClick,
-                            ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.GridView,
+                is CoverPrimaryAction.Grid ->
+                    CoverActionButton(
+                        icon = Icons.Filled.GridView,
                         contentDescription = stringResource(R.string.reader_page_grid_open),
-                        tint = Color.White,
-                        modifier = Modifier.size(20.dp),
+                        containerColor = Color.Black.copy(alpha = 0.6f),
+                        iconColor = Color.White,
+                        onClick = primaryAction.onClick,
+                        modifier = Modifier.align(Alignment.BottomEnd).padding(Spacing.sm),
                     )
-                }
+
+                null -> Unit
             }
         }
 
-        if (showCaption) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth().padding(top = Spacing.sm),
+        if (titleStyle == CoverTitleStyle.Caption) {
+            // The seam closes the gap between art and plate whether or not there's progress to
+            // show, and the plate itself sits flush against the art's now-square bottom edge —
+            // fused into one shape rather than floating text near it.
+            CoverProgressSeam(
+                fraction = progressFraction,
+                color = progressColor,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            CoverBottomStrip(
+                title = title,
+                completed = completed,
+                progressFraction = 0f,
+                progressColor = null,
+                reserveActionInset = false,
+                isOverlay = false,
+                modifier = Modifier.fillMaxWidth(),
             )
         }
     }
@@ -237,16 +224,60 @@ fun CoverCard(
 
 @Preview
 @Composable
-private fun CoverCardPreview() {
+private fun CoverCardCaptionPreview() {
     YattaTheme {
         CoverCard(
             coverPath = null,
             title = "Batman: The Dark Knight Returns",
-            progressFraction = 0.4f,
-            showCaption = true,
             badgeLabel = "3 vols",
+            primaryAction = CoverPrimaryAction.Read(onClick = {}),
+            modifier = Modifier.width(160.dp),
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun CoverCardCaptionInProgressPreview() {
+    YattaTheme {
+        CoverCard(
+            coverPath = null,
+            title = "Batman: The Dark Knight Returns #3",
+            progressFraction = 0.4f,
+            badgeLabel = "212 pages",
+            completed = false,
+            primaryAction = CoverPrimaryAction.Grid(onClick = {}),
+            modifier = Modifier.width(160.dp),
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun CoverCardCaptionCompletedPreview() {
+    YattaTheme {
+        CoverCard(
+            coverPath = null,
+            title = "Batman: The Dark Knight Returns #2",
+            progressFraction = 1f,
+            badgeLabel = "212 pages",
             completed = true,
-            modifier = Modifier.size(140.dp),
+            primaryAction = CoverPrimaryAction.Grid(onClick = {}),
+            modifier = Modifier.width(160.dp),
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun CoverCardOverlayRailPreview() {
+    YattaTheme {
+        CoverCard(
+            coverPath = null,
+            title = "One-Punch Man",
+            titleStyle = CoverTitleStyle.Overlay,
+            badgeLabel = "6 vols",
+            modifier = Modifier.width(160.dp),
         )
     }
 }

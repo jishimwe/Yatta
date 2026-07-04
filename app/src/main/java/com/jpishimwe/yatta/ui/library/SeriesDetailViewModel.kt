@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 sealed interface SeriesDetailUiState {
@@ -102,6 +103,20 @@ class SeriesDetailViewModel
          */
         fun startConvert(cwp: ComicWithProgress) {
             ConvertComicWorker.enqueueUnique(workManager, cwp.comic.fileUri)
+        }
+
+        fun markComicRead(cwp: ComicWithProgress) {
+            viewModelScope.launch {
+                libraryRepository.markComicRead(cwp.comic.comicHash, cwp.comic.pageCount)
+            }
+        }
+
+        fun markComicUnread(cwp: ComicWithProgress) {
+            viewModelScope.launch { libraryRepository.markComicUnread(cwp.comic.comicHash) }
+        }
+
+        fun setAsSeriesCover(cwp: ComicWithProgress) {
+            viewModelScope.launch { libraryRepository.setSeriesCover(seriesId, cwp.comic.id) }
         }
 
         private suspend fun isConvertibleByMagic(cwp: ComicWithProgress): Boolean {

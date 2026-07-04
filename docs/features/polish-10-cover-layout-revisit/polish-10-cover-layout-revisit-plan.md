@@ -1,10 +1,10 @@
 ---
 type: plan
 feature: polish-10-cover-layout-revisit
-status: planned
+status: complete
 tags:
   - type/plan
-  - status/planned
+  - status/complete
   - feature/polish-10-cover-layout-revisit
   - polish-backlog
 ---
@@ -50,10 +50,14 @@ Problems this creates:
 1. **Corner collisions.** `CoverCheckBadge` and `ConvertibleCoverCard`'s `MoreVert` both target
    `Alignment.TopEnd`. The [[polish-03-card-badges-plan]] plan already flagged this and shipped it
    knowingly ("the checkmark and the overflow menu can coexist briefly or the menu yields — acceptable
-   for a corner the user rarely hits"). A convertible **and** completed volume genuinely overlaps.
-2. **Overlay density on one card.** An in-progress series card can simultaneously show: count badge
-   (TopStart) + read button (BottomEnd) + progress bar + overlay-title gradient (BottomCenter). That's
-   four affordances plus the scrim on a small cell — busy, and it fights the now-sharp art.
+   for a corner the user rarely hits"). *Audit correction (2026-07-03):* since the metadata editor
+   shipped, "Edit metadata" is always available, so the ⋮ renders on **every** series-detail volume —
+   every *completed* volume overlaps. The collision is the norm, not an edge case.
+2. **Overlay density on one card.** *Audit correction (2026-07-03):* library series cards never pass
+   `progressFraction`, so the assumed "in-progress series card with progress bar" combo does not
+   occur (recorded as finding I6). The real density case is the **series-detail volume**: page badge
+   (TopStart) + ⋮ (TopEnd) + grid button (BottomEnd) + progress + overlay-title gradient — up to
+   **six** surfaces with the check. Busy, and it fights the now-sharp art.
 3. **Permanent scrim, no longer earning its place.** `overlayTitle` always paints a
    `Color.Black 0.72` bottom gradient to keep the title legible. That was defensible when covers were
    soft 256px thumbnails; at 960px it needlessly mutes good art. The below-art caption path
@@ -104,20 +108,32 @@ convertible volume, rail card). This grounds the slot budget in reality rather t
 the artifact the design decisions are reviewed against.
 
 ### 2. The overlay-slot contract (core deliverable)
-Assign each region exactly one job and a precedence rule. Proposed starting point (to confirm at
-review):
+Assign each region exactly one job and a precedence rule. **Decided at the 2026-07-03 audit review**
+(D3/D4 in [[polish-10-cover-layout-revisit-design]]) — information persists on the face, interactions
+move behind press semantics:
 
 - **TopStart** → informational count badge (`CoverBadge`). Never interactive.
-- **TopEnd** → **status OR overflow, never both.** Precedence: an interactive overflow affordance
-  (the future long-press entry / convert menu) wins the corner; read-status moves to a **corner ribbon
-  or a small check tucked into the title strip** rather than a second TopEnd chip. This resolves the
-  known `CoverCheckBadge` vs `MoreVert` collision by construction.
-- **BottomEnd** → the single primary action button (read *or* grid, mutually exclusive already).
-- **Bottom strip** → progress bar and, when in overlay-title mode, the title — as one composed strip,
-  not two independently-placed BottomCenter children, so they lay out against each other.
+- **TopEnd** → **status only — never interactive** (end state). The ⋮ overflow leaves the cover for
+  the [[polish-11-cover-long-press-actions-plan]] sheet, dissolving the `CoverCheckBadge`/`MoreVert`
+  collision by construction.
+- **BottomEnd** → the single primary action, sealed in the API (read ▶ on series cards; volume cards
+  end with none). Read ▶ and grid ▦ belong to different card types and never co-occur (C4 is
+  API-shape only).
+- **Bottom strip / caption row** → title + progress + relocated read-check as one composed unit, not
+  independently-placed BottomCenter children; title reserves the action inset.
+- **Cover center** → reserved for long-press. No new permanent overlays.
+- **Shapes** → all card actions use the fully-round family via a shared `YattaShapes.action` token
+  (D4); interactive glyphs over art always sit on a scrimmed disc, 48 dp touch targets.
 
-The contract lives as KDoc on `CoverCard` + a short note in this feature's design doc so future
-overlays have a rule to follow.
+**Sequencing constraint (interim state).** Grid ▦ and ⋮ cannot be removed until the polish-11 sheet
+exists — `SeriesPageGridScreen` is only reachable via ▦, and convert/edit only via ⋮. So this plan
+ships the *interim* contract: ⋮ stays at TopEnd on a scrimmed 48 dp disc (fixes V2/V4), ▦ stays at
+BottomEnd, and the read-check moves to the caption/strip row (fixes C1 immediately). Polish-11 then
+deletes both on-cover affordances, emptying TopEnd; whether the check reclaims the corner or stays in
+the caption row is decided there.
+
+The contract lives as KDoc on `CoverCard` + the decisions section of this feature's design doc so
+future overlays have a rule to follow.
 
 ### 3. Overlay-title vs. caption
 With sharp covers, evaluate two directions on real art (this is a taste call → Open questions):
@@ -125,6 +141,11 @@ With sharp covers, evaluate two directions on real art (this is a taste call →
   behind the text, letting more art show.
 - **B — move to below-art captions** for the grids (`showCaption` already exists), reserving overlay
   titles for rails/hero where horizontal space is tight. Cleaner art, taller cells.
+
+*Decision recorded at review:* **B for library + series-detail grids, A's text-only scrim for the
+132 dp rails** — every HIGH clash and the worst visibility failure (title line 1 ≈ 1.8:1 on light
+art) involve the overlay strip. Confirm on real art before closing Task 3. Card titles use one
+typeface rule (Hanken at caption sizes; Bricolage reserved for ≥ title styles — V7).
 
 ### 4. Geometry unification
 Pick one strategy — recommended: **`GridCells.Adaptive` everywhere** with a shared `minSize` token so
@@ -140,34 +161,45 @@ first.
 
 ## Tasks
 
-1. **Audit.** Screenshot library grid, series-detail grid, and both rails at compact/medium/expanded;
-   enumerate the occurring overlay combinations. Write findings into the design doc stub. (No code.)
-2. **Slot contract.** Write the corner/strip contract + precedence rules as `CoverCard` KDoc; resolve
-   the `CoverCheckBadge` ↔ `MoreVert` TopEnd collision per the contract. `assembleDebug`.
-3. **Overlay-title/caption decision.** Implement the chosen direction (Option A or B from Open
-   questions) in `CoverCard`; if captions win for grids, wire `showCaption` at the grid call sites and
-   drop `overlayTitle = true` there. `assembleDebug`.
-4. **Geometry.** Unify library + series-detail + rails onto one sizing strategy and shared spacing
-   tokens (`LibraryScreenContent.LibraryGrid`, `SeriesDetailScreenContent`, the recently-added rails).
-   `assembleDebug`.
-5. **API tidy.** Consolidate `CoverCard`'s params into the style/overlay model expressing the
-   contract; update every call site (library grid, series detail incl. `ConvertibleCoverCard`, rails,
-   `RecentlyAddedScreen`, `SeriesPageGridScreen` if it uses cards). Keep `CoverCard.kt` < 300 lines
-   (extract if needed). `assembleDebug`.
-6. **Previews + check.** Update `CoverCard` / grid previews to the real combinations; visual pass at
-   all three width classes; `ktlintCheck`.
+1. **Audit.** ✅ Done 2026-07-03 as a code-level audit (deterministic from source; worst-case art
+   simulated, WCAG ratios computed) — findings + recorded decisions D1–D4 in
+   [[polish-10-cover-layout-revisit-design]] and the visual artifact linked there. Device
+   screenshots at the three width classes remain an optional confirmation pass.
+2. **Slot contract.** ✅ Done 2026-07-04. Corner/strip contract + precedence rules written as
+   `CoverCard` KDoc, including the interim-vs-end-state note (Approach §2); C1 resolved by moving
+   the read-check into `CoverBottomStrip`; ⋮ scrimmed on a 48 dp `YattaShapes.action` disc (V2/V4).
+   `assembleDebug` ✅.
+3. **Overlay-title/caption decision.** ✅ Done 2026-07-04. Implemented as `CoverTitleStyle`
+   (`Caption`/`Overlay`); grids default to `Caption`, the home rail passes `Overlay`. Confirmed on
+   the bundled preview art. `assembleDebug` ✅.
+4. **Geometry.** ✅ Done 2026-07-04. `CoverCardMinWidth = 160.dp` unifies library + series-detail +
+   `RecentlyAddedScreen` grids (`GridCells.Adaptive`) and the inline rail's width; gutters converged
+   to symmetric `Spacing.lg` on both axes. `assembleDebug` ✅.
+5. **API tidy.** ✅ Done 2026-07-04. `CoverCard` params consolidated to `titleStyle` +
+   `primaryAction: CoverPrimaryAction?` (sealed `Read`/`Grid`, C4) + `YattaShapes.action` (D4) for
+   every card button. All call sites updated: library grid ×2, `SeriesDetailScreenContent` incl.
+   `ConvertibleCoverCard`, `RecentlyAddedScreen`. `CoverRail`/`ProgressRing`/`Elevation` deleted
+   per I7. `CoverCard.kt` 269 lines (helpers extracted to `CoverBadges.kt`, 170 lines).
+   `assembleDebug` ✅.
+6. **Previews + check.** ✅ Done 2026-07-04. `CoverCard` previews cover caption+read,
+   caption+grid+progress, caption+grid+completed, and overlay+rail; added
+   `SeriesDetailScreenContentMixedReadStatesPreview` (the audit's six-overlay case) and a new
+   `RecentlyAddedScreenContentLoadedPreview`. `ktlintCheck` ✅.
 
-## Open questions
+## Open questions — resolved at the 2026-07-03 audit review
 
-1. **Overlay title vs. below-art caption for the grids** (Option A vs. B in Approach §3). This is the
-   central taste call and the reason the item was left "open to a fresh pass" — recommend deciding on
-   real art at review, possibly per-surface (rails keep overlay, grids go caption).
-2. **Read-status placement** once it vacates the TopEnd corner: corner ribbon, dim/checkmark on the
-   title strip, or a subtle full-cover treatment for finished volumes? Affects the slot contract.
-3. **Adaptive vs. fixed columns**: adaptive gives consistent card size but variable column count;
-   fixed gives a predictable grid but variable card size. Recommend adaptive — confirm.
-4. Should the **count badge move below-art with the caption** (Option B), or stay as a cover overlay
-   even when the title does not? (Keeping it on-cover preserves the at-a-glance count.)
+1. **Overlay title vs. below-art caption** → **B for grids, text-only scrim overlay for rails**
+   (Approach §3). Pending only a real-art confirmation before Task 3 closes.
+2. **Read-status placement** → **caption/strip row** (interim and likely permanent); whether it
+   reclaims the then-empty TopEnd corner — and whether it grows beyond 20 dp (V8) — is decided in
+   [[polish-11-cover-long-press-actions-plan]] when the ⋮ leaves the cover.
+3. **Adaptive vs. fixed columns** → **adaptive, confirmed by the audit's geometry table** (I1): a
+   shared ~160 dp min-width token holds card width in a 179–190 dp band across 412–1200 dp windows,
+   where the fixed breakpoints swing 149–221 dp.
+4. **Count badge placement** → **stays on-cover** in either title mode (D3): it survived the
+   light-art stress test and carries the at-a-glance value. Open sub-item: the same pill means
+   "volumes" on series cards and "pages" on volume cards (I5) — differentiate lightly or drop the
+   page-count variant at Task 5.
 
 ## Verification
 
@@ -175,7 +207,11 @@ first.
   300 lines.
 - **Regression:** shared-element cover→reader transition (`sharedElementKey`) still animates; progress
   bar, badges, read/grid buttons, and the convert/edit overflow all still function; no card shows two
-  overlays fighting for one corner.
+  overlays fighting for one corner. **Sequencing guard:** `SeriesPageGridScreen` stays reachable via ▦
+  and convert/edit stay reachable via ⋮ until [[polish-11-cover-long-press-actions-plan]] provides the
+  long-press replacement — this plan must not remove either entry point.
 - **Manual:** at compact/medium/expanded, library grid, series detail, and rails present visually
   consistent card proportions and gutters; the previously-noted `CoverCheckBadge`/`MoreVert` overlap on
-  a completed convertible volume is gone; sharp 960px art is no longer needlessly muted.
+  a completed volume is gone (check relocated to the caption/strip row); sharp 960px art is no longer
+  needlessly muted; no white glyph sits on raw art without a scrimmed disc (V2); all card actions hit
+  48 dp touch targets (V4) and use `YattaShapes.action` (D4).

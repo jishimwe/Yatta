@@ -1,13 +1,18 @@
 package com.jpishimwe.yatta.data
 
 import com.jpishimwe.yatta.data.local.ComicDao
+import com.jpishimwe.yatta.data.local.ComicWithProgressData
 import com.jpishimwe.yatta.data.local.LibraryDao
+import com.jpishimwe.yatta.data.local.ReadProgressDao
+import com.jpishimwe.yatta.data.local.ReadProgressEntity
 import com.jpishimwe.yatta.data.local.SeriesDao
 import com.jpishimwe.yatta.data.local.SeriesEntity
 import io.mockk.Ordering
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -16,7 +21,8 @@ class LibraryRepositoryTest {
     private val libraryDao = mockk<LibraryDao>()
     private val seriesDao = mockk<SeriesDao>()
     private val comicDao = mockk<ComicDao>()
-    private val repository = LibraryRepository(libraryDao, seriesDao, comicDao)
+    private val readProgressDao = mockk<ReadProgressDao>()
+    private val repository = LibraryRepository(libraryDao, seriesDao, comicDao, readProgressDao)
 
     @Test
     fun `reconcile with no name-key collision renames the same row`() =
@@ -150,5 +156,128 @@ class LibraryRepositoryTest {
             repository.updateComicAfterMetadataWriteBack(1, "Berserk", 5f)
 
             coVerify { comicDao.updateAfterMetadataWriteBack(1, "Berserk", 5f) }
+        }
+
+    @Test
+    fun `markComicRead upserts a completed row at the last page, preserving existing mode`() =
+        runTest {
+            coEvery { readProgressDao.getByHash("hash1") } returns
+                ReadProgressEntity(
+                    comicHash = "hash1",
+                    page = 5,
+                    readingMode = "WebtoonVertical",
+                    direction = "Rtl",
+                    fitMode = "Width",
+                    completed = false,
+                    lastReadAt = 100L,
+                )
+            coEvery { readProgressDao.upsert(any()) } returns Unit
+
+            repository.markComicRead("hash1", pageCount = 120)
+
+            coVerify {
+                readProgressDao.upsert(
+                    match {
+                        it.comicHash == "hash1" &&
+                            it.page == 119 &&
+                            it.readingMode == "WebtoonVertical" &&
+                            it.direction == "Rtl" &&
+                            it.fitMode == "Width" &&
+                            it.completed
+                    },
+                )
+            }
+        }
+
+    @Test
+    fun `markComicRead defaults reading mode when no prior progress exists`() =
+        runTest {
+            coEvery { readProgressDao.getByHash("hash1") } returns null
+            coEvery { readProgressDao.upsert(any()) } returns Unit
+
+            repository.markComicRead("hash1", pageCount = 10)
+
+            coVerify {
+                readProgressDao.upsert(
+                    match {
+                        it.page == 9 &&
+                            it.readingMode == "Single" &&
+                            it.direction == "Ltr" &&
+                            it.fitMode == "Screen" &&
+                            it.completed
+                    },
+                )
+            }
+        }
+
+    @Test
+    fun `markComicUnread deletes the progress row`() =
+        runTest {
+            coEvery { readProgressDao.deleteByHash("hash1") } returns Unit
+
+            repository.markComicUnread("hash1")
+
+            coVerify { readProgressDao.deleteByHash("hash1") }
+        }
+
+    private fun comicWithProgressData(
+        id: Long,
+        hash: String,
+        pageCount: Int,
+    ) = ComicWithProgressData(
+        comicId = id,
+        seriesId = 1L,
+        fileUri = "content://file/$id",
+        comicHash = hash,
+        format = "CBZ",
+        pageCount = pageCount,
+        coverThumbPath = null,
+        title = "Issue $id",
+        seriesName = "Berserk",
+        issueNumber = id.toFloat(),
+        addedAt = 0L,
+        progressPage = null,
+        progressMode = null,
+        progressDir = null,
+        progressFit = null,
+        progressCompleted = null,
+        progressLastReadAt = null,
+    )
+
+    @Test
+    fun `markSeriesRead marks every comic in the series read`() =
+        runTest {
+            every { comicDao.getComicsWithProgressForSeries(7L) } returns
+                flowOf(
+                    listOf(
+                        comicWithProgressData(1, "hash1", 10),
+                        comicWithProgressData(2, "hash2", 20),
+                    ),
+                )
+            coEvery { readProgressDao.getByHash(any()) } returns null
+            coEvery { readProgressDao.upsert(any()) } returns Unit
+
+            repository.markSeriesRead(7L)
+
+            coVerify { readProgressDao.upsert(match { it.comicHash == "hash1" && it.page == 9 }) }
+            coVerify { readProgressDao.upsert(match { it.comicHash == "hash2" && it.page == 19 }) }
+        }
+
+    @Test
+    fun `markSeriesUnread clears progress for every comic in the series`() =
+        runTest {
+            every { comicDao.getComicsWithProgressForSeries(7L) } returns
+                flowOf(
+                    listOf(
+                        comicWithProgressData(1, "hash1", 10),
+                        comicWithProgressData(2, "hash2", 20),
+                    ),
+                )
+            coEvery { readProgressDao.deleteByHash(any()) } returns Unit
+
+            repository.markSeriesUnread(7L)
+
+            coVerify { readProgressDao.deleteByHash("hash1") }
+            coVerify { readProgressDao.deleteByHash("hash2") }
         }
 }

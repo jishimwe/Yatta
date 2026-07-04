@@ -36,10 +36,10 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -49,13 +49,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.window.core.layout.WindowWidthSizeClass
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.model.ComicWithProgress
+import com.jpishimwe.yatta.model.ReadingStatus
 import com.jpishimwe.yatta.model.ScanState
 import com.jpishimwe.yatta.model.Series
 import com.jpishimwe.yatta.ui.designsystem.CoverCard
+import com.jpishimwe.yatta.ui.designsystem.CoverCardMinWidth
 import com.jpishimwe.yatta.ui.designsystem.CoverPaletteCache
+import com.jpishimwe.yatta.ui.designsystem.CoverPrimaryAction
+import com.jpishimwe.yatta.ui.designsystem.CoverTitleStyle
 import com.jpishimwe.yatta.ui.designsystem.EmptyState
 import com.jpishimwe.yatta.ui.designsystem.HeroCarousel
 import com.jpishimwe.yatta.ui.designsystem.HeroContent
@@ -129,8 +132,11 @@ fun LibraryScreenContent(
     onSeeAllRecentlyAdded: () -> Unit,
     modifier: Modifier = Modifier,
     onSeriesRead: (Long) -> Unit = {},
+    onMarkSeriesRead: (Long) -> Unit = {},
+    onMarkSeriesUnread: (Long) -> Unit = {},
 ) {
     var searchActive by rememberSaveable { mutableStateOf(false) }
+    var actionsSheetSeries by remember { mutableStateOf<Series?>(null) }
 
     Box(modifier = modifier.fillMaxSize()) {
         when (uiState) {
@@ -175,10 +181,27 @@ fun LibraryScreenContent(
                     onSeriesTap = onSeriesTap,
                     onComicTap = onComicTap,
                     onSeriesRead = onSeriesRead,
+                    onSeriesLongPress = { actionsSheetSeries = it },
                     onSeeAllRecentlyAdded = onSeeAllRecentlyAdded,
                     topPadding = heroHeight + HeroCoverBottomOverflow,
                     modifier = Modifier.fillMaxSize(),
                 )
+
+                actionsSheetSeries?.let { series ->
+                    CoverActionsSheet(
+                        title = series.name,
+                        items = seriesCoverActions(series),
+                        onAction = { action ->
+                            when (action) {
+                                CoverAction.MarkRead -> onMarkSeriesRead(series.id)
+                                CoverAction.MarkUnread -> onMarkSeriesUnread(series.id)
+                                else -> Unit
+                            }
+                        },
+                        onDismiss = { actionsSheetSeries = null },
+                        infoDetail = { SeriesInfoDetail(series) },
+                    )
+                }
 
                 if (heroContent != null) {
                     HeroCarousel(
@@ -350,20 +373,13 @@ private fun LibraryGrid(
     onSeriesTap: (Long) -> Unit,
     onComicTap: (ComicWithProgress) -> Unit,
     onSeriesRead: (Long) -> Unit,
+    onSeriesLongPress: (Series) -> Unit,
     onSeeAllRecentlyAdded: () -> Unit,
     topPadding: Dp,
     modifier: Modifier = Modifier,
 ) {
-    val windowInfo = currentWindowAdaptiveInfo()
-    val columns =
-        when (windowInfo.windowSizeClass.windowWidthSizeClass) {
-            WindowWidthSizeClass.EXPANDED -> 5
-            WindowWidthSizeClass.MEDIUM -> 3
-            else -> 2
-        }
-
     LazyVerticalGrid(
-        columns = GridCells.Fixed(columns),
+        columns = GridCells.Adaptive(minSize = CoverCardMinWidth),
         modifier = modifier.fillMaxWidth(),
         contentPadding =
             PaddingValues(
@@ -376,12 +392,12 @@ private fun LibraryGrid(
         verticalArrangement = Arrangement.spacedBy(Spacing.xl),
     ) {
         uiState.scanState?.let { scanState ->
-            item(span = { GridItemSpan(columns) }) { ScanBanner(scanState) }
+            item(span = { GridItemSpan(maxLineSpan) }) { ScanBanner(scanState) }
         }
 
         val recentSeries = selectRecentlyAddedSeries(uiState.recentlyAdded, uiState.series).take(15)
         if (uiState.recentlyAdded.isNotEmpty() && heroContent?.kind != HeroKind.RecentlyAdded) {
-            item(span = { GridItemSpan(columns) }) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
                 Surface(
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .35f),
                     shape = MaterialTheme.shapes.large,
@@ -398,7 +414,7 @@ private fun LibraryGrid(
                             title = stringResource(R.string.library_section_recently_added),
                             actionLabel = stringResource(R.string.library_see_all),
                             onAction = onSeeAllRecentlyAdded,
-                            modifier = Modifier.padding(top = 0.dp),
+                            topPadding = 0.dp,
                         )
                         LazyRow(
                             contentPadding = PaddingValues(bottom = Spacing.md),
@@ -414,10 +430,11 @@ private fun LibraryGrid(
                                 CoverCard(
                                     coverPath = series.coverThumbPath,
                                     title = series.name,
-                                    overlayTitle = true,
+                                    titleStyle = CoverTitleStyle.Overlay,
                                     badgeLabel = badgeLabel,
                                     onClick = { onSeriesTap(series.id) },
-                                    modifier = Modifier.width(132.dp),
+                                    onLongClick = { onSeriesLongPress(series) },
+                                    modifier = Modifier.width(CoverCardMinWidth),
                                 )
                             }
                         }
@@ -426,7 +443,7 @@ private fun LibraryGrid(
             }
         }
 
-        item(span = { GridItemSpan(columns) }) {
+        item(span = { GridItemSpan(maxLineSpan) }) {
             val seriesCountText =
                 LocalResources.current.getQuantityString(
                     R.plurals.library_series_count,
@@ -437,7 +454,7 @@ private fun LibraryGrid(
         }
 
         if (uiState.series.isEmpty()) {
-            item(span = { GridItemSpan(columns) }) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
                 EmptyState(
                     icon = Icons.Default.Book,
                     title = stringResource(R.string.library_search_empty_title),
@@ -464,15 +481,37 @@ private fun LibraryGrid(
                 CoverCard(
                     coverPath = series.coverThumbPath,
                     title = series.name,
-                    overlayTitle = true,
                     sharedElementKey = "series-cover-${series.id}",
                     badgeLabel = badgeLabel,
-                    onReadClick = { onSeriesRead(series.id) },
+                    primaryAction = CoverPrimaryAction.Read(onClick = { onSeriesRead(series.id) }),
                     onClick = { onSeriesTap(series.id) },
+                    onLongClick = { onSeriesLongPress(series) },
                 )
             }
         }
     }
+}
+
+/** The cover-actions sheet's Info row detail for a library series card. */
+@Composable
+private fun SeriesInfoDetail(series: Series) {
+    val statusText =
+        when (series.readingStatus) {
+            ReadingStatus.Read -> stringResource(R.string.cover_actions_status_read)
+            ReadingStatus.InProgress -> stringResource(R.string.cover_actions_status_in_progress)
+            ReadingStatus.Unread -> stringResource(R.string.cover_actions_status_unread)
+        }
+    val countText =
+        LocalResources.current.getQuantityString(
+            R.plurals.library_volume_count_badge,
+            series.comicCount,
+            series.comicCount,
+        )
+    Text(
+        text = "$countText · $statusText",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 @Preview

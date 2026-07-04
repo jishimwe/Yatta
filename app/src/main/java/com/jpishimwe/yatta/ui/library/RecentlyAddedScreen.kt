@@ -26,14 +26,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.ui.designsystem.CoverCard
+import com.jpishimwe.yatta.ui.designsystem.CoverCardMinWidth
 import com.jpishimwe.yatta.ui.designsystem.EmptyState
 import com.jpishimwe.yatta.ui.designsystem.Spacing
 import com.jpishimwe.yatta.ui.theme.BricolageGrotesque
+import com.jpishimwe.yatta.ui.theme.YattaTheme
 
 @Composable
 fun RecentlyAddedScreen(
@@ -106,7 +108,7 @@ fun RecentlyAddedScreenContent(
 
                 is RecentlyAddedUiState.Loaded -> {
                     LazyVerticalGrid(
-                        columns = GridCells.Adaptive(minSize = 132.dp),
+                        columns = GridCells.Adaptive(minSize = CoverCardMinWidth),
                         modifier = Modifier.fillMaxSize(),
                         contentPadding =
                             PaddingValues(
@@ -132,7 +134,6 @@ fun RecentlyAddedScreenContent(
                             CoverCard(
                                 coverPath = series.coverThumbPath,
                                 title = series.name,
-                                overlayTitle = true,
                                 badgeLabel = badgeLabel,
                                 onClick = { onSeriesTap(series.id) },
                             )
@@ -141,5 +142,17 @@ fun RecentlyAddedScreenContent(
                 }
             }
         }
+    }
+}
+
+@Preview
+@Composable
+private fun RecentlyAddedScreenContentLoadedPreview() {
+    YattaTheme {
+        RecentlyAddedScreenContent(
+            uiState = RecentlyAddedUiState.Loaded(series = List(6) { fakeSeries(it) }),
+            onBack = {},
+            onSeriesTap = {},
+        )
     }
 }

@@ -5,6 +5,8 @@ import com.jpishimwe.yatta.data.local.ComicEntity
 import com.jpishimwe.yatta.data.local.ComicWithProgressData
 import com.jpishimwe.yatta.data.local.LibraryDao
 import com.jpishimwe.yatta.data.local.LibraryEntity
+import com.jpishimwe.yatta.data.local.ReadProgressDao
+import com.jpishimwe.yatta.data.local.ReadProgressEntity
 import com.jpishimwe.yatta.data.local.SeriesDao
 import com.jpishimwe.yatta.data.local.SeriesWithStats
 import com.jpishimwe.yatta.model.Comic
@@ -17,6 +19,7 @@ import com.jpishimwe.yatta.model.ReadingMode
 import com.jpishimwe.yatta.model.ReadingStatus
 import com.jpishimwe.yatta.model.Series
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -28,6 +31,7 @@ class LibraryRepository
         private val libraryDao: LibraryDao,
         private val seriesDao: SeriesDao,
         private val comicDao: ComicDao,
+        private val readProgressDao: ReadProgressDao,
     ) {
         suspend fun addLibraryRoot(
             rootUri: String,
@@ -149,6 +153,41 @@ class LibraryRepository
             comicId: Long,
         ) {
             seriesDao.setCoverComicId(seriesId, comicId)
+        }
+
+        /** Marks [comicHash] fully read (last page, completed) — preserves any existing reading
+         * mode/direction/fit, defaulting to Single/Ltr/Screen for a comic with no prior progress. */
+        suspend fun markComicRead(
+            comicHash: String,
+            pageCount: Int,
+        ) {
+            val existing = readProgressDao.getByHash(comicHash)
+            readProgressDao.upsert(
+                ReadProgressEntity(
+                    comicHash = comicHash,
+                    page = (pageCount - 1).coerceAtLeast(0),
+                    readingMode = existing?.readingMode ?: ReadingMode.Single.name,
+                    direction = existing?.direction ?: ReadingDirection.Ltr.name,
+                    fitMode = existing?.fitMode ?: FitMode.Screen.name,
+                    completed = true,
+                    lastReadAt = System.currentTimeMillis(),
+                ),
+            )
+        }
+
+        /** Clears [comicHash]'s progress row entirely — "unread" has no partial state to keep. */
+        suspend fun markComicUnread(comicHash: String) {
+            readProgressDao.deleteByHash(comicHash)
+        }
+
+        suspend fun markSeriesRead(seriesId: Long) {
+            getComicsForSeries(seriesId).first().forEach {
+                markComicRead(it.comic.comicHash, it.comic.pageCount)
+            }
+        }
+
+        suspend fun markSeriesUnread(seriesId: Long) {
+            getComicsForSeries(seriesId).first().forEach { markComicUnread(it.comic.comicHash) }
         }
 
         suspend fun updateComicAfterMetadataWriteBack(

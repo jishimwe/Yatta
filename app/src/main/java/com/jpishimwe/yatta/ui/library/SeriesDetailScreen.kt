@@ -27,6 +27,9 @@ fun SeriesDetailScreen(
         onConvertToCbz = viewModel::startConvert,
         onFindMetadata = onFindMetadata,
         onEditMetadata = onEditMetadata,
+        onMarkComicRead = viewModel::markComicRead,
+        onMarkComicUnread = viewModel::markComicUnread,
+        onSetAsSeriesCover = viewModel::setAsSeriesCover,
         modifier = modifier,
     )
 }

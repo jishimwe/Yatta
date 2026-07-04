@@ -135,6 +135,28 @@ class LibraryViewModelTest {
         }
 
     @Test
+    fun `markSeriesRead delegates to repository`() =
+        runTest(dispatcher) {
+            every { libraryRepository.getLibraries() } returns flowOf(emptyList())
+            coEvery { libraryRepository.markSeriesRead(10L) } returns Unit
+
+            viewModel().markSeriesRead(10L)
+
+            coVerify { libraryRepository.markSeriesRead(10L) }
+        }
+
+    @Test
+    fun `markSeriesUnread delegates to repository`() =
+        runTest(dispatcher) {
+            every { libraryRepository.getLibraries() } returns flowOf(emptyList())
+            coEvery { libraryRepository.markSeriesUnread(10L) } returns Unit
+
+            viewModel().markSeriesUnread(10L)
+
+            coVerify { libraryRepository.markSeriesUnread(10L) }
+        }
+
+    @Test
     fun `SearchQueryChanged filters series via repository`() =
         runTest(dispatcher) {
             every { libraryRepository.getLibraries() } returns flowOf(listOf(fakeLibrary))

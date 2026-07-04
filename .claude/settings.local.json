@@ -107,7 +107,8 @@
       "WebFetch(domain:api.mangabaka.org)",
       "Bash(./gradlew.bat ktlintFormat testDebugUnitTest --tests \"com.jpishimwe.yatta.data.metadata.SeriesQueryNormalizerTest\" --tests \"com.jpishimwe.yatta.ui.metadata.MetadataMatchViewModelTest\" --tests \"com.jpishimwe.yatta.ui.metadata.MetadataEditViewModelTest\" --tests \"com.jpishimwe.yatta.data.metadata.remote.MangaDexProviderTest\")",
       "Bash(./gradlew.bat testDebugUnitTest --tests \"com.jpishimwe.yatta.data.metadata.SeriesQueryNormalizerTest\" --tests \"com.jpishimwe.yatta.ui.metadata.MetadataMatchViewModelTest\" --tests \"com.jpishimwe.yatta.ui.metadata.MetadataEditViewModelTest\")",
-      "Bash(./gradlew.bat ktlintCheck assembleDebug)"
+      "Bash(./gradlew.bat ktlintCheck assembleDebug)",
+      "Bash(xargs -I{} sh -c 'grep -l \"CoverCard\\\\|SeriesDetail\\\\|LibraryScreen\\\\|RecentlyAdded\\\\|cover_card\" \"{}\"')"
     ]
   }
 }

@@ -119,4 +119,12 @@ class LibraryViewModel
                 }
             }
         }
+
+        fun markSeriesRead(seriesId: Long) {
+            viewModelScope.launch { libraryRepository.markSeriesRead(seriesId) }
+        }
+
+        fun markSeriesUnread(seriesId: Long) {
+            viewModelScope.launch { libraryRepository.markSeriesUnread(seriesId) }
+        }
     }

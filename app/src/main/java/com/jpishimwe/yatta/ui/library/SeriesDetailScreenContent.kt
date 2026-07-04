@@ -24,13 +24,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Book
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -55,6 +52,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -65,7 +63,9 @@ import com.jpishimwe.yatta.model.ComicDisplayName
 import com.jpishimwe.yatta.model.ComicWithProgress
 import com.jpishimwe.yatta.reader.ComicInput
 import com.jpishimwe.yatta.ui.designsystem.CoverCard
+import com.jpishimwe.yatta.ui.designsystem.CoverCardMinWidth
 import com.jpishimwe.yatta.ui.designsystem.CoverPaletteCache
+import com.jpishimwe.yatta.ui.designsystem.CoverPrimaryAction
 import com.jpishimwe.yatta.ui.designsystem.CoverProgress
 import com.jpishimwe.yatta.ui.designsystem.HeroBackdrop
 import com.jpishimwe.yatta.ui.designsystem.LocalAnimatedVisibilityScope
@@ -131,6 +131,9 @@ fun SeriesDetailScreenContent(
     onComicGridTap: (ComicWithProgress) -> Unit = {},
     onFindMetadata: (() -> Unit)? = null,
     onEditMetadata: ((ComicWithProgress) -> Unit)? = null,
+    onMarkComicRead: (ComicWithProgress) -> Unit = {},
+    onMarkComicUnread: (ComicWithProgress) -> Unit = {},
+    onSetAsSeriesCover: (ComicWithProgress) -> Unit = {},
 ) {
     Scaffold(
         modifier = modifier,
@@ -183,9 +186,10 @@ fun SeriesDetailScreenContent(
                         coverPath = featured?.comic?.coverThumbPath ?: series?.coverThumbPath,
                         paletteCache = paletteCache,
                     )
+                var actionsSheetComic by remember { mutableStateOf<ComicWithProgress?>(null) }
 
                 LazyVerticalGrid(
-                    columns = GridCells.Adaptive(minSize = 168.dp),
+                    columns = GridCells.Adaptive(minSize = CoverCardMinWidth),
                     modifier = Modifier.fillMaxSize(),
                     contentPadding =
                         PaddingValues(
@@ -194,7 +198,7 @@ fun SeriesDetailScreenContent(
                             bottom = innerPadding.calculateBottomPadding() + Spacing.lg,
                         ),
                     horizontalArrangement = Arrangement.spacedBy(Spacing.lg),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.xl),
                 ) {
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         SeriesHeader(
@@ -211,51 +215,56 @@ fun SeriesDetailScreenContent(
                         }
                     }
                     items(comics, key = { it.comic.id }) { cwp ->
-                        val isConvertible =
-                            onConvertToCbz != null && cwp.comic.id in uiState.convertibleComicIds
-                        if (isConvertible || onEditMetadata != null) {
-                            ConvertibleCoverCard(
-                                cwp = cwp,
-                                seriesName = series?.name,
-                                onTap = { onComicTap(cwp) },
-                                onConvert =
-                                    if (isConvertible) {
-                                        (
-                                            {
-                                                onConvertToCbz!!(
-                                                    cwp,
-                                                )
-                                            }
-                                        )
-                                    } else {
-                                        null
-                                    },
-                                onEditMetadata = onEditMetadata?.let { { it(cwp) } },
-                                onGridClick = { onComicGridTap(cwp) },
-                            )
-                        } else {
-                            val badgeLabel =
-                                if (cwp.comic.pageCount > 0) {
-                                    LocalResources.current.getQuantityString(
-                                        R.plurals.library_page_count_badge,
-                                        cwp.comic.pageCount,
-                                        cwp.comic.pageCount,
-                                    )
-                                } else {
-                                    null
-                                }
-                            CoverCard(
-                                coverPath = cwp.comic.coverThumbPath,
-                                title = ComicDisplayName.label(cwp.comic, series?.name),
-                                progressFraction = cwp.progressFraction,
-                                overlayTitle = true,
-                                badgeLabel = badgeLabel,
-                                completed = cwp.progress?.completed == true,
-                                onGridClick = { onComicGridTap(cwp) },
-                                onClick = { onComicTap(cwp) },
-                            )
-                        }
+                        val badgeLabel =
+                            if (cwp.comic.pageCount > 0) {
+                                LocalResources.current.getQuantityString(
+                                    R.plurals.library_page_count_badge,
+                                    cwp.comic.pageCount,
+                                    cwp.comic.pageCount,
+                                )
+                            } else {
+                                null
+                            }
+                        CoverCard(
+                            coverPath = cwp.comic.coverThumbPath,
+                            title = ComicDisplayName.label(cwp.comic, series?.name),
+                            progressFraction = cwp.progressFraction,
+                            badgeLabel = badgeLabel,
+                            completed = cwp.progress?.completed == true,
+                            primaryAction =
+                                CoverPrimaryAction.Grid(
+                                    onClick = { onComicGridTap(cwp) },
+                                ),
+                            onClick = { onComicTap(cwp) },
+                            onLongClick = { actionsSheetComic = cwp },
+                        )
                     }
+                }
+
+                actionsSheetComic?.let { cwp ->
+                    val isConvertible =
+                        onConvertToCbz != null && cwp.comic.id in uiState.convertibleComicIds
+                    CoverActionsSheet(
+                        title = ComicDisplayName.label(cwp.comic, series?.name),
+                        items =
+                            comicCoverActions(
+                                cwp,
+                                isConvertible = isConvertible,
+                                hasEditMetadata = onEditMetadata != null,
+                            ),
+                        onAction = { action ->
+                            when (action) {
+                                CoverAction.MarkRead -> onMarkComicRead(cwp)
+                                CoverAction.MarkUnread -> onMarkComicUnread(cwp)
+                                CoverAction.SetAsSeriesCover -> onSetAsSeriesCover(cwp)
+                                CoverAction.Convert -> onConvertToCbz?.invoke(cwp)
+                                CoverAction.EditMetadata -> onEditMetadata?.invoke(cwp)
+                                else -> Unit
+                            }
+                        },
+                        onDismiss = { actionsSheetComic = null },
+                        infoDetail = { ComicInfoDetail(cwp) },
+                    )
                 }
             }
         }
@@ -490,83 +499,34 @@ fun ComicWithProgress.toComicInput(): ComicInput {
 }
 
 /**
- * A [CoverCard] augmented with an overflow menu: "Convert to CBZ" (only for comics whose on-disk
- * format is still RAR4 / CB7 / CBT — confirmed by magic bytes in the ViewModel) and/or "Edit
- * metadata" (the manual editor, always available). A small overflow icon in the top-right corner
- * opens the menu; it only renders when at least one action is present.
+ * The cover-actions sheet's Info row detail for a series-detail volume card: format + page count,
+ * then the file's URI (the "path" field polish-11 calls for) ellipsized to one line.
  */
 @Composable
-private fun ConvertibleCoverCard(
-    cwp: ComicWithProgress,
-    onTap: () -> Unit,
-    modifier: Modifier = Modifier,
-    onConvert: (() -> Unit)? = null,
-    onEditMetadata: (() -> Unit)? = null,
-    onGridClick: (() -> Unit)? = null,
-    seriesName: String? = null,
-) {
-    var menuExpanded by remember { mutableStateOf(false) }
-    val badgeLabel =
-        if (cwp.comic.pageCount > 0) {
-            LocalResources.current.getQuantityString(
-                R.plurals.library_page_count_badge,
-                cwp.comic.pageCount,
-                cwp.comic.pageCount,
-            )
-        } else {
-            null
-        }
-    val completed = cwp.progress?.completed == true
-
-    Box(modifier = modifier) {
-        CoverCard(
-            coverPath = cwp.comic.coverThumbPath,
-            title = ComicDisplayName.label(cwp.comic, seriesName),
-            progressFraction = cwp.progressFraction,
-            overlayTitle = true,
-            badgeLabel = badgeLabel,
-            completed = completed,
-            onGridClick = onGridClick,
-            onClick = onTap,
-        )
-        if (onConvert != null || onEditMetadata != null) {
-            Box(modifier = Modifier.align(Alignment.TopEnd)) {
-                IconButton(
-                    onClick = { menuExpanded = true },
-                    modifier = Modifier.size(32.dp),
-                ) {
-                    Icon(
-                        Icons.Default.MoreVert,
-                        contentDescription = stringResource(R.string.convert_to_cbz),
-                        tint = Color.White,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
-                DropdownMenu(
-                    expanded = menuExpanded,
-                    onDismissRequest = { menuExpanded = false },
-                ) {
-                    if (onConvert != null) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.convert_to_cbz)) },
-                            onClick = {
-                                menuExpanded = false
-                                onConvert()
-                            },
-                        )
-                    }
-                    if (onEditMetadata != null) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.metadata_edit_action)) },
-                            onClick = {
-                                menuExpanded = false
-                                onEditMetadata()
-                            },
-                        )
-                    }
-                }
+private fun ComicInfoDetail(cwp: ComicWithProgress) {
+    Column {
+        val pageCountText =
+            if (cwp.comic.pageCount > 0) {
+                LocalResources.current.getQuantityString(
+                    R.plurals.library_page_count_badge,
+                    cwp.comic.pageCount,
+                    cwp.comic.pageCount,
+                )
+            } else {
+                null
             }
-        }
+        Text(
+            text = listOfNotNull(cwp.comic.format, pageCountText).joinToString(" · "),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            text = cwp.comic.fileUri,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -592,6 +552,40 @@ private fun SeriesDetailScreenContentLoadedPreview() {
             onComicTap = {},
             onBack = {},
             paletteCache = CoverPaletteCache(),
+            // "Edit metadata" is always available in production (polish-10 audit correction 2) —
+            // mirror that here so the sheet's EditMetadata row is included in preview.
+            onEditMetadata = {},
+        )
+    }
+}
+
+/**
+ * The card's busiest real combination (polish-10 findings C/D): unread, in-progress (badge +
+ * progress bar), and completed (badge + inline read-check) volumes side by side, plus the grid ▦
+ * primary action — the ⋮ overflow that used to occupy TopEnd here moved behind long-press
+ * (polish-11), so this is the card face at its final, decided density.
+ */
+@Preview
+@Composable
+private fun SeriesDetailScreenContentMixedReadStatesPreview() {
+    YattaTheme {
+        SeriesDetailScreenContent(
+            uiState =
+                SeriesDetailUiState.Loaded(
+                    series = fakeSeries(0),
+                    comics =
+                        listOf(
+                            fakeComicWithProgress(0),
+                            fakeComicWithReadState(1, page = 40),
+                            fakeComicWithReadState(2, page = 119, completed = true),
+                        ),
+                    convertibleComicIds = setOf(1L),
+                ),
+            onComicTap = {},
+            onBack = {},
+            paletteCache = CoverPaletteCache(),
+            onConvertToCbz = {},
+            onEditMetadata = {},
         )
     }
 }
