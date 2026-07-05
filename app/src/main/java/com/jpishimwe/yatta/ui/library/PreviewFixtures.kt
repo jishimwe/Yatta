@@ -67,7 +67,7 @@ internal fun fakeLibrary() =
 
 internal fun fakeLibraryUiStateLoaded() =
     LibraryUiState.Loaded(
-        library = fakeLibrary(),
+        libraries = listOf(fakeLibrary()),
         series = List(6) { fakeSeries(it) },
         scanState = null,
         continueReading = List(3) { fakeComicWithProgress(it) },

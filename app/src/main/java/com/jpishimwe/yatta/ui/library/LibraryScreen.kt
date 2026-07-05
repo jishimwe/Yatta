@@ -56,6 +56,7 @@ fun LibraryScreen(
         onSeriesRead = viewModel::onSeriesRead,
         onMarkSeriesRead = viewModel::markSeriesRead,
         onMarkSeriesUnread = viewModel::markSeriesUnread,
+        onRemoveLibrary = viewModel::onRemoveLibrary,
         onAddLibraryRoot = { treePicker.launch(null) },
         onRescan = viewModel::onStartScan,
         onSearchQueryChanged = viewModel::onSearchQueryChanged,

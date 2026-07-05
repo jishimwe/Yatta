@@ -17,12 +17,9 @@ interface LibraryDao {
     @Query("SELECT * FROM libraries WHERE root_uri = :uri LIMIT 1")
     suspend fun getByUri(uri: String): LibraryEntity?
 
+    @Query("SELECT * FROM libraries WHERE id = :id LIMIT 1")
+    suspend fun getById(id: Long): LibraryEntity?
+
     @Query("DELETE FROM libraries WHERE id = :id")
     suspend fun deleteById(id: Long)
-
-    @Query("DELETE FROM libraries")
-    suspend fun deleteAll()
-
-    @Query("SELECT * FROM libraries ORDER BY added_at ASC LIMIT 1")
-    suspend fun getFirst(): LibraryEntity?
 }

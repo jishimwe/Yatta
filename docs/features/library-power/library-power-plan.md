@@ -50,12 +50,14 @@ Sibling Phase-5 features: [[archive-formats-plan]], [[page-filters-plan]], [[rea
 ## Scope
 
 **Included:**
-- **Multiple watched roots** — **carved out to ship standalone as [[polish-12-multiple-library-roots-plan]]**
-  (it needs no schema change, so it need not wait on this plan's `v2 → v3` migration). Kept listed here
-  for context: `LibraryViewModel` observes all `getLibraries()` flows (drop `firstOrNull()`);
-  `LibraryScreenContent` shows all roots (the simplest v1 is a flat union of series); "Remove root"
-  action + `LibraryRepository.removeLibrary(id)`; re-scan stays per-root. If that plan ships first,
-  treat this bullet as done.
+- **Multiple watched roots** — ✅ **shipped standalone 2026-07-05 as
+  [[polish-12-multiple-library-roots-plan]]** (see [[polish-12-multiple-library-roots-design]]; it
+  needed no schema change, so it didn't wait on this plan's `v2 → v3` migration). `LibraryViewModel`
+  observes all `getLibraries()` flows; `LibraryScreenContent` shows a flat union of series across
+  roots; a "Manage libraries" sheet lists roots with a confirmed per-root remove
+  (`LibraryRepository.removeLibrary(id)`); re-scan is per-root with an aggregated banner. Treat this
+  bullet as done — the rest of this plan's `v2 → v3` scope (collections, tags, series overrides, FTS5,
+  duplicate detection, backup/restore) is unaffected.
 - **Collections** (user groups of **series** — see Open questions Q3): `CollectionEntity(id, name,
   iconName?, color?)`; `CollectionSeriesCrossRef(collectionId, seriesId)`. CRUD in `LibraryRepository`.
   UI: a "Collections" rail on library home (reuse `CoverRail`); a collection-picker sheet from the
@@ -185,8 +187,9 @@ Follows the [[process]] incremental-layer pattern.
    v3. `assembleDebug` + `test`.
 
 **2 — Multiple roots + duplicate detection**
-2. Drop `firstOrNull()` in `LibraryViewModel`; update `LibraryUiState` + `LibraryScreenContent` to show
-   all roots (flat union for v1). "Remove root" confirmation + `LibraryRepository.removeLibrary(id)`.
+2. ✅ **Shipped** as [[polish-12-multiple-library-roots-plan]] — dropped `firstOrNull()` in
+   `LibraryViewModel`; `LibraryUiState` + `LibraryScreenContent` show all roots (flat union);
+   "Manage libraries" sheet + `LibraryRepository.removeLibrary(id)`.
 3. `SeriesDao.findDuplicatePairs()` (`GROUP BY series_name, issue_number HAVING COUNT > 1`); a
    "Duplicates" filter chip → both copies + "Remove from library" (no file delete). `assembleDebug`.
 

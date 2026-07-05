@@ -220,13 +220,19 @@ Before marking any work complete:
   `PageActionsSheet`, shared `SheetAction` row extracted to `designsystem/`, `CoverCard`
   `combinedClickable` long-press, series-detail's on-cover `MoreVert` overflow removed and folded
   into the sheet, `LibraryRepository` mark-read/unread at comic and series scope — see
-  [[polish-11-cover-long-press-actions-design]]).
+  [[polish-11-cover-long-press-actions-design]]), Multiple Library Roots (`addLibraryRoot` appends
+  instead of replacing, `LibraryViewModel`/`RecentlyAddedViewModel` union all roots via new
+  library-agnostic DAO queries, aggregate `ScanState` across roots, `ManageLibrariesSheet` with
+  confirmed per-root remove, `getLibraryForSeries`/`getLibraryById` replacing `getFirstLibrary()` so
+  write-back/convert/rescan target a comic's own root — no schema change — see
+  [[polish-12-multiple-library-roots-design]]; on-device manual verification still outstanding, no
+  emulator available in the implementing session).
 - **Next**: Phase 4 — window adaptivity (spread/single by window width, list-detail scaffold, keyboard navigation, resize survival). See [[window-adaptivity-plan]].
 - **After Phase 4**: rest of Phase 5 — breadth & power features, split into five independently-shippable
   feature plans: [[archive-formats-plan]] (CBR/CB7/CBT, ✅ shipped — see [[archive-formats-design]]),
   [[metadata-fetch-plan]] (MangaDex auto-fetch + manual editor, ✅ shipped standalone — see
-  [[metadata-fetch-design]]), [[page-filters-plan]], [[library-power-plan]], [[reader-power-plan]],
-  and the optional [[spen-annotation-plan]].
+  [[metadata-fetch-design]]), [[page-filters-plan]], [[library-power-plan]] (multi-root slice ✅
+  shipped standalone, rest pending), [[reader-power-plan]], and the optional [[spen-annotation-plan]].
 
 ---
 

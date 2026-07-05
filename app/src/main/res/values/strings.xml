@@ -155,6 +155,17 @@
     <string name="metadata_write_failed_partial">%1$d of %2$d writes failed</string>
     <string name="metadata_write_failed">Write-back failed: %1$s</string>
 
+    <!-- Manage libraries sheet -->
+    <string name="manage_libraries_icon_desc">Manage libraries</string>
+    <string name="manage_libraries_title">Manage libraries</string>
+    <string name="manage_libraries_empty">No libraries yet</string>
+    <string name="manage_libraries_add">Add another folder</string>
+    <string name="manage_libraries_remove_desc">Remove library</string>
+    <string name="manage_libraries_remove_confirm_title">Remove this library?</string>
+    <string name="manage_libraries_remove_confirm_body">"%1$s" will be removed from Yatta along with its scanned metadata and covers. Your files on disk are never touched.</string>
+    <string name="manage_libraries_remove_confirm_action">Remove</string>
+    <string name="manage_libraries_cancel">Cancel</string>
+
     <!-- Cover actions sheet (long-press) -->
     <string name="cover_actions_open_desc">More actions</string>
     <string name="cover_actions_info">Info</string>

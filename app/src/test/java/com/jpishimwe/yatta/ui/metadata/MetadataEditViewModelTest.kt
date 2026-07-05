@@ -184,7 +184,7 @@ class MetadataEditViewModelTest {
                 )
             } returns
                 Unit
-            coEvery { libraryRepository.getFirstLibrary() } returns
+            coEvery { libraryRepository.getLibraryForSeries(10L) } returns
                 Library(id = 1L, rootUri = "content://root", displayName = "Library", addedAt = 0)
 
             val vm = viewModel()

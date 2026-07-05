@@ -31,7 +31,7 @@ sealed interface LibraryUiState {
     data object Empty : LibraryUiState
 
     data class Loaded(
-        val library: Library,
+        val libraries: List<Library>,
         val series: List<Series>,
         val scanState: ScanState?,
         val searchQuery: String = "",
@@ -39,6 +39,17 @@ sealed interface LibraryUiState {
         val recentlyAdded: List<ComicWithProgress> = emptyList(),
     ) : LibraryUiState
 }
+
+/** Combines one [ScanState] per root into a single banner: running if any root is scanning, done/
+ * total summed across roots, and the first non-null error (roots scan independently, so at most
+ * one is likely to be showing at once in practice). */
+fun aggregateScanState(states: List<ScanState>): ScanState =
+    ScanState(
+        running = states.any { it.running },
+        done = states.sumOf { it.done },
+        total = states.sumOf { it.total },
+        error = states.firstNotNullOfOrNull { it.error },
+    )
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -58,24 +69,24 @@ class LibraryViewModel
             libraryRepository
                 .getLibraries()
                 .flatMapLatest { libraries ->
-                    val lib =
-                        libraries.firstOrNull()
-                            ?: return@flatMapLatest flowOf(LibraryUiState.Empty)
+                    if (libraries.isEmpty()) return@flatMapLatest flowOf(LibraryUiState.Empty)
 
                     combine(
                         searchQuery.flatMapLatest { q ->
                             if (q.isBlank()) {
-                                libraryRepository.getSeriesForLibrary(lib.id)
+                                libraryRepository.getAllSeries()
                             } else {
-                                libraryRepository.searchSeries(lib.id, q)
+                                libraryRepository.searchAllSeries(q)
                             }
                         },
-                        scanRepository.scanState(lib.id),
-                        libraryRepository.getContinueReading(lib.id),
-                        libraryRepository.getRecentlyAdded(lib.id, limit = 200),
+                        combine(libraries.map { scanRepository.scanState(it.id) }) { states ->
+                            aggregateScanState(states.toList())
+                        },
+                        libraryRepository.getAllContinueReading(),
+                        libraryRepository.getAllRecentlyAdded(limit = 200),
                     ) { series, scanState, continueReading, recentlyAdded ->
                         LibraryUiState.Loaded(
-                            library = lib,
+                            libraries = libraries,
                             series = series,
                             scanState = scanState.takeIf { it.running || it.error != null },
                             searchQuery = searchQuery.value,
@@ -106,8 +117,12 @@ class LibraryViewModel
         fun onStartScan() {
             val state = uiState.value as? LibraryUiState.Loaded ?: return
             viewModelScope.launch {
-                scanRepository.startScan(state.library.id, state.library.rootUri)
+                state.libraries.forEach { scanRepository.startScan(it.id, it.rootUri) }
             }
+        }
+
+        fun onRemoveLibrary(libraryId: Long) {
+            viewModelScope.launch { libraryRepository.removeLibrary(libraryId) }
         }
 
         fun onSeriesRead(seriesId: Long) {

@@ -3,6 +3,7 @@ package com.jpishimwe.yatta.data
 import com.jpishimwe.yatta.data.local.ComicDao
 import com.jpishimwe.yatta.data.local.ComicWithProgressData
 import com.jpishimwe.yatta.data.local.LibraryDao
+import com.jpishimwe.yatta.data.local.LibraryEntity
 import com.jpishimwe.yatta.data.local.ReadProgressDao
 import com.jpishimwe.yatta.data.local.ReadProgressEntity
 import com.jpishimwe.yatta.data.local.SeriesDao
@@ -23,6 +24,69 @@ class LibraryRepositoryTest {
     private val comicDao = mockk<ComicDao>()
     private val readProgressDao = mockk<ReadProgressDao>()
     private val repository = LibraryRepository(libraryDao, seriesDao, comicDao, readProgressDao)
+
+    @Test
+    fun `addLibraryRoot appends a new root rather than replacing an existing one`() =
+        runTest {
+            coEvery { libraryDao.getByUri("content://root-b") } returns null
+            coEvery { libraryDao.insert(any()) } returns 2L
+
+            val id = repository.addLibraryRoot("content://root-b", "More comics")
+
+            assertEquals(2L, id)
+            coVerify(exactly = 0) { libraryDao.deleteById(any()) }
+            coVerify {
+                libraryDao.insert(
+                    match { it.rootUri == "content://root-b" && it.displayName == "More comics" },
+                )
+            }
+        }
+
+    @Test
+    fun `addLibraryRoot is idempotent on an already-added uri`() =
+        runTest {
+            val existing =
+                LibraryEntity(id = 1L, rootUri = "content://root-a", displayName = "A", addedAt = 0)
+            coEvery { libraryDao.getByUri("content://root-a") } returns existing
+
+            val id = repository.addLibraryRoot("content://root-a", "A")
+
+            assertEquals(1L, id)
+            coVerify(exactly = 0) { libraryDao.insert(any()) }
+        }
+
+    @Test
+    fun `removeLibrary delegates to the DAO, relying on FK cascade for series and comics`() =
+        runTest {
+            coEvery { libraryDao.deleteById(1L) } returns Unit
+
+            repository.removeLibrary(1L)
+
+            coVerify { libraryDao.deleteById(1L) }
+        }
+
+    @Test
+    fun `getLibraryForSeries resolves the series' own root, not just any root`() =
+        runTest {
+            val seriesUnderRootB = SeriesEntity(id = 20L, libraryId = 2L, name = "X", nameKey = "x")
+            val rootB =
+                LibraryEntity(id = 2L, rootUri = "content://root-b", displayName = "B", addedAt = 1)
+            coEvery { seriesDao.getById(20L) } returns seriesUnderRootB
+            coEvery { libraryDao.getById(2L) } returns rootB
+
+            val library = repository.getLibraryForSeries(20L)
+
+            assertEquals(2L, library?.id)
+            assertEquals("content://root-b", library?.rootUri)
+        }
+
+    @Test
+    fun `getLibraryForSeries returns null when the series no longer exists`() =
+        runTest {
+            coEvery { seriesDao.getById(404L) } returns null
+
+            assertEquals(null, repository.getLibraryForSeries(404L))
+        }
 
     @Test
     fun `reconcile with no name-key collision renames the same row`() =

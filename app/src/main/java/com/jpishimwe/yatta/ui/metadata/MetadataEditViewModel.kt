@@ -192,8 +192,12 @@ class MetadataEditViewModel
             _uiState.value = state.copy(isSaving = true, error = null)
             viewModelScope.launch {
                 // Fail fast on a legacy read-only library grant with an actionable message, rather
-                // than a generic "storage failed" the user can only retry into.
-                val library = runCatching { libraryRepository.getFirstLibrary() }.getOrNull()
+                // than a generic "storage failed" the user can only retry into. Resolve this
+                // comic's own root, not just any library, now that a second one can exist.
+                val library =
+                    runCatching {
+                        libraryRepository.getLibraryForSeries(state.comic.seriesId)
+                    }.getOrNull()
                 if (library != null &&
                     !SafPermissions.hasWritePermission(
                         context.contentResolver,
@@ -236,7 +240,7 @@ class MetadataEditViewModel
                             seriesName = form.series.ifBlank { state.comic.seriesName ?: "" },
                             issueNumber = form.issueNumber.toFloatOrNull(),
                         )
-                        enqueueRescan()
+                        enqueueRescan(state.comic.seriesId)
                         _uiState.value = state.copy(isSaving = false, saved = true)
                     }
                     is MetadataWriteResult.UnsupportedFormat ->
@@ -251,8 +255,10 @@ class MetadataEditViewModel
             }
         }
 
-        private suspend fun enqueueRescan() {
-            val library = runCatching { libraryRepository.getFirstLibrary() }.getOrNull() ?: return
+        private suspend fun enqueueRescan(seriesId: Long) {
+            val library =
+                runCatching { libraryRepository.getLibraryForSeries(seriesId) }.getOrNull()
+                    ?: return
             // Reuse the single unique "library_scan" work (deduped + visible) rather than stacking
             // an invisible parallel full-library scan on every save.
             scanRepository.startScan(library.id, library.rootUri)

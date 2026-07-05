@@ -138,6 +138,63 @@ interface SeriesDao {
         query: String,
     ): Flow<List<SeriesWithStats>>
 
+    @Query(
+        """
+        SELECT s.id, s.library_id, s.name, s.name_key, s.reading_direction, s.cover_comic_id,
+               s.summary, s.status,
+               COALESCE(
+                 (SELECT ic.cover_thumb_path
+                    FROM comics ic
+                    JOIN read_progress irp ON irp.comic_hash = ic.comic_hash
+                   WHERE ic.series_id = s.id AND irp.completed = 0 AND irp.page > 0
+                   ORDER BY irp.last_read_at DESC
+                   LIMIT 1),
+                 cover_c.cover_thumb_path
+               ) AS cover_thumb,
+               COUNT(DISTINCT c.id) AS comic_count,
+               SUM(CASE WHEN rp.comic_hash IS NOT NULL AND (rp.page > 0 OR rp.completed = 1)
+                        THEN 1 ELSE 0 END) AS started_count,
+               SUM(CASE WHEN rp.completed = 1 THEN 1 ELSE 0 END) AS completed_count
+        FROM series s
+        LEFT JOIN comics cover_c ON cover_c.id = s.cover_comic_id
+        LEFT JOIN comics c ON c.series_id = s.id
+        LEFT JOIN read_progress rp ON rp.comic_hash = c.comic_hash
+        GROUP BY s.id
+        HAVING COUNT(DISTINCT c.id) > 0
+        ORDER BY s.name_key ASC
+        """,
+    )
+    fun getAllSeriesWithStats(): Flow<List<SeriesWithStats>>
+
+    @Query(
+        """
+        SELECT s.id, s.library_id, s.name, s.name_key, s.reading_direction, s.cover_comic_id,
+               s.summary, s.status,
+               COALESCE(
+                 (SELECT ic.cover_thumb_path
+                    FROM comics ic
+                    JOIN read_progress irp ON irp.comic_hash = ic.comic_hash
+                   WHERE ic.series_id = s.id AND irp.completed = 0 AND irp.page > 0
+                   ORDER BY irp.last_read_at DESC
+                   LIMIT 1),
+                 cover_c.cover_thumb_path
+               ) AS cover_thumb,
+               COUNT(DISTINCT c.id) AS comic_count,
+               SUM(CASE WHEN rp.comic_hash IS NOT NULL AND (rp.page > 0 OR rp.completed = 1)
+                        THEN 1 ELSE 0 END) AS started_count,
+               SUM(CASE WHEN rp.completed = 1 THEN 1 ELSE 0 END) AS completed_count
+        FROM series s
+        LEFT JOIN comics cover_c ON cover_c.id = s.cover_comic_id
+        LEFT JOIN comics c ON c.series_id = s.id
+        LEFT JOIN read_progress rp ON rp.comic_hash = c.comic_hash
+        WHERE s.name_key LIKE '%' || :query || '%'
+        GROUP BY s.id
+        HAVING COUNT(DISTINCT c.id) > 0
+        ORDER BY s.name_key ASC
+        """,
+    )
+    fun searchAllSeriesWithStats(query: String): Flow<List<SeriesWithStats>>
+
     @Transaction
     suspend fun upsertSeries(
         libraryId: Long,

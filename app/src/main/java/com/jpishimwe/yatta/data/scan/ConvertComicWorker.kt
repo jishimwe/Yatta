@@ -186,8 +186,13 @@ class ConvertComicWorker
 
                 setProgress(workDataOf(KEY_PROGRESS to 90))
 
-                // Trigger re-scan so the library picks up the updated file
-                val library = runCatching { libraryRepository.getFirstLibrary() }.getOrNull()
+                // Trigger re-scan so the *converted comic's own* root picks up the updated file —
+                // not necessarily the first-added root, now that a second one can exist.
+                val library =
+                    runCatching {
+                        val comic = libraryRepository.getComicByUri(uriStr)
+                        comic?.let { libraryRepository.getLibraryForSeries(it.seriesId) }
+                    }.getOrNull()
                 if (library != null) {
                     workManager.enqueue(
                         OneTimeWorkRequestBuilder<LibraryScanWorker>()

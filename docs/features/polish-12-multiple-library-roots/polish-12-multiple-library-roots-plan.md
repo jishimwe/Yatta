@@ -1,15 +1,22 @@
 ---
 type: plan
 feature: polish-12-multiple-library-roots
-status: planned
+status: implemented
 tags:
   - type/plan
-  - status/planned
+  - status/implemented
   - feature/polish-12-multiple-library-roots
   - polish-backlog
 ---
 
 # Multiple Library Roots — Plan
+
+> ✅ **Shipped 2026-07-05** — see [[polish-12-multiple-library-roots-design]] for what was actually
+> built (a few details differ from this plan: no `getLibraryForComic`, `MetadataWriteWorker` resolves
+> via `plan.libraryId` directly rather than per-item, and `RecentlyAddedViewModel` was fixed for the
+> same `firstOrNull()` bug even though this plan didn't call it out by name). On-device manual
+> verification from this plan's Verification section was **not** run — no emulator/device was
+> available in the implementing session.
 
 > Polish backlog (§12 → Library & series): "Multiple library roots — Yatta is single-root only today …
 > picking a second folder replaces the first instead of adding to it. Already scoped as Phase 5c in
@@ -60,6 +67,15 @@ library-power work and avoids entangling it with that plan's `v2 → v3` migrati
 - **Re-scan all.** The rescan affordance enqueues a scan per root; the banner reflects aggregate
   progress.
 - Empty state when **zero** roots (not "zero after firstOrNull").
+- **Point write-back / convert at the right root.** Three existing call sites resolve "the" library via
+  `getFirstLibrary()` and are correct *only while there is one root*: `ConvertComicWorker` (rescan after
+  repack-to-CBZ), `MetadataWriteWorker` (fail-fast write-permission check), and `MetadataEditViewModel`
+  (manual-edit write path). The moment a second root exists each can target the wrong tree — the
+  converted file's own root is never rescanned, or the wrong root's write permission is checked
+  (false-pass → the "write-back failed forever" symptom that check exists to prevent). Rewire all three
+  to resolve the **owning** library from the comic (`Comic.seriesId → Series.libraryId →
+  Library.rootUri`). These are not pre-existing bugs — this feature introduces them by allowing a
+  second root, so they ship *with* it, not after.
 
 **Excluded (stay in [[library-power-plan]]):**
 - Collections, tags, series overrides/per-series settings, FTS5 search, duplicate detection,
@@ -98,6 +114,19 @@ libraries = libraries, …) } }`.
 - `onStartScan()` enqueues `startScan(id, rootUri)` for **every** root.
 - `onRemoveLibrary(id)` → `viewModelScope { libraryRepository.removeLibrary(id) }`.
 
+### Write-back & convert (owning-root resolution)
+`getFirstLibrary()` is a single-root shortcut that silently misfires once a second root exists. Add a
+DAO query that resolves a comic's owning library — e.g. `getLibraryForComic(comicId)` /
+`getLibraryForSeries(seriesId)` joining `comics → series → libraries` and returning the
+`LibraryEntity` (id + `rootUri`) — and replace the three `getFirstLibrary()` call sites with it:
+- **`ConvertComicWorker`** — after repack, rescan the *converted comic's* root, not the first-added one.
+- **`MetadataWriteWorker`** — run the fail-fast write-permission check against the root each item
+  actually lives under. A write batch can span roots, so check per **owning root** (the distinct roots
+  in the batch), not one global root.
+- **`MetadataEditViewModel`** — resolve the edited comic's own root for its write path.
+Keep `getFirstLibrary()` only where "any library" is genuinely acceptable; prefer removing it once
+these callers move off it.
+
 ### UI
 - `LibraryUiState.Loaded.library: Library` → `libraries: List<Library>`; update
   `LibraryScreenContent` and its previews/fakes.
@@ -132,8 +161,13 @@ already models multiple libraries). Coordinate only insofar as [[library-power-p
 - **Unit (repo/VM):** `addLibraryRoot` no longer deletes existing roots (add A then B → both persist);
   `removeLibrary` removes only the targeted root's series (cascade); the VM unions series from two
   libraries; aggregate scan state is "running" when any root scans. Turbine on `uiState`.
+  `getLibraryForComic`/`getLibraryForSeries` returns a comic's **own** library across two roots (not
+  always the first-added one).
 - **Manual:** add root A, scan → its series appear; add root B, scan → **both** roots' series appear
   (A not replaced); rescan → both roots re-scan, banner shows aggregate progress; remove root A → only
   A's series disappear, B intact, **files on disk untouched**; remove the last root → Empty state.
+- **Write-back / convert across roots:** with roots A and B both present, run a metadata write-back and
+  a convert-to-CBZ on a comic under root **B** → **B** is the root rescanned and the permission check
+  targets **B** (not A); repeat under A.
 - **Regression:** single-root behaviour (one root: grid, hero, continue-reading, recently-added,
-  search, series detail) unchanged.
+  search, series detail, **plus convert + write-back**) unchanged.

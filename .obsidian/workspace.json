@@ -256,17 +256,18 @@
   },
   "active": "8b859b2ba62b579c",
   "lastOpenFiles": [
-    "app/build/intermediates/apks_from_bundle/debug/makeApkFromBundleForDebug/bundle.apks",
-    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/ui/library/LibraryScreenKt$LibraryScreen$1$1$1.dex",
-    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/ui/library/LibraryScreenContentKt$LibraryGrid_tJlDC5Y$lambda$76$lambda$75$$inlined$items$default$3.dex",
-    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/ui/library/SeriesDetailScreenKt$SeriesDetailScreen$4$1.dex",
-    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/ui/library/SeriesDetailScreenContentKt$SeriesDetailScreenContent$lambda$38$lambda$31$lambda$30$$inlined$items$default$2.dex",
-    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/data/LibraryRepository$getLibraries$$inlined$map$1$2.dex",
-    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/45150dbebae96ec321ba0936f2d2f73f9d32b096feafb0ae51f86738b1d28976_7.jar",
-    "app/build/kspCaches/debug/caches.uptodate",
-    "app/build/kspCaches/debug/backups/java/com/jpishimwe/yatta/data/metadata/remote/MangaDexProvider_Factory.java",
-    "app/build/kspCaches/debug/backups/java/com/jpishimwe/yatta/data/metadata/write/CbzMetadataWriter_Factory.java",
-    "app/build/kspCaches/debug/backups/kotlin/com/jpishimwe/yatta/data/local/ReadProgressDao_Impl.kt",
+    "CLAUDE.md.tmp.21336.539b5eb8d6e7",
+    "docs/comic-reader-android-plan.md.tmp.21336.300c77cc01d0",
+    "docs/features/library-power/library-power-plan.md.tmp.21336.41a347110aab",
+    "docs/features/polish-12-multiple-library-roots/polish-12-multiple-library-roots-plan.md.tmp.21336.009d5dc21c71",
+    "docs/features/polish-12-multiple-library-roots/polish-12-multiple-library-roots-design.md",
+    "docs/features/polish-12-multiple-library-roots/polish-12-multiple-library-roots-design.md.tmp.21336.3f5fe1dd0ab8",
+    "app/build/generated/ksp/debugAndroidTest/kotlin",
+    "app/build/generated/ksp/debugAndroidTest/resources",
+    "app/build/generated/ksp/debugAndroidTest/java",
+    "app/build/generated/ksp/debugAndroidTest/classes",
+    "app/build/generated/ksp/debugAndroidTest",
+    "app/build/test-results/testDebugUnitTest/binary/results.bin",
     "docs/features/polish-11-cover-long-press-actions/polish-11-cover-long-press-actions-design.md",
     "docs/features/design-language/design-language-plan.md",
     "docs/comic-reader-android-plan.md",
@@ -300,7 +301,6 @@
     "app/build/intermediates/merged-not-compiled-resources/release/drawable-hdpi-v4/notification_bg_low_pressed.9.png",
     "docs/features/cover-resolution/cover-resolution-plan.md",
     "docs/features/polish-09-string-externalisation/polish-09-string-externalisation-plan.md",
-    "docs/features/polish-08-title-standardisation/polish-08-title-standardisation-plan.md",
-    "docs/features/polish-07-hero-height/polish-07-hero-height-plan.md"
+    "docs/features/polish-08-title-standardisation/polish-08-title-standardisation-plan.md"
   ]
 }

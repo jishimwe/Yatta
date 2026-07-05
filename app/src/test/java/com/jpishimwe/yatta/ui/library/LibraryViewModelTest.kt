@@ -36,6 +36,8 @@ class LibraryViewModelTest {
 
     private val fakeLibrary =
         Library(id = 1L, rootUri = "content://root", displayName = "Comics", addedAt = 0L)
+    private val fakeLibraryB =
+        Library(id = 2L, rootUri = "content://root-b", displayName = "More comics", addedAt = 1L)
 
     private val fakeSeries =
         Series(
@@ -52,8 +54,8 @@ class LibraryViewModelTest {
     fun setUp() {
         Dispatchers.setMain(dispatcher)
         val emptyComics = flowOf(emptyList<ComicWithProgress>())
-        every { libraryRepository.getContinueReading(any()) } returns emptyComics
-        every { libraryRepository.getRecentlyAdded(any(), any()) } returns emptyComics
+        every { libraryRepository.getAllContinueReading(any()) } returns emptyComics
+        every { libraryRepository.getAllRecentlyAdded(any()) } returns emptyComics
     }
 
     @AfterEach
@@ -91,7 +93,7 @@ class LibraryViewModelTest {
     fun `emits Loaded with series when library present`() =
         runTest(dispatcher) {
             every { libraryRepository.getLibraries() } returns flowOf(listOf(fakeLibrary))
-            every { libraryRepository.getSeriesForLibrary(1L) } returns flowOf(listOf(fakeSeries))
+            every { libraryRepository.getAllSeries() } returns flowOf(listOf(fakeSeries))
             every { scanRepository.scanState(1L) } returns flowOf(ScanState(running = false))
 
             viewModel().uiState.test {
@@ -99,7 +101,28 @@ class LibraryViewModelTest {
                     assertInstanceOf(LibraryUiState.Loaded::class.java, awaitNonLoading(this))
                 assertEquals(1, loaded.series.size)
                 assertEquals("Batman", loaded.series[0].name)
+                assertEquals(listOf(fakeLibrary), loaded.libraries)
                 assertNull(loaded.scanState)
+            }
+        }
+
+    @Test
+    fun `unions series from two libraries into a single flat list`() =
+        runTest(dispatcher) {
+            val seriesB =
+                fakeSeries.copy(id = 20L, libraryId = 2L, name = "Superman")
+            every { libraryRepository.getLibraries() } returns
+                flowOf(listOf(fakeLibrary, fakeLibraryB))
+            every { libraryRepository.getAllSeries() } returns
+                flowOf(listOf(fakeSeries, seriesB))
+            every { scanRepository.scanState(1L) } returns flowOf(ScanState(running = false))
+            every { scanRepository.scanState(2L) } returns flowOf(ScanState(running = false))
+
+            viewModel().uiState.test {
+                val loaded =
+                    assertInstanceOf(LibraryUiState.Loaded::class.java, awaitNonLoading(this))
+                assertEquals(2, loaded.libraries.size)
+                assertEquals(setOf("Batman", "Superman"), loaded.series.map { it.name }.toSet())
             }
         }
 
@@ -107,7 +130,7 @@ class LibraryViewModelTest {
     fun `scan progress flows into state`() =
         runTest(dispatcher) {
             every { libraryRepository.getLibraries() } returns flowOf(listOf(fakeLibrary))
-            every { libraryRepository.getSeriesForLibrary(1L) } returns flowOf(emptyList())
+            every { libraryRepository.getAllSeries() } returns flowOf(emptyList())
             every { scanRepository.scanState(1L) } returns
                 flowOf(ScanState(running = true, done = 3, total = 10))
 
@@ -122,6 +145,27 @@ class LibraryViewModelTest {
         }
 
     @Test
+    fun `aggregate scan state is running when any root is scanning`() =
+        runTest(dispatcher) {
+            every { libraryRepository.getLibraries() } returns
+                flowOf(listOf(fakeLibrary, fakeLibraryB))
+            every { libraryRepository.getAllSeries() } returns flowOf(emptyList())
+            every { scanRepository.scanState(1L) } returns flowOf(ScanState(running = false))
+            every { scanRepository.scanState(2L) } returns
+                flowOf(ScanState(running = true, done = 1, total = 5))
+
+            viewModel().uiState.test {
+                val loaded =
+                    assertInstanceOf(LibraryUiState.Loaded::class.java, awaitNonLoading(this))
+                val scan = loaded.scanState
+                assertNotNull(scan)
+                assertEquals(true, scan!!.running)
+                assertEquals(1, scan.done)
+                assertEquals(5, scan.total)
+            }
+        }
+
+    @Test
     fun `AddLibraryRoot calls repository then starts scan`() =
         runTest(dispatcher) {
             every { libraryRepository.getLibraries() } returns flowOf(emptyList())
@@ -132,6 +176,36 @@ class LibraryViewModelTest {
 
             coVerify { libraryRepository.addLibraryRoot("content://new", "New Library") }
             coVerify { scanRepository.startScan(42L, "content://new") }
+        }
+
+    @Test
+    fun `onStartScan enqueues a scan for every root`() =
+        runTest(dispatcher) {
+            every { libraryRepository.getLibraries() } returns
+                flowOf(listOf(fakeLibrary, fakeLibraryB))
+            every { libraryRepository.getAllSeries() } returns flowOf(emptyList())
+            every { scanRepository.scanState(1L) } returns flowOf(ScanState(running = false))
+            every { scanRepository.scanState(2L) } returns flowOf(ScanState(running = false))
+
+            val vm = viewModel()
+            vm.uiState.test {
+                awaitNonLoading(this)
+            }
+            vm.onStartScan()
+
+            coVerify { scanRepository.startScan(1L, "content://root") }
+            coVerify { scanRepository.startScan(2L, "content://root-b") }
+        }
+
+    @Test
+    fun `onRemoveLibrary delegates to repository`() =
+        runTest(dispatcher) {
+            every { libraryRepository.getLibraries() } returns flowOf(emptyList())
+            coEvery { libraryRepository.removeLibrary(1L) } returns Unit
+
+            viewModel().onRemoveLibrary(1L)
+
+            coVerify { libraryRepository.removeLibrary(1L) }
         }
 
     @Test
@@ -160,8 +234,8 @@ class LibraryViewModelTest {
     fun `SearchQueryChanged filters series via repository`() =
         runTest(dispatcher) {
             every { libraryRepository.getLibraries() } returns flowOf(listOf(fakeLibrary))
-            every { libraryRepository.getSeriesForLibrary(1L) } returns flowOf(listOf(fakeSeries))
-            every { libraryRepository.searchSeries(1L, any()) } returns flowOf(emptyList())
+            every { libraryRepository.getAllSeries() } returns flowOf(listOf(fakeSeries))
+            every { libraryRepository.searchAllSeries(any()) } returns flowOf(emptyList())
             every { scanRepository.scanState(1L) } returns flowOf(ScanState(running = false))
 
             val vm = viewModel()

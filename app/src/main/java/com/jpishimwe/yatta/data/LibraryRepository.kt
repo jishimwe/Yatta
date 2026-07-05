@@ -37,10 +37,9 @@ class LibraryRepository
             rootUri: String,
             displayName: String,
         ): Long {
-            // Phase 2: single library root — re-scan same folder or replace with new folder.
+            // Multi-root: adding a folder appends a root, still idempotent on the same URI.
             val existing = libraryDao.getByUri(rootUri)
             if (existing != null) return existing.id
-            libraryDao.deleteAll() // clear previous library (and cascade-deletes its series/comics)
             return libraryDao.insert(
                 LibraryEntity(
                     rootUri = rootUri,
@@ -48,6 +47,12 @@ class LibraryRepository
                     addedAt = System.currentTimeMillis(),
                 ),
             )
+        }
+
+        /** Removes the library entry; FK cascade removes its series/comics/covers. Never touches
+         * the user's files on disk. */
+        suspend fun removeLibrary(id: Long) {
+            libraryDao.deleteById(id)
         }
 
         fun getLibraries(): Flow<List<Library>> =
@@ -89,8 +94,31 @@ class LibraryRepository
                 list.map { it.toDomain() }
             }
 
-        suspend fun getFirstLibrary(): Library? =
-            libraryDao.getFirst()?.let { Library(it.id, it.rootUri, it.displayName, it.addedAt) }
+        /** Union of series across every root, sorted by name — the library grid's v1 flat view. */
+        fun getAllSeries(): Flow<List<Series>> =
+            seriesDao.getAllSeriesWithStats().map { list -> list.map { it.toDomain() } }
+
+        fun searchAllSeries(query: String): Flow<List<Series>> =
+            seriesDao.searchAllSeriesWithStats(query.lowercase()).map { list ->
+                list.map { it.toDomain() }
+            }
+
+        fun getAllContinueReading(limit: Int = 20): Flow<List<ComicWithProgress>> =
+            comicDao.getAllInProgressComics(limit).map { list -> list.map { it.toDomain() } }
+
+        fun getAllRecentlyAdded(limit: Int = 20): Flow<List<ComicWithProgress>> =
+            comicDao.getAllRecentlyAddedComics(limit).map { list -> list.map { it.toDomain() } }
+
+        suspend fun getLibraryById(id: Long): Library? =
+            libraryDao.getById(id)?.let { Library(it.id, it.rootUri, it.displayName, it.addedAt) }
+
+        /** Resolves the library a series lives under — used to target write-back/convert/rescan at
+         * the comic's own root now that a second root can exist (`Comic.seriesId → Series.libraryId
+         * → Library`). */
+        suspend fun getLibraryForSeries(seriesId: Long): Library? {
+            val series = seriesDao.getById(seriesId) ?: return null
+            return getLibraryById(series.libraryId)
+        }
 
         suspend fun getComicByUri(uri: String): Comic? = comicDao.getByUri(uri)?.toDomain()
 

@@ -76,7 +76,14 @@ class MetadataWriteWorker
                 // Fail fast (before touching any archive) if the library folder is a legacy
                 // read-only SAF grant — otherwise every write silently returns "Write-back to
                 // storage failed" and the user retries forever with no idea it's a permission issue.
-                val library = runCatching { libraryRepository.getFirstLibrary() }.getOrNull()
+                // A plan is always scoped to one series, so it already carries its own libraryId —
+                // no ambiguity even with a second root present.
+                val library =
+                    runCatching {
+                        libraryRepository.getLibraryById(
+                            plan.libraryId,
+                        )
+                    }.getOrNull()
                 if (library != null &&
                     !SafPermissions.hasWritePermission(
                         applicationContext.contentResolver,

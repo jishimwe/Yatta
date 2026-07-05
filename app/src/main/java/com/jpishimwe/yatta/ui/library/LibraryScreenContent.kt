@@ -23,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Book
+import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
@@ -134,9 +135,11 @@ fun LibraryScreenContent(
     onSeriesRead: (Long) -> Unit = {},
     onMarkSeriesRead: (Long) -> Unit = {},
     onMarkSeriesUnread: (Long) -> Unit = {},
+    onRemoveLibrary: (Long) -> Unit = {},
 ) {
     var searchActive by rememberSaveable { mutableStateOf(false) }
     var actionsSheetSeries by remember { mutableStateOf<Series?>(null) }
+    var manageLibrariesOpen by rememberSaveable { mutableStateOf(false) }
 
     Box(modifier = modifier.fillMaxSize()) {
         when (uiState) {
@@ -161,6 +164,7 @@ fun LibraryScreenContent(
                     onSearchQuery = onSearchQueryChanged,
                     onRescan = onRescan,
                     onAddLibraryRoot = onAddLibraryRoot,
+                    onManageLibraries = null,
                     clusterModifier = Modifier.align(Alignment.TopEnd),
                 )
             }
@@ -228,8 +232,18 @@ fun LibraryScreenContent(
                     onSearchQuery = onSearchQueryChanged,
                     onRescan = onRescan,
                     onAddLibraryRoot = onAddLibraryRoot,
+                    onManageLibraries = { manageLibrariesOpen = true },
                     clusterModifier = Modifier.align(Alignment.TopEnd),
                 )
+
+                if (manageLibrariesOpen) {
+                    ManageLibrariesSheet(
+                        libraries = uiState.libraries,
+                        onRemove = onRemoveLibrary,
+                        onAddLibraryRoot = onAddLibraryRoot,
+                        onDismiss = { manageLibrariesOpen = false },
+                    )
+                }
             }
         }
     }
@@ -250,6 +264,7 @@ private fun TopOverlay(
     onSearchQuery: (String) -> Unit,
     onRescan: () -> Unit,
     onAddLibraryRoot: () -> Unit,
+    onManageLibraries: (() -> Unit)?,
     clusterModifier: Modifier = Modifier,
 ) {
     if (searchActive) {
@@ -295,6 +310,21 @@ private fun TopOverlay(
                     modifier = Modifier.padding(Spacing.sm),
                     tint = MaterialTheme.colorScheme.onSurface,
                 )
+            }
+            if (onManageLibraries != null) {
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
+                    shadowElevation = 2.dp,
+                    onClick = onManageLibraries,
+                ) {
+                    Icon(
+                        Icons.Default.FolderOpen,
+                        contentDescription = stringResource(R.string.manage_libraries_icon_desc),
+                        modifier = Modifier.padding(Spacing.sm),
+                        tint = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
             }
             Surface(
                 shape = CircleShape,
