@@ -516,6 +516,38 @@ class ReaderViewModelTest {
         }
 
     @Test
+    fun `seriesVolumeLabel is populated after open when comic is found`() =
+        runTest(dispatcher) {
+            val uri = mockk<Uri>()
+            val archiveInput = ComicInput.Archive(uri)
+            coEvery { factory.open(archiveInput) } returns fakeSource(pages = 5)
+            coEvery { libraryRepository.getComicByUri(any()) } returns
+                fakeComicRecord(hash = "current")
+            every { libraryRepository.getComicsForSeries(99L) } returns
+                flowOf(listOf(cwp(1, "current")))
+
+            val vm = viewModel()
+            vm.onEvent(ReaderEvent.Open(archiveInput))
+            dispatcher.scheduler.advanceUntilIdle()
+
+            val loaded = assertInstanceOf(ReaderUiState.Loaded::class.java, vm.uiState.value)
+            assertEquals("Series — Vol. 01", loaded.seriesVolumeLabel)
+        }
+
+    @Test
+    fun `seriesVolumeLabel stays null when comic is not in DB`() =
+        runTest(dispatcher) {
+            coEvery { factory.open(input) } returns fakeSource(pages = 3)
+            coEvery { libraryRepository.getComicByUri(any()) } returns null
+
+            val vm = viewModel()
+            vm.onEvent(ReaderEvent.Open(input))
+
+            val loaded = assertInstanceOf(ReaderUiState.Loaded::class.java, vm.uiState.value)
+            assertNull(loaded.seriesVolumeLabel)
+        }
+
+    @Test
     fun `OpenAdjacent next opens the next comic in-place`() =
         runTest(dispatcher) {
             // Uri.parse returns null in JVM unit tests; inject nextInput directly via reflection

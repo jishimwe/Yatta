@@ -2,7 +2,6 @@ package com.jpishimwe.yatta.ui.metadata
 
 import android.content.Context
 import android.net.Uri
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jpishimwe.yatta.R
@@ -17,6 +16,9 @@ import com.jpishimwe.yatta.model.ComicMetadata
 import com.jpishimwe.yatta.model.ReadingDirection
 import com.jpishimwe.yatta.reader.ComicSourceFactory
 import com.jpishimwe.yatta.ui.library.toComicInput
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
@@ -26,7 +28,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import javax.inject.Inject
 
 /** All-string editable mirror of [com.jpishimwe.yatta.model.ComicMetadata] — numeric fields parse
  * best-effort at save time so free typing (e.g. "12.") never fights the text field. */
@@ -77,23 +78,30 @@ sealed interface MetadataEditEvent {
         val value: String,
     ) : MetadataEditEvent
 
-    data object ToggleReadingDirection : MetadataEditEvent
+    data class ReadingDirectionSelected(
+        val direction: ReadingDirection?,
+    ) : MetadataEditEvent
 
     data object Save : MetadataEditEvent
 }
 
 /**
- * The manual editor — a form over one comic's [com.jpishimwe.yatta.model.ComicMetadata], reached
- * standalone from `SeriesDetail`'s per-comic overflow menu (no fetch involved). Loads the comic's
- * existing `ComicInfo.xml` (if any) via its [com.jpishimwe.yatta.reader.ComicSource], lets the user
- * edit every field the writer schema supports, and persists through the same [MetadataWriter] +
- * temp-then-replace path the auto-fetch flow uses (Stage C/D of the metadata-fetch plan).
+ * The manual editor — a form over one comic's [com.jpishimwe.yatta.model.ComicMetadata], opened as
+ * a [com.jpishimwe.yatta.ui.metadata.MetadataEditSheet] from `SeriesDetail`'s cover long-press menu
+ * (no fetch involved). Loads the comic's existing `ComicInfo.xml` (if any) via its
+ * [com.jpishimwe.yatta.reader.ComicSource], lets the user edit every field the writer schema
+ * supports, and persists through the same [MetadataWriter] + temp-then-replace path the auto-fetch
+ * flow uses (Stage C/D of the metadata-fetch plan).
+ *
+ * Assisted-injected on [comicId] rather than reading it from a `SavedStateHandle` nav arg — this
+ * VM lives in a [com.jpishimwe.yatta.ui.designsystem.rememberScopedViewModelStoreOwner]-scoped
+ * store, not a nav-graph `ViewModelStoreOwner`.
  */
-@HiltViewModel
+@HiltViewModel(assistedFactory = MetadataEditViewModel.Factory::class)
 class MetadataEditViewModel
-    @Inject
+    @AssistedInject
     constructor(
-        savedStateHandle: SavedStateHandle,
+        @Assisted private val comicId: Long,
         private val libraryRepository: LibraryRepository,
         private val comicSourceFactory: ComicSourceFactory,
         private val metadataWriter: MetadataWriter,
@@ -101,7 +109,10 @@ class MetadataEditViewModel
         @ApplicationContext private val context: Context,
         @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     ) : ViewModel() {
-        private val comicId: Long = checkNotNull(savedStateHandle["comicId"])
+        @AssistedFactory
+        interface Factory {
+            fun create(comicId: Long): MetadataEditViewModel
+        }
 
         private val _uiState = MutableStateFlow<MetadataEditUiState>(MetadataEditUiState.Loading)
         val uiState: StateFlow<MetadataEditUiState> = _uiState.asStateFlow()
@@ -148,7 +159,7 @@ class MetadataEditViewModel
         fun onEvent(event: MetadataEditEvent) {
             when (event) {
                 is MetadataEditEvent.FieldChanged -> updateField(event.field, event.value)
-                MetadataEditEvent.ToggleReadingDirection -> toggleDirection()
+                is MetadataEditEvent.ReadingDirectionSelected -> selectDirection(event.direction)
                 MetadataEditEvent.Save -> save()
             }
         }
@@ -176,15 +187,9 @@ class MetadataEditViewModel
             _uiState.value = state.copy(form = form)
         }
 
-        private fun toggleDirection() {
+        private fun selectDirection(direction: ReadingDirection?) {
             val state = loaded() ?: return
-            val next =
-                when (state.form.readingDirection) {
-                    null -> ReadingDirection.Ltr
-                    ReadingDirection.Ltr -> ReadingDirection.Rtl
-                    ReadingDirection.Rtl -> null
-                }
-            _uiState.value = state.copy(form = state.form.copy(readingDirection = next))
+            _uiState.value = state.copy(form = state.form.copy(readingDirection = direction))
         }
 
         private fun save() {

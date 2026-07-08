@@ -108,7 +108,16 @@
       "Bash(./gradlew.bat ktlintFormat testDebugUnitTest --tests \"com.jpishimwe.yatta.data.metadata.SeriesQueryNormalizerTest\" --tests \"com.jpishimwe.yatta.ui.metadata.MetadataMatchViewModelTest\" --tests \"com.jpishimwe.yatta.ui.metadata.MetadataEditViewModelTest\" --tests \"com.jpishimwe.yatta.data.metadata.remote.MangaDexProviderTest\")",
       "Bash(./gradlew.bat testDebugUnitTest --tests \"com.jpishimwe.yatta.data.metadata.SeriesQueryNormalizerTest\" --tests \"com.jpishimwe.yatta.ui.metadata.MetadataMatchViewModelTest\" --tests \"com.jpishimwe.yatta.ui.metadata.MetadataEditViewModelTest\")",
       "Bash(./gradlew.bat ktlintCheck assembleDebug)",
-      "Bash(xargs -I{} sh -c 'grep -l \"CoverCard\\\\|SeriesDetail\\\\|LibraryScreen\\\\|RecentlyAdded\\\\|cover_card\" \"{}\"')"
+      "Bash(xargs -I{} sh -c 'grep -l \"CoverCard\\\\|SeriesDetail\\\\|LibraryScreen\\\\|RecentlyAdded\\\\|cover_card\" \"{}\"')",
+      "Skill(artifact-design)",
+      "Skill(dataviz)",
+      "PowerShell($scratch = 'C:\\\\Users\\\\ishim\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\C--Users-ishim-AndroidStudioProjects-Yatta\\\\e8b26a5e-922e-4dea-8477-ee00ae2613a2\\\\scratchpad'; $b = [Convert]::ToBase64String\\([IO.File]::ReadAllBytes\\('app\\\\src\\\\main\\\\res\\\\font\\\\bricolage_grotesque_variable.ttf'\\)\\); $h = [Convert]::ToBase64String\\([IO.File]::ReadAllBytes\\('app\\\\src\\\\main\\\\res\\\\font\\\\hanken_grotesk_variable.ttf'\\)\\); $html = [IO.File]::ReadAllText\\(\"$scratch\\\\yatta-project-state.template.html\"\\); $html = $html.Replace\\('@@BRICOLAGE@@', $b\\).Replace\\('@@HANKEN@@', $h\\); [IO.File]::WriteAllText\\(\"$scratch\\\\yatta-project-state.html\", $html\\); \\(Get-Item \"$scratch\\\\yatta-project-state.html\"\\).Length)",
+      "Bash(mkdir -p \"/c/Users/ishim/AppData/Local/Temp/claude/C--Users-ishim-AndroidStudioProjects-Yatta/4d1856ad-efea-4942-8ce3-f37ec73d85f0/scratchpad\")",
+      "Bash(base64 -w 0 bricolage_grotesque_variable.ttf)",
+      "Bash(base64 -w 0 hanken_grotesk_variable.ttf)",
+      "Read(//c/Users/ishim/AppData/Local/Temp/claude/C--Users-ishim-AndroidStudioProjects-Yatta/4d1856ad-efea-4942-8ce3-f37ec73d85f0/scratchpad/**)",
+      "Artifact",
+      "Bash(./gradlew.bat ktlintCheck test -q)"
     ]
   }
 }

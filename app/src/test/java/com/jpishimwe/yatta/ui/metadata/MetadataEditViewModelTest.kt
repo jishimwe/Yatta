@@ -2,7 +2,6 @@ package com.jpishimwe.yatta.ui.metadata
 
 import android.content.Context
 import android.net.Uri
-import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import com.jpishimwe.yatta.data.LibraryRepository
 import com.jpishimwe.yatta.data.ScanRepository
@@ -79,7 +78,7 @@ class MetadataEditViewModelTest {
 
     private fun viewModel() =
         MetadataEditViewModel(
-            savedStateHandle = SavedStateHandle(mapOf("comicId" to 1L)),
+            comicId = 1L,
             libraryRepository = libraryRepository,
             comicSourceFactory = comicSourceFactory,
             metadataWriter = metadataWriter,
@@ -141,7 +140,7 @@ class MetadataEditViewModelTest {
         }
 
     @Test
-    fun `toggle reading direction cycles null then LTR then RTL then null`() =
+    fun `selecting a reading direction updates the form directly`() =
         runTest(dispatcher) {
             val source = mockk<ComicSource>(relaxed = true)
             coEvery { comicSourceFactory.open(any()) } returns source
@@ -151,19 +150,19 @@ class MetadataEditViewModelTest {
             vm.uiState.test {
                 awaitItem()
 
-                vm.onEvent(MetadataEditEvent.ToggleReadingDirection)
-                assertEquals(
-                    ReadingDirection.Ltr,
-                    (awaitItem() as MetadataEditUiState.Loaded).form.readingDirection,
-                )
-
-                vm.onEvent(MetadataEditEvent.ToggleReadingDirection)
+                vm.onEvent(MetadataEditEvent.ReadingDirectionSelected(ReadingDirection.Rtl))
                 assertEquals(
                     ReadingDirection.Rtl,
                     (awaitItem() as MetadataEditUiState.Loaded).form.readingDirection,
                 )
 
-                vm.onEvent(MetadataEditEvent.ToggleReadingDirection)
+                vm.onEvent(MetadataEditEvent.ReadingDirectionSelected(ReadingDirection.Ltr))
+                assertEquals(
+                    ReadingDirection.Ltr,
+                    (awaitItem() as MetadataEditUiState.Loaded).form.readingDirection,
+                )
+
+                vm.onEvent(MetadataEditEvent.ReadingDirectionSelected(null))
                 assertNull((awaitItem() as MetadataEditUiState.Loaded).form.readingDirection)
             }
         }

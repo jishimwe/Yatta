@@ -9,6 +9,7 @@ import com.jpishimwe.yatta.data.ComicSettingsStore
 import com.jpishimwe.yatta.data.LibraryRepository
 import com.jpishimwe.yatta.data.scan.CoverThumbnailExtractor
 import com.jpishimwe.yatta.di.IoDispatcher
+import com.jpishimwe.yatta.model.ComicDisplayName
 import com.jpishimwe.yatta.model.FitMode
 import com.jpishimwe.yatta.model.ReadingDirection
 import com.jpishimwe.yatta.model.ReadingMode
@@ -228,9 +229,14 @@ class ReaderViewModel
 
                 // UI descriptor update first — no Android APIs, always succeeds.
                 val adjacent = selectAdjacentComics(ordered, comic.comicHash)
+                val label = ComicDisplayName.label(comic, comic.seriesName)
                 _uiState.update { state ->
                     if (state is ReaderUiState.Loaded) {
-                        state.copy(previous = adjacent.previous, next = adjacent.next)
+                        state.copy(
+                            previous = adjacent.previous,
+                            next = adjacent.next,
+                            seriesVolumeLabel = label,
+                        )
                     } else {
                         state
                     }

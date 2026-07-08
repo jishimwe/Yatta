@@ -14,6 +14,7 @@ internal fun fakeReaderStateLoaded() =
         chromeVisible = true,
         previous = fakeNeighbourComic("Previous Volume"),
         next = fakeNeighbourComic("Next Volume"),
+        seriesVolumeLabel = "Wind Breaker — Vol. 05",
     )
 
 internal fun fakeNeighbourComic(title: String = "Neighbour Vol.") =

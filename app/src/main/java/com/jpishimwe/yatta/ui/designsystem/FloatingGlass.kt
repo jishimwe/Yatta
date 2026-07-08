@@ -1,0 +1,158 @@
+package com.jpishimwe.yatta.ui.designsystem
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.jpishimwe.yatta.ui.theme.YattaTheme
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.HazeStyle
+import dev.chrisbanes.haze.HazeTint
+import dev.chrisbanes.haze.hazeEffect
+
+private val GlassBorderColor = Color.White.copy(alpha = 0.16f)
+private val GlassFlatColor = Color(0xFF16171B).copy(alpha = 0.72f)
+private val GlassBlurRadius = 24.dp
+private val GlassTint = Color.Black.copy(alpha = 0.55f)
+private val GlassContentColor = Color(0xFFF2F3F5)
+
+/**
+ * Shadow → clip → (blur or flat fill) → border, in that order so the shadow draws unclipped
+ * and the blur/fill is contained to [shape]. Mirrors the hand-rolled surface already used by
+ * [com.jpishimwe.yatta.ui.reader.PageTracker]'s `ScrubCard`, plus the Haze recipe from
+ * [com.jpishimwe.yatta.ui.reader.ReaderControlSurface] when [hazeState] is available.
+ */
+private fun Modifier.floatingGlassSurface(
+    hazeState: HazeState?,
+    shape: Shape,
+): Modifier =
+    this
+        .shadow(
+            elevation = 8.dp,
+            shape = shape,
+            clip = false,
+            ambientColor = Color.Black.copy(alpha = 0.4f),
+            spotColor = Color.Black.copy(alpha = 0.4f),
+        ).clip(shape)
+        .let { base ->
+            if (hazeState != null) {
+                base.hazeEffect(
+                    state = hazeState,
+                    style =
+                        HazeStyle(
+                            blurRadius = GlassBlurRadius,
+                            tints = listOf(HazeTint(GlassTint)),
+                            noiseFactor = 0f,
+                        ),
+                )
+            } else {
+                base.background(GlassFlatColor)
+            }
+        }.border(1.dp, GlassBorderColor, shape)
+
+/**
+ * Floating icon-only chrome control — back, overflow, grid. 44dp circle, always clickable.
+ * Pass [hazeState] to blur whatever backdrop is behind it; leave null on screens with no
+ * meaningful backdrop to blur (falls back to a flat translucent fill).
+ */
+@Composable
+fun FloatingGlassCircle(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    hazeState: HazeState? = null,
+    content: @Composable () -> Unit,
+) {
+    Box(
+        modifier =
+            modifier
+                .size(44.dp)
+                .floatingGlassSurface(hazeState, CircleShape)
+                .clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        CompositionLocalProvider(LocalContentColor provides GlassContentColor, content = content)
+    }
+}
+
+/**
+ * Floating label-bearing chrome control — series/volume identity, direction toggle, "left"
+ * count. 44dp tall pill, intrinsic width. [onClick] is optional: omit it for a purely
+ * informational pill (no ripple, no button semantics).
+ */
+@Composable
+fun FloatingGlassPill(
+    modifier: Modifier = Modifier,
+    hazeState: HazeState? = null,
+    onClick: (() -> Unit)? = null,
+    content: @Composable RowScope.() -> Unit,
+) {
+    Row(
+        modifier =
+            modifier
+                .height(44.dp)
+                .floatingGlassSurface(hazeState, RoundedCornerShape(999.dp))
+                .then(
+                    if (onClick != null) {
+                        Modifier.clickable(role = Role.Button, onClick = onClick)
+                    } else {
+                        Modifier
+                    },
+                ).padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        CompositionLocalProvider(LocalContentColor provides GlassContentColor) {
+            content()
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun FloatingGlassPreview() {
+    YattaTheme {
+        Box(modifier = Modifier.background(Color.Black).padding(24.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                FloatingGlassCircle(onClick = {}) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = null,
+                    )
+                }
+                FloatingGlassPill {
+                    Text(
+                        text = "Wind Breaker — Vol. 03",
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                }
+                FloatingGlassPill(onClick = {}) {
+                    Text(text = "LTR", style = MaterialTheme.typography.labelLarge)
+                }
+            }
+        }
+    }
+}

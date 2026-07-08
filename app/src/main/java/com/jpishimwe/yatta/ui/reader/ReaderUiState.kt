@@ -37,6 +37,12 @@ sealed interface ReaderUiState {
          * stale thumbnails from the previous comic never linger in the grid.
          */
         val comicKey: String = "",
+        /**
+         * "<Series> — Vol. XX" (via [com.jpishimwe.yatta.model.ComicDisplayName.label]), shown in
+         * chrome in place of the raw page count. Null until resolved, or if the comic has no
+         * library record — chrome falls back to the numeric page count in that case.
+         */
+        val seriesVolumeLabel: String? = null,
     ) : ReaderUiState
 
     data class Error(

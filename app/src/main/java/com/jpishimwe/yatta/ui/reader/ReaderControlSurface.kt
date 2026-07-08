@@ -8,10 +8,11 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
@@ -19,24 +20,21 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -44,6 +42,8 @@ import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.model.FitMode
 import com.jpishimwe.yatta.model.ReadingDirection
 import com.jpishimwe.yatta.model.ReadingMode
+import com.jpishimwe.yatta.ui.designsystem.FloatingGlassCircle
+import com.jpishimwe.yatta.ui.designsystem.FloatingGlassPill
 import com.jpishimwe.yatta.ui.designsystem.LocalReducedMotion
 import com.jpishimwe.yatta.ui.designsystem.Motion
 import com.jpishimwe.yatta.ui.theme.YattaTheme
@@ -110,89 +110,73 @@ fun ReaderTopBar(
         exit = exitTransition,
         modifier = modifier.fillMaxWidth(),
     ) {
-        ReaderControlSurface(hazeState = hazeState) {
-            TopBarContent(state = state, onBack = onBack, onEvent = onEvent)
-        }
+        TopBarContent(state = state, hazeState = hazeState, onBack = onBack, onEvent = onEvent)
     }
 }
 
-@Composable
-fun ReaderBottomBar(
-    state: ReaderUiState.Loaded,
-    hazeState: HazeState,
-    currentPage: Int,
-    onSeekTo: (Int) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val reducedMotion = LocalReducedMotion.current
-    val slideSpec = spring<IntOffset>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 400f)
-    val enterTransition =
-        if (reducedMotion) {
-            fadeIn(tween(150))
-        } else {
-            fadeIn(Motion.effects) + slideInVertically(slideSpec) { it }
-        }
-    val exitTransition =
-        if (reducedMotion) {
-            fadeOut(tween(150))
-        } else {
-            fadeOut(Motion.effects) + slideOutVertically(slideSpec) { it }
-        }
-
-    AnimatedVisibility(
-        visible = state.chromeVisible && state.pageCount > 1,
-        enter = enterTransition,
-        exit = exitTransition,
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        ReaderControlSurface(hazeState = hazeState) {
-            Slider(
-                value = currentPage.toFloat(),
-                onValueChange = { onSeekTo(it.toInt()) },
-                valueRange = 0f..(state.pageCount - 1).toFloat(),
-                steps = (state.pageCount - 2).coerceAtLeast(0),
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(horizontal = 24.dp, vertical = 16.dp),
-            )
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * Four independent floating glass pieces instead of one shared bar: back (circle),
+ * series/volume identity (pill, falls back to the numeric page count), direction toggle (pill,
+ * hidden in webtoon mode), overflow menu (circle). See
+ * `docs/features/floating-glass-chrome/floating-glass-chrome-plan.md`.
+ */
 @Composable
 private fun TopBarContent(
     state: ReaderUiState.Loaded,
+    hazeState: HazeState,
     onBack: () -> Unit,
     onEvent: (ReaderEvent) -> Unit,
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
     val gestureState = LocalReaderGestureState.current
+    val numericLabel =
+        stringResource(R.string.reader_page_indicator, state.currentPage + 1, state.pageCount)
+    val identityLabel = state.seriesVolumeLabel
 
-    TopAppBar(
-        title = {
-            Text(
-                text =
-                    stringResource(
-                        R.string.reader_page_indicator,
-                        state.currentPage + 1,
-                        state.pageCount,
-                    ),
-            )
-        },
-        navigationIcon = {
-            IconButton(onClick = onBack) {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(horizontal = 18.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            FloatingGlassCircle(onClick = onBack, hazeState = hazeState) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = stringResource(R.string.reader_back),
                 )
             }
-        },
-        actions = {
+            FloatingGlassPill(hazeState = hazeState) {
+                Text(
+                    text = identityLabel ?: numericLabel,
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier =
+                        if (identityLabel != null) {
+                            // Keep the numeric page position available to TalkBack even though
+                            // the visible text is the series/volume identity.
+                            Modifier.semantics {
+                                contentDescription = "$identityLabel. $numericLabel"
+                            }
+                        } else {
+                            Modifier
+                        },
+                )
+            }
+        }
+
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             if (state.readingMode != ReadingMode.WebtoonVertical) {
-                TextButton(
+                FloatingGlassPill(
+                    hazeState = hazeState,
                     onClick = {
                         onEvent(
                             ReaderEvent.SetDirection(
@@ -212,18 +196,16 @@ private fun TopBarContent(
                             } else {
                                 stringResource(R.string.reader_direction_rtl)
                             },
-                        color = Color.White,
                         style = MaterialTheme.typography.labelLarge,
                     )
                 }
             }
 
             Box {
-                IconButton(onClick = { menuExpanded = true }) {
+                FloatingGlassCircle(onClick = { menuExpanded = true }, hazeState = hazeState) {
                     Icon(
                         imageVector = Icons.Filled.MoreVert,
                         contentDescription = stringResource(R.string.reader_menu_more),
-                        tint = Color.White,
                     )
                 }
                 DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
@@ -293,16 +275,8 @@ private fun TopBarContent(
                     }
                 }
             }
-        },
-        colors =
-            TopAppBarDefaults.topAppBarColors(
-                containerColor = Color.Transparent,
-                titleContentColor = Color.White,
-                navigationIconContentColor = Color.White,
-                actionIconContentColor = Color.White,
-            ),
-        modifier = Modifier.statusBarsPadding(),
-    )
+        }
+    }
 }
 
 @Composable
@@ -353,19 +327,6 @@ private fun ReaderTopBarPreview() {
             hazeState = remember { HazeState() },
             onBack = {},
             onEvent = {},
-        )
-    }
-}
-
-@Preview
-@Composable
-private fun ReaderBottomBarPreview() {
-    YattaTheme {
-        ReaderBottomBar(
-            state = fakeReaderStateLoaded(),
-            hazeState = remember { HazeState() },
-            currentPage = 4,
-            onSeekTo = {},
         )
     }
 }

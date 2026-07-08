@@ -189,10 +189,15 @@
     <string name="metadata_edit_field_genre">Genre</string>
     <string name="metadata_edit_field_publisher">Publisher</string>
     <string name="metadata_edit_field_year">Year</string>
-    <string name="metadata_edit_direction_unset">Reading direction: unset</string>
-    <string name="metadata_edit_direction_ltr">Reading direction: LTR</string>
-    <string name="metadata_edit_direction_rtl">Reading direction: RTL</string>
+    <string name="metadata_edit_direction_unset">Unset</string>
+    <string name="metadata_edit_direction_ltr">LTR</string>
+    <string name="metadata_edit_direction_rtl">RTL</string>
     <string name="metadata_edit_save">Save</string>
+    <string name="metadata_edit_cancel">Cancel</string>
+    <string name="metadata_edit_close_desc">Close</string>
+    <string name="metadata_edit_section_identity">Identity</string>
+    <string name="metadata_edit_section_credits">Credits &amp; details</string>
+    <string name="metadata_edit_section_reading">Reading</string>
     <string name="metadata_edit_load_failed">Couldn\'t load this comic</string>
     <string name="metadata_edit_action">Edit metadata</string>
 </resources>

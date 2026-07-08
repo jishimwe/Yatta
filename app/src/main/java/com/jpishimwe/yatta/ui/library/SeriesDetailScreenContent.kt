@@ -9,13 +9,18 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -28,15 +33,10 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -67,6 +67,7 @@ import com.jpishimwe.yatta.ui.designsystem.CoverCardMinWidth
 import com.jpishimwe.yatta.ui.designsystem.CoverPaletteCache
 import com.jpishimwe.yatta.ui.designsystem.CoverPrimaryAction
 import com.jpishimwe.yatta.ui.designsystem.CoverProgress
+import com.jpishimwe.yatta.ui.designsystem.FloatingGlassCircle
 import com.jpishimwe.yatta.ui.designsystem.HeroBackdrop
 import com.jpishimwe.yatta.ui.designsystem.LocalAnimatedVisibilityScope
 import com.jpishimwe.yatta.ui.designsystem.LocalSharedTransitionScope
@@ -77,6 +78,9 @@ import com.jpishimwe.yatta.ui.designsystem.rememberHeroHeight
 import com.jpishimwe.yatta.ui.theme.BricolageGrotesque
 import com.jpishimwe.yatta.ui.theme.HankenGrotesk
 import com.jpishimwe.yatta.ui.theme.YattaTheme
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 
 /**
  * Selects the next read target for a series:
@@ -119,7 +123,6 @@ fun selectReadTarget(comics: List<ComicWithProgress>): ComicWithProgress? {
 fun selectFeaturedComic(comics: List<ComicWithProgress>): ComicWithProgress? =
     selectReadTarget(comics)
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SeriesDetailScreenContent(
     uiState: SeriesDetailUiState,
@@ -135,45 +138,12 @@ fun SeriesDetailScreenContent(
     onMarkComicUnread: (ComicWithProgress) -> Unit = {},
     onSetAsSeriesCover: (ComicWithProgress) -> Unit = {},
 ) {
-    Scaffold(
-        modifier = modifier,
-        topBar = {
-            TopAppBar(
-                title = {},
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.reader_back),
-                        )
-                    }
-                },
-                actions = {
-                    if (onFindMetadata != null) {
-                        IconButton(onClick = onFindMetadata) {
-                            Icon(
-                                Icons.Default.Search,
-                                contentDescription = stringResource(R.string.metadata_find_action),
-                            )
-                        }
-                    }
-                },
-                colors =
-                    TopAppBarDefaults.topAppBarColors(
-                        containerColor = Color.Transparent,
-                        scrolledContainerColor = Color.Transparent,
-                        titleContentColor = Color.White,
-                        navigationIconContentColor = Color.White,
-                    ),
-            )
-        },
-    ) { innerPadding ->
+    val hazeState = rememberHazeState()
+
+    Box(modifier = modifier.fillMaxSize()) {
         when (uiState) {
             SeriesDetailUiState.Loading ->
-                Box(
-                    Modifier.fillMaxSize().padding(innerPadding),
-                    contentAlignment = Alignment.Center,
-                ) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator()
                 }
 
@@ -195,7 +165,10 @@ fun SeriesDetailScreenContent(
                         PaddingValues(
                             start = Spacing.lg,
                             end = Spacing.lg,
-                            bottom = innerPadding.calculateBottomPadding() + Spacing.lg,
+                            bottom =
+                                WindowInsets.navigationBars
+                                    .asPaddingValues()
+                                    .calculateBottomPadding() + Spacing.lg,
                         ),
                     horizontalArrangement = Arrangement.spacedBy(Spacing.lg),
                     verticalArrangement = Arrangement.spacedBy(Spacing.xl),
@@ -206,7 +179,11 @@ fun SeriesDetailScreenContent(
                             featured = featured,
                             seedColor = seedColor,
                             onComicTap = onComicTap,
-                            topInset = innerPadding.calculateTopPadding(),
+                            hazeState = hazeState,
+                            topInset =
+                                WindowInsets.statusBars
+                                    .asPaddingValues()
+                                    .calculateTopPadding(),
                         )
                     }
                     uiState.writeState?.let { writeState ->
@@ -268,6 +245,30 @@ fun SeriesDetailScreenContent(
                 }
             }
         }
+
+        FloatingGlassCircle(
+            onClick = onBack,
+            hazeState = hazeState,
+            modifier = Modifier.align(Alignment.TopStart).statusBarsPadding().padding(Spacing.lg),
+        ) {
+            Icon(
+                Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = stringResource(R.string.reader_back),
+            )
+        }
+
+        if (onFindMetadata != null) {
+            FloatingGlassCircle(
+                onClick = onFindMetadata,
+                hazeState = hazeState,
+                modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(Spacing.lg),
+            ) {
+                Icon(
+                    Icons.Default.Search,
+                    contentDescription = stringResource(R.string.metadata_find_action),
+                )
+            }
+        }
     }
 }
 
@@ -278,6 +279,7 @@ private fun SeriesHeader(
     featured: ComicWithProgress?,
     seedColor: androidx.compose.ui.graphics.Color,
     onComicTap: (ComicWithProgress) -> Unit,
+    hazeState: HazeState,
     topInset: Dp = 0.dp,
 ) {
     val sharedTransitionScope = LocalSharedTransitionScope.current
@@ -293,7 +295,7 @@ private fun SeriesHeader(
                 HeroBackdrop(
                     coverPath = featured?.comic?.coverThumbPath ?: series?.coverThumbPath,
                     seedColor = seedColor,
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize().hazeSource(state = hazeState),
                 )
 
                 Row(
