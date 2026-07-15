@@ -433,6 +433,80 @@ class ReaderViewModelTest {
         }
 
     // -------------------------------------------------------------------------
+    // Window adaptivity (Pillar A): reading-mode pin + auto-switch reconciliation
+    // -------------------------------------------------------------------------
+
+    @Test
+    fun `manual SetReadingMode pins the mode`() =
+        runTest(dispatcher) {
+            coEvery { factory.open(input) } returns fakeSource(pages = 10)
+            val vm = viewModel()
+            vm.onEvent(ReaderEvent.Open(input))
+
+            vm.uiState.test {
+                val initial = assertInstanceOf(ReaderUiState.Loaded::class.java, awaitItem())
+                assertFalse(initial.readingModeUserPinned)
+
+                vm.onEvent(ReaderEvent.SetReadingMode(ReadingMode.Spread))
+                val after = assertInstanceOf(ReaderUiState.Loaded::class.java, awaitItem())
+                assertEquals(ReadingMode.Spread, after.readingMode)
+                assertTrue(after.readingModeUserPinned)
+            }
+            // Manual selection persists.
+            coVerify { settingsStore.save(any(), match { it.readingMode == ReadingMode.Spread }) }
+        }
+
+    @Test
+    fun `auto SetReadingMode neither pins nor persists`() =
+        runTest(dispatcher) {
+            coEvery { factory.open(input) } returns fakeSource(pages = 10)
+            val vm = viewModel()
+            vm.onEvent(ReaderEvent.Open(input))
+
+            vm.uiState.test {
+                val initial = assertInstanceOf(ReaderUiState.Loaded::class.java, awaitItem())
+                assertFalse(initial.readingModeUserPinned)
+
+                vm.onEvent(ReaderEvent.SetReadingMode(ReadingMode.Spread, auto = true))
+                val after = assertInstanceOf(ReaderUiState.Loaded::class.java, awaitItem())
+                assertEquals(ReadingMode.Spread, after.readingMode)
+                assertFalse(after.readingModeUserPinned)
+            }
+            // An auto switch must not touch the persisted per-comic settings (open itself never saves).
+            coVerify(exactly = 0) { settingsStore.save(any(), any()) }
+        }
+
+    @Test
+    fun `open with a saved mode is pinned so the window default cannot override it`() =
+        runTest(dispatcher) {
+            coEvery { settingsStore.load(any()) } returns
+                ComicSettings(
+                    page = 0,
+                    readingMode = ReadingMode.Single,
+                    direction = ReadingDirection.Ltr,
+                    fitMode = FitMode.Screen,
+                )
+            coEvery { factory.open(input) } returns fakeSource(pages = 10)
+            val vm = viewModel()
+            vm.onEvent(ReaderEvent.Open(input))
+
+            val loaded = assertInstanceOf(ReaderUiState.Loaded::class.java, vm.uiState.value)
+            assertTrue(loaded.readingModeUserPinned)
+        }
+
+    @Test
+    fun `open without a saved mode is unpinned so it takes the window default`() =
+        runTest(dispatcher) {
+            // setUp default: settingsStore.load returns null.
+            coEvery { factory.open(input) } returns fakeSource(pages = 10)
+            val vm = viewModel()
+            vm.onEvent(ReaderEvent.Open(input))
+
+            val loaded = assertInstanceOf(ReaderUiState.Loaded::class.java, vm.uiState.value)
+            assertFalse(loaded.readingModeUserPinned)
+        }
+
+    // -------------------------------------------------------------------------
     // Reader immersion: neighbour resolution + OpenAdjacent + thumbnailFile
     // -------------------------------------------------------------------------
 

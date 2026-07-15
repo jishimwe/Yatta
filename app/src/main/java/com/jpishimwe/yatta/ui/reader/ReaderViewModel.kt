@@ -87,7 +87,7 @@ class ReaderViewModel
                 is ReaderEvent.Open -> open(event.input, startPage = event.startPage)
                 is ReaderEvent.PageChanged -> onPageChanged(event.index)
                 ReaderEvent.ToggleChrome -> toggleChrome()
-                is ReaderEvent.SetReadingMode -> setReadingMode(event.mode)
+                is ReaderEvent.SetReadingMode -> setReadingMode(event.mode, event.auto)
                 is ReaderEvent.SetDirection -> setDirection(event.direction)
                 is ReaderEvent.SetFitMode -> setFitMode(event.mode)
                 is ReaderEvent.OpenAdjacent -> openAdjacent(event.direction)
@@ -171,6 +171,10 @@ class ReaderViewModel
                         pageCount = opened.pageCount,
                         currentPage = initialPage,
                         readingMode = saved?.readingMode ?: ReadingMode.Single,
+                        // A persisted mode is a prior explicit choice — treat it as pinned so the
+                        // window-width default never silently overrides it. An unsaved open starts
+                        // unpinned and takes the window default (Pillar A / D2a).
+                        readingModeUserPinned = saved != null,
                         direction = saved?.direction ?: ReadingDirection.Ltr,
                         fitMode = saved?.fitMode ?: FitMode.Screen,
                         comicKey = comicId,
@@ -308,11 +312,26 @@ class ReaderViewModel
             }
         }
 
-        private fun setReadingMode(mode: ReadingMode) {
+        /**
+         * [auto] = a window-width-driven default switch (see [resolveReadingMode]); it neither pins
+         * the mode nor persists it, so a transient resize never pollutes the saved per-comic mode.
+         * A manual selection (auto = false) pins the mode and persists it.
+         */
+        private fun setReadingMode(
+            mode: ReadingMode,
+            auto: Boolean = false,
+        ) {
             _uiState.update { state ->
-                if (state is ReaderUiState.Loaded) state.copy(readingMode = mode) else state
+                if (state is ReaderUiState.Loaded) {
+                    state.copy(
+                        readingMode = mode,
+                        readingModeUserPinned = if (auto) state.readingModeUserPinned else true,
+                    )
+                } else {
+                    state
+                }
             }
-            persistSettings()
+            if (!auto) persistSettings()
         }
 
         private fun setDirection(direction: ReadingDirection) {

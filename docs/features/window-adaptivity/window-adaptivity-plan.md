@@ -300,7 +300,16 @@ Compilable layers; `assembleDebug` after each, `ktlintCheck` + `test` clean at e
 per [[process]]. Task 0 (the `configChanges` one-liner) lands first so live resize is observable; then
 A (smallest, highest payoff), then B (largest — navigation), then C, then D + quality.
 
-**Phase 4-0 — Resize-survival foundation (lands first)**
+> **Progress (2026-07-15):** **Phase 4-0 and Phase 4-A are implemented** (Tasks 0–3) — code + unit
+> tests green (`assembleDebug` / `testDebugUnitTest` / `ktlintCheck` clean); on-device manual checks
+> still pending (no emulator). Pillars B/C/D not started. **Before starting B/D, refresh this plan:**
+> Pillar B is written against the old nav model (the reader is now an `AnimatedContent` overlay driven
+> by `activeReaderInput`, *not* a NavHost route; and `RECENTLY_ADDED` / `PAGES` / `METADATA_MATCH`
+> destinations plus `RecentlyAddedScreen`→series-detail navigation are unaccounted for), and Pillar D's
+> wide-column task is **already shipped** (grid is `GridCells.Adaptive(minSize = CoverCardMinWidth)`
+> everywhere via the Cover Layout Revisit) — only max-content-width polish + re-assert-immersion remain.
+
+**Phase 4-0 — Resize-survival foundation (lands first)** ✅ *done 2026-07-15*
 0. Add `android:configChanges=screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden|keyboard|density|uiMode`
    to the `MainActivity` block (`AndroidManifest.xml:43-51`). Pure-Compose single-activity ⇒ no
    recreate on resize; Compose relayouts from the updated `LocalConfiguration` / `currentWindowAdaptiveInfo`.
@@ -308,7 +317,7 @@ A (smallest, highest payoff), then B (largest — navigation), then C, then D + 
    observed. `assembleDebug`. Manual: rotate / split-screen — no recreate flash. (The
    `ImmersiveReaderEffect` re-assert and wide-window tuning stay in Task 9.)
 
-**Phase 4-A — Window-aware reader**
+**Phase 4-A — Window-aware reader** ✅ *done 2026-07-15 (on-device verify pending)*
 1. Pure `resolveReadingMode(width, current, userPinned)` + unit tests (expanded/medium/compact ×
    pinned/unpinned × Single/Spread/continuous). `assembleDebug`.
 2. `ReaderUiState.Loaded.readingModeUserPinned` (default false) + `auto` flag on

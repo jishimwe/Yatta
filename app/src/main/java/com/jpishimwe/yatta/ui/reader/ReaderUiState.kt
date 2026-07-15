@@ -24,6 +24,12 @@ sealed interface ReaderUiState {
         val pageCount: Int,
         val currentPage: Int,
         val readingMode: ReadingMode = ReadingMode.Single,
+        /**
+         * True once the reading mode is an explicit choice — a selection from the reader chrome, or
+         * a mode persisted for this comic — so the window-width default ([resolveReadingMode]) never
+         * silently overrides it. Reset per (re)open; see [ReaderViewModel.open].
+         */
+        val readingModeUserPinned: Boolean = false,
         val direction: ReadingDirection = ReadingDirection.Ltr,
         val fitMode: FitMode = FitMode.Screen,
         val chromeVisible: Boolean = true,
@@ -63,8 +69,14 @@ sealed interface ReaderEvent {
 
     data object ToggleChrome : ReaderEvent
 
+    /**
+     * [auto] marks a window-width-driven default switch (see [resolveReadingMode]) rather than an
+     * explicit user selection: an automatic switch neither pins the mode nor persists it, so a
+     * transient window resize never pollutes the per-comic saved mode.
+     */
     data class SetReadingMode(
         val mode: ReadingMode,
+        val auto: Boolean = false,
     ) : ReaderEvent
 
     data class SetDirection(
