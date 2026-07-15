@@ -199,6 +199,7 @@ class LibraryRepository
                     fitMode = existing?.fitMode ?: FitMode.Screen.name,
                     completed = true,
                     lastReadAt = System.currentTimeMillis(),
+                    readingModePinned = existing?.readingModePinned ?: false,
                 ),
             )
         }

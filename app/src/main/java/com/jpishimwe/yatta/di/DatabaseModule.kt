@@ -6,6 +6,7 @@ import androidx.work.WorkManager
 import com.jpishimwe.yatta.data.local.ComicDao
 import com.jpishimwe.yatta.data.local.LibraryDao
 import com.jpishimwe.yatta.data.local.MIGRATION_1_2
+import com.jpishimwe.yatta.data.local.MIGRATION_2_3
 import com.jpishimwe.yatta.data.local.ReadProgressDao
 import com.jpishimwe.yatta.data.local.SeriesDao
 import com.jpishimwe.yatta.data.local.YattaDatabase
@@ -33,7 +34,7 @@ object DatabaseModule {
     ): YattaDatabase =
         Room
             .databaseBuilder(context, YattaDatabase::class.java, "yatta.db")
-            .addMigrations(MIGRATION_1_2)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
             .build()
 
     @Provides

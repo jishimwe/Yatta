@@ -19,4 +19,13 @@ data class ReadProgressEntity(
     @ColumnInfo(name = "fit_mode") val fitMode: String,
     val completed: Boolean,
     @ColumnInfo(name = "last_read_at") val lastReadAt: Long,
+    /**
+     * True only when the user explicitly chose [readingMode] via the reader's mode picker. A merely
+     * persisted mode (the default that rode along with page progress) leaves this false, so the
+     * window-width spread⇄single default can still apply. See `resolveReadingMode` / Pillar A.
+     */
+    @ColumnInfo(
+        name = "reading_mode_pinned",
+        defaultValue = "0",
+    ) val readingModePinned: Boolean = false,
 )

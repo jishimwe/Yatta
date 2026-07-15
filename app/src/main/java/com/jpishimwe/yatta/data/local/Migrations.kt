@@ -18,3 +18,17 @@ val MIGRATION_1_2 =
             db.execSQL("ALTER TABLE series ADD COLUMN status TEXT")
         }
     }
+
+/**
+ * Adds `read_progress.reading_mode_pinned` (window-adaptivity Pillar A). Existing rows default to
+ * `0` (unpinned) so the window-width spread⇄single default starts applying to comics that were read
+ * before this build — their persisted mode was never an explicit choice, only progress riding along.
+ */
+val MIGRATION_2_3 =
+    object : Migration(2, 3) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "ALTER TABLE read_progress ADD COLUMN reading_mode_pinned INTEGER NOT NULL DEFAULT 0",
+            )
+        }
+    }

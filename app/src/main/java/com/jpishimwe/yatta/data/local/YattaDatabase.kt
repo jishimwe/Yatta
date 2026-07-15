@@ -10,7 +10,7 @@ import androidx.room.RoomDatabase
         ComicEntity::class,
         ReadProgressEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 abstract class YattaDatabase : RoomDatabase() {

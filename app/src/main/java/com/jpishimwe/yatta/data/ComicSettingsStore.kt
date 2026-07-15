@@ -1,6 +1,7 @@
 package com.jpishimwe.yatta.data
 
 import android.content.Context
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -36,6 +37,12 @@ data class ComicSettings(
     val direction: ReadingDirection,
     val fitMode: FitMode,
     val completed: Boolean = false,
+    /**
+     * True only when [readingMode] was an explicit user pick (reader mode picker). A mode that was
+     * merely saved alongside page progress leaves this false, so the window-width spread⇄single
+     * default (Pillar A / `resolveReadingMode`) can still apply on the next open.
+     */
+    val readingModePinned: Boolean = false,
 )
 
 private val Context.comicSettingsDataStore by preferencesDataStore(name = "comic_settings")
@@ -68,6 +75,7 @@ class DataStoreComicSettingsStore
                 direction = dir,
                 fitMode = fit,
                 completed = false,
+                readingModePinned = prefs[booleanPreferencesKey("${comicId}_mode_pinned")] ?: false,
             )
         }
 
@@ -80,6 +88,7 @@ class DataStoreComicSettingsStore
                 prefs[stringPreferencesKey("${comicId}_mode")] = settings.readingMode.name
                 prefs[stringPreferencesKey("${comicId}_dir")] = settings.direction.name
                 prefs[stringPreferencesKey("${comicId}_fit")] = settings.fitMode.name
+                prefs[booleanPreferencesKey("${comicId}_mode_pinned")] = settings.readingModePinned
             }
         }
     }
@@ -117,6 +126,7 @@ class RoomComicSettingsStore
                             )
                         }.getOrDefault(FitMode.Screen),
                     completed = row.completed,
+                    readingModePinned = row.readingModePinned,
                 )
             }
             val legacy = fallback.load(comicId) ?: return null
@@ -137,6 +147,7 @@ class RoomComicSettingsStore
                     fitMode = settings.fitMode.name,
                     completed = settings.completed,
                     lastReadAt = System.currentTimeMillis(),
+                    readingModePinned = settings.readingModePinned,
                 ),
             )
         }

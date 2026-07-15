@@ -171,10 +171,10 @@ class ReaderViewModel
                         pageCount = opened.pageCount,
                         currentPage = initialPage,
                         readingMode = saved?.readingMode ?: ReadingMode.Single,
-                        // A persisted mode is a prior explicit choice — treat it as pinned so the
-                        // window-width default never silently overrides it. An unsaved open starts
-                        // unpinned and takes the window default (Pillar A / D2a).
-                        readingModeUserPinned = saved != null,
+                        // Only an explicit mode pick pins the mode (persisted as readingModePinned).
+                        // A mode that merely rode along with saved page progress stays unpinned, so
+                        // the window-width spread⇄single default still applies (Pillar A / D2a).
+                        readingModeUserPinned = saved?.readingModePinned ?: false,
                         direction = saved?.direction ?: ReadingDirection.Ltr,
                         fitMode = saved?.fitMode ?: FitMode.Screen,
                         comicKey = comicId,
@@ -360,6 +360,7 @@ class ReaderViewModel
                         direction = state.direction,
                         fitMode = state.fitMode,
                         completed = state.currentPage >= state.pageCount - 1,
+                        readingModePinned = state.readingModeUserPinned,
                     ),
                 )
             }
@@ -395,6 +396,7 @@ class ReaderViewModel
                                 direction = finalState.direction,
                                 fitMode = finalState.fitMode,
                                 completed = finalState.currentPage >= finalState.pageCount - 1,
+                                readingModePinned = finalState.readingModeUserPinned,
                             ),
                         )
                     }

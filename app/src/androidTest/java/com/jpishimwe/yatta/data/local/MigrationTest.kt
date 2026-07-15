@@ -11,7 +11,10 @@ import org.junit.runner.RunWith
 
 private const val TEST_DB = "migration-test"
 
-/** Covers `MIGRATION_1_2` — the metadata-fetch plan's `SeriesEntity` column additions. */
+/**
+ * Covers `MIGRATION_1_2` (metadata-fetch `SeriesEntity` columns) and `MIGRATION_2_3`
+ * (`read_progress.reading_mode_pinned`, window-adaptivity Pillar A).
+ */
 @RunWith(AndroidJUnit4::class)
 class MigrationTest {
     @get:Rule
@@ -83,6 +86,55 @@ class MigrationTest {
                 assertEquals("MangaDex", cursor.getString(1))
                 assertEquals("A thriller.", cursor.getString(2))
                 assertEquals("completed", cursor.getString(3))
+            }
+    }
+
+    @Test
+    fun migrate2To3_addsReadingModePinned_defaultsExistingRowsToUnpinned() {
+        var db = helper.createDatabase(TEST_DB, 2)
+        db.execSQL(
+            """
+            INSERT INTO read_progress
+                (comic_hash, page, reading_mode, direction, fit_mode, completed, last_read_at)
+            VALUES ('abc123', 5, 'Single', 'Ltr', 'Screen', 0, 42)
+            """.trimIndent(),
+        )
+        db.close()
+
+        db = helper.runMigrationsAndValidate(TEST_DB, 3, true, MIGRATION_2_3)
+
+        db
+            .query(
+                "SELECT reading_mode, reading_mode_pinned FROM read_progress WHERE comic_hash = 'abc123'",
+            ).use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals("Single", cursor.getString(0))
+                // Existing rows are unpinned so the window-width default starts applying to them.
+                assertEquals(0, cursor.getInt(1))
+            }
+    }
+
+    @Test
+    fun migrate2To3_newColumnIsWritable() {
+        var db = helper.createDatabase(TEST_DB, 2)
+        db.execSQL(
+            """
+            INSERT INTO read_progress
+                (comic_hash, page, reading_mode, direction, fit_mode, completed, last_read_at)
+            VALUES ('def456', 0, 'Spread', 'Ltr', 'Screen', 0, 7)
+            """.trimIndent(),
+        )
+        db.close()
+
+        db = helper.runMigrationsAndValidate(TEST_DB, 3, true, MIGRATION_2_3)
+        db.execSQL("UPDATE read_progress SET reading_mode_pinned = 1 WHERE comic_hash = 'def456'")
+
+        db
+            .query(
+                "SELECT reading_mode_pinned FROM read_progress WHERE comic_hash = 'def456'",
+            ).use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals(1, cursor.getInt(0))
             }
     }
 }

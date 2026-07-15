@@ -452,8 +452,13 @@ class ReaderViewModelTest {
                 assertEquals(ReadingMode.Spread, after.readingMode)
                 assertTrue(after.readingModeUserPinned)
             }
-            // Manual selection persists.
-            coVerify { settingsStore.save(any(), match { it.readingMode == ReadingMode.Spread }) }
+            // Manual selection persists both the mode and the pin.
+            coVerify {
+                settingsStore.save(
+                    any(),
+                    match { it.readingMode == ReadingMode.Spread && it.readingModePinned },
+                )
+            }
         }
 
     @Test
@@ -477,7 +482,7 @@ class ReaderViewModelTest {
         }
 
     @Test
-    fun `open with a saved mode is pinned so the window default cannot override it`() =
+    fun `open with an explicitly pinned saved mode stays pinned`() =
         runTest(dispatcher) {
             coEvery { settingsStore.load(any()) } returns
                 ComicSettings(
@@ -485,6 +490,7 @@ class ReaderViewModelTest {
                     readingMode = ReadingMode.Single,
                     direction = ReadingDirection.Ltr,
                     fitMode = FitMode.Screen,
+                    readingModePinned = true,
                 )
             coEvery { factory.open(input) } returns fakeSource(pages = 10)
             val vm = viewModel()
@@ -492,6 +498,28 @@ class ReaderViewModelTest {
 
             val loaded = assertInstanceOf(ReaderUiState.Loaded::class.java, vm.uiState.value)
             assertTrue(loaded.readingModeUserPinned)
+        }
+
+    @Test
+    fun `open with a saved but unpinned mode is not pinned so it still takes the window default`() =
+        runTest(dispatcher) {
+            // A mode that merely rode along with saved page progress (readingModePinned = false, the
+            // default) must NOT suppress the window-width spread⇄single default — otherwise any comic
+            // opened even once would be stuck on its last-saved mode forever.
+            coEvery { settingsStore.load(any()) } returns
+                ComicSettings(
+                    page = 3,
+                    readingMode = ReadingMode.Single,
+                    direction = ReadingDirection.Ltr,
+                    fitMode = FitMode.Screen,
+                    readingModePinned = false,
+                )
+            coEvery { factory.open(input) } returns fakeSource(pages = 10)
+            val vm = viewModel()
+            vm.onEvent(ReaderEvent.Open(input))
+
+            val loaded = assertInstanceOf(ReaderUiState.Loaded::class.java, vm.uiState.value)
+            assertFalse(loaded.readingModeUserPinned)
         }
 
     @Test
