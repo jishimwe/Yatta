@@ -60,7 +60,7 @@ remain a follow-up confirmation; every finding below is deterministic from the s
 | V2 | ⋮ overflow is white with **no scrim** — 1.0:1 on white art (invisible); the only unprotected glyph, on every series-detail volume. Grid ▦ with its black .60 disc gets 5.7:1 | 1.0:1 | HIGH |
 | V3 | Progress track (white .20) ≈ 1:1 on light art; orange fill 2.8:1 (< 3:1 UI) | 1.0/2.8 | MED |
 | V4 | Touch targets: ⋮ 32 dp, read/grid 36 dp, search/refresh 40 dp — all < 48 dp minimum | — | MED |
-| V5 | `clampSeed` (the 4.5:1 guard) is only applied in the reader; hero CTA/dots/eyebrow use the raw Palette swatch → white CTA text on a pastel seed ≈ **1.4:1** | 1.4:1 | HIGH |
+| V5 | ✅ **FIXED 2026-07-17** ([[unified-controls-seed-guardrail]]) — `clampSeed` (the 4.5:1 guard) is only applied in the reader; hero CTA/dots/eyebrow use the raw Palette swatch → white CTA text on a pastel seed ≈ **1.4:1**. Hero CTA now derives its label via `onSeedColor` (≥4.58:1 by construction); eyebrow/dots/progress now clamp as ink. Measured on device: 3.13:1 → 6.71:1 | 1.4:1 | HIGH |
 | V6 | Light theme: `HeroBackdrop` bottom scrim fades to `background` (`#FAF8F5`) while hero/series bottom strips draw hardcoded white text + white track there ≈ 1.1:1 | 1.1:1 | MED |
 | V7 | Overlay title = Bricolage (display face) forced into `labelMedium` at 12 sp with +0.5 sp tracking; caption mode uses Hanken — one element, two typographic voices | — | MED |
 | V8 | Check badge: 20 dp, blends into orange-heavy covers; the state collectors most want at a glance is the smallest mark | — | LOW |

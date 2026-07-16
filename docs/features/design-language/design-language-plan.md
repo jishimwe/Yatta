@@ -72,13 +72,27 @@ color-flicker.
 | Hero spotlight, series detail, reader chrome + progress, a single comic's card | **Cover-seeded** |
 
 **Guardrail (mandatory):** never use raw extracted color. Seed from `CoverPaletteCache`
-(vibrant → dominant → muted fallback), then:
-- For **ambient backgrounds** (hero glow): blend **75–85% toward `canvas`**.
-- For **anything bearing text or acting as a fill**: enforce **≥ 4.5:1** contrast against its
-  on-color; if it fails, fall back to `accent` or `onCanvas`.
-- Clamp saturation/lightness into a tasteful band (no neon, no mud).
+(vibrant → dominant → muted fallback), then pick the helper that matches the seed's **role** — the
+three roles have genuinely different rules, and conflating them is what caused the hero's 1.4:1 CTA
+(polish-10 V5):
 
-A small `clampSeed(color, onColor)` helper formalizes this (new, alongside `CoverSeedColor.kt`).
+| Role | Seed is… | Helper | Guarantee |
+|---|---|---|---|
+| **Ink** — eyebrow, dots, progress bar, reader chrome | the *foreground*, on a dark background | `clampSeed(color, onColor)` | ≥4.5:1 vs `onColor`, else accent, else near-white |
+| **Fill** — the hero CTA | the *background*, bearing a label | `clampSeedFill(color)` + `onSeedColor(fill)` | **≥4.58:1, always** |
+| **Ambient** — hero glow | a wash behind everything | blend **75–85% toward `canvas`** | n/a (a dark overlay carries readability) |
+
+All three clamp saturation/lightness into a tasteful band (no neon, no mud).
+
+> ⚠️ **Corrected 2026-07-17.** This section previously gave one rule for both ink and fill —
+> *"enforce ≥4.5:1 against its on-color; if it fails, fall back to `accent` or `onCanvas`"* — and a
+> single `clampSeed(color, onColor)` helper. **That rule is unsatisfiable for a fill bearing a white
+> label:** the accent `#FF6B35` is only **2.84:1** against white, so the chain falls through to
+> `onCanvas` `#F2F3F5` — a near-white button under white text, i.e. invisible. A fill has no fixed
+> on-color to test against, so the on-color must be *derived from the fill* instead. `onSeedColor`
+> returns black or white, whichever contrasts more; because the two contrast curves cross at 4.58:1,
+> that can never fall below WCAG AA for any opaque fill. Pinning a label and bending the fill can,
+> and did.
 
 ---
 
@@ -131,7 +145,17 @@ Tokens (`Spacing.kt`) are fine; the fix is **usage** — today spacing is faked 
   surface**. A single optional soft ambient shadow may be drawn on the image (y+4, blur 16, ~25%
   black) for a "lifted print" feel — never the grey Material card.
 - **Hero:** 20 dp radius.
-- **Sheets/dialogs:** 16 dp (`card`), on `surface #15171C`.
+- **Sheets/dialogs:** `YattaShapes.sheet` (28 dp, top corners only) / `YattaShapes.dialog` (24 dp),
+  on `#15171C`. Reconciled 2026-07-17 by [[unified-controls-plan]]: this line previously said
+  "16 dp (`card`)", but `card` is 12 dp and nothing ever used it here — the sheets were on M3's
+  defaults. 28/24 matches `YattaShapes.panel` (the reader dock) and M3's sheet default.
+- **Buttons:** `YattaShapes.button` — a full pill, 44 dp tall, matching the floating-glass chrome.
+
+> ⚠️ **Token trap.** The `#15171C` above is **`colorScheme.surfaceContainer`**, *not*
+> `colorScheme.surface`. In `ui/theme/Color.kt` the dark scheme maps `surface = Canvas = #0B0C0F`;
+> `#15171C` lives at `surfaceContainer`. Reaching for `colorScheme.surface` here paints a sheet
+> canvas-black and loses it against the background. Same trap for `ListItem`, whose Material default
+> container is `colorScheme.surface` — it must be set transparent inside a sheet.
 
 ---
 

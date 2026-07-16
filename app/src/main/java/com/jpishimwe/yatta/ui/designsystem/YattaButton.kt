@@ -35,10 +35,10 @@ private val ButtonPadding = PaddingValues(horizontal = 24.dp, vertical = 0.dp)
  * single-cover surfaces per the design language's two-tier accent rule (§2).
  *
  * [contentColor] is a parameter rather than derived from [containerColor] because the two CTA sites
- * legitimately disagree: the hero draws **white** over an arbitrary cover-seed fill, while series
- * detail draws `onPrimary` over the accent. Deriving it would silently restyle one of them.
- * Note that §2's `clampSeed` ≥4.5:1 guardrail is still unimplemented — when it lands, here is where
- * a seeded [containerColor] should be clamped against its [contentColor].
+ * legitimately disagree: series detail draws `onPrimary` over the accent, while the hero passes a
+ * cover-seed fill and derives its label from it via
+ * [com.jpishimwe.yatta.ui.designsystem.onSeedColor]. A seeded [containerColor] must always be
+ * clamped by [clampSeedFill] and paired with [onSeedColor] — never passed raw (design-language §2).
  */
 @Composable
 fun YattaPrimaryButton(

@@ -1,14 +1,18 @@
 ---
 type: plan
 feature: unified-controls
-status: planned
+status: implemented
 tags:
   - type/plan
-  - status/planned
+  - status/implemented
   - feature/unified-controls
 ---
 
 # Unified Controls & Surfaces — Plan
+
+> **Status:** implemented 2026-07-17 — see [[unified-controls-design]] for what actually shipped
+> (notably: two sheet composables rather than one, and the `SheetAction` transparency fix that this
+> plan did not anticipate).
 
 ## Context
 
@@ -129,9 +133,10 @@ the same reasoning that made `FloatingGlass.kt` and `SheetAction` work.
 1. **Dialog/sheet radius.** [[design-language-plan]] §5 says "16 dp (`card`)" but the `card` token is
    actually **12 dp** and M3's sheet default is 28 dp — the doc and code already disagree. Plan takes
    sheet 28 / dialog 24 and updates §5 to match. *Non-blocking; one-line flip.*
-2. **`clampSeed` guardrail.** §2 mandates ≥4.5:1 for seed-backed fills; it was never implemented, so
-   the Hero CTA can theoretically produce a low-contrast label. `YattaPrimaryButton` centralizes the
-   one place it would live. Flagged, **not** fixed here — it's a behavior change deserving its own pass.
+2. ~~**`clampSeed` guardrail.** §2 mandates ≥4.5:1 for seed-backed fills; it was never implemented…~~
+   **Wrong — corrected 2026-07-17.** `clampSeed` did exist (`78702ac`); it was simply applied by only
+   1 of 4 seed consumers. `YattaPrimaryButton` did centralize the fix point, and the guardrail landed
+   in a follow-on pass: see [[unified-controls-seed-guardrail]].
 
 ## Verification
 

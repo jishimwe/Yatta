@@ -33,6 +33,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -294,13 +295,16 @@ private fun HeroTextBlock(
 
     val align = if (centered) TextAlign.Center else TextAlign.Start
 
+    // Ink on the hero's dark backdrop — clamped for >= 4.5:1 rather than drawn raw.
+    val inkColor = remember(seedColor) { clampSeed(seedColor) }
+
     Text(
         text = eyebrow,
         style =
             MaterialTheme.typography.labelSmall.copy(
                 fontFamily = HankenGrotesk,
                 fontWeight = FontWeight.Bold,
-                color = seedColor,
+                color = inkColor,
             ),
         textAlign = align,
     )
@@ -344,7 +348,10 @@ private fun HeroCta(
         } else {
             stringResource(R.string.hero_cta_open)
         }
-    // White label rather than `onPrimary`: the fill is an arbitrary cover-seed, not the accent.
+    // The fill is an arbitrary cover-seed, so the label is derived from it rather than pinned to
+    // white — `onSeedColor` guarantees >= 4.58:1, where a hardcoded white label landed near 1.4:1
+    // on pastel seeds (design-language §2 / polish-10 V5).
+    val fill = remember(seedColor) { clampSeedFill(seedColor) }
     YattaPrimaryButton(
         text = label,
         onClick = {
@@ -353,8 +360,8 @@ private fun HeroCta(
                 is HeroPage.SeriesPage -> onSeriesTap(page.series.id)
             }
         },
-        containerColor = seedColor,
-        contentColor = Color.White,
+        containerColor = fill,
+        contentColor = onSeedColor(fill),
     )
 }
 
@@ -383,7 +390,8 @@ private fun HeroBottomStrip(
             CoverProgress(
                 page.comic.progressFraction,
                 modifier = Modifier.weight(1f),
-                color = seedColor,
+                // Ink: a seed-tinted bar over the dark backdrop.
+                color = remember(seedColor) { clampSeed(seedColor) },
             )
             Text(
                 stringResource(
@@ -444,6 +452,8 @@ private fun HeroDots(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // The active dot is a seed-tinted mark on a dark backdrop — ink, not a fill.
+        val dotColor = remember(seedColor) { clampSeed(seedColor) }
         repeat(pageCount) { i ->
             if (i == current) {
                 Box(
@@ -452,7 +462,7 @@ private fun HeroDots(
                             .height(6.dp)
                             .width(24.dp)
                             .clip(RoundedCornerShape(50))
-                            .background(seedColor),
+                            .background(dotColor),
                 )
             } else {
                 Box(
