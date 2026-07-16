@@ -137,10 +137,19 @@ imports/preview as part of the same pass, rather than as a separate cleanup.
 3. ✅ **`ReaderControlSurface.kt`** — replace `TopBarContent`'s `TopAppBar` with the 4-piece cluster;
    delete dead `ReaderBottomBar` + its preview + now-unused imports (`Slider`, etc.); split the
    file if still over budget after the cut.
-4. ⬜ **`PageTracker.kt`** — fragment `NumeralsRow` into 3 floating pieces; extract
-   `HorizontalTrack`/`VerticalTrack`/`ScrubCard` into their own floating rail surface, relocating
-   the `content` (thumbnail-grid) slot onto it; split into `PageTrackerTrack.kt` if needed to stay
-   under ~300 lines. **Still open** — the reader's bottom chrome hasn't been fragmented yet.
+4. ✅ **`PageTracker.kt`** — **shipped 2026-07-16, deliberately diverging from this task as
+   written.** The slab became *one* floating `FloatingGlassPanel` (the "page dock") holding the
+   rail plus the rail's own readouts, rather than 3 independent pills plus a separate rail strip.
+   Rationale (user decision, after reviewing three costed directions — Fragment / Dock / Vanish):
+   this task's own principle is that *things sharing one gesture stay one piece; things
+   independently tappable don't*, and at the bottom only the grid button is tappable — the
+   numerals and "X left" are readouts **of** the rail, so pills for them would float but never be
+   pressed. The identity pill specified here was dropped: the top chrome already shows
+   `seriesVolumeLabel` a screen-height above. The grid button moved **between** the two readouts
+   (user directive) so the row reads position → jump → remaining, mirrored under RTL.
+   `HorizontalTrack`/`VerticalTrack`/`ScrubCard` split to `PageTrackerTrack.kt` (382 + 418 lines —
+   see the design doc on why not under 300). Preceded by a separate material fix: the glass tint
+   was unanchored (see [[polish-15-reader-bottom-chrome-design]]).
 5. ✅ **`SeriesDetailScreenContent.kt`** — add `HazeState` + `hazeSource` on the hero backdrop; swap
    the two bare icons for `FloatingGlassCircle`.
 6. ⬜ **`LibraryScreenContent.kt`** — add `HazeState` + `hazeSource` on the cover-grid content; swap
@@ -165,12 +174,9 @@ None — Haze is already a project dependency (`dev.chrisbanes.haze`), only its 
 
 ## Open questions
 
-- **Inline grid expansion vs. a separate overlay.** This plan keeps today's behavior (the rail
-  surface itself grows upward into the thumbnail grid, exactly like the shared panel does today) —
-  the smallest change that still satisfies "the button row fragments." An alternative is to open
-  the grid as its own overlay/sheet (reusing the already-extracted `PageThumbnailGrid`, as
-  `SeriesPageGridScreen` does) decoupled entirely from the collapsed row. Flagging because
-  fragmenting the row does change the shape it grows out of — worth confirming before Task 4.
+- ~~**Inline grid expansion vs. a separate overlay.**~~ **Resolved by Task 4 shipping as the
+  dock**: the grid still grows in place, now out of the dock panel, so the question of "what shape
+  does it grow out of" answered itself — the dock is a container, so nothing had to be re-homed.
 - **Label format.** Reusing `ComicDisplayName.label()` means the pill occasionally shows a real
   chapter title instead of `"Series — Vol. XX"` (when the filename carries one). If the literal
   `"Series — Vol. XX"` format should always win regardless of filename, that's a smaller
