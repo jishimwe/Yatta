@@ -128,9 +128,22 @@ be hand-rolled rather than themed.
 
 > **Field state.** `FloatingGlassSearchField`'s docs record why it takes a `TextFieldState` and not a
 > hoisted `String`: round-tripping through an async `StateFlow` desynchronises the IME buffer (cursor
-> snaps to 0, fast typing reorders characters). `YattaField` ships **both** overloads. The search
-> field (task 4) uses `TextFieldState` — the VM only needs the query on submit. The edit form keeps
-> the `String` overload for now; see *Deferred*.
+> snaps to 0, fast typing reorders characters).
+>
+> **Corrected during task 2 — `YattaField` ships the `String` overload only.** An earlier draft of
+> this plan called for both overloads, but nothing in this pass would consume a `TextFieldState`
+> one: task 4 migrates the search to `FloatingGlassSearchField`, which already has its own, and the
+> edit form deliberately stays `String` (see *Deferred*). Shipping a second public overload with zero
+> callers is speculative API — it lands **with** the deferred form-state pass, which is the thing
+> that needs it.
+
+> **Label case.** This plan calls `YattaField`'s label an "eyebrow", which would imply the app's
+> existing uppercase-tracked-accent treatment (`SeriesDetailScreenContent`'s "SERIES", the hero's
+> "CONTINUE READING"). It shipped **sentence case**: design language §8 reserves sentence case for
+> "all labels and headers" and makes uppercase eyebrows "the single exception, used only above the
+> hero / sections that warrant an overline". A form field is a label, not an overline, and ten
+> stacked uppercase labels would spend the eyebrow's emphasis on chrome. Position and scale separate
+> label from value; case does not.
 
 ### F · Identity, then actions
 
@@ -207,9 +220,11 @@ shippable groups.
 1. **The `Surface` fix.** `YattaTheme` wraps `content` in `Surface(color = colorScheme.background)`.
    Verify on device: match screen titles appear; reader still `#000000`; library unchanged. Ship
    alone — independently valuable and revertible.
-2. **`YattaField`** in `ui/designsystem/YattaField.kt` — `TextFieldState` **and** `String` overloads,
-   `surfaceVariant` / `YattaShapes.card` / eyebrow label / accent focus ring, + `@Preview` (empty,
-   filled, focused, multi-line).
+2. **`YattaField`** in `ui/designsystem/YattaField.kt` — `String` overload (see the corrections
+   above), `surfaceVariant` / `YattaShapes.card` / sentence-case label / accent focus ring, +
+   `@Preview` (filled, empty+placeholder, focused, multi-line, disabled). ✅ *Done. Builds and lints
+   clean, but has no caller until task 3, so it is not yet observable on device — task 3 is what
+   proves it.*
 3. **Migrate the edit form.** `MetadataFieldSections`' `MetadataTextField` → `YattaField` (`String`
    overload). All ten fields. No layout change.
 
