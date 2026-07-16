@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -33,6 +32,7 @@ import androidx.compose.ui.text.style.TextAlign
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.model.ComicDisplayName
 import com.jpishimwe.yatta.ui.designsystem.Spacing
+import com.jpishimwe.yatta.ui.designsystem.YattaPrimaryButton
 
 @Composable
 fun MetadataMatchReviewContent(
@@ -75,14 +75,13 @@ fun MetadataMatchReviewContent(
                 }
         }
 
-        Button(
+        YattaPrimaryButton(
+            text = stringResource(R.string.metadata_match_write_back),
             onClick = { onEvent(MetadataMatchEvent.ConfirmWriteBack) },
             enabled =
                 !state.isLoading && state.error == null && state.entries.any { !it.entry.skipped },
             modifier = Modifier.fillMaxWidth().padding(Spacing.lg),
-        ) {
-            Text(stringResource(R.string.metadata_match_write_back))
-        }
+        )
     }
 }
 

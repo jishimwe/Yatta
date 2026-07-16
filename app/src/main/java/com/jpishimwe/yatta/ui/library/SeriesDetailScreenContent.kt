@@ -25,13 +25,10 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Book
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -72,6 +69,7 @@ import com.jpishimwe.yatta.ui.designsystem.HeroBackdrop
 import com.jpishimwe.yatta.ui.designsystem.LocalAnimatedVisibilityScope
 import com.jpishimwe.yatta.ui.designsystem.LocalSharedTransitionScope
 import com.jpishimwe.yatta.ui.designsystem.Spacing
+import com.jpishimwe.yatta.ui.designsystem.YattaPrimaryButton
 import com.jpishimwe.yatta.ui.designsystem.YattaShapes
 import com.jpishimwe.yatta.ui.designsystem.rememberCoverSeedColor
 import com.jpishimwe.yatta.ui.designsystem.rememberHeroHeight
@@ -458,26 +456,15 @@ private fun SeriesBottomStrip(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
-        Button(
-            onClick = { onComicTap(featured) },
-            colors =
-                ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                ),
-            shape = RoundedCornerShape(50),
-        ) {
-            Text(
+        YattaPrimaryButton(
+            text =
                 if (isInProgress) {
-                    stringResource(
-                        R.string.series_featured_continue,
-                    )
+                    stringResource(R.string.series_featured_continue)
                 } else {
                     stringResource(R.string.series_featured_start)
                 },
-                fontFamily = HankenGrotesk,
-                fontWeight = FontWeight.SemiBold,
-            )
-        }
+            onClick = { onComicTap(featured) },
+        )
         if (isInProgress) {
             CoverProgress(fraction = featured.progressFraction, modifier = Modifier.weight(1f))
             Text(

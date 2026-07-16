@@ -11,6 +11,15 @@ object YattaShapes {
     val hero = RoundedCornerShape(16.dp)
     val fab = RoundedCornerShape(20.dp)
 
+    /** Every push-button — a full pill, matching the 44dp glass chrome's rounded silhouette. */
+    val button = RoundedCornerShape(percent = 50)
+
+    /** Modal bottom sheets — top corners only; the sheet is anchored to the bottom edge. */
+    val sheet = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+
+    /** Confirmation dialogs. */
+    val dialog = RoundedCornerShape(24.dp)
+
     /** "If you can press it, it's round" (D4) — every interactive glyph over art/backdrop. */
     val action = CircleShape
 

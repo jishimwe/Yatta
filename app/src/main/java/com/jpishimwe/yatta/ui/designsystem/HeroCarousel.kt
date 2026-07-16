@@ -27,8 +27,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Book
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -346,23 +344,18 @@ private fun HeroCta(
         } else {
             stringResource(R.string.hero_cta_open)
         }
-    Button(
+    // White label rather than `onPrimary`: the fill is an arbitrary cover-seed, not the accent.
+    YattaPrimaryButton(
+        text = label,
         onClick = {
             when (page) {
                 is HeroPage.Tome -> onComicTap(page.comic)
                 is HeroPage.SeriesPage -> onSeriesTap(page.series.id)
             }
         },
-        colors = ButtonDefaults.buttonColors(containerColor = seedColor),
-        shape = RoundedCornerShape(50),
-    ) {
-        Text(
-            label,
-            fontFamily = HankenGrotesk,
-            fontWeight = FontWeight.SemiBold,
-            color = Color.White,
-        )
-    }
+        containerColor = seedColor,
+        contentColor = Color.White,
+    )
 }
 
 @Composable

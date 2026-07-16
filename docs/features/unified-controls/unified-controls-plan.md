@@ -15,139 +15,130 @@ tags:
 Yatta's *floating chrome* already speaks one confident language: `FloatingGlassCircle` /
 `FloatingGlassPill` / `FloatingGlassSearchField` (`ui/designsystem/FloatingGlass.kt`) — dark glass,
 a white-16% hairline, a soft shadow, `#F2F3F5` content. Every back-button screen uses it (see
-[[project-floating-glass-chrome]]). The reader's `PageTracker` scrub card and `BoundaryOverpull`
-peek panel are hand-rolled variants of the same recipe.
+[[project-floating-glass-chrome]]).
 
-But that language **stops at the chrome**. Every actual push-button and every popup is still stock
-Material, and each one is styled ad-hoc:
+That language **stops at the chrome**. One layer down, every push-button is stock Material styled
+ad-hoc at its call site:
 
 | Where | Control | Current styling |
 |---|---|---|
-| `HeroCarousel` CTA | `Button` | `containerColor = seedColor`, `RoundedCornerShape(50)`, HankenGrotesk SemiBold, white text |
-| `SeriesDetailScreenContent` CTA | `Button` | `containerColor = primary`, `RoundedCornerShape(50)`, HankenGrotesk SemiBold |
-| `MetadataEditSheetContent` Save | `Button` | fully default (Material shape/color/type) |
-| `MetadataEditSheetContent` Cancel | `TextButton` | default |
-| `SectionHeader` "See all" | `TextButton` | default primary tint, `labelLarge` |
-| `ReaderPage` retry | `FilledTonalButton` | default |
-| `MetadataMatchReviewContent` | `Button` + `OutlinedButton` | default |
-| `ManageLibrariesSheet` remove-confirm | `AlertDialog` + 2× `TextButton` | fully stock Material |
-| `LibraryTopBar` add | `FloatingActionButton` | accent, `YattaShapes.fab`, 44dp (already on-brand) |
+| `HeroCarousel:349` CTA | `Button` | `containerColor = seedColor`, `RoundedCornerShape(50)`, HankenGrotesk SemiBold, **white** label |
+| `SeriesDetailScreenContent:461` CTA | `Button` | `containerColor = primary`, `RoundedCornerShape(50)`, HankenGrotesk SemiBold, **`onPrimary`** label |
+| `MetadataEditSheetContent:145` Save | `Button` | fully default — different shape, fill, *and* font from both CTAs above |
+| `MetadataMatchReviewContent:78` write-back | `Button` | default, full-width |
+| `MetadataEditSheetContent:141` Cancel | `TextButton` | default |
+| `SectionHeader:42` "See all" | `TextButton` | default |
+| `ReaderPage:319` retry | `FilledTonalButton` | default → `secondaryContainer` `#5A2A14` (muddy brown) |
+| `ManageLibrariesSheet:121,129` dialog actions | `TextButton` ×2 | default |
 
-Four bottom sheets (`CoverActionsSheet`, `PageActionsSheet`, `ManageLibrariesSheet`,
-`MetadataEditSheetContent`) each call bare `ModalBottomSheet` and rebuild their own title row.
-`SheetAction` (the row) is shared; the *container and header* are not.
+Two buttons that should be twins (Hero "Resume", Series "Read") are near-duplicates that disagree on
+fill *and* label color; "Save" agrees with neither. Nothing is shared. This is the same drift the
+[[design-language-plan]] was written to stop, now visible in the controls.
 
-The result: the chrome looks designed, but Resume/Read/Save/See-all and every popup read as "plain
-Material" — the same drift the [[design-language-plan]] was written to stop, now visible one layer
-down in the controls.
+**What is *not* broken (corrected during review):** the popups are in far better shape than a first
+pass suggests. `DarkColorScheme` maps every `surfaceContainer*` token to on-brand darks and
+`YattaTypography` is applied globally, so the four `ModalBottomSheet`s and the one `AlertDialog`
+already render dark with Bricolage titles — they are *not* "stock grey." Their real drift is narrow:
+
+1. Sheets and the dialog inherit **different** M3 container defaults (`BottomSheetDefaults` vs
+   `AlertDialogDefaults`), so they don't match each other, and neither is pinned to the
+   [[design-language-plan]] §5 value `#15171C`.
+2. All four sheets **duplicate** the same title + `HorizontalDivider` + `navigationBarsPadding`
+   block. `SheetAction` (the row) is shared; the container and header are not.
+
+So this pass is **mostly a button pass**, plus a small container/DRY fix on the popups.
+
+> **Token trap (verified in `ui/theme/Color.kt`):** the design doc's "`surface` `#15171C`" is **not**
+> `colorScheme.surface`. In code `surface = Canvas = #0B0C0F`; the doc's `#15171C` is
+> **`colorScheme.surfaceContainer`** (`Color.kt:73`). Sheets/dialogs must use `surfaceContainer` —
+> using `surface` would paint them canvas-black and lose them against the background.
 
 ## Scope
 
 **Included:**
-- A small shared **button set** in `ui/designsystem/` — one primary (filled), one secondary (tonal),
-  one text — replacing all seven ad-hoc button call sites so shape, type, fill, and sizing are
-  defined once.
-- A shared **dialog** wrapper (`YattaDialog`) matching the identity — replaces the one stock
-  `AlertDialog`.
-- A shared **bottom-sheet scaffold** (`YattaBottomSheet`) that standardizes the sheet *container*
-  (surface color, top-corner shape, drag handle) and the *title header*, adopted by all four sheets.
-  The existing `SheetAction` rows are kept unchanged.
-- New shape tokens in `YattaShapes` for the pill button and the sheet/dialog corners.
-- Migrating every call site above to the new components.
+- A shared **button set** in `ui/designsystem/YattaButton.kt` — primary (filled pill), tonal
+  (quiet), text — replacing all eight ad-hoc button call sites above.
+- A shared **dialog** wrapper (`YattaDialog`) — pins container/shape and uses the shared text
+  buttons; replaces the one stock `AlertDialog`.
+- A shared **bottom-sheet scaffold** (`YattaBottomSheet`) — pins container/shape and owns the title
+  header; adopted by all four sheets, deleting their duplicated header blocks.
+- New `YattaShapes` tokens: `button`, `sheet`, `dialog`.
 
 **Excluded:**
-- The `FloatingGlass*` chrome itself — it is the established language buttons/dialogs align *with*,
-  not something to replace. No change to `FloatingGlass.kt`.
-- The reader's `PageTracker` scrub card and `BoundaryOverpull` peek panel — bespoke glass chrome
-  over live art; out of scope here (noted as an optional follow-up).
-- The `LibraryTopBar` FAB — already the deliberate single accent primary action per
-  [[design-language-plan]] §6; left as-is (only a radius-token check).
-- Any behavior/logic change. This is a **purely visual + structural** pass: same click handlers,
-  same events, same state. No new dependencies. No light-theme work.
+- `FloatingGlass.kt` — the established chrome language; buttons align *with* it, not replace it.
+- `PageTracker` / `BoundaryOverpull` bespoke glass over live art.
+- `LibraryTopBar`'s FAB — already the deliberate single accent action per [[design-language-plan]] §6.
+- `MetadataMatchReviewContent`'s `OutlinedButton` — **it is a `DropdownMenu` anchor, not a CTA**
+  (`:163`). Converting it to a tonal button would destroy the picker affordance. Left alone.
+- `Checkbox` / `DropdownMenu` / `CircularProgressIndicator` styling; the `LibraryScreenContent:301`
+  rail `Surface`; light theme.
+- Any behavior change. Purely visual/structural: same handlers, same events, same state. No new deps.
 
 ## Approach
 
-**One rule, two materials.** Keep a clean, legible split so the app never looks like two design
-systems fighting:
+**One rule, two materials.** Keep the split legible so the app never looks like two systems fighting:
 
-- **Glass** = floating chrome *over live art* (reader chrome, library top cluster, back buttons).
-  Unchanged.
-- **Surface** = anything *modal over a dimmed scrim* (dialogs, bottom sheets) and any *in-content
-  push-button*. These adopt `surface #15171C` (already the [[design-language-plan]] §5 spec for
-  "sheets, dialogs"), editorial type, and the pill/rounded shapes below.
+- **Glass** = floating chrome *over live art*. Unchanged.
+- **Container** = modal *over a dimmed scrim* (dialogs, sheets) and in-content push-buttons. These
+  pin to `surfaceContainer` `#15171C` and the shapes below.
 
-This is deliberately **not** "glass everything": glass buttons stacked on glass sheets over content
-turn muddy, and filled CTAs (Resume/Read) need a solid accent/seed fill to stay the focal action.
-Glass earns its cost only when there's real art behind it to blur.
+Deliberately **not** "glass everything": glass buttons on glass sheets over content turn muddy, and
+filled CTAs need a solid fill to stay the focal action. Glass earns its cost only when there is real
+art behind it to blur.
 
 **Button spec (codified once):**
 
-| Component | Shape | Fill | Content | Replaces |
+| Component | Shape | Fill | Label | Replaces |
 |---|---|---|---|---|
-| `YattaPrimaryButton` | `YattaShapes.button` (full pill) | `containerColor` param, default `primary`; pass **cover-seed** on single-cover surfaces (§2 two-tier rule) | HankenGrotesk SemiBold, `onPrimary`/white | Hero CTA, Series CTA, Save |
-| `YattaTonalButton` | `YattaShapes.button` | `secondaryContainer` (quiet) | HankenGrotesk Medium | retry, MatchReview secondary |
-| `YattaTextButton` | — | none | accent tint, `labelLarge` | "See all", Cancel, dialog actions |
+| `YattaPrimaryButton` | `YattaShapes.button` (pill) | `containerColor` param, default `primary`; pass **cover-seed** on single-cover surfaces (§2 two-tier rule) | HankenGrotesk SemiBold, `contentColor` param | Hero CTA, Series CTA, Save, write-back |
+| `YattaTonalButton` | `YattaShapes.button` | `tertiaryContainer` `#2A2E36` (neutral) | HankenGrotesk Medium, `onTertiaryContainer` | retry |
+| `YattaTextButton` | — | none | `labelLarge`, `contentColor` param (default `primary`; `error` for destructive) | "See all", Cancel, dialog actions |
 
-Height and horizontal padding are fixed in the components (matching today's ~40dp Material button
-metrics) so callers never re-specify them.
+Height/padding are fixed inside the components so callers never re-specify them.
 
-**Dialog spec:** `YattaDialog` wraps M3 `BasicAlertDialog`/`AlertDialog` with `surface #15171C`,
-`YattaShapes.dialog` corners, a Bricolage title (`titleMedium`), body `bodyMedium`, and
-`YattaTextButton` confirm/dismiss actions. Destructive confirms tint the confirm label with
-`error`.
+**Two deliberate content-color calls:**
+- `YattaPrimaryButton.contentColor` defaults to `onPrimary` but is a **param**, because Hero passes
+  `Color.White` over an arbitrary cover-seed fill while Series wants `onPrimary` over accent. This
+  preserves both looks today rather than silently restyling the Hero. (The doc's `clampSeed` ≥4.5:1
+  guardrail is still unimplemented — out of scope, noted below.)
+- `YattaTonalButton` moves retry off M3's default `secondaryContainer` (`#5A2A14`, a muddy brown) to
+  the neutral `tertiaryContainer`. The reader is true-black; accent is reserved for primary actions.
 
-**Sheet scaffold:** `YattaBottomSheet(title, onDismiss, content)` wraps `ModalBottomSheet` with
-`containerColor = surface`, `shape = YattaShapes.sheet`, the standard `navigationBarsPadding()` +
-bottom inset, and a shared title row (Bricolage `titleMedium` + `HorizontalDivider`). The four
-sheets pass their `SheetAction`/field content into the `content` slot; their bespoke title rows are
-deleted.
-
-**Why a shared component set over per-call-site tweaks:** the current drift exists precisely because
-each button was styled inline. Centralizing means the next screen inherits the language for free and
-there's a single place to evolve it — the same reasoning that made `FloatingGlass.kt` and
-`SheetAction` work.
+**Why a shared set over per-call-site tweaks:** the drift exists *because* each button was styled
+inline. Centralizing means the next screen inherits the language free, with one place to evolve it —
+the same reasoning that made `FloatingGlass.kt` and `SheetAction` work.
 
 ## Tasks
 
-1. **Tokens** — add to `YattaShapes.kt`: `button = RoundedCornerShape(percent = 50)`,
+1. **Tokens** — `YattaShapes`: `button = RoundedCornerShape(percent = 50)`,
    `sheet = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)`, `dialog = RoundedCornerShape(24.dp)`.
-   (Reconcile the §5 "16 dp" note in [[design-language-plan]] — see Open questions.) Build.
-2. **`YattaButton.kt`** — implement `YattaPrimaryButton`, `YattaTonalButton`, `YattaTextButton`
-   with previews. Build.
-3. **`YattaDialog.kt`** — confirmation dialog wrapper with a preview. Build.
-4. **`YattaBottomSheet.kt`** — sheet scaffold (container + title header slot) with a preview. Build.
-5. **Migrate buttons** — repoint Hero CTA, Series CTA, `MetadataEditSheetContent`
-   (Save/Cancel), `SectionHeader`, `ReaderPage` retry, and `MetadataMatchReviewContent` to the new
-   button set. Delete the now-dead `ButtonDefaults`/`RoundedCornerShape(50)` inline styling. Build
-   after each file.
-6. **Migrate the dialog** — `ManageLibrariesSheet`'s remove-confirm `AlertDialog` → `YattaDialog`.
-   Build.
-7. **Migrate the sheets** — `CoverActionsSheet`, `PageActionsSheet`, `ManageLibrariesSheet`,
-   `MetadataEditSheetContent` adopt `YattaBottomSheet`; remove their inline title rows. Build after
-   each.
-8. **Sweep** — `ktlintFormat` / `ktlintCheck`; grep for any remaining raw `Button(`/`TextButton(`/
-   `AlertDialog(`/`ModalBottomSheet(` in feature packages to confirm nothing was missed.
+2. **`YattaButton.kt`** — `YattaPrimaryButton`, `YattaTonalButton`, `YattaTextButton` + preview. Build.
+3. **`YattaDialog.kt`** — confirm-dialog wrapper (`surfaceContainer`, `YattaShapes.dialog`) + preview. Build.
+4. **`YattaBottomSheet.kt`** — scaffold (`surfaceContainer`, `YattaShapes.sheet`, title header) + preview. Build.
+5. **Migrate buttons** — Hero CTA, Series CTA, `MetadataEditSheetContent` (Save/Cancel),
+   `MetadataMatchReviewContent` write-back, `SectionHeader`, `ReaderPage` retry. Drop the dead
+   `ButtonDefaults` / `RoundedCornerShape(50)` / font imports. Build.
+6. **Migrate the dialog** — `ManageLibrariesSheet`'s remove-confirm → `YattaDialog`, confirm label
+   tinted `error`. Build.
+7. **Migrate the sheets** — all four adopt `YattaBottomSheet`; delete their inline header blocks. Build.
+8. **Sweep** — `ktlintFormat` / `ktlintCheck`; grep feature packages for leftover raw
+   `Button(`/`TextButton(`/`AlertDialog(`/`ModalBottomSheet(`.
 
 ## Open questions
 
-1. **Dialog/sheet corner radius.** [[design-language-plan]] §5 says "Sheets/dialogs: 16 dp (`card`)"
-   but the `card` token is actually 12 dp and M3's expressive sheet default is 28 dp. Plan proposes
-   sheet 28 / dialog 24 for a rounder, more current feel and to update §5 to match — **or** hold to
-   a literal 16 dp. *Recommendation: 28/24, update the doc.* Non-blocking; easy to flip.
-2. **Secondary buttons in `MetadataMatchReviewContent`.** It currently mixes `Button` +
-   `OutlinedButton` + a dropdown. Fold the outlined one into `YattaTonalButton`, or add a fourth
-   `YattaOutlinedButton`? *Recommendation: `YattaTonalButton` — avoid a fourth variant unless the
-   outline is load-bearing.*
-3. **Reader chrome follow-up.** Should `PageTracker`/`BoundaryOverpull` be pulled onto the same
-   shared glass primitive in a later pass, or left bespoke? Out of scope here either way.
+1. **Dialog/sheet radius.** [[design-language-plan]] §5 says "16 dp (`card`)" but the `card` token is
+   actually **12 dp** and M3's sheet default is 28 dp — the doc and code already disagree. Plan takes
+   sheet 28 / dialog 24 and updates §5 to match. *Non-blocking; one-line flip.*
+2. **`clampSeed` guardrail.** §2 mandates ≥4.5:1 for seed-backed fills; it was never implemented, so
+   the Hero CTA can theoretically produce a low-contrast label. `YattaPrimaryButton` centralizes the
+   one place it would live. Flagged, **not** fixed here — it's a behavior change deserving its own pass.
 
 ## Verification
 
-- `assembleDebug` succeeds after each task.
-- `ktlintCheck` clean; no raw `Button`/`TextButton`/`AlertDialog`/`ModalBottomSheet` left in feature
-  UI packages (grep).
-- `test` passes (no logic touched; existing UI/VM tests should be unaffected).
-- Manual on a tablet: Hero **Resume** (seed-tinted) and Series **Read** (accent) are pill-shaped and
-  identical in metrics; **Save** in the metadata sheet matches them; all four bottom sheets share one
-  container + title look; the remove-library confirm popup is dark surface (not stock grey) with
-  editorial type; **See all** / **Cancel** are consistent accent text buttons.
+- `assembleDebug` succeeds after each task; `ktlintCheck` clean.
+- `test` passes — no logic touched, and no existing test references these composables (verified).
+- Grep: no raw `Button`/`TextButton`/`AlertDialog`/`ModalBottomSheet` left in feature UI packages
+  (excluding the documented `OutlinedButton` picker).
+- Manual on a tablet: Hero **Resume** (seed) and Series **Read** (accent) are pill-shaped with
+  identical metrics; **Save** matches them; all four sheets share one container + header; the
+  remove-library confirm sits on the same `#15171C` as the sheets with an `error`-tinted confirm.

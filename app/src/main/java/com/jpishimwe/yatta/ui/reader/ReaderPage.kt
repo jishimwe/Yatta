@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,6 +36,7 @@ import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.model.FitMode
 import com.jpishimwe.yatta.model.resolveForSize
 import com.jpishimwe.yatta.reader.PageResult
+import com.jpishimwe.yatta.ui.designsystem.YattaTonalButton
 import kotlinx.coroutines.launch
 import me.saket.telephoto.subsamplingimage.SubSamplingImage
 import me.saket.telephoto.subsamplingimage.rememberSubSamplingImageState
@@ -316,8 +316,6 @@ internal fun PageErrorTile(onRetry: () -> Unit) {
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        FilledTonalButton(onClick = onRetry) {
-            Text(stringResource(R.string.reader_retry))
-        }
+        YattaTonalButton(text = stringResource(R.string.reader_retry), onClick = onRetry)
     }
 }

@@ -18,16 +18,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,14 +36,20 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.ui.designsystem.Spacing
+import com.jpishimwe.yatta.ui.designsystem.YattaBottomSheet
+import com.jpishimwe.yatta.ui.designsystem.YattaPrimaryButton
 import com.jpishimwe.yatta.ui.designsystem.YattaShapes
+import com.jpishimwe.yatta.ui.designsystem.YattaTextButton
 
 /**
- * A near-full-height [ModalBottomSheet] over [MetadataEditForm]'s ten fields, grouped into
- * [IdentitySection] / [CreditsSection] / [ReadingSection]. Opened inline from `SeriesDetailScreen`
- * via [MetadataEditSheet] — see that file for the ViewModel wiring.
+ * A near-full-height sheet over [MetadataEditForm]'s ten fields, grouped into [IdentitySection] /
+ * [CreditsSection] / [ReadingSection]. Opened inline from `SeriesDetailScreen` via
+ * [MetadataEditSheet] — see that file for the ViewModel wiring.
+ *
+ * Uses the thin [YattaBottomSheet] container rather than [YattaActionSheet]: this sheet owns its own
+ * header ([MetadataEditHeader]'s cover thumbnail + close) and applies its own bottom insets on the
+ * action row, so it takes only the shared material and shape.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MetadataEditSheetContent(
     uiState: MetadataEditUiState,
@@ -55,7 +57,7 @@ fun MetadataEditSheetContent(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss, modifier = modifier) {
+    YattaBottomSheet(onDismiss = onDismiss, modifier = modifier) {
         when (uiState) {
             MetadataEditUiState.Loading ->
                 Box(
@@ -138,13 +140,17 @@ private fun MetadataEditSheetBody(
                     .padding(horizontal = Spacing.lg, vertical = Spacing.md),
             horizontalArrangement = Arrangement.End,
         ) {
-            TextButton(onClick = onDismiss, enabled = !state.isSaving) {
-                Text(stringResource(R.string.metadata_edit_cancel))
-            }
+            YattaTextButton(
+                text = stringResource(R.string.metadata_edit_cancel),
+                onClick = onDismiss,
+                enabled = !state.isSaving,
+            )
             Spacer(Modifier.width(Spacing.sm))
-            Button(onClick = { onEvent(MetadataEditEvent.Save) }, enabled = !state.isSaving) {
-                Text(stringResource(R.string.metadata_edit_save))
-            }
+            YattaPrimaryButton(
+                text = stringResource(R.string.metadata_edit_save),
+                onClick = { onEvent(MetadataEditEvent.Save) },
+                enabled = !state.isSaving,
+            )
         }
     }
 }
