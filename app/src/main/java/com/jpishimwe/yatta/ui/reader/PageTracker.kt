@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.sp
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.model.ReadingDirection
 import com.jpishimwe.yatta.model.ReadingMode
+import com.jpishimwe.yatta.ui.designsystem.FloatingGlassPanel
 import com.jpishimwe.yatta.ui.designsystem.GlassContentColor
 import com.jpishimwe.yatta.ui.designsystem.GlassMutedColor
 import com.jpishimwe.yatta.ui.designsystem.LocalReducedMotion
@@ -167,63 +168,60 @@ fun PageTrackerContent(
     val isVertical = readingMode == ReadingMode.WebtoonVertical
 
     Box(modifier = modifier.fillMaxSize()) {
-        // 1. Bottom control panel
+        // 1. The page dock — one floating panel holding the rail and the rail's own readouts.
+        // Inset to the same 18dp gutter as the top chrome so its edge lines up with the back
+        // circle above it, and floated clear of the gesture bar rather than wrapping it.
         Box(
             modifier =
                 Modifier
                     .align(Alignment.BottomCenter)
-                    .fillMaxWidth(),
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 18.dp, vertical = 12.dp),
         ) {
-            ReaderControlSurface(hazeState = hazeState) {
+            FloatingGlassPanel(hazeState = hazeState, modifier = Modifier.fillMaxWidth()) {
+                if (content != null) {
+                    content()
+                    // A thin divider between content and slider
+                    Box(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .height(1.dp)
+                                .background(Color.White.copy(alpha = 0.1f)),
+                    )
+                }
+
                 Column(
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .navigationBarsPadding(),
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    if (content != null) {
-                        content()
-                        // A thin divider between content and slider
-                        Box(
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .height(1.dp)
-                                    .background(Color.White.copy(alpha = 0.1f)),
-                        )
-                    }
+                    // Numerals Row
+                    NumeralsRow(
+                        currentPage = displayPage,
+                        pageCount = pageCount,
+                        direction = direction,
+                        seedColor = seedColor,
+                        onExpand = onExpand,
+                    )
 
-                    Column(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(top = 16.dp, start = 20.dp, end = 20.dp, bottom = 20.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        // Numerals Row
-                        NumeralsRow(
-                            currentPage = displayPage,
-                            pageCount = pageCount,
+                    if (!isVertical) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        // Horizontal track
+                        HorizontalTrack(
+                            animatedFraction = animatedFraction,
+                            isScrubbing = isScrubbing,
+                            lastIndex = lastIndex,
                             direction = direction,
                             seedColor = seedColor,
-                            onExpand = onExpand,
+                            onScrubStateChange = onScrubStateChange,
+                            displayPage = displayPage,
+                            pageCount = pageCount,
+                            readingMode = readingMode,
                         )
-
-                        if (!isVertical) {
-                            Spacer(modifier = Modifier.height(10.dp))
-                            // Horizontal track
-                            HorizontalTrack(
-                                animatedFraction = animatedFraction,
-                                isScrubbing = isScrubbing,
-                                lastIndex = lastIndex,
-                                direction = direction,
-                                seedColor = seedColor,
-                                onScrubStateChange = onScrubStateChange,
-                                displayPage = displayPage,
-                                pageCount = pageCount,
-                                readingMode = readingMode,
-                            )
-                        }
                     }
                 }
             }
@@ -267,19 +265,23 @@ private fun NumeralsRow(
     val isRtl = direction == ReadingDirection.Rtl
     val remaining = (pageCount - currentPage).coerceAtLeast(0)
 
+    // Grid button sits between the two readouts, so the row reads position -> jump -> remaining
+    // in reading order. The two readouts are near enough in width that SpaceBetween lands it
+    // within a couple of dp of the dock's centre without pinning it there.
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (isRtl) {
-            // Trailing group first on left in RTL
-            TrailingGroup(remaining = remaining, seedColor = seedColor, onExpand = onExpand)
+            // Remaining-count leads on the left in RTL; numerals land under the reading hand
+            LeftCountPill(remaining = remaining, seedColor = seedColor)
+            GridButton(onExpand = onExpand)
             NumeralsGroup(currentPage = currentPage, pageCount = pageCount)
         } else {
-            // Numerals group first on left in LTR
             NumeralsGroup(currentPage = currentPage, pageCount = pageCount)
-            TrailingGroup(remaining = remaining, seedColor = seedColor, onExpand = onExpand)
+            GridButton(onExpand = onExpand)
+            LeftCountPill(remaining = remaining, seedColor = seedColor)
         }
     }
 }
@@ -319,50 +321,49 @@ private fun NumeralsGroup(
     }
 }
 
+/**
+ * "X left" pill. Solid seed, not a 12% wash: a wash of the seed is indistinguishable from the
+ * glass beneath it on a bright page. Black ink is safe on any seed because the reader passes its
+ * seed through `clampSeed`, whose guarantee is >= 4.5:1 against black.
+ */
 @Composable
-private fun TrailingGroup(
+private fun LeftCountPill(
     remaining: Int,
     seedColor: Color,
-    onExpand: () -> Unit,
 ) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    Box(
+        modifier =
+            Modifier
+                .background(seedColor, RoundedCornerShape(999.dp))
+                .padding(vertical = 5.dp, horizontal = 11.dp),
+        contentAlignment = Alignment.Center,
     ) {
-        // "X left" pill. Solid seed, not a 12% wash: a wash of the seed is indistinguishable from
-        // the glass beneath it on a bright page. Black ink is safe on any seed because the reader
-        // passes its seed through clampSeed(), which guarantees >= 4.5:1 against black.
-        Box(
-            modifier =
-                Modifier
-                    .background(seedColor, RoundedCornerShape(999.dp))
-                    .padding(vertical = 5.dp, horizontal = 11.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = stringResource(R.string.reader_pages_left, remaining),
-                style =
-                    MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = HankenGrotesk,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 12.sp,
-                    ),
-                color = Color.Black,
-            )
-        }
+        Text(
+            text = stringResource(R.string.reader_pages_left, remaining),
+            style =
+                MaterialTheme.typography.labelMedium.copy(
+                    fontFamily = HankenGrotesk,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 12.sp,
+                ),
+            color = Color.Black,
+        )
+    }
+}
 
-        // Pages grid button
-        IconButton(
-            onClick = onExpand,
-            modifier = Modifier.size(48.dp),
-        ) {
-            Icon(
-                imageVector = Icons.Filled.GridView,
-                contentDescription = stringResource(R.string.reader_page_grid_open),
-                tint = GlassContentColor,
-                modifier = Modifier.size(20.dp),
-            )
-        }
+/** The dock's one independently tappable control — 44dp, matching the chrome module up top. */
+@Composable
+private fun GridButton(onExpand: () -> Unit) {
+    IconButton(
+        onClick = onExpand,
+        modifier = Modifier.size(44.dp),
+    ) {
+        Icon(
+            imageVector = Icons.Filled.GridView,
+            contentDescription = stringResource(R.string.reader_page_grid_open),
+            tint = GlassContentColor,
+            modifier = Modifier.size(20.dp),
+        )
     }
 }
 

@@ -5,6 +5,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -82,8 +84,8 @@ internal val GlassMutedColor = Color.White.copy(alpha = 0.62f)
 /**
  * Shadow → clip → (blur or flat fill) → border, in that order so the shadow draws unclipped
  * and the blur/fill is contained to [shape]. Mirrors the hand-rolled surface already used by
- * [com.jpishimwe.yatta.ui.reader.PageTracker]'s `ScrubCard`, plus the Haze recipe from
- * [com.jpishimwe.yatta.ui.reader.ReaderControlSurface] when [hazeState] is available.
+ * [com.jpishimwe.yatta.ui.reader.PageTracker]'s `ScrubCard`, and is now the single Haze recipe
+ * for all reader chrome when [hazeState] is available.
  */
 private fun Modifier.floatingGlassSurface(
     hazeState: HazeState?,
@@ -163,6 +165,29 @@ fun FloatingGlassPill(
                 ).padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        CompositionLocalProvider(LocalContentColor provides GlassContentColor) {
+            content()
+        }
+    }
+}
+
+/**
+ * Floating glass **panel** — chrome that is one continuous control plus the readouts belonging to
+ * it, rather than a single tappable thing. The reader's page dock is the case this exists for: a
+ * scrub rail is one gesture, and its numerals and remaining-count are that rail's readouts, so
+ * fragmenting them into separate pills would produce pieces that float but cannot be pressed.
+ * Independent controls still get their own [FloatingGlassCircle] / [FloatingGlassPill].
+ *
+ * Intrinsic height, so the panel can grow when content expands into it (the thumbnail grid).
+ */
+@Composable
+fun FloatingGlassPanel(
+    modifier: Modifier = Modifier,
+    hazeState: HazeState? = null,
+    shape: Shape = YattaShapes.panel,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(modifier = modifier.floatingGlassSurface(hazeState, shape)) {
         CompositionLocalProvider(LocalContentColor provides GlassContentColor) {
             content()
         }

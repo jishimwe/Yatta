@@ -15,6 +15,13 @@ object YattaShapes {
     val action = CircleShape
 
     /**
+     * Floating chrome panel — the reader's page dock. Not the pill's 999.dp: a panel has to stay
+     * coherent when it grows tall (the thumbnail grid expands into the dock), and a pill's radius
+     * would read as a lozenge at that height.
+     */
+    val panel = RoundedCornerShape(28.dp)
+
+    /**
      * Cover art in [com.jpishimwe.yatta.ui.designsystem.CoverTitleStyle.Caption] mode — top
      * corners only, square on the bottom so it fuses seamlessly with the caption plate directly
      * beneath it instead of leaving a rounded notch at the seam.

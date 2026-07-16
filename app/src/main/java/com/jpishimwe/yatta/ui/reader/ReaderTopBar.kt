@@ -10,7 +10,6 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -31,7 +30,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -48,40 +46,6 @@ import com.jpishimwe.yatta.ui.designsystem.LocalReducedMotion
 import com.jpishimwe.yatta.ui.designsystem.Motion
 import com.jpishimwe.yatta.ui.theme.YattaTheme
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.HazeStyle
-import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeEffect
-
-/**
- * Glass-backed control surface for reader chrome. When [LocalReducedMotion] is true,
- * transitions degrade to a short fade. Backed by Haze backdrop blur (hardware RenderEffect path
- * on SDK 34); swap [useGlass] to false to fall back to a scrim+gradient with no call-site change.
- */
-@Composable
-fun ReaderControlSurface(
-    hazeState: HazeState,
-    modifier: Modifier = Modifier,
-    useGlass: Boolean = true,
-    content: @Composable BoxScope.() -> Unit,
-) {
-    val glassModifier =
-        if (useGlass) {
-            modifier.hazeEffect(
-                state = hazeState,
-                style =
-                    HazeStyle(
-                        blurRadius = 24.dp,
-                        // Kept in step with FloatingGlass's GlassTint — see the note there on why
-                        // the tint has to floor luminance rather than just darken.
-                        tints = listOf(HazeTint(Color.Black.copy(alpha = 0.72f))),
-                        noiseFactor = 0f,
-                    ),
-            )
-        } else {
-            modifier
-        }
-    Box(modifier = glassModifier, content = content)
-}
 
 @Composable
 fun ReaderTopBar(
@@ -302,23 +266,6 @@ internal fun readerFitModeName(fit: FitMode): String =
             FitMode.Smart -> R.string.reader_fit_smart
         },
     )
-
-@Preview
-@Composable
-private fun ReaderControlSurfacePreview() {
-    YattaTheme {
-        ReaderControlSurface(
-            hazeState = remember { HazeState() },
-            useGlass = false,
-        ) {
-            Text(
-                text = "Controls",
-                color = Color.White,
-                modifier = Modifier.padding(16.dp),
-            )
-        }
-    }
-}
 
 @Preview
 @Composable

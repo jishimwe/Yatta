@@ -48,8 +48,8 @@ import java.io.File
 
 /**
  * Stateless reader surface. All interaction is reported through [onEvent] / [onBack]; pages are
- * fetched via [loadPage] / [loadSpread] / [thumbnailFile]. Chrome uses [ReaderControlSurface]
- * backed by Haze.
+ * fetched via [loadPage] / [loadSpread] / [thumbnailFile]. Chrome is built from the shared
+ * floating-glass primitives, backed by Haze.
  *
  * [getPageFile] provides the full-resolution page file for the share action; defaults to null if
  * not wired (share will silently do nothing).
