@@ -21,23 +21,52 @@ class ReadingModeResolverTest {
         )
 
     @Test
-    fun `expanded window defaults a paged mode to Spread when unpinned`() {
+    fun `expanded landscape window defaults a paged mode to Spread when unpinned`() {
         for (mode in pagedModes) {
             assertEquals(
                 ReadingMode.Spread,
-                resolveReadingMode(WindowWidthSizeClass.EXPANDED, mode, userPinned = false),
+                resolveReadingMode(
+                    WindowWidthSizeClass.EXPANDED,
+                    isLandscape = true,
+                    current = mode,
+                    userPinned = false,
+                ),
             )
         }
     }
 
     @Test
-    fun `medium and compact windows default a paged mode to Single when unpinned`() {
+    fun `expanded portrait window stays Single even when unpinned`() {
+        // A huge tablet (e.g. Tab S11 Ultra) is EXPANDED-width in portrait too; a portrait-shaped
+        // window must not force a cramped two-page spread.
+        for (mode in pagedModes) {
+            assertEquals(
+                ReadingMode.Single,
+                resolveReadingMode(
+                    WindowWidthSizeClass.EXPANDED,
+                    isLandscape = false,
+                    current = mode,
+                    userPinned = false,
+                ),
+            )
+        }
+    }
+
+    @Test
+    fun `medium and compact windows default a paged mode to Single at any aspect`() {
         for (width in listOf(WindowWidthSizeClass.MEDIUM, WindowWidthSizeClass.COMPACT)) {
             for (mode in pagedModes) {
-                assertEquals(
-                    ReadingMode.Single,
-                    resolveReadingMode(width, mode, userPinned = false),
-                )
+                for (landscape in listOf(true, false)) {
+                    assertEquals(
+                        ReadingMode.Single,
+                        resolveReadingMode(
+                            width,
+                            isLandscape = landscape,
+                            current = mode,
+                            userPinned = false,
+                        ),
+                    )
+                }
             }
         }
     }
@@ -46,10 +75,17 @@ class ReadingModeResolverTest {
     fun `a pinned mode is never overridden by the window default`() {
         for (width in allWidths) {
             for (mode in pagedModes + continuousModes) {
-                assertEquals(
-                    mode,
-                    resolveReadingMode(width, mode, userPinned = true),
-                )
+                for (landscape in listOf(true, false)) {
+                    assertEquals(
+                        mode,
+                        resolveReadingMode(
+                            width,
+                            isLandscape = landscape,
+                            current = mode,
+                            userPinned = true,
+                        ),
+                    )
+                }
             }
         }
     }
@@ -58,10 +94,17 @@ class ReadingModeResolverTest {
     fun `continuous modes are left untouched at every width even when unpinned`() {
         for (width in allWidths) {
             for (mode in continuousModes) {
-                assertEquals(
-                    mode,
-                    resolveReadingMode(width, mode, userPinned = false),
-                )
+                for (landscape in listOf(true, false)) {
+                    assertEquals(
+                        mode,
+                        resolveReadingMode(
+                            width,
+                            isLandscape = landscape,
+                            current = mode,
+                            userPinned = false,
+                        ),
+                    )
+                }
             }
         }
     }

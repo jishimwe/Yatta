@@ -4,23 +4,30 @@ import androidx.window.core.layout.WindowWidthSizeClass
 import com.jpishimwe.yatta.model.ReadingMode
 
 /**
- * Resolves the responsive spread⇄single default from the current window width (Pillar A of window
+ * Resolves the responsive spread⇄single default from the current window geometry (Pillar A of window
  * adaptivity).
  *
- * A two-page [ReadingMode.Spread] is only readable in a genuinely wide window, so the spread default
- * is driven by the *window* width size class — never device orientation, which stays "landscape"
- * even in a narrow split-screen window on a landscape-held tablet or a free-form DeX window.
+ * Two portrait comic pages side by side only read well in a window that is both wide *and*
+ * landscape-shaped, so the spread default needs two signals — never device orientation, which stays
+ * "landscape" even in a narrow split-screen window on a landscape-held tablet or a free-form DeX
+ * window:
+ *  - [width] is the *window* width size class. [WindowWidthSizeClass.EXPANDED] (≈≥840dp) is the
+ *    "wide enough for two pages" gate; a narrow split-screen window never reaches it.
+ *  - [isLandscape] is the window aspect (wider than tall). A very large tablet is EXPANDED-width even
+ *    in portrait (e.g. a ~1056dp-wide Tab S11 Ultra held upright); without this gate it would show a
+ *    cramped two-up in portrait, so a portrait-shaped window stays [ReadingMode.Single].
  *
  * The function is deliberately pure so the whole decision is unit-testable away from Compose:
  *  - A [userPinned] mode — an explicit reader-chrome selection, or a mode persisted for this comic —
  *    is always respected; the window default never overrides it.
  *  - Continuous modes ([ReadingMode.WebtoonVertical] / [ReadingMode.ContinuousHorizontal]) are left
- *    alone; only the paged Single⇄Spread pair tracks the window width.
- *  - Otherwise [WindowWidthSizeClass.EXPANDED] (≈≥840dp, where two pages actually fit) ⇒
- *    [ReadingMode.Spread]; MEDIUM/COMPACT ⇒ [ReadingMode.Single].
+ *    alone; only the paged Single⇄Spread pair tracks the window.
+ *  - Otherwise an EXPANDED *and* landscape window ⇒ [ReadingMode.Spread]; anything else ⇒
+ *    [ReadingMode.Single].
  */
 fun resolveReadingMode(
     width: WindowWidthSizeClass,
+    isLandscape: Boolean,
     current: ReadingMode,
     userPinned: Boolean,
 ): ReadingMode {
@@ -28,5 +35,6 @@ fun resolveReadingMode(
     if (current == ReadingMode.WebtoonVertical || current == ReadingMode.ContinuousHorizontal) {
         return current
     }
-    return if (width == WindowWidthSizeClass.EXPANDED) ReadingMode.Spread else ReadingMode.Single
+    val fitsTwoPages = width == WindowWidthSizeClass.EXPANDED && isLandscape
+    return if (fitsTwoPages) ReadingMode.Spread else ReadingMode.Single
 }

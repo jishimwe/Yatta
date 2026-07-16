@@ -10,6 +10,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
+import androidx.compose.material3.adaptive.currentWindowSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -171,17 +172,27 @@ private fun LoadedReader(
             }
     }
 
-    // Window-width-driven spread⇄single default (Pillar A). Device orientation is not window width —
-    // a narrow split-screen / DeX window on a landscape-held tablet must not force a cramped two-page
-    // spread. The resolver leaves a pinned/persisted mode and continuous modes untouched; an auto
-    // switch neither pins nor persists. The current content page is preserved automatically: the
-    // pagers re-init from state.currentPage (SinglePager directly, SpreadPager via slotIndexForPage),
-    // so a mid-read resize holds the reader's place with no extra mapping here.
+    // Window-driven spread⇄single default (Pillar A). Two pages need a wide *and* landscape-shaped
+    // window: EXPANDED width alone isn't enough, because a large tablet (e.g. Tab S11 Ultra) is
+    // EXPANDED-width even held in portrait and would otherwise show a cramped two-up. Device
+    // orientation is not window aspect — a narrow split-screen / DeX window stays "landscape" but
+    // isn't EXPANDED, so the width gate already excludes it. The resolver leaves a pinned/persisted
+    // mode and continuous modes untouched; an auto switch neither pins nor persists. The current
+    // content page is preserved automatically: the pagers re-init from state.currentPage (SinglePager
+    // directly, SpreadPager via slotIndexForPage), so a mid-read resize holds the reader's place.
     val windowWidthSizeClass = currentWindowAdaptiveInfo().windowSizeClass.windowWidthSizeClass
-    LaunchedEffect(windowWidthSizeClass, state.readingMode, state.readingModeUserPinned) {
+    val windowSize = currentWindowSize()
+    val windowIsLandscape = windowSize.width >= windowSize.height
+    LaunchedEffect(
+        windowWidthSizeClass,
+        windowIsLandscape,
+        state.readingMode,
+        state.readingModeUserPinned,
+    ) {
         val resolved =
             resolveReadingMode(
                 width = windowWidthSizeClass,
+                isLandscape = windowIsLandscape,
                 current = state.readingMode,
                 userPinned = state.readingModeUserPinned,
             )
