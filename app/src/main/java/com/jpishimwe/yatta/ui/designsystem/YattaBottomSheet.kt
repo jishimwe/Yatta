@@ -1,0 +1,108 @@
+package com.jpishimwe.yatta.ui.designsystem
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.jpishimwe.yatta.ui.theme.YattaTheme
+
+/**
+ * The bottom-sheet *container* — shape and material only.
+ *
+ * Pins the container to `surfaceContainer`, the design language's `#15171C` "sheets, dialogs" value
+ * (§5). This is **not** `colorScheme.surface` — that is the canvas `#0B0C0F` in this theme, which
+ * would lose the sheet against the background. Pinning it explicitly is also what keeps a sheet and
+ * a [YattaDialog] on the same material; Material's sheet and dialog defaults resolve to *different*
+ * container tokens, which is why they drifted apart.
+ *
+ * Use this directly only for a sheet that owns its own header and insets (the metadata editor's
+ * near-full-height scrolling form). For the common icon-and-label action sheet, use
+ * [YattaActionSheet], which adds the shared header and bottom insets on top of this.
+ *
+ * The `ExperimentalMaterial3Api` opt-in is contained here rather than leaking to every caller: no
+ * experimental type appears in this signature.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun YattaBottomSheet(
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        modifier = modifier,
+        shape = YattaShapes.sheet,
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        content = content,
+    )
+}
+
+/**
+ * The long-press action sheet — [YattaBottomSheet] plus the header, divider, and bottom insets that
+ * `CoverActionsSheet`, `PageActionsSheet`, and `ManageLibrariesSheet` were each rebuilding by hand.
+ * Callers supply only their [SheetAction] rows.
+ */
+@Composable
+fun YattaActionSheet(
+    title: String,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    YattaBottomSheet(onDismiss = onDismiss, modifier = modifier) {
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(bottom = 16.dp),
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp),
+            )
+            HorizontalDivider()
+            content()
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun YattaActionSheetPreview() {
+    // ModalBottomSheet needs a real window, so it can't render in a @Preview. This previews the
+    // header + row composition a caller sees inside the sheet.
+    YattaTheme {
+        Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+            Column(modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
+                Text(
+                    text = "Wind Breaker — Vol. 03",
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp),
+                )
+                HorizontalDivider()
+                SheetAction(
+                    icon = Icons.Filled.Share,
+                    label = "Share",
+                    enabled = true,
+                    onClick = {},
+                )
+            }
+        }
+    }
+}
