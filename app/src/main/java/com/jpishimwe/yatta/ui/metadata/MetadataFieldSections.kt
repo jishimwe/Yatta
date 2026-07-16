@@ -9,7 +9,6 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -17,6 +16,7 @@ import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.model.ReadingDirection
 import com.jpishimwe.yatta.ui.designsystem.SectionHeader
 import com.jpishimwe.yatta.ui.designsystem.Spacing
+import com.jpishimwe.yatta.ui.designsystem.YattaField
 
 /** Title, Series, and Issue/Volume — the fields that identify *which* comic this is. */
 @Composable
@@ -154,6 +154,10 @@ internal fun ReadingSection(
     }
 }
 
+/**
+ * Binds one [MetadataField] to a [YattaField]. Every field on this sheet routes through here, so the
+ * form's material is decided in exactly one place.
+ */
 @Composable
 private fun MetadataTextField(
     field: MetadataField,
@@ -163,10 +167,10 @@ private fun MetadataTextField(
     modifier: Modifier = Modifier,
     singleLine: Boolean = true,
 ) {
-    TextField(
+    YattaField(
         value = value,
         onValueChange = { onFieldChanged(field, it) },
-        label = { Text(stringResource(labelRes)) },
+        label = stringResource(labelRes),
         singleLine = singleLine,
         modifier = modifier.fillMaxWidth(),
     )

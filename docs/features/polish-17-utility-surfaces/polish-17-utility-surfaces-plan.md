@@ -226,7 +226,13 @@ shippable groups.
    clean, but has no caller until task 3, so it is not yet observable on device — task 3 is what
    proves it.*
 3. **Migrate the edit form.** `MetadataFieldSections`' `MetadataTextField` → `YattaField` (`String`
-   overload). All ten fields. No layout change.
+   overload). All ten fields. No layout change. ✅ *Done. Every field routes through the one private
+   `MetadataTextField` wrapper, so this was a single swap. Verified on device: fill measures
+   `(31,33,38)` against `surfaceVariant` `(30,33,39)` — the 1-per-channel delta is this panel's
+   colour transform, which shifts the accent to `(237,116,69)` too; no indicator underline; all
+   eight single-width fields are a uniform 93px (~53dp) whether empty or filled; the focus ring is a
+   3px (~1.7dp) accent edge present only on the focused field, and both focused and unfocused fills
+   start at exactly x=392, so it costs no layout shift.*
 
 **F — sheets**
 
