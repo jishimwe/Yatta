@@ -5,6 +5,7 @@ import android.content.Context
 import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
@@ -19,6 +20,7 @@ import com.jpishimwe.yatta.ui.designsystem.rememberIsReducedMotion
  * - System-driven high-contrast override when the system contrast level is ≥ 0.5 (API 34+, always true here)
  * - Bricolage Grotesque display face + tuned body scale
  * - LocalReducedMotion driven by the system animator duration scale
+ * - A root [Surface], so the canvas and `LocalContentColor` are never inherited from nothing
  * Note: MotionScheme.expressive() is internal in material3 1.4.0; using plain spring fallbacks from Motion.kt.
  */
 @Composable
@@ -49,8 +51,22 @@ fun YattaTheme(
         MaterialTheme(
             colorScheme = colorScheme,
             typography = YattaTypography,
-            content = content,
-        )
+        ) {
+            // A `MaterialTheme` alone provides no container, so `LocalContentColor` keeps Compose's
+            // default — `Color.Black`. Any screen without its own `Surface`/`Scaffold` root therefore
+            // paints every un-colored `Text` black on the near-black canvas: that is why
+            // `MetadataMatchScreen`'s titles were invisible while its hardcoded-`onSurfaceVariant`
+            // subtitles rendered. Sheets escaped it because `ModalBottomSheet` derives `contentColor`
+            // from its container, so the symptom only ever showed on nav destinations.
+            //
+            // This belongs in the theme rather than in each screen: a per-screen fix leaves the next
+            // screen to rediscover the bug. `Surface` also supplies `contentColorFor(background)` =
+            // `onBackground`, which is the actual repair.
+            //
+            // Safe for the reader: `ReaderScreenContent` draws its own `background(Color.Black)`, so
+            // OLED true-black still wins over this `#0B0C0F` root.
+            Surface(color = MaterialTheme.colorScheme.background, content = content)
+        }
     }
 }
 
