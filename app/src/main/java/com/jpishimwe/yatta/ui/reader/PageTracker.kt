@@ -51,6 +51,8 @@ import androidx.compose.ui.unit.sp
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.model.ReadingDirection
 import com.jpishimwe.yatta.model.ReadingMode
+import com.jpishimwe.yatta.ui.designsystem.GlassContentColor
+import com.jpishimwe.yatta.ui.designsystem.GlassMutedColor
 import com.jpishimwe.yatta.ui.designsystem.LocalReducedMotion
 import com.jpishimwe.yatta.ui.theme.BricolageGrotesque
 import com.jpishimwe.yatta.ui.theme.HankenGrotesk
@@ -299,7 +301,7 @@ private fun NumeralsGroup(
                     fontSize = 24.sp,
                     fontFeatureSettings = "tnum",
                 ),
-            color = Color(0xFFF2F3F5),
+            color = GlassContentColor,
             modifier = Modifier.alignByBaseline(),
         )
         Text(
@@ -311,7 +313,7 @@ private fun NumeralsGroup(
                     fontSize = 13.sp,
                     fontFeatureSettings = "tnum",
                 ),
-            color = Color(0xFF6B7079),
+            color = GlassMutedColor,
             modifier = Modifier.alignByBaseline(),
         )
     }
@@ -327,11 +329,13 @@ private fun TrailingGroup(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        // "X left" pill
+        // "X left" pill. Solid seed, not a 12% wash: a wash of the seed is indistinguishable from
+        // the glass beneath it on a bright page. Black ink is safe on any seed because the reader
+        // passes its seed through clampSeed(), which guarantees >= 4.5:1 against black.
         Box(
             modifier =
                 Modifier
-                    .background(seedColor.copy(alpha = 0.12f), RoundedCornerShape(999.dp))
+                    .background(seedColor, RoundedCornerShape(999.dp))
                     .padding(vertical = 5.dp, horizontal = 11.dp),
             contentAlignment = Alignment.Center,
         ) {
@@ -343,7 +347,7 @@ private fun TrailingGroup(
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 12.sp,
                     ),
-                color = seedColor,
+                color = Color.Black,
             )
         }
 
@@ -355,7 +359,7 @@ private fun TrailingGroup(
             Icon(
                 imageVector = Icons.Filled.GridView,
                 contentDescription = stringResource(R.string.reader_page_grid_open),
-                tint = Color(0xFFA8ADB7),
+                tint = GlassContentColor,
                 modifier = Modifier.size(20.dp),
             )
         }
@@ -474,13 +478,13 @@ private fun HorizontalTrack(
                 },
         contentAlignment = Alignment.CenterStart,
     ) {
-        // Base rail (14% white)
+        // Base rail — 42% carries 3:1 against the floored glass; 14% did not survive a white page.
         Box(
             modifier =
                 Modifier
                     .fillMaxWidth()
                     .height(2.dp)
-                    .background(Color.White.copy(alpha = 0.14f)),
+                    .background(Color.White.copy(alpha = 0.42f)),
         )
 
         // Fill rail (cover-seeded)
@@ -624,13 +628,13 @@ private fun VerticalTrack(
                 },
         contentAlignment = Alignment.TopCenter,
     ) {
-        // Base rail (14% white)
+        // Base rail — 42% carries 3:1 against the floored glass; 14% did not survive a white page.
         Box(
             modifier =
                 Modifier
                     .width(2.dp)
                     .fillMaxHeight()
-                    .background(Color.White.copy(alpha = 0.14f)),
+                    .background(Color.White.copy(alpha = 0.42f)),
         )
 
         // Fill rail (cover-seeded from top)

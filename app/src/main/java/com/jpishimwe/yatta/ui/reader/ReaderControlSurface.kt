@@ -71,7 +71,9 @@ fun ReaderControlSurface(
                 style =
                     HazeStyle(
                         blurRadius = 24.dp,
-                        tints = listOf(HazeTint(Color.Black.copy(alpha = 0.55f))),
+                        // Kept in step with FloatingGlass's GlassTint — see the note there on why
+                        // the tint has to floor luminance rather than just darken.
+                        tints = listOf(HazeTint(Color.Black.copy(alpha = 0.72f))),
                         noiseFactor = 0f,
                     ),
             )

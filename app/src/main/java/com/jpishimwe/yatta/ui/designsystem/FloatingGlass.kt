@@ -64,8 +64,20 @@ import dev.chrisbanes.haze.hazeEffect
 private val GlassBorderColor = Color.White.copy(alpha = 0.16f)
 private val GlassFlatColor = Color(0xFF16171B).copy(alpha = 0.72f)
 private val GlassBlurRadius = 24.dp
-private val GlassTint = Color.Black.copy(alpha = 0.55f)
-private val GlassContentColor = Color(0xFFF2F3F5)
+
+/**
+ * The tint has to *floor* the surface's luminance, not merely darken it: comic pages are mostly
+ * white paper, and at 55% this composited to ~#737373 — mid-grey — leaving [GlassContentColor]
+ * at 4.29:1 and anything dimmer illegible. At 72% the surface lands near #474747 on white paper,
+ * which keeps white-alpha content above 4.5:1 on any page.
+ */
+private val GlassTint = Color.Black.copy(alpha = 0.72f)
+
+internal val GlassContentColor = Color(0xFFF2F3F5)
+
+/** Secondary content on glass. An alpha composites *against* the surface, so it holds a fixed
+ * step above it on any backdrop; a fixed grey (the old #6B7079) drifts into it over bright pages. */
+internal val GlassMutedColor = Color.White.copy(alpha = 0.62f)
 
 /**
  * Shadow → clip → (blur or flat fill) → border, in that order so the shadow draws unclipped
