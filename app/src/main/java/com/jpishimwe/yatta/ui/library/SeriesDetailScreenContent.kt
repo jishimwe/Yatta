@@ -25,10 +25,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Book
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -69,6 +65,7 @@ import com.jpishimwe.yatta.ui.designsystem.HeroBackdrop
 import com.jpishimwe.yatta.ui.designsystem.LocalAnimatedVisibilityScope
 import com.jpishimwe.yatta.ui.designsystem.LocalSharedTransitionScope
 import com.jpishimwe.yatta.ui.designsystem.Spacing
+import com.jpishimwe.yatta.ui.designsystem.YattaIcons
 import com.jpishimwe.yatta.ui.designsystem.YattaPrimaryButton
 import com.jpishimwe.yatta.ui.designsystem.YattaShapes
 import com.jpishimwe.yatta.ui.designsystem.rememberCoverSeedColor
@@ -250,7 +247,7 @@ fun SeriesDetailScreenContent(
             modifier = Modifier.align(Alignment.TopStart).statusBarsPadding().padding(Spacing.lg),
         ) {
             Icon(
-                Icons.AutoMirrored.Filled.ArrowBack,
+                YattaIcons.ArrowBack,
                 contentDescription = stringResource(R.string.reader_back),
             )
         }
@@ -262,7 +259,7 @@ fun SeriesDetailScreenContent(
                 modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(Spacing.lg),
             ) {
                 Icon(
-                    Icons.Default.Search,
+                    YattaIcons.Search,
                     contentDescription = stringResource(R.string.metadata_find_action),
                 )
             }
@@ -335,7 +332,7 @@ private fun SeriesHeader(
                         } else {
                             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                 Icon(
-                                    Icons.Default.Book,
+                                    YattaIcons.Book,
                                     contentDescription = null,
                                     modifier = Modifier.size(72.dp),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,

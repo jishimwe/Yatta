@@ -23,10 +23,6 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
@@ -234,7 +230,7 @@ fun FloatingGlassSearchField(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            imageVector = Icons.Default.Search,
+            imageVector = YattaIcons.Search,
             contentDescription = null,
             tint = if (focused) accent else GlassContentColor,
             modifier = Modifier.size(20.dp),
@@ -295,7 +291,7 @@ fun FloatingGlassSearchField(
         ) {
             if (text.isNotEmpty()) {
                 Icon(
-                    imageVector = Icons.Default.Close,
+                    imageVector = YattaIcons.Close,
                     contentDescription = stringResource(R.string.library_search_clear_desc),
                     tint = GlassContentColor,
                     modifier = Modifier.size(20.dp),
@@ -313,7 +309,7 @@ private fun FloatingGlassPreview() {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 FloatingGlassCircle(onClick = {}) {
                     Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        imageVector = YattaIcons.ArrowBack,
                         contentDescription = null,
                     )
                 }

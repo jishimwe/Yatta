@@ -15,11 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.FolderOpen
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
@@ -42,6 +37,7 @@ import com.jpishimwe.yatta.ui.designsystem.FloatingGlassSearchField
 import com.jpishimwe.yatta.ui.designsystem.LocalReducedMotion
 import com.jpishimwe.yatta.ui.designsystem.Motion
 import com.jpishimwe.yatta.ui.designsystem.Spacing
+import com.jpishimwe.yatta.ui.designsystem.YattaIcons
 import com.jpishimwe.yatta.ui.designsystem.YattaShapes
 
 /**
@@ -135,7 +131,7 @@ private fun RestingCluster(
     ) {
         FloatingGlassPill(onClick = onSearchActivate) {
             Icon(
-                imageVector = Icons.Default.Search,
+                imageVector = YattaIcons.Search,
                 contentDescription = null,
                 modifier = Modifier.size(20.dp),
             )
@@ -148,7 +144,7 @@ private fun RestingCluster(
         if (onManageLibraries != null) {
             FloatingGlassCircle(onClick = onManageLibraries) {
                 Icon(
-                    imageVector = Icons.Default.FolderOpen,
+                    imageVector = YattaIcons.FolderOpen,
                     contentDescription = stringResource(R.string.manage_libraries_icon_desc),
                     modifier = Modifier.size(20.dp),
                 )
@@ -156,7 +152,7 @@ private fun RestingCluster(
         }
         FloatingGlassCircle(onClick = onRescan) {
             Icon(
-                imageVector = Icons.Default.Refresh,
+                imageVector = YattaIcons.Refresh,
                 contentDescription = stringResource(R.string.library_rescan_desc),
                 modifier = Modifier.size(20.dp),
             )
@@ -169,7 +165,7 @@ private fun RestingCluster(
             modifier = Modifier.size(44.dp),
         ) {
             Icon(
-                imageVector = Icons.Default.Add,
+                imageVector = YattaIcons.Add,
                 contentDescription = stringResource(R.string.library_add_folder_desc),
                 tint = MaterialTheme.colorScheme.onPrimary,
             )

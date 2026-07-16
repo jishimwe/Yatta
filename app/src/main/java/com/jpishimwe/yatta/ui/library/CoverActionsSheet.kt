@@ -1,19 +1,12 @@
 package com.jpishimwe.yatta.ui.library
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Autorenew
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.ui.designsystem.SheetAction
 import com.jpishimwe.yatta.ui.designsystem.YattaActionSheet
+import com.jpishimwe.yatta.ui.designsystem.YattaIcons
 
 /**
  * Cover long-press actions bottom sheet, mirroring the reader's `PageActionsSheet`. Domain-agnostic
@@ -36,7 +29,7 @@ fun CoverActionsSheet(
             when (item.action) {
                 CoverAction.Info ->
                     SheetAction(
-                        icon = Icons.Filled.Info,
+                        icon = YattaIcons.Info,
                         label = stringResource(R.string.cover_actions_info),
                         enabled = item.enabled,
                         onClick = {},
@@ -45,7 +38,7 @@ fun CoverActionsSheet(
 
                 CoverAction.MarkRead ->
                     SheetAction(
-                        icon = Icons.Filled.CheckCircle,
+                        icon = YattaIcons.MarkRead,
                         label = stringResource(R.string.cover_actions_mark_read),
                         enabled = item.enabled,
                         onClick = {
@@ -56,7 +49,7 @@ fun CoverActionsSheet(
 
                 CoverAction.MarkUnread ->
                     SheetAction(
-                        icon = Icons.Filled.RadioButtonUnchecked,
+                        icon = YattaIcons.MarkUnread,
                         label = stringResource(R.string.cover_actions_mark_unread),
                         enabled = item.enabled,
                         onClick = {
@@ -67,7 +60,7 @@ fun CoverActionsSheet(
 
                 CoverAction.SetAsSeriesCover ->
                     SheetAction(
-                        icon = Icons.Filled.Image,
+                        icon = YattaIcons.Image,
                         label = stringResource(R.string.cover_actions_set_series_cover),
                         enabled = item.enabled,
                         onClick = {
@@ -78,7 +71,7 @@ fun CoverActionsSheet(
 
                 CoverAction.Convert ->
                     SheetAction(
-                        icon = Icons.Filled.Autorenew,
+                        icon = YattaIcons.Convert,
                         label = stringResource(R.string.convert_to_cbz),
                         enabled = item.enabled,
                         onClick = {
@@ -89,7 +82,7 @@ fun CoverActionsSheet(
 
                 CoverAction.EditMetadata ->
                     SheetAction(
-                        icon = Icons.Filled.Edit,
+                        icon = YattaIcons.Edit,
                         label = stringResource(R.string.metadata_edit_action),
                         enabled = item.enabled,
                         onClick = {
@@ -100,7 +93,7 @@ fun CoverActionsSheet(
 
                 CoverAction.RemoveFromLibrary ->
                     SheetAction(
-                        icon = Icons.Filled.Delete,
+                        icon = YattaIcons.Delete,
                         label = stringResource(R.string.cover_actions_remove_from_library),
                         enabled = item.enabled,
                         onClick = {},

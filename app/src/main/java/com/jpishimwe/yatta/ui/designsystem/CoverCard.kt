@@ -11,10 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Book
-import androidx.compose.material.icons.filled.GridView
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -145,7 +141,7 @@ fun CoverCard(
             } else {
                 Box(imageModifier, contentAlignment = Alignment.Center) {
                     Icon(
-                        Icons.Default.Book,
+                        YattaIcons.Book,
                         contentDescription = null,
                         modifier = Modifier.size(40.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -178,7 +174,7 @@ fun CoverCard(
             when (primaryAction) {
                 is CoverPrimaryAction.Read ->
                     CoverActionButton(
-                        icon = Icons.Filled.PlayArrow,
+                        icon = YattaIcons.Play,
                         contentDescription = stringResource(R.string.library_series_read_desc),
                         containerColor = MaterialTheme.colorScheme.primary,
                         iconColor = MaterialTheme.colorScheme.onPrimary,
@@ -188,7 +184,7 @@ fun CoverCard(
 
                 is CoverPrimaryAction.Grid ->
                     CoverActionButton(
-                        icon = Icons.Filled.GridView,
+                        icon = YattaIcons.Grid,
                         contentDescription = stringResource(R.string.reader_page_grid_open),
                         containerColor = Color.Black.copy(alpha = 0.6f),
                         iconColor = Color.White,

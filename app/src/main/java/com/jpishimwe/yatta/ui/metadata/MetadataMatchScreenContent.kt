@@ -14,9 +14,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -33,6 +30,7 @@ import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.model.SeriesMetadata
 import com.jpishimwe.yatta.ui.designsystem.FloatingGlassCircle
 import com.jpishimwe.yatta.ui.designsystem.Spacing
+import com.jpishimwe.yatta.ui.designsystem.YattaIcons
 import com.jpishimwe.yatta.ui.theme.YattaTheme
 
 @Composable
@@ -62,7 +60,7 @@ fun MetadataMatchScreenContent(
                 },
             ) {
                 Icon(
-                    Icons.AutoMirrored.Filled.ArrowBack,
+                    YattaIcons.ArrowBack,
                     contentDescription = stringResource(R.string.reader_back),
                 )
             }
@@ -108,7 +106,7 @@ private fun MetadataSearchContent(
             onValueChange = { onEvent(MetadataMatchEvent.QueryChanged(it)) },
             placeholder = { Text(stringResource(R.string.metadata_match_search_placeholder)) },
             singleLine = true,
-            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+            leadingIcon = { Icon(YattaIcons.Search, contentDescription = null) },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { onEvent(MetadataMatchEvent.Search) }),
             modifier = Modifier.fillMaxWidth(),

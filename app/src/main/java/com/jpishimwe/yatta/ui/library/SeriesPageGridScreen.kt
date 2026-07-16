@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -27,6 +25,7 @@ import com.jpishimwe.yatta.model.Comic
 import com.jpishimwe.yatta.ui.designsystem.FloatingGlassCircle
 import com.jpishimwe.yatta.ui.designsystem.FloatingGlassPill
 import com.jpishimwe.yatta.ui.designsystem.Spacing
+import com.jpishimwe.yatta.ui.designsystem.YattaIcons
 import com.jpishimwe.yatta.ui.reader.PageThumbnailGrid
 import com.jpishimwe.yatta.ui.theme.BricolageGrotesque
 import dev.chrisbanes.haze.hazeSource
@@ -115,7 +114,7 @@ fun SeriesPageGridScreenContent(
         ) {
             FloatingGlassCircle(onClick = onBack, hazeState = hazeState) {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    imageVector = YattaIcons.ArrowBack,
                     contentDescription = stringResource(R.string.reader_back),
                 )
             }

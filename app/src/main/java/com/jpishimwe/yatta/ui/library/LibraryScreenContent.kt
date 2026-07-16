@@ -15,8 +15,6 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Book
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -53,6 +51,7 @@ import com.jpishimwe.yatta.ui.designsystem.HeroKind
 import com.jpishimwe.yatta.ui.designsystem.HeroPage
 import com.jpishimwe.yatta.ui.designsystem.SectionHeader
 import com.jpishimwe.yatta.ui.designsystem.Spacing
+import com.jpishimwe.yatta.ui.designsystem.YattaIcons
 import com.jpishimwe.yatta.ui.designsystem.rememberHeroHeight
 import com.jpishimwe.yatta.ui.theme.YattaTheme
 
@@ -134,7 +133,7 @@ fun LibraryScreenContent(
             LibraryUiState.Empty ->
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     EmptyState(
-                        icon = Icons.Default.Book,
+                        icon = YattaIcons.Book,
                         title = stringResource(R.string.library_empty_title),
                         subtitle = stringResource(R.string.library_empty_subtitle),
                     )
@@ -356,7 +355,7 @@ private fun LibraryGrid(
         if (uiState.series.isEmpty()) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 EmptyState(
-                    icon = Icons.Default.Book,
+                    icon = YattaIcons.Book,
                     title = stringResource(R.string.library_search_empty_title),
                     subtitle =
                         if (uiState.searchQuery.isNotBlank()) {

@@ -115,7 +115,6 @@ dependencies {
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
-    implementation(libs.androidx.compose.material.icons.extended)
 
     // Compose Adaptive (tablet/phone/foldable)
     implementation(libs.androidx.compose.material3.adaptive)

@@ -33,7 +33,6 @@ All dependencies are managed via the Gradle version catalog: `gradle/libs.versio
 | Compose BOM                 | 2026.01.01 | androidx.compose                    | Manages all core Compose versions    |
 | Compose UI / Graphics       | BOM        | androidx.compose.ui                 |                                      |
 | Compose Material 3          | BOM        | androidx.compose.material3          | Use `PrimaryTabRow`, not `TabRow`    |
-| Material Icons Extended     | BOM        | androidx.compose.material           |                                      |
 | Material 3 Adaptive         | 1.2.0      | androidx.compose.material3.adaptive | `adaptive`, `-layout`, `-navigation` — tablet/phone/foldable |
 | Activity Compose            | 1.10.0     | androidx.activity                   | `enableEdgeToEdge()`                 |
 | Lifecycle Runtime KTX       | 2.9.1      | androidx.lifecycle                  |                                      |
@@ -122,6 +121,17 @@ the app is untouched. Verify exact versions via web search when adding them.
 | Apache Commons Compress | CB7 / CBT | 5 | 7-Zip / TAR archives                                                |
 | junrar             | CBR (RAR4) | 5     | **RAR5 is the known gap** — bundle native unrar *and* offer convert-on-import to CBZ |
 | Bundled AVIF / JXL decoder | image codecs | 1 | AVIF decodes natively only on API 31+; JXL has no native decoder — bundle a Coil decoder to honor min SDK |
+
+## Vendored Assets (not Gradle dependencies)
+
+Some assets are checked into the repo rather than pulled as a Gradle dependency — the license
+lives alongside the asset in `licenses/`, and there's nothing to bump in the version catalog.
+
+| Asset | Where | License |
+|---|---|---|
+| Bricolage Grotesque (display typeface) | `app/src/main/res/font/` | `licenses/bricolage-grotesque-OFL.txt` |
+| Hanken Grotesk (body typeface) | `app/src/main/res/font/` | `licenses/hanken-grotesque-OFL.txt` |
+| Phosphor Icons (20 glyphs, converted to VectorDrawables) | `app/src/main/res/drawable/ph_*.xml`, faced by `ui/designsystem/YattaIcons.kt` | `licenses/phosphor-icons-MIT.txt`, pinned at [phosphor-icons/core](https://github.com/phosphor-icons/core) commit `2b75f3ad12b420c9504ef05df8d2564a28f8500e` — see `docs/features/polish-16-phosphor-icons/` |
 
 ## AGP 9 Compatibility Notes
 

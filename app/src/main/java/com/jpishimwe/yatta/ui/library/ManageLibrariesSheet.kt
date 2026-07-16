@@ -1,9 +1,6 @@
 package com.jpishimwe.yatta.ui.library
 
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -25,6 +22,7 @@ import com.jpishimwe.yatta.model.Library
 import com.jpishimwe.yatta.ui.designsystem.SheetAction
 import com.jpishimwe.yatta.ui.designsystem.YattaActionSheet
 import com.jpishimwe.yatta.ui.designsystem.YattaDialog
+import com.jpishimwe.yatta.ui.designsystem.YattaIcons
 
 /**
  * Lists every watched root with a per-root remove (confirmed), plus an entry to add another. The
@@ -70,7 +68,7 @@ fun ManageLibrariesSheet(
                     trailingContent = {
                         IconButton(onClick = { pendingRemoval = library }) {
                             Icon(
-                                Icons.Filled.Delete,
+                                YattaIcons.Delete,
                                 contentDescription =
                                     stringResource(R.string.manage_libraries_remove_desc),
                             )
@@ -81,7 +79,7 @@ fun ManageLibrariesSheet(
         }
 
         SheetAction(
-            icon = Icons.Filled.Add,
+            icon = YattaIcons.Add,
             label = stringResource(R.string.manage_libraries_add),
             enabled = true,
             onClick = {

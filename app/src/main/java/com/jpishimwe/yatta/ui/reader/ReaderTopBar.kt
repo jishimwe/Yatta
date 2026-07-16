@@ -14,9 +14,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -44,6 +41,7 @@ import com.jpishimwe.yatta.ui.designsystem.FloatingGlassCircle
 import com.jpishimwe.yatta.ui.designsystem.FloatingGlassPill
 import com.jpishimwe.yatta.ui.designsystem.LocalReducedMotion
 import com.jpishimwe.yatta.ui.designsystem.Motion
+import com.jpishimwe.yatta.ui.designsystem.YattaIcons
 import com.jpishimwe.yatta.ui.theme.YattaTheme
 import dev.chrisbanes.haze.HazeState
 
@@ -114,7 +112,7 @@ private fun TopBarContent(
         ) {
             FloatingGlassCircle(onClick = onBack, hazeState = hazeState) {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    imageVector = YattaIcons.ArrowBack,
                     contentDescription = stringResource(R.string.reader_back),
                 )
             }
@@ -170,7 +168,7 @@ private fun TopBarContent(
             Box {
                 FloatingGlassCircle(onClick = { menuExpanded = true }, hazeState = hazeState) {
                     Icon(
-                        imageVector = Icons.Filled.MoreVert,
+                        imageVector = YattaIcons.MoreVert,
                         contentDescription = stringResource(R.string.reader_menu_more),
                     )
                 }

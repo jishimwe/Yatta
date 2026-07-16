@@ -16,8 +16,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -45,6 +43,7 @@ import com.jpishimwe.yatta.ui.designsystem.FloatingGlassPanel
 import com.jpishimwe.yatta.ui.designsystem.GlassContentColor
 import com.jpishimwe.yatta.ui.designsystem.GlassMutedColor
 import com.jpishimwe.yatta.ui.designsystem.LocalReducedMotion
+import com.jpishimwe.yatta.ui.designsystem.YattaIcons
 import com.jpishimwe.yatta.ui.theme.BricolageGrotesque
 import com.jpishimwe.yatta.ui.theme.HankenGrotesk
 import com.jpishimwe.yatta.ui.theme.YattaTheme
@@ -348,7 +347,7 @@ private fun GridButton(onExpand: () -> Unit) {
         modifier = Modifier.size(44.dp),
     ) {
         Icon(
-            imageVector = Icons.Filled.GridView,
+            imageVector = YattaIcons.Grid,
             contentDescription = stringResource(R.string.reader_page_grid_open),
             tint = GlassContentColor,
             modifier = Modifier.size(20.dp),

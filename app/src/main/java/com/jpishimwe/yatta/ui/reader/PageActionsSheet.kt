@@ -1,11 +1,6 @@
 package com.jpishimwe.yatta.ui.reader
 
 import android.content.Intent
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Bookmark
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -17,6 +12,7 @@ import androidx.core.content.FileProvider
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.ui.designsystem.SheetAction
 import com.jpishimwe.yatta.ui.designsystem.YattaActionSheet
+import com.jpishimwe.yatta.ui.designsystem.YattaIcons
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -47,7 +43,7 @@ fun PageActionsSheet(
             when (item.action) {
                 is PageAction.Share ->
                     SheetAction(
-                        icon = Icons.Filled.Share,
+                        icon = YattaIcons.Share,
                         label = stringResource(R.string.reader_page_actions_share),
                         enabled = item.enabled,
                         onClick = {
@@ -76,7 +72,7 @@ fun PageActionsSheet(
                     )
                 is PageAction.Info ->
                     SheetAction(
-                        icon = Icons.Filled.Info,
+                        icon = YattaIcons.Info,
                         label = stringResource(R.string.reader_page_actions_info),
                         enabled = item.enabled,
                         onClick = {},
@@ -95,7 +91,7 @@ fun PageActionsSheet(
                     )
                 is PageAction.SetAsCover ->
                     SheetAction(
-                        icon = Icons.Filled.Image,
+                        icon = YattaIcons.Image,
                         label = stringResource(R.string.reader_page_actions_set_cover),
                         enabled = item.enabled,
                         onClick = {
@@ -105,7 +101,7 @@ fun PageActionsSheet(
                     )
                 is PageAction.Bookmark ->
                     SheetAction(
-                        icon = Icons.Filled.Bookmark,
+                        icon = YattaIcons.Bookmark,
                         label = stringResource(R.string.reader_page_actions_bookmark),
                         enabled = item.enabled,
                         onClick = {},

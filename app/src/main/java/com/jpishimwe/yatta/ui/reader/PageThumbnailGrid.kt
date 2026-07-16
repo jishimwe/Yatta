@@ -17,8 +17,6 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -42,6 +40,7 @@ import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.reader.decode.THUMB_TARGET_PX
+import com.jpishimwe.yatta.ui.designsystem.YattaIcons
 import com.jpishimwe.yatta.ui.theme.HankenGrotesk
 import java.io.File
 
@@ -78,7 +77,7 @@ fun PageThumbnailGrid(
                 )
                 IconButton(onClick = onCollapse) {
                     Icon(
-                        imageVector = Icons.Filled.Close,
+                        imageVector = YattaIcons.Close,
                         contentDescription = stringResource(R.string.reader_page_grid_close),
                         tint = Color.White,
                     )
