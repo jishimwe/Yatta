@@ -7,28 +7,54 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.ui.theme.YattaTheme
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
@@ -131,6 +157,117 @@ fun FloatingGlassPill(
     }
 }
 
+/**
+ * Full-width glass search field — the active state of the library search. Built on the same
+ * [floatingGlassSurface] recipe as [FloatingGlassCircle]/[FloatingGlassPill], so its material,
+ * border, and shadow are pixel-identical to the rest of the floating chrome. Deliberately a
+ * *container* (leading icon + [BasicTextField] + trailing count/clear slot): result rows can be
+ * dropped in later without a rewrite.
+ *
+ * The edit buffer is a [TextFieldState] owned by the caller, **not** a hoisted `String`. Keystrokes
+ * therefore apply synchronously in the field itself; the caller observes [state] to drive filtering
+ * one-way. Round-tripping the value back through an async `StateFlow` (as the plain-`String`
+ * overload requires) desynchronises the IME buffer — the cursor snaps to 0 and fast typing reorders
+ * characters — which is exactly what this overload avoids.
+ *
+ * Leave [hazeState] null on screens with no backdrop worth blurring (the library) — it falls back
+ * to the flat translucent fill, exactly like the other primitives. The leading glyph tints to the
+ * accent while the field holds focus. The accent count chip shows only while the text is non-blank
+ * and [matchCount] is known; the clear (×) shows only while the text is non-empty.
+ */
+@Composable
+fun FloatingGlassSearchField(
+    state: TextFieldState,
+    onSearch: () -> Unit,
+    focusRequester: FocusRequester,
+    matchCount: Int?,
+    modifier: Modifier = Modifier,
+    hazeState: HazeState? = null,
+) {
+    var focused by remember { mutableStateOf(false) }
+    val accent = MaterialTheme.colorScheme.primary
+    val text = state.text
+
+    Row(
+        modifier =
+            modifier
+                .height(44.dp)
+                .floatingGlassSurface(hazeState, RoundedCornerShape(999.dp))
+                .padding(start = 16.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = Icons.Default.Search,
+            contentDescription = null,
+            tint = if (focused) accent else GlassContentColor,
+            modifier = Modifier.size(20.dp),
+        )
+        Spacer(Modifier.width(10.dp))
+        BasicTextField(
+            state = state,
+            lineLimits = TextFieldLineLimits.SingleLine,
+            textStyle = MaterialTheme.typography.bodyLarge.copy(color = GlassContentColor),
+            cursorBrush = SolidColor(accent),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            onKeyboardAction = { onSearch() },
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .focusRequester(focusRequester)
+                    .onFocusChanged { focused = it.isFocused },
+            decorator = { innerTextField ->
+                Box(contentAlignment = Alignment.CenterStart) {
+                    if (text.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.library_search_placeholder),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = GlassContentColor.copy(alpha = 0.55f),
+                            maxLines = 1,
+                        )
+                    }
+                    innerTextField()
+                }
+            },
+        )
+        if (text.isNotBlank() && matchCount != null) {
+            val countDesc =
+                pluralStringResource(R.plurals.library_search_match_count, matchCount, matchCount)
+            Box(
+                modifier =
+                    Modifier
+                        .padding(horizontal = 4.dp)
+                        .background(accent, CircleShape)
+                        .padding(horizontal = 9.dp, vertical = 2.dp)
+                        .clearAndSetSemantics { contentDescription = countDesc },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = matchCount.toString(),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onPrimary,
+                )
+            }
+        }
+        IconButton(
+            onClick = {
+                state.clearText()
+                focusRequester.requestFocus()
+            },
+            enabled = text.isNotEmpty(),
+            modifier = Modifier.size(36.dp),
+        ) {
+            if (text.isNotEmpty()) {
+                Icon(
+                    imageVector = Icons.Default.Close,
+                    contentDescription = stringResource(R.string.library_search_clear_desc),
+                    tint = GlassContentColor,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
+    }
+}
+
 @Preview
 @Composable
 private fun FloatingGlassPreview() {
@@ -153,6 +290,22 @@ private fun FloatingGlassPreview() {
                     Text(text = "LTR", style = MaterialTheme.typography.labelLarge)
                 }
             }
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun FloatingGlassSearchFieldPreview() {
+    YattaTheme {
+        Box(modifier = Modifier.background(Color.Black).padding(24.dp).fillMaxWidth()) {
+            FloatingGlassSearchField(
+                state = rememberTextFieldState(initialText = "wind"),
+                onSearch = {},
+                focusRequester = remember { FocusRequester() },
+                matchCount = 3,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }

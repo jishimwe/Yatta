@@ -117,7 +117,12 @@
       "Bash(base64 -w 0 hanken_grotesk_variable.ttf)",
       "Read(//c/Users/ishim/AppData/Local/Temp/claude/C--Users-ishim-AndroidStudioProjects-Yatta/4d1856ad-efea-4942-8ce3-f37ec73d85f0/scratchpad/**)",
       "Artifact",
-      "Bash(./gradlew.bat ktlintCheck test -q)"
+      "Bash(./gradlew.bat ktlintCheck test -q)",
+      "Read(//c/Users/ishim/AppData/Local/Temp/claude/C--Users-ishim-AndroidStudioProjects-Yatta/656d1324-50c6-49f4-b1ad-d7720acd1759/scratchpad/**)",
+      "Bash(python -c ' *)",
+      "PowerShell(.\\\\gradlew.bat ktlintFormat assembleDebug testDebugUnitTest --console=plain 2>&1 | Select-Object -Last 60)",
+      "PowerShell(.\\\\gradlew.bat ktlintCheck --console=plain 2>&1 | Select-Object -Last 15)",
+      "Bash(./gradlew.bat ktlintFormat assembleDebug)"
     ]
   }
 }

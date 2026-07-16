@@ -66,6 +66,7 @@
     <string name="library_search_placeholder">Search series…</string>
     <string name="library_search_close_desc">Close search</string>
     <string name="library_search_icon_desc">Search</string>
+    <string name="library_search_clear_desc">Clear search</string>
     <string name="library_rescan_desc">Re-scan</string>
     <string name="library_add_folder_desc">Add library folder</string>
     <string name="library_scan_failed">Scan failed: %1$s</string>
@@ -83,6 +84,10 @@
     <plurals name="library_page_count_badge">
         <item quantity="one">%1$d page</item>
         <item quantity="other">%1$d pages</item>
+    </plurals>
+    <plurals name="library_search_match_count">
+        <item quantity="one">%1$d series</item>
+        <item quantity="other">%1$d series</item>
     </plurals>
     <string name="series_volume_read_desc">Read</string>
     <string name="library_series_read_desc">Read next volume</string>

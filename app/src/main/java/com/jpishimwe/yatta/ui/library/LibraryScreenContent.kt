@@ -4,13 +4,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -18,21 +15,9 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Book
-import androidx.compose.material.icons.filled.FolderOpen
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DockedSearchBar
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.FloatingActionButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -68,7 +53,6 @@ import com.jpishimwe.yatta.ui.designsystem.HeroKind
 import com.jpishimwe.yatta.ui.designsystem.HeroPage
 import com.jpishimwe.yatta.ui.designsystem.SectionHeader
 import com.jpishimwe.yatta.ui.designsystem.Spacing
-import com.jpishimwe.yatta.ui.designsystem.YattaShapes
 import com.jpishimwe.yatta.ui.designsystem.rememberHeroHeight
 import com.jpishimwe.yatta.ui.theme.YattaTheme
 
@@ -120,7 +104,6 @@ fun selectHeroContent(
     return null
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LibraryScreenContent(
     uiState: LibraryUiState,
@@ -148,7 +131,7 @@ fun LibraryScreenContent(
                     CircularProgressIndicator()
                 }
 
-            LibraryUiState.Empty -> {
+            LibraryUiState.Empty ->
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     EmptyState(
                         icon = Icons.Default.Book,
@@ -156,18 +139,6 @@ fun LibraryScreenContent(
                         subtitle = stringResource(R.string.library_empty_subtitle),
                     )
                 }
-                TopOverlay(
-                    searchActive = searchActive,
-                    searchQuery = "",
-                    onSearchActivate = { searchActive = true },
-                    onSearchClose = { searchActive = false },
-                    onSearchQuery = onSearchQueryChanged,
-                    onRescan = onRescan,
-                    onAddLibraryRoot = onAddLibraryRoot,
-                    onManageLibraries = null,
-                    clusterModifier = Modifier.align(Alignment.TopEnd),
-                )
-            }
 
             is LibraryUiState.Loaded -> {
                 val heroContent =
@@ -221,21 +192,6 @@ fun LibraryScreenContent(
                     )
                 }
 
-                TopOverlay(
-                    searchActive = searchActive,
-                    searchQuery = uiState.searchQuery,
-                    onSearchActivate = { searchActive = true },
-                    onSearchClose = {
-                        searchActive = false
-                        onSearchQueryChanged("")
-                    },
-                    onSearchQuery = onSearchQueryChanged,
-                    onRescan = onRescan,
-                    onAddLibraryRoot = onAddLibraryRoot,
-                    onManageLibraries = { manageLibrariesOpen = true },
-                    clusterModifier = Modifier.align(Alignment.TopEnd),
-                )
-
                 if (manageLibrariesOpen) {
                     ManageLibrariesSheet(
                         libraries = uiState.libraries,
@@ -246,112 +202,26 @@ fun LibraryScreenContent(
                 }
             }
         }
-    }
-}
 
-/**
- * The top-level overlay that is either the pinned cluster (search + menu + add) or, when
- * [searchActive] is true, a full-width search bar. They are mutually exclusive — no z-fighting.
- * [clusterModifier] receives alignment from the caller's BoxScope.
- */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun TopOverlay(
-    searchActive: Boolean,
-    searchQuery: String,
-    onSearchActivate: () -> Unit,
-    onSearchClose: () -> Unit,
-    onSearchQuery: (String) -> Unit,
-    onRescan: () -> Unit,
-    onAddLibraryRoot: () -> Unit,
-    onManageLibraries: (() -> Unit)?,
-    clusterModifier: Modifier = Modifier,
-) {
-    if (searchActive) {
-        DockedSearchBar(
-            query = searchQuery,
-            onQueryChange = onSearchQuery,
-            onSearch = { onSearchClose() },
-            active = true,
-            onActiveChange = { if (!it) onSearchClose() },
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .statusBarsPadding()
-                    .padding(horizontal = Spacing.lg),
-            placeholder = { Text(stringResource(R.string.library_search_placeholder)) },
-            leadingIcon = {
-                IconButton(onClick = onSearchClose) {
-                    Icon(
-                        Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = stringResource(R.string.library_search_close_desc),
-                    )
-                }
-            },
-        ) {}
-    } else {
-        Row(
-            modifier =
-                clusterModifier
-                    .statusBarsPadding()
-                    .padding(Spacing.lg),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
-                shadowElevation = 2.dp,
-                onClick = onSearchActivate,
-            ) {
-                Icon(
-                    Icons.Default.Search,
-                    contentDescription = stringResource(R.string.library_search_icon_desc),
-                    modifier = Modifier.padding(Spacing.sm),
-                    tint = MaterialTheme.colorScheme.onSurface,
-                )
-            }
-            if (onManageLibraries != null) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
-                    shadowElevation = 2.dp,
-                    onClick = onManageLibraries,
-                ) {
-                    Icon(
-                        Icons.Default.FolderOpen,
-                        contentDescription = stringResource(R.string.manage_libraries_icon_desc),
-                        modifier = Modifier.padding(Spacing.sm),
-                        tint = MaterialTheme.colorScheme.onSurface,
-                    )
-                }
-            }
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
-                shadowElevation = 2.dp,
-                onClick = onRescan,
-            ) {
-                Icon(
-                    Icons.Default.Refresh,
-                    contentDescription = stringResource(R.string.library_rescan_desc),
-                    modifier = Modifier.padding(Spacing.sm),
-                    tint = MaterialTheme.colorScheme.onSurface,
-                )
-            }
-            FloatingActionButton(
-                onClick = onAddLibraryRoot,
-                shape = YattaShapes.fab,
-                containerColor = MaterialTheme.colorScheme.primary,
-                elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 2.dp),
-                modifier = Modifier.size(40.dp),
-            ) {
-                Icon(
-                    Icons.Default.Add,
-                    contentDescription = stringResource(R.string.library_add_folder_desc),
-                    tint = MaterialTheme.colorScheme.onPrimary,
-                )
-            }
+        // One hoisted top bar for both Empty and Loaded, drawn above the hero/grid. Loading keeps
+        // just its spinner (no chrome). Manage-libraries is offered only when a library is loaded.
+        if (uiState !is LibraryUiState.Loading) {
+            val loaded = uiState as? LibraryUiState.Loaded
+            LibraryTopBar(
+                searchActive = searchActive,
+                searchQuery = loaded?.searchQuery ?: "",
+                matchCount = loaded?.takeIf { it.searchQuery.isNotBlank() }?.series?.size,
+                onSearchActivate = { searchActive = true },
+                onSearchClose = {
+                    searchActive = false
+                    onSearchQueryChanged("")
+                },
+                onSearchQuery = onSearchQueryChanged,
+                onRescan = onRescan,
+                onAddLibraryRoot = onAddLibraryRoot,
+                onManageLibraries = loaded?.let { { manageLibrariesOpen = true } },
+                modifier = Modifier.align(Alignment.TopStart),
+            )
         }
     }
 }
