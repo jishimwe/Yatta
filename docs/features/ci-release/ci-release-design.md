@@ -37,8 +37,9 @@ is entirely `.github/`, `release.ps1`, and docs.
   `uses: ./.github/workflows/verify.yml`.
 - `.github/workflows/release.yml` (hardened, not rewritten): added a `verify` job
   (`uses: ./.github/workflows/verify.yml`) that `build-and-release` now `needs`; a **Verify tag matches
-  versionName** step (fails the release when `${GITHUB_REF_NAME#v}` ≠ the `versionName` grepped from
-  `app/build.gradle.kts`); a **Verify APK signature** step (`apksigner verify --print-certs` against
+  versionName** step (fails the release when `${GITHUB_REF_NAME#v}` ≠ the `versionName` parsed from
+  `app/build.gradle.kts` via POSIX `sed`, with an explicit "couldn't parse" guard); a **Verify APK
+  signature** step (`apksigner verify --print-certs` against
   the newest installed build-tools); a **Checksum** step (`sha256sum … > SHA256SUMS.txt`); the
   checksum file added to the Release `files:` list; and top-level `concurrency: release-${{ github.ref
   }}` with `cancel-in-progress: false`. All existing keystore-decode / signed-build / cleanup steps
@@ -79,10 +80,16 @@ is entirely `.github/`, `release.ps1`, and docs.
 - **Version stays authoritative in `build.gradle.kts`; CI enforces the tag, doesn't derive it.**
   Deriving `versionName`/`versionCode` from the tag in CI would make a locally built `assembleRelease`
   (the documented fallback loop) report a different version than the CI build of the same commit. The
-  drift gate — grep `versionName`, compare to `${GITHUB_REF_NAME#v}`, fail loudly on mismatch — closes
-  the gap `ship-to-device-design.md` flagged without adding that divergence. `release.ps1` remains the
-  thing that keeps `versionName`/`versionCode`/tag in lockstep locally.
-- **Drift check runs first, before JDK/keystore setup.** Fail fast: a bad tag costs one `grep`, not a
+  drift gate — parse `versionName`, compare to `${GITHUB_REF_NAME#v}`, fail loudly on mismatch —
+  closes the gap `ship-to-device-design.md` flagged without adding that divergence. `release.ps1`
+  remains the thing that keeps `versionName`/`versionCode`/tag in lockstep locally.
+- **The parse is POSIX `sed`, not `grep -P`.** The first version used `grep -oP '…\K…'`; PCRE `grep`
+  aborts with "supports only unibyte and UTF-8 locales" on a non-UTF-8 locale and returns an empty
+  string — which would block *every* release with a confusing mismatch error if a runner ever came up
+  non-UTF-8. Caught locally before any real tag (git-bash here is non-UTF-8, so it reproduced the
+  failure directly). Replaced with `sed -n 's/…versionName…"\([^"]*\)".*/\1/p' | head -n1` plus a
+  `[ -z "$name" ]` guard so a genuine parse failure is an explicit error, not a silent mismatch.
+- **Drift check runs first, before JDK/keystore setup.** Fail fast: a bad tag costs one `sed`, not a
   full toolchain provision + build.
 - **Docs-only `paths-ignore`, with the required-checks caveat documented.** This repo has heavy
   `docs/**`/`.md` churn; `paths-ignore` skips CI only when *every* changed file matches, so mixed

@@ -38,8 +38,15 @@ jobs:
       - name: Verify tag matches versionName
         run: |
           tag="${GITHUB_REF_NAME#v}"
-          name=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts)
+          # POSIX sed, not grep -P: PCRE grep aborts on a non-UTF-8 runner locale and would
+          # silently yield an empty version, blocking every release with a confusing error.
+          name=$(sed -n 's/.*versionName[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' \
+            app/build.gradle.kts | head -n1)
           echo "tag=$tag  versionName=$name"
+          if [ -z "$name" ]; then
+            echo "::error::Could not parse versionName from app/build.gradle.kts"
+            exit 1
+          fi
           if [ "$tag" != "$name" ]; then
             echo "::error::Tag v$tag does not match versionName $name in app/build.gradle.kts"
             exit 1
