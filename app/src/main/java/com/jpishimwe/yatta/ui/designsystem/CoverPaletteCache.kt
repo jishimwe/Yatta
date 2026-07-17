@@ -21,6 +21,14 @@ class CoverPaletteCache
     constructor() {
         private val lru = LruMap<String, Color>(maxSize = 64)
 
+        /**
+         * Non-suspend synchronous read of an already-cached seed, or `null` if [coverPath] hasn't
+         * been analyzed yet. Lets [rememberCoverSeedColor] seed its very first frame correctly on
+         * every warm path (motion-grounding §4) instead of snapping from the theme primary once the
+         * async [seedColorFor] lands.
+         */
+        fun peek(coverPath: String): Color? = lru.get(coverPath)
+
         suspend fun seedColorFor(coverPath: String): Color? {
             lru.get(coverPath)?.let { return it }
             val color = withContext(Dispatchers.Default) { extractColor(coverPath) } ?: return null

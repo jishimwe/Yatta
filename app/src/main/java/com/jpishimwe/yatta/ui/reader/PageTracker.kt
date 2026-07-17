@@ -1,8 +1,7 @@
 package com.jpishimwe.yatta.ui.reader
 
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,6 +42,7 @@ import com.jpishimwe.yatta.ui.designsystem.FloatingGlassPanel
 import com.jpishimwe.yatta.ui.designsystem.GlassContentColor
 import com.jpishimwe.yatta.ui.designsystem.GlassMutedColor
 import com.jpishimwe.yatta.ui.designsystem.LocalReducedMotion
+import com.jpishimwe.yatta.ui.designsystem.Motion
 import com.jpishimwe.yatta.ui.designsystem.YattaIcons
 import com.jpishimwe.yatta.ui.theme.BricolageGrotesque
 import com.jpishimwe.yatta.ui.theme.HankenGrotesk
@@ -98,16 +98,7 @@ fun PageTracker(
 
     val animatedFraction by animateFloatAsState(
         targetValue = currentFraction,
-        animationSpec =
-            if (isScrubbing) {
-                androidx.compose.animation.core
-                    .snap()
-            } else {
-                tween(
-                    durationMillis = if (reducedMotion) 0 else 120,
-                    easing = FastOutSlowInEasing,
-                )
-            },
+        animationSpec = if (isScrubbing || reducedMotion) snap() else Motion.fast,
         label = "page_tracker_fraction",
     )
 

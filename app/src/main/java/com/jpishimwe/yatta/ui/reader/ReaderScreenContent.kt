@@ -2,9 +2,14 @@ package com.jpishimwe.yatta.ui.reader
 
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.PredictiveBackHandler
-import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -36,9 +41,9 @@ import androidx.compose.ui.util.lerp
 import coil3.compose.AsyncImage
 import com.jpishimwe.yatta.model.ReadingMode
 import com.jpishimwe.yatta.reader.PageResult
-import com.jpishimwe.yatta.ui.designsystem.LocalAnimatedVisibilityScope
 import com.jpishimwe.yatta.ui.designsystem.LocalReducedMotion
-import com.jpishimwe.yatta.ui.designsystem.LocalSharedTransitionScope
+import com.jpishimwe.yatta.ui.designsystem.Motion
+import com.jpishimwe.yatta.ui.designsystem.coverSharedElement
 import com.jpishimwe.yatta.ui.theme.YattaTheme
 import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.CancellationException
@@ -73,46 +78,57 @@ fun ReaderScreenContent(
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,
     ) {
-        when (state) {
-            is ReaderUiState.Loading -> {
-                Box(
-                    modifier = Modifier.fillMaxSize().background(Color.Black),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    CircularProgressIndicator()
-                    // Suppress cover overlay for in-place adjacent opens — the shared-element key
-                    // and cover path describe the original comic, not the new one.
-                    if (coverThumbPath != null && !state.isReopening) {
-                        CoverOverlay(
-                            coverPath = coverThumbPath,
-                            sharedElementKey = sharedElementKey,
-                        )
+        // Keyed on the state's class, not the state itself, so a Loaded->Loaded page turn (a new
+        // data-class instance every time) never restarts this transition — only an actual
+        // Loading/Loaded/Error crossing does. The cover melts into page 1 on Motion.effects
+        // instead of a hard `when` cut (motion-grounding §3 hand-off).
+        AnimatedContent(
+            targetState = state,
+            contentKey = { it::class },
+            transitionSpec = { fadeIn(Motion.effects).togetherWith(fadeOut(Motion.effects)) },
+            label = "ReaderStateCrossfade",
+        ) { currentState ->
+            when (currentState) {
+                is ReaderUiState.Loading -> {
+                    Box(
+                        modifier = Modifier.fillMaxSize().background(Color.Black),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        CircularProgressIndicator()
+                        // Suppress cover overlay for in-place adjacent opens — the shared-element
+                        // key and cover path describe the original comic, not the new one.
+                        if (coverThumbPath != null && !currentState.isReopening) {
+                            CoverOverlay(
+                                coverPath = coverThumbPath,
+                                sharedElementKey = sharedElementKey,
+                            )
+                        }
                     }
                 }
-            }
-            is ReaderUiState.Error ->
-                Box(
-                    modifier = Modifier.fillMaxSize().background(Color.Black),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = stringResource(state.messageRes),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = Color.White,
+                is ReaderUiState.Error ->
+                    Box(
+                        modifier = Modifier.fillMaxSize().background(Color.Black),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = stringResource(currentState.messageRes),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = Color.White,
+                        )
+                    }
+                is ReaderUiState.Loaded ->
+                    LoadedReader(
+                        state = currentState,
+                        onEvent = onEvent,
+                        loadPage = loadPage,
+                        loadSpread = loadSpread,
+                        thumbnailFile = thumbnailFile,
+                        spreadLayout = spreadLayout,
+                        onBack = onBack,
+                        getPageFile = getPageFile,
+                        seedColor = seedColor,
                     )
-                }
-            is ReaderUiState.Loaded ->
-                LoadedReader(
-                    state = state,
-                    onEvent = onEvent,
-                    loadPage = loadPage,
-                    loadSpread = loadSpread,
-                    thumbnailFile = thumbnailFile,
-                    spreadLayout = spreadLayout,
-                    onBack = onBack,
-                    getPageFile = getPageFile,
-                    seedColor = seedColor,
-                )
+            }
         }
     }
 }
@@ -213,8 +229,11 @@ private fun LoadedReader(
             progressFlow.collect { backEvent ->
                 gestureState.seekExit(backEvent.progress)
             }
-            // System gesture committed — pop back.
-            onBack()
+            // Committed. A real predictive-back gesture already drove exitProgress near 1 via
+            // seekExit above, so this is a no-op animation; a plain button/three-button back
+            // (no progress events) starts from 0 and plays the same recede here instead of
+            // cutting straight to onBack() (motion-grounding §3 exit symmetry).
+            gestureState.commitExit()
         } catch (_: CancellationException) {
             // System gesture cancelled — spring back.
             scope.launch { gestureState.springBackExit() }
@@ -309,7 +328,9 @@ private fun LoadedReader(
             ReaderTopBar(
                 state = state,
                 hazeState = hazeState,
-                onBack = onBack,
+                // Same recede as drag-dismiss/predictive-back rather than an instant cut to
+                // onBack() (motion-grounding §3 exit symmetry).
+                onBack = { scope.launch { gestureState.commitExit() } },
                 onEvent = onEvent,
                 modifier = Modifier.align(Alignment.TopCenter),
             )
@@ -328,36 +349,31 @@ private fun LoadedReader(
     }
 }
 
-/** Static cover image shown during reader open — the landing surface for the shared-element transition. */
-@OptIn(ExperimentalSharedTransitionApi::class)
+/**
+ * Static cover image shown during reader open — the landing surface for the shared-element
+ * transition. Sized and cropped like a resting [CoverCard] (aspect-locked, [ContentScale.Crop])
+ * rather than [ContentScale.Fit] against the full screen, so the flight never changes the image's
+ * framing at hand-off (motion-grounding §1) — pillarboxed on black instead.
+ */
 @Composable
 private fun CoverOverlay(
     coverPath: String,
     sharedElementKey: Any?,
 ) {
-    val sharedTransitionScope = LocalSharedTransitionScope.current
-    val animatedVisibilityScope = LocalAnimatedVisibilityScope.current
-
-    var imageModifier: Modifier = Modifier.fillMaxSize()
-    if (sharedElementKey != null &&
-        sharedTransitionScope != null &&
-        animatedVisibilityScope != null
+    Box(
+        modifier =
+            Modifier
+                .fillMaxHeight()
+                .aspectRatio(2f / 3f)
+                .coverSharedElement(sharedElementKey),
     ) {
-        with(sharedTransitionScope) {
-            imageModifier =
-                imageModifier.sharedElement(
-                    sharedContentState = rememberSharedContentState(key = sharedElementKey),
-                    animatedVisibilityScope = animatedVisibilityScope,
-                )
-        }
+        AsyncImage(
+            model = coverPath,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize(),
+        )
     }
-
-    AsyncImage(
-        model = coverPath,
-        contentDescription = null,
-        contentScale = ContentScale.Fit,
-        modifier = imageModifier,
-    )
 }
 
 @Preview

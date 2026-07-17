@@ -4,10 +4,6 @@ import android.net.Uri
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,6 +24,7 @@ import androidx.navigation.navArgument
 import com.jpishimwe.yatta.reader.ComicInput
 import com.jpishimwe.yatta.ui.designsystem.LocalAnimatedVisibilityScope
 import com.jpishimwe.yatta.ui.designsystem.LocalSharedTransitionScope
+import com.jpishimwe.yatta.ui.designsystem.YattaTransitions
 import com.jpishimwe.yatta.ui.library.LibraryScreen
 import com.jpishimwe.yatta.ui.library.RecentlyAddedScreen
 import com.jpishimwe.yatta.ui.library.SeriesDetailScreen
@@ -105,7 +102,18 @@ fun YattaNavHost(navController: NavHostController = rememberNavController()) {
     SharedTransitionLayout {
         CompositionLocalProvider(LocalSharedTransitionScope provides this) {
             Box(modifier = Modifier.fillMaxSize()) {
-                NavHost(navController = navController, startDestination = Routes.LIBRARY) {
+                NavHost(
+                    navController = navController,
+                    startDestination = Routes.LIBRARY,
+                    // Fast, quiet fade-through (motion-grounding §0.3): the shared element is the
+                    // only spatial actor in a route change, so this never scales or slides — that
+                    // shrinks the old 700ms double-exposure "two holes" window to a barely-visible
+                    // beat (§2).
+                    enterTransition = { YattaTransitions.routeEnter },
+                    exitTransition = { YattaTransitions.routeExit },
+                    popEnterTransition = { YattaTransitions.routePopEnter },
+                    popExitTransition = { YattaTransitions.routePopExit },
+                ) {
                     composable(Routes.LIBRARY) {
                         CompositionLocalProvider(LocalAnimatedVisibilityScope provides this) {
                             LibraryScreen(
@@ -204,11 +212,11 @@ fun YattaNavHost(navController: NavHostController = rememberNavController()) {
 
                 AnimatedContent(
                     targetState = activeReaderInput,
+                    // The black backdrop fades in/out independently of the shared-element flight
+                    // (motion-grounding §2/§3) — no scale here, which used to fight the shared
+                    // element as a second spatial system moving the same pixels.
                     transitionSpec = {
-                        (
-                            fadeIn(animationSpec = tween(300)) +
-                                scaleIn(initialScale = 0.92f, animationSpec = tween(300))
-                        ).togetherWith(fadeOut(animationSpec = tween(200)))
+                        YattaTransitions.overlayEnter.togetherWith(YattaTransitions.overlayExit)
                     },
                     label = "ReaderOverlay",
                 ) { currentActiveInput ->

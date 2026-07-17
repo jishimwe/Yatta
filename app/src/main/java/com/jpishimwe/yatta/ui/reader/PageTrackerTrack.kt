@@ -1,9 +1,8 @@
 package com.jpishimwe.yatta.ui.reader
 
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -40,6 +39,7 @@ import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.model.ReadingDirection
 import com.jpishimwe.yatta.model.ReadingMode
 import com.jpishimwe.yatta.ui.designsystem.LocalReducedMotion
+import com.jpishimwe.yatta.ui.designsystem.Motion
 import com.jpishimwe.yatta.ui.theme.BricolageGrotesque
 import com.jpishimwe.yatta.ui.theme.HankenGrotesk
 import kotlin.math.roundToInt
@@ -69,21 +69,13 @@ internal fun HorizontalTrack(
 
     val fillHeight by animateDpAsState(
         targetValue = if (isScrubbing) 3.dp else 2.dp,
-        animationSpec =
-            tween(
-                durationMillis = if (reducedMotion) 0 else 120,
-                easing = FastOutSlowInEasing,
-            ),
+        animationSpec = if (reducedMotion) snap() else Motion.fastDp,
         label = "horizontal_track_fill_height",
     )
 
     val cardAlpha by animateFloatAsState(
         targetValue = if (isScrubbing) 1f else 0f,
-        animationSpec =
-            tween(
-                durationMillis = if (reducedMotion) 0 else 120,
-                easing = FastOutSlowInEasing,
-            ),
+        animationSpec = if (reducedMotion) snap() else Motion.fast,
         label = "horizontal_track_card_alpha",
     )
 
@@ -243,21 +235,13 @@ internal fun VerticalTrack(
 
     val fillWidth by animateDpAsState(
         targetValue = if (isScrubbing) 3.dp else 2.dp,
-        animationSpec =
-            tween(
-                durationMillis = if (reducedMotion) 0 else 120,
-                easing = FastOutSlowInEasing,
-            ),
+        animationSpec = if (reducedMotion) snap() else Motion.fastDp,
         label = "vertical_track_fill_width",
     )
 
     val cardAlpha by animateFloatAsState(
         targetValue = if (isScrubbing) 1f else 0f,
-        animationSpec =
-            tween(
-                durationMillis = if (reducedMotion) 0 else 120,
-                easing = FastOutSlowInEasing,
-            ),
+        animationSpec = if (reducedMotion) snap() else Motion.fast,
         label = "vertical_track_card_alpha",
     )
 

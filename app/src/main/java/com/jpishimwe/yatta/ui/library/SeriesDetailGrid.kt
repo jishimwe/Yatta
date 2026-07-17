@@ -134,6 +134,7 @@ internal fun SeriesDetailGrid(
                 CoverCard(
                     coverPath = cwp.comic.coverThumbPath,
                     title = ComicDisplayName.label(cwp.comic, series?.name),
+                    sharedElementKey = "comic-cover-${cwp.comic.comicHash}",
                     progressFraction = cwp.progressFraction,
                     badgeLabel = badgeLabel,
                     completed = cwp.progress?.completed == true,

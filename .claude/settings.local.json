@@ -129,7 +129,8 @@
       "PowerShell($adb = \"$env:LOCALAPPDATA\\\\Android\\\\Sdk\\\\platform-tools\\\\adb.exe\"; & $adb install -r app\\\\build\\\\outputs\\\\apk\\\\debug\\\\app-debug.apk 2>&1 | Select-Object -Last 5)",
       "Bash(curl -s \"https://search.maven.org/solrsearch/select?q=g:%22com.adamglin%22&core=gav&rows=40&wt=json\")",
       "WebFetch(domain:raw.githubusercontent.com)",
-      "Bash(gh api *)"
+      "Bash(gh api *)",
+      "Bash(./gradlew.bat ktlintCheck testDebugUnitTest)"
     ]
   }
 }

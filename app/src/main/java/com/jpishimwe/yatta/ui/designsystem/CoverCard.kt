@@ -1,6 +1,5 @@
 package com.jpishimwe.yatta.ui.designsystem
 
-import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
@@ -87,7 +86,6 @@ sealed interface CoverPrimaryAction {
  * unmatched volumes). It is a border on the existing art shape, not an extra ring outside it, so it
  * costs no layout: a grid of outlined and un-outlined cards stays on one baseline.
  */
-@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun CoverCard(
     coverPath: String?,
@@ -106,9 +104,6 @@ fun CoverCard(
     onClick: () -> Unit = {},
     onLongClick: (() -> Unit)? = null,
 ) {
-    val sharedTransitionScope = LocalSharedTransitionScope.current
-    val animatedVisibilityScope = LocalAnimatedVisibilityScope.current
-
     Column(
         modifier =
             modifier
@@ -130,19 +125,8 @@ fun CoverCard(
                     .clip(artShape)
                     .background(MaterialTheme.colorScheme.surfaceVariant),
         ) {
-            var imageModifier: Modifier = Modifier.fillMaxSize()
-            if (sharedElementKey != null &&
-                sharedTransitionScope != null &&
-                animatedVisibilityScope != null
-            ) {
-                with(sharedTransitionScope) {
-                    imageModifier =
-                        imageModifier.sharedElement(
-                            sharedContentState = rememberSharedContentState(key = sharedElementKey),
-                            animatedVisibilityScope = animatedVisibilityScope,
-                        )
-                }
-            }
+            val imageModifier: Modifier =
+                Modifier.fillMaxSize().coverSharedElement(sharedElementKey, artShape)
 
             if (coverPath != null) {
                 AsyncImage(

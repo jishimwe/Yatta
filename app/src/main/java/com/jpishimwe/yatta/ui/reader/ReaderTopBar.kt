@@ -1,8 +1,6 @@
 package com.jpishimwe.yatta.ui.reader
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -31,7 +29,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.model.FitMode
@@ -54,18 +51,17 @@ fun ReaderTopBar(
     modifier: Modifier = Modifier,
 ) {
     val reducedMotion = LocalReducedMotion.current
-    val slideSpec = spring<IntOffset>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 400f)
     val enterTransition =
         if (reducedMotion) {
             fadeIn(tween(150))
         } else {
-            fadeIn(Motion.effects) + slideInVertically(slideSpec) { -it }
+            fadeIn(Motion.effects) + slideInVertically(Motion.spatialIntOffset) { -it }
         }
     val exitTransition =
         if (reducedMotion) {
             fadeOut(tween(150))
         } else {
-            fadeOut(Motion.effects) + slideOutVertically(slideSpec) { -it }
+            fadeOut(Motion.effects) + slideOutVertically(Motion.spatialIntOffset) { -it }
         }
 
     AnimatedVisibility(

@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.jpishimwe.yatta.ui.designsystem.Motion
 
 /**
  * Shared gesture state scoped to [LoadedReader] via [LocalReaderGestureState]. Holds the
@@ -94,6 +95,20 @@ class ReaderGestureState(
         animate(exitProgress, 0f, animationSpec = spring(stiffness = 300f)) { v, _ ->
             exitProgress = v
         }
+    }
+
+    /**
+     * Plays the same recede — scale down, round the corners, fade — that a committed drag-dismiss
+     * or predictive-back gesture already produces via [exitProgress], then fires [onDismiss].
+     * Used by button-back and by a non-gesture (three-button/no predictive-back-info) system back,
+     * so every exit reads as one (motion-grounding §3). A no-op animation when [exitProgress] is
+     * already near 1 — a real predictive-back gesture that drove it there via [seekExit].
+     */
+    suspend fun commitExit() {
+        animate(exitProgress, 1f, animationSpec = Motion.spatial) { v, _ ->
+            exitProgress = v
+        }
+        onDismiss()
     }
 
     /**

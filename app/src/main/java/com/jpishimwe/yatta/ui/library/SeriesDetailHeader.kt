@@ -1,6 +1,5 @@
 package com.jpishimwe.yatta.ui.library
 
-import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,12 +38,11 @@ import com.jpishimwe.yatta.model.ComicWithProgress
 import com.jpishimwe.yatta.model.Series
 import com.jpishimwe.yatta.ui.designsystem.CoverProgress
 import com.jpishimwe.yatta.ui.designsystem.HeroBackdrop
-import com.jpishimwe.yatta.ui.designsystem.LocalAnimatedVisibilityScope
-import com.jpishimwe.yatta.ui.designsystem.LocalSharedTransitionScope
 import com.jpishimwe.yatta.ui.designsystem.Spacing
 import com.jpishimwe.yatta.ui.designsystem.YattaIcons
 import com.jpishimwe.yatta.ui.designsystem.YattaPrimaryButton
 import com.jpishimwe.yatta.ui.designsystem.YattaShapes
+import com.jpishimwe.yatta.ui.designsystem.coverSharedElement
 import com.jpishimwe.yatta.ui.designsystem.rememberHeroHeight
 import com.jpishimwe.yatta.ui.theme.BricolageGrotesque
 import com.jpishimwe.yatta.ui.theme.HankenGrotesk
@@ -58,7 +56,6 @@ import dev.chrisbanes.haze.hazeSource
  * pinning — the art is the interface, and a header that never leaves is a header that never stops
  * costing rows.
  */
-@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 internal fun SeriesHeader(
     series: Series?,
@@ -68,8 +65,6 @@ internal fun SeriesHeader(
     hazeState: HazeState,
     topInset: Dp = 0.dp,
 ) {
-    val sharedTransitionScope = LocalSharedTransitionScope.current
-    val animatedVisibilityScope = LocalAnimatedVisibilityScope.current
     val seriesId = series?.id
     val heroHeight = rememberHeroHeight()
     val coverWidth = (heroHeight - topInset) * (2f / 3f)
@@ -90,38 +85,34 @@ internal fun SeriesHeader(
                     horizontalArrangement = Arrangement.spacedBy(Spacing.xl),
                 ) {
                     val coverPath = featured?.comic?.coverThumbPath ?: series?.coverThumbPath
-                    var imageModifier: Modifier =
-                        Modifier
-                            .padding(top = topInset)
-                            .fillMaxHeight()
-                            .aspectRatio(2f / 3f)
-                            .clip(YattaShapes.cover)
-                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                    val sharedElementKey = seriesId?.let { "series-cover-$it" }
 
-                    if (seriesId != null &&
-                        sharedTransitionScope != null &&
-                        animatedVisibilityScope != null
+                    // Background/placeholder clip lives on this outer Box; the shared-element
+                    // image below carries its own resting clip via coverSharedElement, so flight
+                    // and rest are the same shape by construction (motion-grounding §0.4).
+                    Box(
+                        modifier =
+                            Modifier
+                                .padding(top = topInset)
+                                .fillMaxHeight()
+                                .aspectRatio(2f / 3f)
+                                .clip(YattaShapes.cover)
+                                .background(MaterialTheme.colorScheme.surfaceVariant),
                     ) {
-                        with(sharedTransitionScope) {
-                            imageModifier =
-                                imageModifier.sharedElement(
-                                    sharedContentState =
-                                        rememberSharedContentState(key = "series-cover-$seriesId"),
-                                    animatedVisibilityScope = animatedVisibilityScope,
-                                )
-                        }
-                    }
-
-                    Box(modifier = imageModifier) {
+                        val imageModifier =
+                            Modifier.fillMaxSize().coverSharedElement(
+                                sharedElementKey,
+                                YattaShapes.cover,
+                            )
                         if (coverPath != null) {
                             AsyncImage(
                                 model = coverPath,
                                 contentDescription = series?.name,
                                 contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize(),
+                                modifier = imageModifier,
                             )
                         } else {
-                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Box(imageModifier, contentAlignment = Alignment.Center) {
                                 Icon(
                                     YattaIcons.Book,
                                     contentDescription = null,

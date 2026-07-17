@@ -246,7 +246,19 @@ Before marking any work complete:
   split from `MetadataMatchState`, `ToggleSeriesOnly` → batch `SetSeriesOnlyForAll` — see
   [[polish-17-utility-surfaces-design]]; **never run on a device — no emulator in the implementing
   session — and it surfaced a real `VolumeMatcher` bug: 1 of 27 volumes match despite correct issue
-  numbers**).
+  numbers**), Motion Grounding (six-rule motion grammar folded into
+  [[design-language-plan]] §7; `Motion.kt` gains `spatialRect`/`spatialIntOffset`/`effectsIntSize`/
+  `effectsColor`/`fastDp`; new `CoverSharedElement.kt` (`Modifier.coverSharedElement`) fixes the
+  shared-element corner-pop by clipping the in-flight overlay to the resting shape, adopted by
+  `CoverCard`/`SeriesHeader`/`HeroCoverThumb`/reader `CoverOverlay`; new `YattaTransitions.kt`
+  (`routeEnter/Exit`, `overlayEnter/Exit`, `chromeIn/Out`) replaces navigation-compose's 700 ms
+  default cross-fade and the reader-overlay's scale-fighting-shared-element transition; reader
+  `Loading→Loaded` crossfade + `ReaderGestureState.commitExit()` unifies button-back/gesture-back/
+  drag-down into one recede; library `Loading` gets a structural `LibrarySkeleton()`, hero backdrop
+  gets a Coil crossfade + synchronous `CoverPaletteCache.peek()` seed; `comic-cover-$hash` family
+  completed (volume cards, continue-reading hero tome) — see [[motion-grounding-design]]; **never
+  run on a device — no emulator in the implementing session — the 7-item manual choreography
+  checklist is still outstanding**).
 - **Next**: Phase 4 — window adaptivity (spread/single by window width, list-detail scaffold, keyboard navigation, resize survival). See [[window-adaptivity-plan]].
 - **After Phase 4**: rest of Phase 5 — breadth & power features, split into five independently-shippable
   feature plans: [[archive-formats-plan]] (CBR/CB7/CBT, ✅ shipped — see [[archive-formats-design]]),

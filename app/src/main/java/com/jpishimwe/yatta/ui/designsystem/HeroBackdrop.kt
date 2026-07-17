@@ -16,6 +16,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.BlurredEdgeTreatment
@@ -25,9 +26,12 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
+import coil3.request.crossfade
 import com.jpishimwe.yatta.ui.theme.YattaTheme
 
 /**
@@ -73,10 +77,20 @@ fun HeroBackdrop(
     val backdropScale = if (reducedMotion) 1.20f else driftScale
     val backdropOffsetX = if (reducedMotion) 0.dp else driftX.dp
     val bgColor = MaterialTheme.colorScheme.background
+    val context = LocalContext.current
 
     Box(modifier = modifier.fillMaxSize()) {
         AsyncImage(
-            model = coverPath,
+            // Crossfades onto the seed-glow underlay below instead of popping in bare
+            // (motion-grounding §4) — the raw background is never visible while this decodes.
+            model =
+                remember(coverPath, context) {
+                    ImageRequest
+                        .Builder(context)
+                        .data(coverPath)
+                        .crossfade(200)
+                        .build()
+                },
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier =

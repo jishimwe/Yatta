@@ -192,9 +192,45 @@ Tokens (`Spacing.kt`) are fine; the fix is **usage** — today spacing is faked 
 
 ## 7. Motion
 
-Reuse `designsystem/Motion.kt` (`spatial` / `effects` / `fast` springs). Keep shared-element
-cover→reader and grid→detail. `LocalReducedMotion` degrades slides to short fades. No new motion
-work — just don't regress it.
+Reuse `designsystem/Motion.kt` (`spatial` / `effects` / `fast` springs, plus their typed
+variants — `spatialRect`/`spatialIntOffset`/`effectsIntSize`/`effectsColor`/`fastDp`). Keep
+shared-element cover→reader and grid→detail. `LocalReducedMotion` degrades slides to short fades.
+
+**The six-rule grammar** (motion-grounding, see `motion-grounding-design.md`), enforced across
+`ui/`:
+
+1. **Spatial motion is a spring; only `Motion` springs.** Anything that moves or resizes (shared
+   elements, slides, the reader recede) uses `Motion.spatial` (or a typed variant). Fades and
+   color use `Motion.effects`. Micro-feedback (press, scrub card) uses `Motion.fast`.
+2. **No `LinearEasing` on finite animations.** Linear is reserved for infinite ambient loops (the
+   hero backdrop's drift), where there is no arrival to ease into.
+3. **Screens don't cross-fade slowly; elements carry the story.** Route-level fades are fast
+   (`Motion.effects`, ~150–250 ms) and quiet; the shared element is the only spatial actor. A
+   route change with no shared element is a fast fade-through, never a slow double-exposure.
+4. **Every flight is clipped.** A cover in flight keeps its resting corner radius via
+   `clipInOverlayDuringTransition` — shape is part of the element's identity. Use
+   `Modifier.coverSharedElement(key, shape)` (`designsystem/CoverSharedElement.kt`) rather than a
+   hand-rolled `sharedElement` block; it bundles the flight clip with the matching resting clip.
+5. **Nothing arrives naked.** Async content (cover bitmaps, palette colors, DB-driven sections)
+   lands on a placeholder that is already the right size and roughly the right color, and
+   fades/settles in — never pops into empty space.
+6. **Reduced motion collapses to fast fades.** Every rule above degrades to a short fade when
+   `LocalReducedMotion` is set; shared-element modifiers are skipped entirely
+   (`coverSharedElement` and `YattaTransitions.chromeIn/chromeOut` do this internally).
+
+**Shared-element key families** — two, never mixed:
+- `series-cover-$seriesId` — library grid ↔ series header.
+- `comic-cover-$comicHash` — volume card / continue-reading hero tome ↔ reader cover overlay.
+
+A key is only assigned where at most one live source can hold it at a time. Content that can be
+visible in two places at once (the recently-added rail vs. the grid below it; the hero's
+series-of-the-day vs. the grid below it) stays keyless by design — a fast fade-through, not a
+missing feature.
+
+`YattaTransitions` (`designsystem/YattaTransitions.kt`) holds the canned combinations —
+`routeEnter/routeExit/routePopEnter/routePopExit`, `overlayEnter/overlayExit`,
+`chromeIn/chromeOut` — so a route, the reader overlay, or a chrome panel never needs to hand-roll
+a spec.
 
 ---
 

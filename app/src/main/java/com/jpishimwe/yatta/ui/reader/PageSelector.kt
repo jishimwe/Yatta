@@ -1,8 +1,6 @@
 package com.jpishimwe.yatta.ui.reader
 
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.MaterialTheme
@@ -20,6 +18,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.jpishimwe.yatta.model.ReadingDirection
 import com.jpishimwe.yatta.model.ReadingMode
+import com.jpishimwe.yatta.ui.designsystem.YattaTransitions
 import com.jpishimwe.yatta.ui.theme.YattaTheme
 import dev.chrisbanes.haze.HazeState
 import java.io.File
@@ -57,20 +56,10 @@ fun PageSelector(
         if (isExpanded) gridState.scrollToItem(currentPage.coerceAtLeast(0))
     }
 
-    androidx.compose.animation.AnimatedVisibility(
+    AnimatedVisibility(
         visible = chromeVisible && pageCount > 1,
-        enter =
-            fadeIn(tween(150)) +
-                androidx.compose.animation.slideInVertically(
-                    androidx.compose.animation.core
-                        .spring(stiffness = 400f),
-                ) { it },
-        exit =
-            fadeOut(tween(150)) +
-                androidx.compose.animation.slideOutVertically(
-                    androidx.compose.animation.core
-                        .spring(stiffness = 400f),
-                ) { it },
+        enter = YattaTransitions.chromeIn { it },
+        exit = YattaTransitions.chromeOut { it },
         modifier = modifier,
     ) {
         PageTracker(

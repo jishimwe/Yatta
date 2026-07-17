@@ -1,5 +1,6 @@
 package com.jpishimwe.yatta.ui.designsystem
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -16,6 +17,13 @@ import androidx.core.graphics.ColorUtils
  * Returns a seed [Color] extracted from the cover thumbnail at [coverPath], or the theme primary
  * while loading or if extraction fails. Backed by [CoverPaletteCache] so each path is analyzed
  * at most once per process.
+ *
+ * Seeds synchronously from [CoverPaletteCache.peek] so a warm cover (already analyzed once this
+ * process — returning to the library, paging the hero) is correct on the very first frame rather
+ * than snapping from the theme primary once the async extraction lands (motion-grounding §4). The
+ * async path still runs for cold covers, and any change in the target — cold arrival or a hero
+ * page change — settles via [Motion.effectsColor] instead of a hard cut, so glow/dots/CTA slide
+ * through color space together.
  */
 @Composable
 fun rememberCoverSeedColor(
@@ -23,16 +31,24 @@ fun rememberCoverSeedColor(
     paletteCache: CoverPaletteCache,
 ): Color {
     val fallback = MaterialTheme.colorScheme.primary
-    var color by remember(coverPath) { mutableStateOf(fallback) }
+    var target by
+        remember(coverPath) {
+            mutableStateOf(coverPath?.let(paletteCache::peek) ?: fallback)
+        }
 
     LaunchedEffect(coverPath, paletteCache) {
         if (coverPath != null) {
             val extracted = paletteCache.seedColorFor(coverPath)
-            if (extracted != null) color = extracted
+            if (extracted != null) target = extracted
         }
     }
 
-    return color
+    val animated by animateColorAsState(
+        targetValue = target,
+        animationSpec = Motion.effectsColor,
+        label = "coverSeedColor",
+    )
+    return animated
 }
 
 /**

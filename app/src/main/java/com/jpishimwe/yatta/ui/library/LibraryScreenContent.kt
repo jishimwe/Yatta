@@ -1,9 +1,16 @@
 package com.jpishimwe.yatta.ui.library
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -15,7 +22,6 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -28,6 +34,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -49,10 +56,12 @@ import com.jpishimwe.yatta.ui.designsystem.HeroContent
 import com.jpishimwe.yatta.ui.designsystem.HeroCoverBottomOverflow
 import com.jpishimwe.yatta.ui.designsystem.HeroKind
 import com.jpishimwe.yatta.ui.designsystem.HeroPage
+import com.jpishimwe.yatta.ui.designsystem.Motion
 import com.jpishimwe.yatta.ui.designsystem.SectionHeader
 import com.jpishimwe.yatta.ui.designsystem.SheetCover
 import com.jpishimwe.yatta.ui.designsystem.Spacing
 import com.jpishimwe.yatta.ui.designsystem.YattaIcons
+import com.jpishimwe.yatta.ui.designsystem.YattaShapes
 import com.jpishimwe.yatta.ui.designsystem.rememberHeroHeight
 import com.jpishimwe.yatta.ui.theme.YattaTheme
 
@@ -125,81 +134,93 @@ fun LibraryScreenContent(
     var manageLibrariesOpen by rememberSaveable { mutableStateOf(false) }
 
     Box(modifier = modifier.fillMaxSize()) {
-        when (uiState) {
-            LibraryUiState.Loading ->
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
-                }
+        // Keyed on the state's class, not the state itself, so a Loaded->Loaded refresh (a new
+        // data-class instance on every scan tick / search keystroke) never restarts this
+        // transition — only an actual Loading/Empty/Loaded crossing does. Content fades into
+        // already-reserved space on Motion.effects instead of a hard `when` cut
+        // (motion-grounding §4.1) — the skeleton below gives Loading the same architecture as
+        // Loaded so nothing pops when the swap happens.
+        AnimatedContent(
+            targetState = uiState,
+            contentKey = { it::class },
+            transitionSpec = { fadeIn(Motion.effects).togetherWith(fadeOut(Motion.effects)) },
+            label = "LibraryStateCrossfade",
+        ) { currentState ->
+            when (currentState) {
+                LibraryUiState.Loading -> LibrarySkeleton()
 
-            LibraryUiState.Empty ->
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    EmptyState(
-                        icon = YattaIcons.Book,
-                        title = stringResource(R.string.library_empty_title),
-                        subtitle = stringResource(R.string.library_empty_subtitle),
-                    )
-                }
+                LibraryUiState.Empty ->
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        EmptyState(
+                            icon = YattaIcons.Book,
+                            title = stringResource(R.string.library_empty_title),
+                            subtitle = stringResource(R.string.library_empty_subtitle),
+                        )
+                    }
 
-            is LibraryUiState.Loaded -> {
-                val heroContent =
-                    selectHeroContent(
-                        uiState.continueReading,
-                        uiState.recentlyAdded,
-                        uiState.series,
-                    )
-                val heroHeight = rememberHeroHeight()
+                is LibraryUiState.Loaded -> {
+                    val heroContent =
+                        selectHeroContent(
+                            currentState.continueReading,
+                            currentState.recentlyAdded,
+                            currentState.series,
+                        )
+                    val heroHeight = rememberHeroHeight()
 
-                LibraryGrid(
-                    uiState = uiState,
-                    heroContent = heroContent,
-                    paletteCache = paletteCache,
-                    onSeriesTap = onSeriesTap,
-                    onComicTap = onComicTap,
-                    onSeriesRead = onSeriesRead,
-                    onSeriesLongPress = { actionsSheetSeries = it },
-                    onSeeAllRecentlyAdded = onSeeAllRecentlyAdded,
-                    topPadding = heroHeight + HeroCoverBottomOverflow,
-                    modifier = Modifier.fillMaxSize(),
-                )
+                    Box(Modifier.fillMaxSize()) {
+                        LibraryGrid(
+                            uiState = currentState,
+                            heroContent = heroContent,
+                            paletteCache = paletteCache,
+                            onSeriesTap = onSeriesTap,
+                            onComicTap = onComicTap,
+                            onSeriesRead = onSeriesRead,
+                            onSeriesLongPress = { actionsSheetSeries = it },
+                            onSeeAllRecentlyAdded = onSeeAllRecentlyAdded,
+                            topPadding = heroHeight + HeroCoverBottomOverflow,
+                            modifier = Modifier.fillMaxSize(),
+                        )
 
-                actionsSheetSeries?.let { series ->
-                    CoverActionsSheet(
-                        title = series.name,
-                        items = seriesCoverActions(series),
-                        onAction = { action ->
-                            when (action) {
-                                CoverAction.MarkRead -> onMarkSeriesRead(series.id)
-                                CoverAction.MarkUnread -> onMarkSeriesUnread(series.id)
-                                else -> Unit
-                            }
-                        },
-                        onDismiss = { actionsSheetSeries = null },
-                        cover = { SheetCover(series.coverThumbPath) },
-                        detail = { SeriesInfoDetail(series) },
-                    )
-                }
+                        actionsSheetSeries?.let { series ->
+                            CoverActionsSheet(
+                                title = series.name,
+                                items = seriesCoverActions(series),
+                                onAction = { action ->
+                                    when (action) {
+                                        CoverAction.MarkRead -> onMarkSeriesRead(series.id)
+                                        CoverAction.MarkUnread -> onMarkSeriesUnread(series.id)
+                                        else -> Unit
+                                    }
+                                },
+                                onDismiss = { actionsSheetSeries = null },
+                                cover = { SheetCover(series.coverThumbPath) },
+                                detail = { SeriesInfoDetail(series) },
+                            )
+                        }
 
-                if (heroContent != null) {
-                    HeroCarousel(
-                        heroContent = heroContent,
-                        paletteCache = paletteCache,
-                        onComicTap = onComicTap,
-                        onSeriesTap = onSeriesTap,
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .height(heroHeight)
-                                .align(Alignment.TopStart),
-                    )
-                }
+                        if (heroContent != null) {
+                            HeroCarousel(
+                                heroContent = heroContent,
+                                paletteCache = paletteCache,
+                                onComicTap = onComicTap,
+                                onSeriesTap = onSeriesTap,
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .height(heroHeight)
+                                        .align(Alignment.TopStart),
+                            )
+                        }
 
-                if (manageLibrariesOpen) {
-                    ManageLibrariesSheet(
-                        libraries = uiState.libraries,
-                        onRemove = onRemoveLibrary,
-                        onAddLibraryRoot = onAddLibraryRoot,
-                        onDismiss = { manageLibrariesOpen = false },
-                    )
+                        if (manageLibrariesOpen) {
+                            ManageLibrariesSheet(
+                                libraries = currentState.libraries,
+                                onRemove = onRemoveLibrary,
+                                onAddLibraryRoot = onAddLibraryRoot,
+                                onDismiss = { manageLibrariesOpen = false },
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -223,6 +244,36 @@ fun LibraryScreenContent(
                 onManageLibraries = loaded?.let { { manageLibrariesOpen = true } },
                 modifier = Modifier.align(Alignment.TopStart),
             )
+        }
+    }
+}
+
+/**
+ * Loading's structural stand-in for the hero + grid it's about to become — a dim hero-height block
+ * plus a few caption-less card placeholders, so the page's architecture is stable from frame one
+ * and the [LibraryUiState.Loaded] crossfade lands into already-reserved space instead of a hard cut
+ * (motion-grounding §4.1).
+ */
+@Composable
+private fun LibrarySkeleton() {
+    val heroHeight = rememberHeroHeight()
+    val placeholderColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+
+    Column(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxWidth().height(heroHeight).background(placeholderColor))
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(Spacing.lg),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.lg),
+        ) {
+            repeat(3) {
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .aspectRatio(2f / 3f)
+                        .clip(YattaShapes.cover)
+                        .background(placeholderColor),
+                )
+            }
         }
     }
 }

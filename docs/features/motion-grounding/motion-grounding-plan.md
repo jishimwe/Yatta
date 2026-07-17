@@ -1,10 +1,10 @@
 ---
 type: plan
 feature: motion-grounding
-status: planned
+status: complete
 tags:
   - type/plan
-  - status/planned
+  - status/complete
   - feature/motion-grounding
 ---
 
@@ -271,22 +271,45 @@ No overlap with [[polish-16-phosphor-icons-plan]] or [[window-adaptivity-plan]].
 1. **Motion tokens** — extend `Motion.kt` with `spatialRect`, `spatialIntOffset`,
    `effectsIntSize`; add `YattaTransitions` (route/overlay/chrome sets, each with a
    reduced-motion fade variant). Unit-test that the derived specs share stiffness with
-   their parents. *(Build.)*
+   their parents. *(Build.)* ✅ *Done. Also added `effectsColor` (for the animated cover-seed
+   color, Task 5) and `fastDp` (for the scrub-rail thickness animations, Task 6) — both needed
+   typed variants the original list didn't anticipate, tuned from the same two stiffness
+   constants as everything else. `MotionTest` covers all five derived specs.*
 2. **Shared-element helper** — `designsystem/CoverSharedElement.kt` as in §1; migrate
    `CoverCard`, `SeriesHeader`, `CoverOverlay` (incl. `ContentScale.Crop` + aspect box),
    delete the four inline `with(sharedTransitionScope)` blocks. Verify corner radius holds
-   through both flights. *(Build.)*
+   through both flights. *(Build.)* ✅ *Done. `SeriesHeader`'s single-Box structure (background +
+   sharedElement on the same modifier) couldn't take the helper as-is — clip must precede
+   background for the placeholder to be clipped, but `coverSharedElement` clips last — so it was
+   split into an outer clipped/background Box + inner shared-element image, matching `CoverCard`'s
+   existing shape. Same split applied to `HeroCoverThumb` (Task 5).*
 3. **Route + overlay transitions** — explicit `NavHost` transitions and the reader
    `AnimatedContent` rebuilt on `YattaTransitions` (§2, §3 open). *(Build; this is the
-   biggest single feel change — verify before continuing.)*
+   biggest single feel change — verify before continuing.)* ✅ *Done.*
 4. **Reader hand-off + exit** — `Loading→Loaded` crossfade inside the reader; recede-style
-   exit shared between back press and the existing gesture visual (§3). *(Build.)*
+   exit shared between back press and the existing gesture visual (§3). *(Build.)* ✅ *Done.
+   Added `ReaderGestureState.commitExit()`: animates `exitProgress` 0→1 on `Motion.spatial` then
+   fires `onDismiss`. Wired to `ReaderTopBar`'s back circle and to `PredictiveBackHandler`'s
+   commit path (replacing the direct `onBack()` call) — a real gesture already near
+   `exitProgress = 1` makes this a no-op animation, a button/three-button back starts from 0 and
+   plays the full recede, so both read as one exit.*
 5. **Hero arrival** — skeleton `Loading` state, backdrop Coil crossfade, `peek` +
    `animateColorAsState` seed, spring backdrop crossfade, hero cover thumb joins the
-   `comic-cover-$hash` family (§4, §1). *(Build.)*
+   `comic-cover-$hash` family (§4, §1). *(Build.)* ✅ *Done, except item 5's optional Coil
+   memory-cache preload — deferred, see Known gaps in the design doc. Also wired the series-detail
+   volume `CoverCard` into `comic-cover-$hash` (§1 names it as part of that family but it wasn't
+   actually emitting the key anywhere pre-plan) and confirmed hero `SeriesPage` pages must stay
+   keyless — they duplicate a card already on screen in the grid/rail below, the same collision
+   the plan calls out for the recently-added rail.*
 6. **Tween sweep + grammar doc** — §5 sweep; write the six rules into
    `docs/features/design-language/` (or as `docs/motion.md` if design-language-plan hasn't
-   landed); note the two key families. *(Build, ktlint, tests.)*
+   landed); note the two key families. *(Build, ktlint, tests.)* ✅ *Done. `design-language-plan.md`
+   §7 already existed and had landed, so the six rules were folded into it rather than a new file.
+   Also swapped `ReaderTopBar`'s hand-rolled local `spring<IntOffset>(stiffness = 400f)` for
+   `Motion.spatialIntOffset` — not in the plan's file list, but exactly the "hand-rolled spec"
+   `Motion.kt`'s own doc comment says shouldn't exist anymore. `grep tween\( ui/` now matches only
+   `HeroBackdrop`'s ambient drift and the two sanctioned reduced-motion fallbacks
+   (`ReaderTopBar`, `YattaTransitions.chromeIn/chromeOut`).*
 
 ## Verification
 

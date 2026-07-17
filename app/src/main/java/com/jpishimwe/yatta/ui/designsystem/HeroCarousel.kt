@@ -1,8 +1,6 @@
 package com.jpishimwe.yatta.ui.designsystem
 
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -137,7 +135,7 @@ fun HeroCarousel(
         Box(Modifier.fillMaxSize().clipToBounds()) {
             Crossfade(
                 targetState = settledPage,
-                animationSpec = tween(durationMillis = 600, easing = LinearEasing),
+                animationSpec = Motion.effects,
                 label = "heroCrossfade",
             ) { p ->
                 HeroBackdrop(
@@ -411,6 +409,13 @@ private fun HeroCoverThumb(
     page: HeroPage,
     modifier: Modifier = Modifier,
 ) {
+    // Only Tome pages (Continue Reading) join the comic-cover-$hash family: a comic isn't shown as
+    // its own card elsewhere on this screen, so there's no risk of two live sources for one key.
+    // SeriesPage hero pages stay keyless — the same series is simultaneously visible in the grid/
+    // rail below, and two live sources for one key is undefined behavior (motion-grounding §1).
+    val sharedElementKey =
+        (page as? HeroPage.Tome)?.let { "comic-cover-${it.comic.comic.comicHash}" }
+
     Box(
         modifier =
             modifier
@@ -418,15 +423,17 @@ private fun HeroCoverThumb(
                 .background(MaterialTheme.colorScheme.surfaceVariant),
     ) {
         val path = page.coverPath
+        val imageModifier =
+            Modifier.fillMaxSize().coverSharedElement(sharedElementKey, YattaShapes.cover)
         if (path != null) {
             AsyncImage(
                 model = path,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
+                modifier = imageModifier,
             )
         } else {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Box(imageModifier, contentAlignment = Alignment.Center) {
                 Icon(
                     YattaIcons.Book,
                     contentDescription = null,
