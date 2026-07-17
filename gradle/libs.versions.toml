@@ -17,7 +17,7 @@ material3Adaptive = "1.2.0"
 navigationCompose = "2.9.0"
 
 # DI
-hilt = "2.59"
+hilt = "2.60.1"
 hiltNavigationCompose = "1.2.0"
 
 # Persistence
