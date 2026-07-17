@@ -39,7 +39,7 @@ palette = "1.0.0"
 commonsCompress = "1.28.0"
 
 # RAR4 reading — pure-Java; no proprietary RAR encoder (read-only)
-junrar = "7.5.5"
+junrar = "7.6.0"
 
 # XZ Java library — required by Commons Compress to decompress LZMA2-compressed 7z archives
 # Declared as optional in commons-compress POM so must be listed explicitly
