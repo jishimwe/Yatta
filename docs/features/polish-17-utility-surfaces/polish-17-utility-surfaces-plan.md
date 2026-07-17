@@ -1,10 +1,10 @@
 ---
 type: plan
 feature: polish-17-utility-surfaces
-status: planned
+status: complete
 tags:
   - type/plan
-  - status/planned
+  - status/complete
   - feature/polish-17-utility-surfaces
 ---
 
@@ -361,13 +361,27 @@ shippable groups.
 10. **Sweep.** `ktlintFormat` / `ktlintCheck`; grep `ui/metadata/` for leftover raw `TextField(` /
     `Checkbox(`; confirm no orphaned strings; confirm every file is under 300 lines.
 
-    *Mostly done already inside tasks 8–9: no raw `TextField(`/`Checkbox(` remains in `ui/metadata/`,
-    no `metadata_match_*` string is orphaned, and every file in `ui/metadata/` is under the cap.*
-    **The "every file under 300 lines" check needs restating** — it was never true of this repo: 12
-    files predate this plan over the cap (`HeroCarousel` 607, `LibraryScreenContent` 467,
-    `LibraryScanWorker` 429, `ReaderViewModel` 421, …). The honest check is *"no file this plan
-    touched is over, except `CoverCard.kt` (348) for the reason in task 9"*. Still worth doing: a
-    genuine `ktlintCheck` + `test` + `assembleDebug` pass, and the on-device run below.
+    ✅ *Done. `ktlintCheck` + `assembleDebug` clean; **303 tests across 38 classes, 0 failures**
+    (`--rerun-tasks`, not an up-to-date no-op). No raw `TextField(`/`Checkbox(` in `ui/metadata/`. No
+    dangling reference to anything deleted — the only greps that hit are KDoc prose deliberately
+    naming what each thing replaced. Every public symbol this plan added has a caller (no dead API).*
+
+    ***Strings: this plan orphaned zero.*** *Every string it stranded, it deleted in the same commit.
+    A full audit found 12 orphans app-wide — `home_open_prompt` / `home_open_file` / `home_open_folder`,
+    `reader_loading`, `convert_to_cbz_converting` / `_done`, `reader_page_actions_cover_updating`,
+    `library_search_close_desc`, `series_volume_format`, `series_issue_unknown`,
+    `comic_untitled_fallback`, `cover_actions_open_desc` — **all 12 verified pre-existing at `f2ac8a4`**
+    (the plan's own first commit). Left alone: deleting them is a drive-by, and `home_open_*` may be a
+    parked entry point rather than dead. Recorded here as a real finding for whoever wants it.*
+
+    ***The "every file under 300 lines" check was wrong as written*** *and is restated: it was never
+    true of this repo — 12 files predate this plan over the cap (`HeroCarousel` 607,
+    `LibraryScreenContent` 467, `LibraryScanWorker` 429, `ReaderViewModel` 421, …), and test files
+    routinely exceed it (`ReaderViewModelTest` 768). Of the 29 `.kt` files this plan's commits touched,
+    three are over: `CoverCard.kt` 348 (deliberate — see task 9), `LibraryScreenContent.kt` 467
+    (pre-existing; task 5 only swapped two arguments in it — see Deferred #4), and
+    `MetadataMatchViewModelTest.kt` 383 (a test, already 327 before this plan; splitting one VM's tests
+    across files to satisfy a cap aimed at production comprehension would be worse than the cap).*
 
 ## Open questions
 

@@ -235,7 +235,18 @@ Before marking any work complete:
   new reusable `rememberScopedViewModelStoreOwner` in `designsystem/` gives the sheet's ViewModel a
   fresh-per-open lifecycle (delegates `HasDefaultViewModelProviderFactory` to the screen's real owner
   so Hilt's DI graph still resolves) — see [[polish-13-metadata-edit-sheet-design]]; on-device manual
-  verification still outstanding, no emulator available in the implementing session).
+  verification still outstanding, no emulator available in the implementing session), Utility Surfaces
+  (polish-17 — theme-level `Surface` fix for the `LocalContentColor = Color.Black` trap that made
+  match-screen titles invisible; `YattaField` replacing M3 `TextField` across the metadata editor;
+  `YattaActionSheet` `leading`/`supporting` header slots + `SheetCover` + pure `ComicFilePath.folderLabel`,
+  with `CoverAction.Info`/`RemoveFromLibrary` deleted; the match flow de-navigated — `MetadataMatchScreen`
+  and its route replaced by a `YattaBottomSheet` search sheet plus **match mode on the series-detail
+  grid** (`MatchMode`/`rememberMatchMode`, `MatchModeCoverCard`, glass `MatchModeBar`, `CoverSelection`),
+  `SeriesDetailScreenContent` split 585 → three files, `MetadataMatchViewModel` assisted-injected and
+  split from `MetadataMatchState`, `ToggleSeriesOnly` → batch `SetSeriesOnlyForAll` — see
+  [[polish-17-utility-surfaces-design]]; **never run on a device — no emulator in the implementing
+  session — and it surfaced a real `VolumeMatcher` bug: 1 of 27 volumes match despite correct issue
+  numbers**).
 - **Next**: Phase 4 — window adaptivity (spread/single by window width, list-detail scaffold, keyboard navigation, resize survival). See [[window-adaptivity-plan]].
 - **After Phase 4**: rest of Phase 5 — breadth & power features, split into five independently-shippable
   feature plans: [[archive-formats-plan]] (CBR/CB7/CBT, ✅ shipped — see [[archive-formats-design]]),
