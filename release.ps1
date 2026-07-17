@@ -26,6 +26,20 @@ if ($status) {
     exit 1
 }
 
+# HEAD already tagged → a new release with no new commits. Catch it before mutating the build file,
+# so a stranded version-bump commit can't be left behind.
+$headTags = git tag --points-at HEAD
+if ($headTags) {
+    Write-Error "HEAD is already tagged ($($headTags -join ', ')) — make a commit before cutting a new release."
+    exit 1
+}
+
+# Reject a duplicate target tag up front — 'git tag' would fail later, after the bump was committed.
+if (git tag --list "v$Version") {
+    Write-Error "Tag v$Version already exists. Pick a new version or delete the stale tag first."
+    exit 1
+}
+
 $buildFile = "app/build.gradle.kts"
 $content = Get-Content $buildFile -Raw
 

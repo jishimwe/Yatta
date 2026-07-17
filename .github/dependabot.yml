@@ -1,0 +1,15 @@
+# Weekly PRs to keep the pinned GitHub Actions and Gradle dependencies current. CI (ci.yml) is what
+# makes these safe to review — each bump is a PR whose verify run says whether ktlint/build/tests
+# still pass.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: gradle
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5

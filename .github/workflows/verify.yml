@@ -1,0 +1,61 @@
+name: Verify
+
+# Reusable quality gate — the CI half of ship-to-device. Called by ci.yml (push/PR) and by
+# release.yml (before it signs and publishes), so both paths run the exact same checks and can't
+# drift. Runs no release-signing tasks, so it needs no secrets: the fail-loud gate in
+# app/build.gradle.kts is scoped to :app:assembleRelease/:bundleRelease only.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      # Repo authored on Windows — gradlew is tracked 100644 with no exec bit.
+      - name: Make Gradle wrapper executable
+        run: chmod +x ./gradlew
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          # Only master writes the shared cache; PR/tag runs read it (avoids cache churn/poisoning).
+          cache-read-only: ${{ github.ref != 'refs/heads/master' }}
+
+      # Tasks in cheapest-fails-first order, one job to keep the Gradle daemon + config cache warm.
+      - name: Ktlint
+        run: ./gradlew ktlintCheck
+
+      - name: Assemble debug
+        run: ./gradlew assembleDebug
+
+      - name: Unit tests
+        run: ./gradlew testDebugUnitTest
+
+      # abortOnError=false in the build config — lint reports, it doesn't block. The report upload
+      # below is how regressions stay visible.
+      - name: Android lint
+        run: ./gradlew lintDebug
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verify-reports
+          path: |
+            app/build/reports/tests/**
+            app/build/test-results/**
+            app/build/reports/lint-results-*.*
+          if-no-files-found: ignore

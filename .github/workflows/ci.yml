@@ -1,0 +1,31 @@
+name: CI
+
+# Runs the reusable verify gate on every code change to master and every PR into it. Docs-only
+# commits are skipped (paths-ignore only skips when ALL changed files match, so mixed code+docs
+# commits still run). If branch protection with required checks is ever enabled, revisit the
+# paths-ignore below — a path-skipped required check stays pending forever (see ci-release-plan.md).
+on:
+  push:
+    branches: [master]
+    paths-ignore: &docs
+      - "docs/**"
+      - "**/*.md"
+      - ".obsidian/**"
+      - ".idea/**"
+      - ".claude/**"
+  pull_request:
+    branches: [master]
+    paths-ignore: *docs
+  workflow_dispatch:
+
+# Supersede an in-flight run on the same ref — the newest commit is what we care about.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    uses: ./.github/workflows/verify.yml
