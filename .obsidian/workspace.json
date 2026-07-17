@@ -41,12 +41,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "docs/project-state-2026-07-05.md",
+                "file": "docs/features/polish-16-phosphor-icons/polish-16-phosphor-icons-plan.md",
                 "mode": "preview",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "project-state-2026-07-05"
+              "title": "polish-16-phosphor-icons-plan"
             }
           },
           {
@@ -227,13 +227,13 @@
             "state": {
               "type": "outline",
               "state": {
-                "file": "docs/project-state-2026-07-05.md",
+                "file": "docs/features/polish-16-phosphor-icons/polish-16-phosphor-icons-plan.md",
                 "followCursor": false,
                 "showSearch": false,
                 "searchQuery": ""
               },
               "icon": "lucide-list",
-              "title": "Outline of project-state-2026-07-05"
+              "title": "Outline of polish-16-phosphor-icons-plan"
             }
           }
         ],
@@ -256,19 +256,25 @@
   },
   "active": "8b859b2ba62b579c",
   "lastOpenFiles": [
-    "docs/project-state-2026-07-05.md.tmp.11332.0b42b2b92d53",
-    "docs/project-state-2026-07-05.md.tmp.11332.ee24fa244ddd",
+    "app/build/intermediates/apks_from_bundle/debug/makeApkFromBundleForDebug/bundle.apks",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/data/ComicSettings.dex",
+    "docs/features/polish-17-utility-surfaces/polish-17-utility-surfaces-plan.md.tmp.41908.fece16509d04",
+    "app/build/reports/tests/testDebugUnitTest/classes/com.jpishimwe.yatta.ui.reader.SpreadLayoutTest.html",
+    "app/build/reports/tests/testDebugUnitTest/classes/com.jpishimwe.yatta.ui.reader.ReadingModeResolverTest.html",
+    "app/build/reports/tests/testDebugUnitTest/classes/com.jpishimwe.yatta.ui.reader.ReaderViewModelTest.html",
+    "app/build/reports/tests/testDebugUnitTest/classes/com.jpishimwe.yatta.ui.reader.AdjacentComicsTest.html",
+    "app/build/reports/tests/testDebugUnitTest/classes/com.jpishimwe.yatta.ui.metadata.MetadataMatchViewModelTest.html",
+    "app/build/reports/tests/testDebugUnitTest/classes/com.jpishimwe.yatta.ui.metadata.MetadataEditViewModelTest.html",
+    "app/build/reports/tests/testDebugUnitTest/classes/com.jpishimwe.yatta.ui.library.SeriesPageGridViewModelTest.html",
+    "app/build/reports/tests/testDebugUnitTest/classes/com.jpishimwe.yatta.ui.library.SeriesDetailViewModelTest.html",
+    "docs/features/motion-grounding/motion-grounding-plan.md",
+    "docs/features/polish-16-phosphor-icons/polish-16-phosphor-icons-design.md",
+    "docs/features/unified-controls/unified-controls-seed-guardrail.md",
+    "docs/features/unified-controls/unified-controls-design.md",
+    "docs/features/polish-17-utility-surfaces/polish-17-utility-surfaces-plan.md",
+    "docs/project-state-2026-07-05.md",
     "docs/features/polish-12-multiple-library-roots/polish-12-multiple-library-roots-plan.md",
-    "CLAUDE.md.tmp.21336.539b5eb8d6e7",
-    "docs/comic-reader-android-plan.md.tmp.21336.300c77cc01d0",
-    "docs/features/library-power/library-power-plan.md.tmp.21336.41a347110aab",
-    "docs/features/polish-12-multiple-library-roots/polish-12-multiple-library-roots-plan.md.tmp.21336.009d5dc21c71",
     "docs/features/polish-12-multiple-library-roots/polish-12-multiple-library-roots-design.md",
-    "docs/features/polish-12-multiple-library-roots/polish-12-multiple-library-roots-design.md.tmp.21336.3f5fe1dd0ab8",
-    "app/build/generated/ksp/debugAndroidTest/kotlin",
-    "app/build/generated/ksp/debugAndroidTest/resources",
-    "app/build/generated/ksp/debugAndroidTest/java",
-    "app/build/generated/ksp/debugAndroidTest/classes",
     "docs/features/polish-11-cover-long-press-actions/polish-11-cover-long-press-actions-design.md",
     "docs/features/design-language/design-language-plan.md",
     "docs/comic-reader-android-plan.md",
@@ -286,9 +292,6 @@
     "docs/features/polish-05-series-page-grid/polish-05-series-page-grid-plan.md",
     "docs/features/polish-04-series-read-affordances/polish-04-series-read-affordances-plan.md",
     "docs/features/polish-03-card-badges/polish-03-card-badges-plan.md",
-    "docs/features/polish-02-series-card-cover/polish-02-series-card-cover-plan.md",
-    "docs/features/polish-01-drag-to-dismiss-reveal/polish-01-drag-to-dismiss-reveal-plan.md",
-    "docs/features/ship-to-device/ship-to-device-design.md",
     "app/build/intermediates/merged-not-compiled-resources/release/drawable-nodpi-v4/haze_noise.webp",
     "app/build/intermediates/merged-not-compiled-resources/release/mipmap-xxxhdpi-v4/ic_launcher_round.webp",
     "app/build/intermediates/merged-not-compiled-resources/release/mipmap-xxxhdpi-v4/ic_launcher_foreground.webp",
@@ -298,9 +301,6 @@
     "app/build/intermediates/merged-not-compiled-resources/release/drawable-hdpi-v4/notification_bg_normal_pressed.9.png",
     "app/build/intermediates/merged-not-compiled-resources/release/drawable-hdpi-v4/notification_bg_low_normal.9.png",
     "app/build/intermediates/merged-not-compiled-resources/release/drawable-hdpi-v4/notification_bg_normal.9.png",
-    "app/build/intermediates/merged-not-compiled-resources/release/drawable-hdpi-v4/notification_bg_low_pressed.9.png",
-    "docs/features/cover-resolution/cover-resolution-plan.md",
-    "docs/features/polish-09-string-externalisation/polish-09-string-externalisation-plan.md",
-    "docs/features/polish-08-title-standardisation/polish-08-title-standardisation-plan.md"
+    "app/build/intermediates/merged-not-compiled-resources/release/drawable-hdpi-v4/notification_bg_low_pressed.9.png"
   ]
 }
