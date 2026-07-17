@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.em
 import coil3.compose.AsyncImage
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.model.ComicDisplayName
+import com.jpishimwe.yatta.model.ComicFilePath
 import com.jpishimwe.yatta.model.ComicWithProgress
 import com.jpishimwe.yatta.reader.ComicInput
 import com.jpishimwe.yatta.ui.designsystem.CoverCard
@@ -64,6 +65,7 @@ import com.jpishimwe.yatta.ui.designsystem.FloatingGlassCircle
 import com.jpishimwe.yatta.ui.designsystem.HeroBackdrop
 import com.jpishimwe.yatta.ui.designsystem.LocalAnimatedVisibilityScope
 import com.jpishimwe.yatta.ui.designsystem.LocalSharedTransitionScope
+import com.jpishimwe.yatta.ui.designsystem.SheetCover
 import com.jpishimwe.yatta.ui.designsystem.Spacing
 import com.jpishimwe.yatta.ui.designsystem.YattaIcons
 import com.jpishimwe.yatta.ui.designsystem.YattaPrimaryButton
@@ -231,11 +233,11 @@ fun SeriesDetailScreenContent(
                                 CoverAction.SetAsSeriesCover -> onSetAsSeriesCover(cwp)
                                 CoverAction.Convert -> onConvertToCbz?.invoke(cwp)
                                 CoverAction.EditMetadata -> onEditMetadata?.invoke(cwp)
-                                else -> Unit
                             }
                         },
                         onDismiss = { actionsSheetComic = null },
-                        infoDetail = { ComicInfoDetail(cwp) },
+                        cover = { SheetCover(cwp.comic.coverThumbPath) },
+                        detail = { ComicInfoDetail(cwp) },
                     )
                 }
             }
@@ -485,29 +487,35 @@ fun ComicWithProgress.toComicInput(): ComicInput {
 }
 
 /**
- * The cover-actions sheet's Info row detail for a series-detail volume card: format + page count,
- * then the file's URI (the "path" field polish-11 calls for) ellipsized to one line.
+ * The volume's detail lines under the sheet's title: what it is, then where it lives.
+ *
+ * Emits its `Text`s straight into the caller's column instead of wrapping them in one of its own —
+ * it is only ever a [com.jpishimwe.yatta.ui.designsystem.YattaActionSheet] `supporting` slot, which
+ * already stacks its children.
+ *
+ * The path was `comic.fileUri` printed raw and ellipsized: a `content://` SAF URI whose visible half
+ * is all scheme and percent-encoding. [ComicFilePath] reduces it to the folders that place the file.
  */
 @Composable
 private fun ComicInfoDetail(cwp: ComicWithProgress) {
-    Column {
-        val pageCountText =
-            if (cwp.comic.pageCount > 0) {
-                LocalResources.current.getQuantityString(
-                    R.plurals.library_page_count_badge,
-                    cwp.comic.pageCount,
-                    cwp.comic.pageCount,
-                )
-            } else {
-                null
-            }
+    val pageCountText =
+        if (cwp.comic.pageCount > 0) {
+            LocalResources.current.getQuantityString(
+                R.plurals.library_page_count_badge,
+                cwp.comic.pageCount,
+                cwp.comic.pageCount,
+            )
+        } else {
+            null
+        }
+    Text(
+        text = listOfNotNull(cwp.comic.format, pageCountText).joinToString(" · "),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    ComicFilePath.folderLabel(cwp.comic.fileUri)?.let { folder ->
         Text(
-            text = listOfNotNull(cwp.comic.format, pageCountText).joinToString(" · "),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(
-            text = cwp.comic.fileUri,
+            text = folder,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,

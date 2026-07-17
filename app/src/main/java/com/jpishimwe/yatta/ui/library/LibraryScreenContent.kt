@@ -50,6 +50,7 @@ import com.jpishimwe.yatta.ui.designsystem.HeroCoverBottomOverflow
 import com.jpishimwe.yatta.ui.designsystem.HeroKind
 import com.jpishimwe.yatta.ui.designsystem.HeroPage
 import com.jpishimwe.yatta.ui.designsystem.SectionHeader
+import com.jpishimwe.yatta.ui.designsystem.SheetCover
 import com.jpishimwe.yatta.ui.designsystem.Spacing
 import com.jpishimwe.yatta.ui.designsystem.YattaIcons
 import com.jpishimwe.yatta.ui.designsystem.rememberHeroHeight
@@ -173,7 +174,8 @@ fun LibraryScreenContent(
                             }
                         },
                         onDismiss = { actionsSheetSeries = null },
-                        infoDetail = { SeriesInfoDetail(series) },
+                        cover = { SheetCover(series.coverThumbPath) },
+                        detail = { SeriesInfoDetail(series) },
                     )
                 }
 

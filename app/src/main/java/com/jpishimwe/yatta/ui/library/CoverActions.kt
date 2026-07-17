@@ -4,10 +4,18 @@ import com.jpishimwe.yatta.model.ComicWithProgress
 import com.jpishimwe.yatta.model.ReadingStatus
 import com.jpishimwe.yatta.model.Series
 
-/** Actions available in a cover's long-press actions sheet — mirrors the reader's `PageAction`. */
+/**
+ * Actions available in a cover's long-press actions sheet — mirrors the reader's `PageAction`.
+ *
+ * Every member here **does something when tapped**. `Info` used to sit at the top of this list and
+ * was not an action at all: it carried an empty `onClick`, existing only to hang the object's
+ * details off. It now lives in `YattaActionSheet`'s header, where it reads as identity rather than
+ * as a control that ignores you. `RemoveFromLibrary` is gone for the mirror-image reason — it was
+ * permanently `enabled = false` with an empty `onClick` and a "(coming soon)" label, so it shipped a
+ * promise instead of a feature. It returns with [[library-power-plan]]'s durable removal, as a row
+ * that works.
+ */
 sealed interface CoverAction {
-    data object Info : CoverAction
-
     data object MarkRead : CoverAction
 
     data object MarkUnread : CoverAction
@@ -17,9 +25,6 @@ sealed interface CoverAction {
     data object Convert : CoverAction
 
     data object EditMetadata : CoverAction
-
-    /** Always stubbed/disabled — forward seam for [[library-power-plan]]'s durable removal. */
-    data object RemoveFromLibrary : CoverAction
 }
 
 /** A [CoverAction] paired with its availability. */
@@ -35,13 +40,11 @@ data class CoverActionItem(
  */
 fun seriesCoverActions(series: Series): List<CoverActionItem> =
     listOf(
-        CoverActionItem(CoverAction.Info, enabled = true),
         CoverActionItem(CoverAction.MarkRead, enabled = series.readingStatus != ReadingStatus.Read),
         CoverActionItem(
             CoverAction.MarkUnread,
             enabled = series.readingStatus != ReadingStatus.Unread,
         ),
-        CoverActionItem(CoverAction.RemoveFromLibrary, enabled = false),
     )
 
 /**
@@ -56,11 +59,9 @@ fun comicCoverActions(
     hasEditMetadata: Boolean,
 ): List<CoverActionItem> =
     buildList {
-        add(CoverActionItem(CoverAction.Info, enabled = true))
         add(CoverActionItem(CoverAction.MarkRead, enabled = cwp.progress?.completed != true))
         add(CoverActionItem(CoverAction.MarkUnread, enabled = cwp.progress != null))
         add(CoverActionItem(CoverAction.SetAsSeriesCover, enabled = true))
         if (isConvertible) add(CoverActionItem(CoverAction.Convert, enabled = true))
         if (hasEditMetadata) add(CoverActionItem(CoverAction.EditMetadata, enabled = true))
-        add(CoverActionItem(CoverAction.RemoveFromLibrary, enabled = false))
     }

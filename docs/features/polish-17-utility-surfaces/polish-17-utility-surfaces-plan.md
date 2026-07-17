@@ -248,11 +248,21 @@ shippable groups.
    Verified on device: with both null, every element of `CoverActionsSheet` sits at **byte-identical
    uiautomator bounds** before and after, so the `Text` → `Row { Column { Text } }` refactor is a
    true no-op for the other two callers.*
-5. **`CoverActionsSheet` adopts it.** Cover + `ComicDisplayName` + `format · pages` + decoded path in
-   the header; `CoverAction.Info` and `CoverAction.RemoveFromLibrary` removed from the sealed type,
-   from `seriesCoverActions` / `comicCoverActions`, and their strings deleted; `infoDetail` param
-   dropped; `ComicInfoDetail` / `SeriesInfoDetail` fold into the header. `PageActionsSheet` passes the
-   page thumbnail.
+5. **`CoverActionsSheet` adopts it.** ✅ *Done, except the page thumbnail — see below. `infoDetail` →
+   `cover` + `detail`; `CoverAction.Info` and `CoverAction.RemoveFromLibrary` deleted from the sealed
+   type, both factories, `CoverActionsTest`, and `strings.xml`; new shared `SheetCover` (40dp, 2:3)
+   used by both call sites; new pure `ComicFilePath.folderLabel` + 8 unit tests replaces the raw URI.
+   Verified on device: the volume sheet reads cover / **"Claymore - c001-004 (v01) [Digital] [VIZ
+   Media]"** / **"CBZ · 182 pages"** / **"Books / Claymore [Digital] [VIZ Media]"**, then four rows
+   that all do something; the series sheet reads cover / "Claymore" / "27 vols · Unread". No
+   `content://` and no "(coming soon)" anywhere in either dump.*
+
+   **`PageActionsSheet`'s thumbnail is deferred, deliberately.** It has no thumbnail source — only
+   `getPageFile`, a suspend that extracts a **full-resolution** page to a temp file for sharing.
+   Driving a 40dp header off that would decode a whole page on every sheet open, which is precisely
+   the OOM-shaped mistake [[page-thumbnails-design]] existed to fix. Doing it properly means handing
+   the sheet a `PageThumbnailStore` key, which is plumbing this pass does not need. Its `Info` row has
+   the same fake-row defect and should move to `supporting` in the same change.
 
 **D+E — the flow**
 

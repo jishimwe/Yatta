@@ -59,16 +59,11 @@ class CoverActionsTest {
     ) = items.first { it.action == action }
 
     @Test
-    fun `series actions are Info MarkRead MarkUnread RemoveFromLibrary in order`() {
+    fun `series actions are MarkRead MarkUnread in order`() {
         val items = seriesCoverActions(series(ReadingStatus.InProgress))
 
         assertEquals(
-            listOf(
-                CoverAction.Info,
-                CoverAction.MarkRead,
-                CoverAction.MarkUnread,
-                CoverAction.RemoveFromLibrary,
-            ),
+            listOf(CoverAction.MarkRead, CoverAction.MarkUnread),
             items.map { it.action },
         )
     }
@@ -90,13 +85,6 @@ class CoverActionsTest {
     }
 
     @Test
-    fun `series RemoveFromLibrary is always disabled`() {
-        val items = seriesCoverActions(series(ReadingStatus.InProgress))
-
-        assertFalse(itemFor(items, CoverAction.RemoveFromLibrary).enabled)
-    }
-
-    @Test
     fun `comic actions omit Convert when not convertible and EditMetadata when not wired`() {
         val cwp = ComicWithProgress(comic(), null)
 
@@ -104,11 +92,9 @@ class CoverActionsTest {
 
         assertEquals(
             listOf(
-                CoverAction.Info,
                 CoverAction.MarkRead,
                 CoverAction.MarkUnread,
                 CoverAction.SetAsSeriesCover,
-                CoverAction.RemoveFromLibrary,
             ),
             items.map { it.action },
         )

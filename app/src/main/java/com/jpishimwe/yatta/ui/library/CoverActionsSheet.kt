@@ -1,5 +1,6 @@
 package com.jpishimwe.yatta.ui.library
 
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -11,9 +12,12 @@ import com.jpishimwe.yatta.ui.designsystem.YattaIcons
 /**
  * Cover long-press actions bottom sheet, mirroring the reader's `PageActionsSheet`. Domain-agnostic
  * over its [items] — the caller (a library series card or a series-detail volume card) supplies
- * the ordered [CoverActionItem]s via [seriesCoverActions] / [comicCoverActions], [title] to anchor
- * the sheet, and [infoDetail] to render the Info row's inline detail (its fields differ between a
- * series and a volume, so the caller — which holds the entity — composes it).
+ * the ordered [CoverActionItem]s via [seriesCoverActions] / [comicCoverActions], plus the sheet's
+ * identity: [title], the [cover] art, and the [detail] lines beneath it. The caller composes the
+ * last two because it holds the entity, and a series' details differ from a volume's.
+ *
+ * Identity is a header rather than an `Info` row: the row it replaces had an empty `onClick` and sat
+ * in the action list looking tappable. See [YattaActionSheet].
  */
 @Composable
 fun CoverActionsSheet(
@@ -22,20 +26,18 @@ fun CoverActionsSheet(
     onAction: (CoverAction) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
-    infoDetail: (@Composable () -> Unit)? = null,
+    cover: (@Composable () -> Unit)? = null,
+    detail: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
-    YattaActionSheet(title = title, onDismiss = onDismiss, modifier = modifier) {
+    YattaActionSheet(
+        title = title,
+        onDismiss = onDismiss,
+        modifier = modifier,
+        leading = cover,
+        supporting = detail,
+    ) {
         items.forEach { item ->
             when (item.action) {
-                CoverAction.Info ->
-                    SheetAction(
-                        icon = YattaIcons.Info,
-                        label = stringResource(R.string.cover_actions_info),
-                        enabled = item.enabled,
-                        onClick = {},
-                        supportingContent = infoDetail,
-                    )
-
                 CoverAction.MarkRead ->
                     SheetAction(
                         icon = YattaIcons.MarkRead,
@@ -89,14 +91,6 @@ fun CoverActionsSheet(
                             onAction(CoverAction.EditMetadata)
                             onDismiss()
                         },
-                    )
-
-                CoverAction.RemoveFromLibrary ->
-                    SheetAction(
-                        icon = YattaIcons.Delete,
-                        label = stringResource(R.string.cover_actions_remove_from_library),
-                        enabled = item.enabled,
-                        onClick = {},
                     )
             }
         }

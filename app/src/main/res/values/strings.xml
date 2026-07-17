@@ -173,11 +173,9 @@
 
     <!-- Cover actions sheet (long-press) -->
     <string name="cover_actions_open_desc">More actions</string>
-    <string name="cover_actions_info">Info</string>
     <string name="cover_actions_mark_read">Mark as read</string>
     <string name="cover_actions_mark_unread">Mark as unread</string>
     <string name="cover_actions_set_series_cover">Set as series cover</string>
-    <string name="cover_actions_remove_from_library">Remove from library (coming soon)</string>
     <string name="cover_actions_status_unread">Unread</string>
     <string name="cover_actions_status_in_progress">In progress</string>
     <string name="cover_actions_status_read">Completed</string>
