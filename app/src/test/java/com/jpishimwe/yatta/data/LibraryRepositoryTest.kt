@@ -113,6 +113,7 @@ class LibraryRepositoryTest {
                     metadataSource = "MangaDex",
                     summary = "A dark fantasy.",
                     status = "ongoing",
+                    fetchedJson = "{}",
                 )
 
             assertEquals(5L, finalId)
@@ -149,7 +150,7 @@ class LibraryRepositoryTest {
             coEvery { seriesDao.update(any()) } returns Unit
             coEvery { comicDao.updateSeriesNameForSeriesId(5, "X") } returns Unit
 
-            repository.reconcileSeriesMetadata(5, 1, "X", null, "id", "MangaDex", null, null)
+            repository.reconcileSeriesMetadata(5, 1, "X", null, "id", "MangaDex", null, null, "{}")
 
             coVerify { seriesDao.update(match { it.readingDirection == "Ltr" }) }
         }
@@ -188,6 +189,7 @@ class LibraryRepositoryTest {
                     metadataSource = "MangaDex",
                     summary = "New summary",
                     status = "ongoing",
+                    fetchedJson = "{}",
                 )
 
             assertEquals(9L, finalId)
@@ -207,7 +209,17 @@ class LibraryRepositoryTest {
             coEvery { seriesDao.getById(404) } returns null
 
             val finalId =
-                repository.reconcileSeriesMetadata(404, 1, "X", null, "id", "MangaDex", null, null)
+                repository.reconcileSeriesMetadata(
+                    404,
+                    1,
+                    "X",
+                    null,
+                    "id",
+                    "MangaDex",
+                    null,
+                    null,
+                    "{}",
+                )
 
             assertEquals(404L, finalId)
         }

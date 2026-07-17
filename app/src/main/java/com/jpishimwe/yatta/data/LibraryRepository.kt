@@ -131,6 +131,21 @@ class LibraryRepository
         suspend fun getContentSignatureFor(uri: String): Long? =
             comicDao.getContentSignatureByUri(uri)
 
+        /** Raw comma-joined [com.jpishimwe.yatta.model.MetadataField] names — see
+         * [com.jpishimwe.yatta.model.toLockedFields] for the parsed form (D3). */
+        suspend fun getLockedFields(comicId: Long): String =
+            comicDao.getLockedFields(comicId).orEmpty()
+
+        suspend fun setLockedFields(
+            comicId: Long,
+            lockedFields: String,
+        ) = comicDao.setLockedFields(comicId, lockedFields)
+
+        /** The series' `SeriesMetadata` from its last confirmed match, as JSON — null until one has
+         * happened (D4). The combined comic sheet deserializes this for reset-to-fetched. */
+        suspend fun getFetchedJson(seriesId: Long): String? =
+            seriesDao.getById(seriesId)?.fetchedJson
+
         suspend fun upsertSeries(
             libraryId: Long,
             name: String,
@@ -245,6 +260,9 @@ class LibraryRepository
             metadataSource: String,
             summary: String?,
             status: String?,
+            /** The serialized `SeriesMetadata` from this confirmed match (D4) — always overwritten,
+             * unlike `locked_fields`: "what the last fetch returned" means the *last* one. */
+            fetchedJson: String,
         ): Long {
             val nameKey = canonicalName.trim().lowercase()
             val current = seriesDao.getById(seriesId) ?: return seriesId
@@ -263,6 +281,7 @@ class LibraryRepository
                         metadataSource = metadataSource,
                         summary = summary ?: colliding.summary,
                         status = status ?: colliding.status,
+                        fetchedJson = fetchedJson,
                     ),
                 )
                 colliding.id
@@ -276,6 +295,7 @@ class LibraryRepository
                         metadataSource = metadataSource,
                         summary = summary,
                         status = status,
+                        fetchedJson = fetchedJson,
                     ),
                 )
                 seriesId

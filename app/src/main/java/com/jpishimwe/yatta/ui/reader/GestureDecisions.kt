@@ -21,6 +21,9 @@ sealed interface PageAction {
     data object SetAsCover : PageAction
 
     data object Bookmark : PageAction // always stubbed/disabled
+
+    /** Opens the combined comic sheet (D8, unified-modals stage 6) for the comic being read. */
+    data object ComicInfo : PageAction
 }
 
 /** A [PageAction] paired with its availability. */
@@ -32,13 +35,19 @@ data class PageActionItem(
 /**
  * Returns the ordered list of page actions for [pageIndex]. Pure: no side effects, no
  * platform imports. Bookmark is always disabled — it is a forward seam for Phase 4 metadata.
+ * [comicId] gates Comic Info: null when the comic has no library record (matches
+ * [com.jpishimwe.yatta.ui.reader.ReaderUiState.Loaded.seriesVolumeLabel]'s same fallback).
  */
-fun pageActions(pageIndex: Int): List<PageActionItem> =
+fun pageActions(
+    pageIndex: Int,
+    comicId: Long?,
+): List<PageActionItem> =
     listOf(
         PageActionItem(PageAction.Share, enabled = true),
         PageActionItem(PageAction.Info(pageIndex), enabled = true),
         PageActionItem(PageAction.SetAsCover, enabled = true),
         PageActionItem(PageAction.Bookmark, enabled = false),
+        PageActionItem(PageAction.ComicInfo, enabled = comicId != null),
     )
 
 /**

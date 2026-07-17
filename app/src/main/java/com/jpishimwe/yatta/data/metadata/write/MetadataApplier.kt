@@ -1,6 +1,7 @@
 package com.jpishimwe.yatta.data.metadata.write
 
 import com.jpishimwe.yatta.model.ComicMetadata
+import com.jpishimwe.yatta.model.MetadataField
 import com.jpishimwe.yatta.model.SeriesMetadata
 
 /**
@@ -29,6 +30,13 @@ import com.jpishimwe.yatta.model.SeriesMetadata
  * Volume/Count only apply when matched and the user hasn't chosen "series info only" (Approach §3 of
  * the metadata-fetch plan — MangaDex's aggregate is volume/chapter *structure*, not a per-volume
  * synopsis source).
+ *
+ * [MetadataWriteItem.lockedFields] (D3/D5, unified-modals) extends the overlay rule: a **locked**
+ * field always keeps [existing], exactly as if the fetcher had no opinion about it — locks intervene
+ * here, not at the manual save (the sheet's own edit always writes what the user typed). `Volume`'s
+ * lock also gates `issueNumber`/`count`: this applier already writes Number from Volume (see the
+ * comment below) and derives Count from the same match, so locking Volume has to shield both or a
+ * "locked" field would still visibly change on the next fetch.
  */
 object MetadataApplier {
     fun buildComicMetadata(
@@ -36,24 +44,51 @@ object MetadataApplier {
         item: MetadataWriteItem,
         existing: ComicMetadata? = null,
     ): ComicMetadata {
+        val locked = item.lockedFields
         val includeVolumeFields = !item.applySeriesOnly
         val volume = if (includeVolumeFields) item.matchedVolume?.toIntOrNull() else null
         val genre = series.genres.takeIf { it.isNotEmpty() }?.joinToString(", ")
+
+        val volumeLocked = MetadataField.Volume in locked
+        val seriesLocked = MetadataField.Series in locked
+        val summaryLocked = MetadataField.Summary in locked
+        val writerLocked = MetadataField.Writer in locked
+        val pencillerLocked = MetadataField.Penciller in locked
+        val genreLocked = MetadataField.Genre in locked
+        val yearLocked = MetadataField.Year in locked
+
         return ComicMetadata(
             pageCount = 0,
-            series = series.title,
+            series = if (seriesLocked) existing?.series else series.title,
             // Write Number too (not just Volume): the worker sets Room's issue_number to the
             // matched volume, so ComicInfo must carry the same value or the next scan — which reads
             // Number, not Volume, for the issue — reverts it to the filename-parsed number.
-            issueNumber = volume?.toFloat() ?: existing?.issueNumber,
-            volume = volume ?: existing?.volume,
-            count = (if (includeVolumeFields) item.chapterCount else null) ?: existing?.count,
-            summary = series.summary ?: existing?.summary,
-            writer = series.author ?: existing?.writer,
-            penciller = series.artist ?: existing?.penciller,
-            genre = genre ?: existing?.genre,
+            issueNumber =
+                if (volumeLocked) {
+                    existing?.issueNumber
+                } else {
+                    volume?.toFloat()
+                        ?: existing?.issueNumber
+                },
+            volume = if (volumeLocked) existing?.volume else volume ?: existing?.volume,
+            count =
+                if (volumeLocked) {
+                    existing?.count
+                } else {
+                    (if (includeVolumeFields) item.chapterCount else null) ?: existing?.count
+                },
+            summary = if (summaryLocked) existing?.summary else series.summary ?: existing?.summary,
+            writer = if (writerLocked) existing?.writer else series.author ?: existing?.writer,
+            penciller =
+                if (pencillerLocked) {
+                    existing?.penciller
+                } else {
+                    series.artist
+                        ?: existing?.penciller
+                },
+            genre = if (genreLocked) existing?.genre else genre ?: existing?.genre,
             web = "https://mangadex.org/title/${series.id}",
-            year = series.year ?: existing?.year,
+            year = if (yearLocked) existing?.year else series.year ?: existing?.year,
             readingDirection = series.readingDirection ?: existing?.readingDirection,
             // MangaDex is not a source for any of these, so the fetcher has no business touching
             // them. They exist here only to survive the rewrite.

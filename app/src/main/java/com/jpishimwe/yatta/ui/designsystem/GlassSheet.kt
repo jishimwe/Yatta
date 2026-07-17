@@ -1,0 +1,196 @@
+package com.jpishimwe.yatta.ui.designsystem
+
+import androidx.activity.compose.PredictiveBackHandler
+import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.dp
+import dev.chrisbanes.haze.HazeState
+import kotlinx.coroutines.launch
+import kotlin.coroutines.cancellation.CancellationException
+
+private val ScrimColor = Color.Black.copy(alpha = 0.5f)
+private const val SHEET_COMMIT_FRACTION = 0.35f
+private const val SHEET_FLING_VELOCITY = 1200f
+
+/**
+ * Progress-driven dismiss state for [GlassSheet], the same technique as the reader's
+ * `ReaderGestureState.exitProgress` (synchronous writes during drag, [animate] only for the
+ * release/predictive-back settle) — see that file for why a plain float, not an `Animatable`, is
+ * driven from pointer events: routing every drag delta through `Animatable`'s mutex can drop
+ * accumulation. Single-direction (down only), so it needs none of that class's grid/dismiss
+ * disambiguation.
+ */
+private class SheetDismissState {
+    var progress by mutableFloatStateOf(0f)
+        private set
+
+    fun drag(deltaFraction: Float) {
+        progress = (progress + deltaFraction).coerceIn(0f, 1f)
+    }
+
+    fun seek(value: Float) {
+        progress = value.coerceIn(0f, 1f)
+    }
+
+    suspend fun springBack(reducedMotion: Boolean) {
+        val spec: AnimationSpec<Float> = if (reducedMotion) tween(150) else spring(stiffness = 300f)
+        animate(progress, 0f, animationSpec = spec) { v, _ -> progress = v }
+    }
+
+    suspend fun commit(
+        reducedMotion: Boolean,
+        onDismiss: () -> Unit,
+    ) {
+        val spec: AnimationSpec<Float> = if (reducedMotion) tween(150) else Motion.spatial
+        animate(progress, 1f, animationSpec = spec) { v, _ -> progress = v }
+        onDismiss()
+    }
+}
+
+/**
+ * The bottom-sheet shell — shape, live-glass material, scrim, drag-to-dismiss, predictive back, and
+ * IME/nav-bar insets. The primitive [YattaBottomSheet] delegates to (D1/§4a); a caller that wants a
+ * bespoke near-full-height surface (the combined comic sheet) can use this directly.
+ *
+ * Rendered *inside* [GlassModalHost]'s overlay layer — [hazeState] defaults to the installed
+ * [GlassModalController]'s shared state, which is only reachable there. Pass `hazeState = null`
+ * explicitly (skipping the default) to preview this shell standalone, same escape hatch
+ * [floatingGlassSurface] itself offers.
+ */
+@Composable
+fun GlassSheet(
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+    hazeState: HazeState? = requireGlassModalController().hazeState,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val reducedMotion = LocalReducedMotion.current
+    val scope = rememberCoroutineScope()
+    val dismissState = remember { SheetDismissState() }
+    var heightPx by remember { mutableFloatStateOf(1f) }
+
+    Box(modifier = modifier.fillMaxSize()) {
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .drawBehind {
+                        drawRect(
+                            ScrimColor.copy(
+                                alpha =
+                                    ScrimColor.alpha * (1f - dismissState.progress),
+                            ),
+                        )
+                    }.pointerInput(onDismiss) {
+                        detectTapGestures { onDismiss() }
+                    },
+        )
+
+        Column(
+            modifier =
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .onSizeChanged { heightPx = it.height.toFloat().coerceAtLeast(1f) }
+                    .graphicsLayer { translationY = dismissState.progress * heightPx }
+                    .floatingGlassSurface(hazeState, YattaShapes.sheet)
+                    .pointerInput(dismissState) {
+                        val velocityTracker = VelocityTracker()
+                        detectVerticalDragGestures(
+                            onDragStart = { velocityTracker.resetTracking() },
+                            onDragEnd = {
+                                val flingDown = velocityTracker.calculateVelocity().y
+                                scope.launch {
+                                    if (dismissState.progress > SHEET_COMMIT_FRACTION ||
+                                        flingDown > SHEET_FLING_VELOCITY
+                                    ) {
+                                        dismissState.commit(reducedMotion, onDismiss)
+                                    } else {
+                                        dismissState.springBack(reducedMotion)
+                                    }
+                                }
+                            },
+                            onDragCancel = {
+                                scope.launch {
+                                    dismissState.springBack(
+                                        reducedMotion,
+                                    )
+                                }
+                            },
+                        ) { change, dragAmount ->
+                            velocityTracker.addPosition(change.uptimeMillis, change.position)
+                            change.consume()
+                            dismissState.drag(dragAmount / heightPx)
+                        }
+                    }.navigationBarsPadding()
+                    .imePadding(),
+        ) {
+            // Content over glass needs GlassContentColor, not the LocalContentColor a caller's
+            // ancestor happens to provide (often black — see FloatingGlassCircle/Pill/Panel, which
+            // provide it for the same reason) — otherwise a Text() with no explicit color renders
+            // invisible on this dark fill.
+            CompositionLocalProvider(LocalContentColor provides GlassContentColor) {
+                DragHandle()
+                content()
+            }
+        }
+    }
+
+    PredictiveBackHandler(enabled = true) { progressFlow ->
+        try {
+            progressFlow.collect { backEvent -> dismissState.seek(backEvent.progress) }
+            dismissState.commit(reducedMotion, onDismiss)
+        } catch (_: CancellationException) {
+            scope.launch { dismissState.springBack(reducedMotion) }
+        }
+    }
+}
+
+/** The small centered pill Material's own `ModalBottomSheet` drew for free by default. */
+@Composable
+private fun DragHandle(modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        Box(
+            modifier =
+                Modifier
+                    .size(width = 32.dp, height = 4.dp)
+                    .clip(CircleShape)
+                    .background(GlassMutedColor),
+        )
+    }
+}

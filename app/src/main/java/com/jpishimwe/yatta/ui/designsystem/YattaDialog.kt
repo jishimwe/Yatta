@@ -1,21 +1,28 @@
 package com.jpishimwe.yatta.ui.designsystem
 
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import com.jpishimwe.yatta.ui.theme.YattaTheme
 
 /**
- * The app's one confirmation popup shape.
- *
- * Pins the container to `surfaceContainer` — the design language's `#15171C` "sheets, dialogs"
- * value (§5). Note this is **not** `colorScheme.surface`, which this theme maps to the canvas
- * `#0B0C0F`; using it here would lose the dialog against the background. Pinning it explicitly also
- * makes the dialog match [YattaBottomSheet], which Material would otherwise give a different
- * container default.
+ * The app's one confirmation popup shape. A thin wrapper over [GlassDialog] (D1/§4a): registers its
+ * body with the installed [GlassModalController] instead of opening a platform `AlertDialog`, so it
+ * carries live glass and shares a material with [YattaBottomSheet] — Material's own sheet/dialog
+ * defaults resolve to different container tokens, which is why they used to drift apart.
  *
  * Actions are [YattaTextButton]s. Set [destructive] for a confirm that deletes something — it tints
  * the confirm label with `error` rather than the accent.
@@ -31,41 +38,73 @@ fun YattaDialog(
     modifier: Modifier = Modifier,
     destructive: Boolean = false,
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        modifier = modifier,
-        shape = YattaShapes.dialog,
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
-        title = { Text(text = title, style = MaterialTheme.typography.titleMedium) },
-        text = { Text(text = body, style = MaterialTheme.typography.bodyMedium) },
-        confirmButton = {
-            YattaTextButton(
-                text = confirmLabel,
-                onClick = onConfirm,
-                contentColor =
-                    if (destructive) {
-                        MaterialTheme.colorScheme.error
-                    } else {
-                        MaterialTheme.colorScheme.primary
-                    },
-            )
-        },
-        dismissButton = { YattaTextButton(text = dismissLabel, onClick = onDismiss) },
-    )
+    val controller = requireGlassModalController()
+    DisposableEffect(controller) { onDispose { controller.dismissDialog() } }
+    SideEffect {
+        controller.showDialog {
+            GlassDialog(onDismiss = onDismiss, modifier = modifier) {
+                DialogBody(
+                    title = title,
+                    body = body,
+                    confirmLabel = confirmLabel,
+                    onConfirm = onConfirm,
+                    dismissLabel = dismissLabel,
+                    onDismiss = onDismiss,
+                    destructive = destructive,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * The dialog's title/body/actions, split out so [YattaDialogPreview] can render it directly — like
+ * [YattaBottomSheet]'s `SheetHeader`, a dialog registered through [GlassModalController] needs a
+ * real [GlassModalHost] and can't compose in a `@Preview`.
+ */
+@Composable
+private fun DialogBody(
+    title: String,
+    body: String,
+    confirmLabel: String,
+    onConfirm: () -> Unit,
+    dismissLabel: String,
+    onDismiss: () -> Unit,
+    destructive: Boolean,
+) {
+    Text(text = title, style = MaterialTheme.typography.titleMedium, color = GlassContentColor)
+    Column(modifier = Modifier.padding(vertical = Spacing.md)) {
+        Text(text = body, style = MaterialTheme.typography.bodyMedium, color = GlassMutedColor)
+    }
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+        YattaTextButton(text = dismissLabel, onClick = onDismiss, contentColor = GlassContentColor)
+        YattaTextButton(
+            text = confirmLabel,
+            onClick = onConfirm,
+            contentColor =
+                if (destructive) {
+                    MaterialTheme.colorScheme.error
+                } else {
+                    MaterialTheme.colorScheme.primary
+                },
+        )
+    }
 }
 
 @Preview
 @Composable
 private fun YattaDialogPreview() {
     YattaTheme {
-        YattaDialog(
-            title = "Remove library?",
-            body = "Manga will be removed from Yatta. Your files on disk are never touched.",
-            confirmLabel = "Remove",
-            onConfirm = {},
-            dismissLabel = "Cancel",
-            onDismiss = {},
-            destructive = true,
-        )
+        Column(modifier = Modifier.background(Color.Black).padding(24.dp).width(320.dp)) {
+            DialogBody(
+                title = "Remove library?",
+                body = "Manga will be removed from Yatta. Your files on disk are never touched.",
+                confirmLabel = "Remove",
+                onConfirm = {},
+                dismissLabel = "Cancel",
+                onDismiss = {},
+                destructive = true,
+            )
+        }
     }
 }

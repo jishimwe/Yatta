@@ -8,53 +8,54 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.jpishimwe.yatta.ui.theme.YattaTheme
 
 /**
- * The bottom-sheet *container* — shape and material only.
+ * The bottom-sheet *container* — shape and material only. A thin wrapper over [GlassSheet]
+ * (D1/§4a): registers [content] with the installed [GlassModalController] instead of opening a
+ * platform `ModalBottomSheet`, so it — and everything built on it — inherits the host's live glass,
+ * scrim, drag-to-dismiss, and predictive back for free. Callers don't change.
  *
- * Pins the container to `surfaceContainer`, the design language's `#15171C` "sheets, dialogs" value
- * (§5). This is **not** `colorScheme.surface` — that is the canvas `#0B0C0F` in this theme, which
- * would lose the sheet against the background. Pinning it explicitly is also what keeps a sheet and
- * a [YattaDialog] on the same material; Material's sheet and dialog defaults resolve to *different*
- * container tokens, which is why they drifted apart.
+ * [GlassSheet] pins the material to the same live-glass recipe as [YattaDialog], so a sheet and a
+ * dialog stay on one material even though Material's own sheet/dialog defaults resolve to different
+ * container tokens.
  *
  * Use this directly only for a sheet that owns its own header and insets (the metadata editor's
  * near-full-height scrolling form). For the common icon-and-label action sheet, use
- * [YattaActionSheet], which adds the shared header and bottom insets on top of this.
- *
- * The `ExperimentalMaterial3Api` opt-in is contained here rather than leaking to every caller: no
- * experimental type appears in this signature.
+ * [YattaActionSheet], which adds the shared header and divider on top of this.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun YattaBottomSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        modifier = modifier,
-        shape = YattaShapes.sheet,
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
-        content = content,
-    )
+    val controller = requireGlassModalController()
+    DisposableEffect(controller) { onDispose { controller.dismissSheet() } }
+    SideEffect {
+        controller.showSheet {
+            GlassSheet(
+                onDismiss = onDismiss,
+                modifier = modifier,
+                content = content,
+            )
+        }
+    }
 }
 
 /**
@@ -84,16 +85,17 @@ fun YattaActionSheet(
     supporting: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    // No .navigationBarsPadding() here — GlassSheet's own container already applies it (D1/§4a
+    // "what the host owns"), unlike the old ModalBottomSheet which needed each caller to opt in.
     YattaBottomSheet(onDismiss = onDismiss, modifier = modifier) {
         Column(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .navigationBarsPadding()
                     .padding(bottom = 16.dp),
         ) {
             SheetHeader(title = title, leading = leading, supporting = supporting)
-            HorizontalDivider()
+            HorizontalDivider(color = GlassBorderColor)
             content()
         }
     }
@@ -116,7 +118,11 @@ private fun SheetHeader(
     ) {
         leading?.invoke()
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = title, style = MaterialTheme.typography.titleMedium)
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = GlassContentColor,
+            )
             supporting?.invoke(this)
         }
     }
@@ -125,10 +131,11 @@ private fun SheetHeader(
 @Preview
 @Composable
 private fun YattaActionSheetPreview() {
-    // ModalBottomSheet needs a real window, so it can't render in a @Preview. This previews the
-    // header + row composition a caller sees inside the sheet.
+    // GlassSheet needs a real GlassModalController/host, so it can't render in a @Preview. This
+    // previews the header + row composition a caller sees inside the sheet, over a dark backdrop
+    // standing in for the live-glass fill.
     YattaTheme {
-        Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+        Surface(color = Color(0xFF1A1B1F)) {
             Column(modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
                 // With art and detail — the cover long-press case.
                 SheetHeader(
@@ -147,16 +154,16 @@ private fun YattaActionSheetPreview() {
                         Text(
                             text = "CBZ · 182 pages",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = GlassMutedColor,
                         )
                         Text(
                             text = "Books / Wind Breaker",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = GlassMutedColor,
                         )
                     },
                 )
-                HorizontalDivider()
+                HorizontalDivider(color = GlassBorderColor)
                 SheetAction(
                     icon = YattaIcons.Share,
                     label = "Share",
@@ -165,7 +172,7 @@ private fun YattaActionSheetPreview() {
                 )
                 // Title only — unchanged from before the slots existed (ManageLibrariesSheet).
                 SheetHeader(title = "Manage libraries", leading = null, supporting = null)
-                HorizontalDivider()
+                HorizontalDivider(color = GlassBorderColor)
                 SheetAction(
                     icon = YattaIcons.Add,
                     label = "Add folder",

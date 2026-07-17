@@ -49,6 +49,11 @@ sealed interface ReaderUiState {
          * library record — chrome falls back to the numeric page count in that case.
          */
         val seriesVolumeLabel: String? = null,
+        /** The open comic's Room row id, resolved alongside [seriesVolumeLabel]; null on the same
+         * no-library-record fallback. Lets `PageActionsSheet`'s "Comic info…" open the combined
+         * comic sheet (D8, unified-modals stage 6) without the reader owning a `LibraryRepository`
+         * lookup of its own. */
+        val comicId: Long? = null,
     ) : ReaderUiState
 
     data class Error(

@@ -113,6 +113,16 @@ interface ComicDao {
     @Query("SELECT content_signature FROM comics WHERE file_uri = :uri LIMIT 1")
     suspend fun getContentSignatureByUri(uri: String): Long?
 
+    /** The comic's locked-fields set, comma-joined (D3) — see [ComicEntity.lockedFields]. */
+    @Query("SELECT locked_fields FROM comics WHERE id = :comicId LIMIT 1")
+    suspend fun getLockedFields(comicId: Long): String?
+
+    @Query("UPDATE comics SET locked_fields = :lockedFields WHERE id = :comicId")
+    suspend fun setLockedFields(
+        comicId: Long,
+        lockedFields: String,
+    )
+
     @Query("SELECT * FROM comics WHERE series_id = :seriesId ORDER BY issue_number ASC, title ASC")
     fun getComicsForSeries(seriesId: Long): Flow<List<ComicEntity>>
 

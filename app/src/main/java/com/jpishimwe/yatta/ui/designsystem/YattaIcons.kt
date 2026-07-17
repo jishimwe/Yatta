@@ -90,4 +90,12 @@ object YattaIcons {
     /** Bold — renders at 14dp inside a 20dp badge; Regular's stroke goes mushy at that size. */
     val Check: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ph_check_bold)
+
+    /** The combined comic sheet's per-field lock toggle (D3, unified-modals) — "shielded from the
+     * next auto-fetch". */
+    val Lock: ImageVector
+        @Composable get() = ImageVector.vectorResource(R.drawable.ph_lock_simple)
+
+    val LockOpen: ImageVector
+        @Composable get() = ImageVector.vectorResource(R.drawable.ph_lock_simple_open)
 }

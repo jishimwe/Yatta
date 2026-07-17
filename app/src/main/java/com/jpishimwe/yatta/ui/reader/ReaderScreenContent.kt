@@ -41,6 +41,7 @@ import androidx.compose.ui.util.lerp
 import coil3.compose.AsyncImage
 import com.jpishimwe.yatta.model.ReadingMode
 import com.jpishimwe.yatta.reader.PageResult
+import com.jpishimwe.yatta.ui.comic.ComicSheet
 import com.jpishimwe.yatta.ui.designsystem.LocalReducedMotion
 import com.jpishimwe.yatta.ui.designsystem.Motion
 import com.jpishimwe.yatta.ui.designsystem.coverSharedElement
@@ -147,6 +148,7 @@ private fun LoadedReader(
 ) {
     val reducedMotion = LocalReducedMotion.current
     val scope = rememberCoroutineScope()
+    var showComicInfo by remember { mutableStateOf(false) }
     val isPagedMode = state.readingMode != ReadingMode.WebtoonVertical
 
     // Gesture state — recreated when the paged/webtoon mode boundary changes.
@@ -341,10 +343,20 @@ private fun LoadedReader(
             PageActionsSheet(
                 pageIndex = pageActionsIndex!!,
                 pageCount = state.pageCount,
+                comicId = state.comicId,
                 onDismiss = { gestureState.hidePageActions() },
                 onEvent = onEvent,
+                onOpenComicInfo = { showComicInfo = true },
                 getPageFile = getPageFile,
             )
+        }
+
+        // The combined comic sheet (D8, unified-modals stage 6) — "Comic info…" from the page
+        // actions sheet above. state.comicId is re-checked here (not just at dispatch time) since
+        // it's null until resolveNeighbours completes.
+        val comicId = state.comicId
+        if (showComicInfo && comicId != null) {
+            ComicSheet(comicId = comicId, onDismiss = { showComicInfo = false })
         }
     }
 }

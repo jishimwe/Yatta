@@ -19,6 +19,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.model.Library
+import com.jpishimwe.yatta.ui.designsystem.GlassContentColor
+import com.jpishimwe.yatta.ui.designsystem.GlassMutedColor
 import com.jpishimwe.yatta.ui.designsystem.SheetAction
 import com.jpishimwe.yatta.ui.designsystem.YattaActionSheet
 import com.jpishimwe.yatta.ui.designsystem.YattaDialog
@@ -49,14 +51,21 @@ fun ManageLibrariesSheet(
             Text(
                 text = stringResource(R.string.manage_libraries_empty),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = GlassMutedColor,
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
             )
         } else {
             libraries.forEach { library ->
                 ListItem(
-                    // Transparent for the same reason as SheetAction — see that file.
-                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                    // Transparent + glass content colors for the same reason as SheetAction — see
+                    // that file.
+                    colors =
+                        ListItemDefaults.colors(
+                            containerColor = Color.Transparent,
+                            headlineColor = GlassContentColor,
+                            supportingColor = GlassMutedColor,
+                            trailingIconColor = GlassContentColor,
+                        ),
                     headlineContent = { Text(library.displayName) },
                     supportingContent = {
                         Text(

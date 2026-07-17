@@ -81,13 +81,8 @@ fun SeriesDetailScreenContent(
     paletteCache: CoverPaletteCache,
     modifier: Modifier = Modifier,
     match: MatchMode? = null,
-    onConvertToCbz: ((ComicWithProgress) -> Unit)? = null,
     onComicGridTap: (ComicWithProgress) -> Unit = {},
     onFindMetadata: (() -> Unit)? = null,
-    onEditMetadata: ((ComicWithProgress) -> Unit)? = null,
-    onMarkComicRead: (ComicWithProgress) -> Unit = {},
-    onMarkComicUnread: (ComicWithProgress) -> Unit = {},
-    onSetAsSeriesCover: (ComicWithProgress) -> Unit = {},
 ) {
     val hazeState = rememberHazeState()
     val review = match?.review
@@ -108,12 +103,7 @@ fun SeriesDetailScreenContent(
                     paletteCache = paletteCache,
                     onComicTap = onComicTap,
                     match = match,
-                    onConvertToCbz = onConvertToCbz,
                     onComicGridTap = onComicGridTap,
-                    onEditMetadata = onEditMetadata,
-                    onMarkComicRead = onMarkComicRead,
-                    onMarkComicUnread = onMarkComicUnread,
-                    onSetAsSeriesCover = onSetAsSeriesCover,
                     // The panel's height is dynamic (loading/error/edition-notice states all
                     // differ), so the grid can't reserve a fixed guess for it — it has to be
                     // measured. The extra Spacing.lg is breathing room above the panel, matching
@@ -196,9 +186,6 @@ private fun SeriesDetailScreenContentLoadedPreview() {
             onComicTap = {},
             onBack = {},
             paletteCache = CoverPaletteCache(),
-            // "Edit metadata" is always available in production (polish-10 audit correction 2) —
-            // mirror that here so the sheet's EditMetadata row is included in preview.
-            onEditMetadata = {},
         )
     }
 }
@@ -223,13 +210,10 @@ private fun SeriesDetailScreenContentMixedReadStatesPreview() {
                             fakeComicWithReadState(1, page = 40),
                             fakeComicWithReadState(2, page = 119, completed = true),
                         ),
-                    convertibleComicIds = setOf(1L),
                 ),
             onComicTap = {},
             onBack = {},
             paletteCache = CoverPaletteCache(),
-            onConvertToCbz = {},
-            onEditMetadata = {},
         )
     }
 }

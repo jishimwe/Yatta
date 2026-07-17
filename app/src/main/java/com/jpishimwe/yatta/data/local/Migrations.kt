@@ -32,3 +32,17 @@ val MIGRATION_2_3 =
             )
         }
     }
+
+/**
+ * Adds the two columns the combined comic sheet's locks (D3) and reset-to-fetched (D4) need —
+ * see [[unified-modals-plan]] §5. `comics.locked_fields` is additive and non-null (empty = nothing
+ * locked, so every existing row is unaffected); `series.fetched_json` is nullable (null = never
+ * fetched, so the reset affordance simply doesn't show for a series never matched).
+ */
+val MIGRATION_3_4 =
+    object : Migration(3, 4) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE comics ADD COLUMN locked_fields TEXT NOT NULL DEFAULT ''")
+            db.execSQL("ALTER TABLE series ADD COLUMN fetched_json TEXT")
+        }
+    }

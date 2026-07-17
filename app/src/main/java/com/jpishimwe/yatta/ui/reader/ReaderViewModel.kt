@@ -240,6 +240,7 @@ class ReaderViewModel
                             previous = adjacent.previous,
                             next = adjacent.next,
                             seriesVolumeLabel = label,
+                            comicId = comic.id,
                         )
                     } else {
                         state

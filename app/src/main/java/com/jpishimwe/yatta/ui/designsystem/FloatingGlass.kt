@@ -59,7 +59,7 @@ import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeEffect
 
-private val GlassBorderColor = Color.White.copy(alpha = 0.16f)
+internal val GlassBorderColor = Color.White.copy(alpha = 0.16f)
 private val GlassFlatColor = Color(0xFF16171B).copy(alpha = 0.72f)
 private val GlassBlurRadius = 24.dp
 
@@ -82,8 +82,11 @@ internal val GlassMutedColor = Color.White.copy(alpha = 0.62f)
  * and the blur/fill is contained to [shape]. Mirrors the hand-rolled surface already used by
  * [com.jpishimwe.yatta.ui.reader.PageTracker]'s `ScrubCard`, and is now the single Haze recipe
  * for all reader chrome when [hazeState] is available.
+ *
+ * `internal` rather than `private`: [GlassSheet] and [GlassDialog] (same package, different files)
+ * are the same recipe applied to modals — see [[unified-modals-plan]] D1.
  */
-private fun Modifier.floatingGlassSurface(
+internal fun Modifier.floatingGlassSurface(
     hazeState: HazeState?,
     shape: Shape,
 ): Modifier =

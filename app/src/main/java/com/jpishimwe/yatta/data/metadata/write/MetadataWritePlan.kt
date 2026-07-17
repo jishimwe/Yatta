@@ -1,5 +1,6 @@
 package com.jpishimwe.yatta.data.metadata.write
 
+import com.jpishimwe.yatta.model.MetadataField
 import com.jpishimwe.yatta.model.SeriesMetadata
 import kotlinx.serialization.Serializable
 
@@ -27,4 +28,11 @@ data class MetadataWriteItem(
     val chapterCount: Int? = null,
     /** User chose "series info only" — Volume/Count are omitted even if [matchedVolume] is set. */
     val applySeriesOnly: Boolean = false,
+    /**
+     * The comic's locked fields (D3/D5) — shielded from this write's overlay. Always empty as
+     * serialized into the plan JSON; [com.jpishimwe.yatta.data.scan.MetadataWriteWorker] populates
+     * it fresh from Room right before applying, so a lock toggled after the plan was built (but
+     * before the worker runs) still takes effect.
+     */
+    val lockedFields: Set<MetadataField> = emptySet(),
 )

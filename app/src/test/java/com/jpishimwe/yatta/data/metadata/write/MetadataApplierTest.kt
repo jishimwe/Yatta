@@ -1,6 +1,7 @@
 package com.jpishimwe.yatta.data.metadata.write
 
 import com.jpishimwe.yatta.model.ComicMetadata
+import com.jpishimwe.yatta.model.MetadataField
 import com.jpishimwe.yatta.model.ReadingDirection
 import com.jpishimwe.yatta.model.SeriesMetadata
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -189,5 +190,82 @@ class MetadataApplierTest {
                 MetadataWriteItem(1, "x", "CBZ"),
             )
         assertNull(metadata.genre)
+    }
+
+    // --- Per-field locks (D3/D5, unified-modals) ---
+
+    @Test
+    fun `a locked Writer keeps existing writer even when the series has an author`() {
+        val locked = matched.copy(lockedFields = setOf(MetadataField.Writer))
+
+        val metadata = MetadataApplier.buildComicMetadata(series, locked, existing)
+
+        assertEquals("Norihiro Yagi", metadata.writer)
+        // Unlocked fields on the same item still take the fetched value.
+        assertEquals("Monster", metadata.series)
+        assertEquals("A gripping thriller.", metadata.summary)
+    }
+
+    @Test
+    fun `an unlocked field takes the fetched value`() {
+        val locked = matched.copy(lockedFields = setOf(MetadataField.Writer))
+
+        val metadata = MetadataApplier.buildComicMetadata(series, locked, existing)
+
+        assertEquals("Naoki Urasawa", metadata.penciller)
+    }
+
+    @Test
+    fun `locking Volume also shields IssueNumber and Count`() {
+        val locked = matched.copy(lockedFields = setOf(MetadataField.Volume))
+
+        val metadata = MetadataApplier.buildComicMetadata(series, locked, existing)
+
+        assertEquals(3, metadata.volume)
+        assertEquals(3f, metadata.issueNumber)
+        assertEquals(4, metadata.count)
+    }
+
+    @Test
+    fun `every lockable field keeps existing when all are locked`() {
+        val allLocked =
+            matched.copy(
+                lockedFields =
+                    setOf(
+                        MetadataField.Series,
+                        MetadataField.Volume,
+                        MetadataField.Summary,
+                        MetadataField.Writer,
+                        MetadataField.Penciller,
+                        MetadataField.Genre,
+                        MetadataField.Year,
+                    ),
+            )
+
+        val metadata = MetadataApplier.buildComicMetadata(series, allLocked, existing)
+
+        assertEquals(existing.series, metadata.series)
+        assertEquals(existing.volume, metadata.volume)
+        assertEquals(existing.issueNumber, metadata.issueNumber)
+        assertEquals(existing.count, metadata.count)
+        assertEquals(existing.summary, metadata.summary)
+        assertEquals(existing.writer, metadata.writer)
+        assertEquals(existing.penciller, metadata.penciller)
+        assertEquals(existing.genre, metadata.genre)
+        assertEquals(existing.year, metadata.year)
+        // Locks don't gate readingDirection — no MetadataField case models it (D3 scope).
+        assertEquals(ReadingDirection.Rtl, metadata.readingDirection)
+    }
+
+    @Test
+    fun `unmodeled fields survive regardless of locks`() {
+        val locked = matched.copy(lockedFields = MetadataField.entries.toSet())
+
+        val metadata = MetadataApplier.buildComicMetadata(series, locked, existing)
+
+        assertEquals("The Silver-Eyed Slayer", metadata.title)
+        assertEquals("VIZ Media", metadata.publisher)
+        assertEquals("Teen", metadata.ageRating)
+        assertEquals("en", metadata.languageIso)
     }
 }

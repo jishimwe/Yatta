@@ -37,4 +37,8 @@ data class ComicEntity(
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
     /** file byte-size for archives; image-child count for folder-comics. */
     @ColumnInfo(name = "content_signature") val contentSignature: Long,
+    /** Comma-joined [com.jpishimwe.yatta.model.MetadataField] names shielded from the next
+     * auto-fetch overlay (D3, unified-modals) — policy, not file content, so it lives here rather
+     * than in `ComicInfo.xml`. Empty string = nothing locked. */
+    @ColumnInfo(name = "locked_fields", defaultValue = "") val lockedFields: String = "",
 )

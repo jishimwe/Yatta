@@ -258,7 +258,16 @@ Before marking any work complete:
   gets a Coil crossfade + synchronous `CoverPaletteCache.peek()` seed; `comic-cover-$hash` family
   completed (volume cards, continue-reading hero tome) — see [[motion-grounding-design]]; **never
   run on a device — no emulator in the implementing session — the 7-item manual choreography
-  checklist is still outstanding**).
+  checklist is still outstanding**), Unified Modals (in-window `GlassModalHost`/`GlassSheet`/
+  `GlassDialog` replacing Material's `ModalBottomSheet`/`AlertDialog` with live Haze-blurred glass —
+  every existing sheet/dialog inherited it with zero call-site changes; new `ui/comic/` package's
+  combined `ComicSheet` (view · act · edit) replaces `CoverActionsSheet`'s comic case **and** the
+  now-fully-deleted `MetadataEditSheet`/`MetadataEditViewModel`/`MetadataFieldSections`; per-field
+  locks (`comics.locked_fields`, Room `3→4`) shield a field from the next MangaDex overlay
+  (`MetadataApplier` gates on `MetadataWriteItem.lockedFields`, re-read from Room per item at write
+  time); reset-to-fetched via `series.fetched_json`; title FLIP + staggered edit-field reveal;
+  reader's `PageActionsSheet` gains "Comic info…" using `ReaderUiState.Loaded.comicId` — see
+  [[unified-modals-design]]; **never run on a device — no emulator in the implementing session**).
 - **Next**: Phase 4 — window adaptivity (spread/single by window width, list-detail scaffold, keyboard navigation, resize survival). See [[window-adaptivity-plan]].
 - **After Phase 4**: rest of Phase 5 — breadth & power features, split into five independently-shippable
   feature plans: [[archive-formats-plan]] (CBR/CB7/CBT, ✅ shipped — see [[archive-formats-design]]),

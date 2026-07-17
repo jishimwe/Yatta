@@ -4,7 +4,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -17,9 +16,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
  * with an optional [supportingContent] (multi-line detail, e.g. Info rows) or
  * [trailingContent] (a short inline value).
  *
- * The container is transparent so [YattaActionSheet]'s material shows through. Material's own
- * [ListItem] default is `colorScheme.surface`, which this theme maps to the canvas `#0B0C0F` —
- * leaving it would stamp a near-black band across every row of a `#15171C` sheet.
+ * The container is transparent so [GlassSheet]'s material shows through, and content tints to
+ * [GlassContentColor]/[GlassMutedColor] rather than `colorScheme.onSurface` — glass sits over live
+ * app content now (D1/§4a), not the flat `#15171C` `surfaceContainer` the old tokens were tuned for.
  */
 @Composable
 fun SheetAction(
@@ -37,10 +36,7 @@ fun SheetAction(
         headlineContent = {
             Text(
                 label,
-                color =
-                    MaterialTheme.colorScheme.onSurface.copy(
-                        alpha = contentAlpha,
-                    ),
+                color = GlassContentColor.copy(alpha = contentAlpha),
             )
         },
         supportingContent = supportingContent,
@@ -48,7 +44,7 @@ fun SheetAction(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurface.copy(alpha = contentAlpha),
+                tint = GlassContentColor.copy(alpha = contentAlpha),
             )
         },
         trailingContent = trailingContent,

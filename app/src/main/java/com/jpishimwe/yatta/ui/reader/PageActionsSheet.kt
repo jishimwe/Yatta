@@ -19,20 +19,24 @@ import java.io.File
 /**
  * Page-actions bottom sheet opened by long-pressing a page or the chrome overflow menu.
  * Actions: Share (full-res via FileProvider), Page info, Set as cover (dispatched via [onEvent]),
- * and Bookmark (always stubbed — forward seam for Phase 4 metadata).
+ * Bookmark (always stubbed — forward seam for Phase 4 metadata), and Comic info — opens the
+ * combined comic sheet (D8, unified-modals stage 6) via [onOpenComicInfo], disabled when [comicId]
+ * is null (no library record for this comic).
  */
 @Composable
 fun PageActionsSheet(
     pageIndex: Int,
     pageCount: Int,
+    comicId: Long?,
     onDismiss: () -> Unit,
     onEvent: (ReaderEvent) -> Unit,
+    onOpenComicInfo: () -> Unit,
     getPageFile: suspend (Int) -> File?,
     modifier: Modifier = Modifier,
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    val actions = pageActions(pageIndex)
+    val actions = pageActions(pageIndex, comicId)
 
     YattaActionSheet(
         title = stringResource(R.string.reader_page_actions_title, pageIndex + 1),
@@ -105,6 +109,16 @@ fun PageActionsSheet(
                         label = stringResource(R.string.reader_page_actions_bookmark),
                         enabled = item.enabled,
                         onClick = {},
+                    )
+                is PageAction.ComicInfo ->
+                    SheetAction(
+                        icon = YattaIcons.Info,
+                        label = stringResource(R.string.reader_page_actions_comic_info),
+                        enabled = item.enabled,
+                        onClick = {
+                            onOpenComicInfo()
+                            onDismiss()
+                        },
                     )
             }
         }

@@ -9,14 +9,14 @@ import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jpishimwe.yatta.model.ComicWithProgress
-import com.jpishimwe.yatta.ui.metadata.MetadataEditSheet
 import com.jpishimwe.yatta.ui.metadata.MetadataMatchSheetContent
 import com.jpishimwe.yatta.ui.metadata.rememberMatchMode
 
 /**
- * Takes [seriesId] directly rather than only through its ViewModel's `SavedStateHandle`: both of its
- * sheets host an assisted-injected ViewModel keyed on it, and "find metadata" is no longer a
- * destination this screen navigates to.
+ * Takes [seriesId] directly rather than only through its ViewModel's `SavedStateHandle`: its search
+ * sheet hosts an assisted-injected ViewModel keyed on it, and "find metadata" is no longer a
+ * destination this screen navigates to. The comic long-press's combined sheet (`ComicSheet`) is
+ * opened by `SeriesDetailGrid` itself now, not threaded through here (D2).
  */
 @Composable
 fun SeriesDetailScreen(
@@ -28,7 +28,6 @@ fun SeriesDetailScreen(
     viewModel: SeriesDetailViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    var editMetadataComicId by remember { mutableStateOf<Long?>(null) }
     var findMetadata by remember { mutableStateOf(false) }
 
     // Hoisted here because the flow is two surfaces over one ViewModel: the search sheet below, and
@@ -47,18 +46,9 @@ fun SeriesDetailScreen(
         onBack = onBack,
         paletteCache = viewModel.paletteCache,
         match = match,
-        onConvertToCbz = viewModel::startConvert,
         onFindMetadata = { findMetadata = true },
-        onEditMetadata = { cwp -> editMetadataComicId = cwp.comic.id },
-        onMarkComicRead = viewModel::markComicRead,
-        onMarkComicUnread = viewModel::markComicUnread,
-        onSetAsSeriesCover = viewModel::setAsSeriesCover,
         modifier = modifier,
     )
-
-    editMetadataComicId?.let { id ->
-        MetadataEditSheet(comicId = id, onDismiss = { editMetadataComicId = null })
-    }
 
     match?.search?.let { search ->
         MetadataMatchSheetContent(

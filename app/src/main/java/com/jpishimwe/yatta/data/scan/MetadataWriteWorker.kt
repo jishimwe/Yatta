@@ -17,6 +17,8 @@ import com.jpishimwe.yatta.data.metadata.write.MetadataWriteResult
 import com.jpishimwe.yatta.data.metadata.write.MetadataWriter
 import com.jpishimwe.yatta.di.IoDispatcher
 import com.jpishimwe.yatta.model.ComicMetadata
+import com.jpishimwe.yatta.model.SeriesMetadata
+import com.jpishimwe.yatta.model.toLockedFields
 import com.jpishimwe.yatta.reader.ComicInput
 import com.jpishimwe.yatta.reader.ComicSourceFactory
 import dagger.assisted.Assisted
@@ -112,7 +114,18 @@ class MetadataWriteWorker
                 var failed = 0
                 setProgress(workDataOf(KEY_DONE to 0, KEY_TOTAL to plan.items.size))
 
-                for (item in plan.items) {
+                for (rawItem in plan.items) {
+                    // Read fresh from Room rather than trusting anything baked into the plan JSON —
+                    // a lock toggled after the plan was built (but before this worker runs) must
+                    // still take effect (D3/D5).
+                    val item =
+                        rawItem.copy(
+                            lockedFields =
+                                libraryRepository
+                                    .getLockedFields(
+                                        rawItem.comicId,
+                                    ).toLockedFields(),
+                        )
                     val metadata =
                         MetadataApplier.buildComicMetadata(
                             plan.series,
@@ -165,6 +178,9 @@ class MetadataWriteWorker
                         metadataSource = "MangaDex",
                         summary = plan.series.summary,
                         status = plan.series.status,
+                        // "What the last fetch returned" (D4) — the sheet's reset-to-fetched reads
+                        // this back per comic, deserialized.
+                        fetchedJson = Json.encodeToString(SeriesMetadata.serializer(), plan.series),
                     )
                 }
 

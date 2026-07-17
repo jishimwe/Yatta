@@ -5,7 +5,6 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -22,6 +21,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.jpishimwe.yatta.reader.ComicInput
+import com.jpishimwe.yatta.ui.designsystem.GlassModalHost
 import com.jpishimwe.yatta.ui.designsystem.LocalAnimatedVisibilityScope
 import com.jpishimwe.yatta.ui.designsystem.LocalSharedTransitionScope
 import com.jpishimwe.yatta.ui.designsystem.YattaTransitions
@@ -101,7 +101,10 @@ fun YattaNavHost(navController: NavHostController = rememberNavController()) {
 
     SharedTransitionLayout {
         CompositionLocalProvider(LocalSharedTransitionScope provides this) {
-            Box(modifier = Modifier.fillMaxSize()) {
+            // Every modal opened by a descendant screen — library, series-detail, or the reader
+            // overlay below — routes through this one host (D1/§4a), so it carries live glass of
+            // whichever of those is on screen instead of Material's separate-window slab.
+            GlassModalHost(modifier = Modifier.fillMaxSize()) {
                 NavHost(
                     navController = navController,
                     startDestination = Routes.LIBRARY,

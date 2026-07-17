@@ -1,0 +1,75 @@
+package com.jpishimwe.yatta.ui.designsystem
+
+import androidx.activity.compose.PredictiveBackHandler
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.dp
+import dev.chrisbanes.haze.HazeState
+import kotlin.coroutines.cancellation.CancellationException
+
+private val DialogScrimColor = Color.Black.copy(alpha = 0.5f)
+
+/**
+ * The short floating plinth — [YattaDialog]'s replacement for `AlertDialog`'s separate platform
+ * window (D1/§4a, D8). Centered, glass material, inset from the screen edge on every side (unlike
+ * [GlassSheet], which is anchored to the bottom). No drag gesture — a dialog is confirmed or
+ * dismissed by its own buttons or the scrim/predictive-back, never dragged.
+ *
+ * Same `hazeState` default/escape-hatch as [GlassSheet] — see that doc.
+ */
+@Composable
+fun GlassDialog(
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+    hazeState: HazeState? = requireGlassModalController().hazeState,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Box(modifier = modifier.fillMaxSize()) {
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .drawBehind { drawRect(DialogScrimColor) }
+                    .pointerInput(onDismiss) {
+                        detectTapGestures { onDismiss() }
+                    },
+        )
+
+        Column(
+            modifier =
+                Modifier
+                    .align(Alignment.Center)
+                    .padding(Spacing.xl)
+                    .widthIn(max = 400.dp)
+                    .floatingGlassSurface(hazeState, YattaShapes.dialog)
+                    .padding(Spacing.lg),
+        ) {
+            // Same LocalContentColor fix as GlassSheet — see that file's comment.
+            CompositionLocalProvider(LocalContentColor provides GlassContentColor) {
+                content()
+            }
+        }
+    }
+
+    PredictiveBackHandler(enabled = true) { progressFlow ->
+        try {
+            progressFlow.collect { }
+            onDismiss()
+        } catch (_: CancellationException) {
+            // Gesture cancelled — the plinth never moved, nothing to spring back.
+        }
+    }
+}

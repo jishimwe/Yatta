@@ -34,4 +34,8 @@ data class SeriesEntity(
     @ColumnInfo(name = "metadata_source") val metadataSource: String? = null,
     val summary: String? = null,
     val status: String? = null,
+    /** The last confirmed match's [com.jpishimwe.yatta.model.SeriesMetadata], serialized as JSON —
+     * "what the last fetch returned", for the combined comic sheet's reset-to-fetched (D4, stage 4
+     * of unified-modals). Null until a match is confirmed. */
+    @ColumnInfo(name = "fetched_json") val fetchedJson: String? = null,
 )

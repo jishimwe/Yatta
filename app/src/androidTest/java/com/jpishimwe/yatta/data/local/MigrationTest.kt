@@ -12,8 +12,9 @@ import org.junit.runner.RunWith
 private const val TEST_DB = "migration-test"
 
 /**
- * Covers `MIGRATION_1_2` (metadata-fetch `SeriesEntity` columns) and `MIGRATION_2_3`
- * (`read_progress.reading_mode_pinned`, window-adaptivity Pillar A).
+ * Covers `MIGRATION_1_2` (metadata-fetch `SeriesEntity` columns), `MIGRATION_2_3`
+ * (`read_progress.reading_mode_pinned`, window-adaptivity Pillar A), and `MIGRATION_3_4`
+ * (`comics.locked_fields` / `series.fetched_json`, unified-modals D3/D4).
  */
 @RunWith(AndroidJUnit4::class)
 class MigrationTest {
@@ -136,5 +137,76 @@ class MigrationTest {
                 assertTrue(cursor.moveToFirst())
                 assertEquals(1, cursor.getInt(0))
             }
+    }
+
+    @Test
+    fun migrate3To4_addsLockedFieldsAndFetchedJson_defaultsExistingRows() {
+        var db = helper.createDatabase(TEST_DB, 3)
+        db.execSQL(
+            "INSERT INTO libraries (id, root_uri, display_name, added_at) VALUES (1, 'content://a', 'A', 0)",
+        )
+        db.execSQL(
+            """
+            INSERT INTO series (id, library_id, name, name_key, reading_direction, cover_comic_id)
+            VALUES (1, 1, 'Claymore', 'claymore', NULL, NULL)
+            """.trimIndent(),
+        )
+        db.execSQL(
+            """
+            INSERT INTO comics
+                (id, series_id, file_uri, comic_hash, format, page_count, added_at, updated_at,
+                 content_signature)
+            VALUES (1, 1, 'content://a/1', 'hash1', 'CBZ', 182, 0, 0, 100)
+            """.trimIndent(),
+        )
+        db.close()
+
+        db = helper.runMigrationsAndValidate(TEST_DB, 4, true, MIGRATION_3_4)
+
+        db.query("SELECT locked_fields FROM comics WHERE id = 1").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            // NOT NULL DEFAULT '' — existing rows land on "nothing locked", not NULL.
+            assertEquals("", cursor.getString(0))
+        }
+        db.query("SELECT fetched_json FROM series WHERE id = 1").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertTrue(cursor.isNull(0))
+        }
+    }
+
+    @Test
+    fun migrate3To4_newColumnsAreWritable() {
+        var db = helper.createDatabase(TEST_DB, 3)
+        db.execSQL(
+            "INSERT INTO libraries (id, root_uri, display_name, added_at) VALUES (1, 'content://a', 'A', 0)",
+        )
+        db.execSQL(
+            """
+            INSERT INTO series (id, library_id, name, name_key, reading_direction, cover_comic_id)
+            VALUES (1, 1, 'Monster', 'monster', NULL, NULL)
+            """.trimIndent(),
+        )
+        db.execSQL(
+            """
+            INSERT INTO comics
+                (id, series_id, file_uri, comic_hash, format, page_count, added_at, updated_at,
+                 content_signature)
+            VALUES (1, 1, 'content://a/1', 'hash1', 'CBZ', 20, 0, 0, 50)
+            """.trimIndent(),
+        )
+        db.close()
+
+        db = helper.runMigrationsAndValidate(TEST_DB, 4, true, MIGRATION_3_4)
+        db.execSQL("UPDATE comics SET locked_fields = 'Writer,Genre' WHERE id = 1")
+        db.execSQL("UPDATE series SET fetched_json = '{\"id\":\"manga-1\"}' WHERE id = 1")
+
+        db.query("SELECT locked_fields FROM comics WHERE id = 1").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals("Writer,Genre", cursor.getString(0))
+        }
+        db.query("SELECT fetched_json FROM series WHERE id = 1").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals("{\"id\":\"manga-1\"}", cursor.getString(0))
+        }
     }
 }

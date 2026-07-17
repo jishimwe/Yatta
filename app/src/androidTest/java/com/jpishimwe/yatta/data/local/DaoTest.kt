@@ -262,6 +262,48 @@ class DaoTest {
         }
 
     @Test
+    fun comicUpsertPreservesLockedFieldsOnRescan() =
+        runTest {
+            // Regression for unified-modals D3/§5: locked_fields is policy, not derived from the
+            // file, so a rescan's upsertComic must not clobber it back to "" on a re-upsert.
+            val libId =
+                libraryDao.insert(
+                    LibraryEntity(rootUri = "content://f", displayName = "F", addedAt = 1L),
+                )
+            val seriesId = seriesDao.upsertSeries(libId, "claymore", "Claymore", null)
+            val comicId =
+                comicDao.upsertComic(
+                    ComicEntity(
+                        seriesId = seriesId,
+                        fileUri = "content://comic-locks",
+                        comicHash = "hash-locks",
+                        format = "CBZ",
+                        pageCount = 182,
+                        addedAt = 1L,
+                        updatedAt = 1L,
+                        contentSignature = 100L,
+                    ),
+                )
+            comicDao.setLockedFields(comicId, "Writer,Genre")
+
+            // A rescan re-upserts with fresh content (byte size changed) but says nothing about locks.
+            comicDao.upsertComic(
+                ComicEntity(
+                    seriesId = seriesId,
+                    fileUri = "content://comic-locks",
+                    comicHash = "hash-locks",
+                    format = "CBZ",
+                    pageCount = 182,
+                    addedAt = 1L,
+                    updatedAt = 2L,
+                    contentSignature = 150L,
+                ),
+            )
+
+            assertEquals("Writer,Genre", comicDao.getLockedFields(comicId))
+        }
+
+    @Test
     fun comicCascadeDeleteOnSeriesDelete() =
         runTest {
             val libId =
