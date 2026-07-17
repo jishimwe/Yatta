@@ -1,6 +1,5 @@
 package com.jpishimwe.yatta.ui.metadata
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jpishimwe.yatta.data.LibraryRepository
@@ -14,6 +13,9 @@ import com.jpishimwe.yatta.data.metadata.write.MetadataWriteItem
 import com.jpishimwe.yatta.data.metadata.write.MetadataWritePlan
 import com.jpishimwe.yatta.model.Comic
 import com.jpishimwe.yatta.model.SeriesMetadata
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,7 +25,6 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 /** One local comic paired with its [MatchEntry] for the review list. */
 data class MatchReviewEntry(
@@ -88,19 +89,33 @@ sealed interface MetadataMatchEvent {
  * [MetadataProvider], then — once a result is picked — [MetadataMatchUiState.Review] of the
  * [VolumeMatcher] plan against the series' local comics. [MetadataMatchEvent.ConfirmWriteBack] hands
  * the confirmed plan to [MetadataWriteRepository] (which runs it in [com.jpishimwe.yatta.data.scan.MetadataWriteWorker])
- * and fires [writeBackStarted] so the screen can pop back to `SeriesDetail`, where progress is shown
- * (reusing the scan-progress banner pattern).
+ * and fires [matchCommitted] so the caller can leave the flow — `SeriesDetail` shows the progress
+ * from there (reusing the scan-progress banner pattern).
+ *
+ * Assisted-injected on [seriesId] rather than reading it from a `SavedStateHandle` nav arg, matching
+ * [MetadataEditViewModel]: the flow is becoming a mode on `SeriesDetail` plus a sheet, so there is no
+ * longer a nav destination to carry the arg.
+ *
+ * This costs less than it looks like it should. [_uiState] is a plain flow that [init] resets to
+ * [MetadataMatchUiState.Search], so a half-finished review was *never* restored — the handle carried
+ * only [seriesId]. Process death drops the user at the search step today and will drop them on plain
+ * `SeriesDetail` once the flow is a sheet; the review itself was always lost either way, and nothing
+ * is written until Confirm.
  */
-@HiltViewModel
+@HiltViewModel(assistedFactory = MetadataMatchViewModel.Factory::class)
 class MetadataMatchViewModel
-    @Inject
+    @AssistedInject
     constructor(
-        savedStateHandle: SavedStateHandle,
+        @Assisted private val seriesId: Long,
         private val libraryRepository: LibraryRepository,
         private val metadataProvider: MetadataProvider,
         private val metadataWriteRepository: MetadataWriteRepository,
     ) : ViewModel() {
-        private val seriesId: Long = checkNotNull(savedStateHandle["seriesId"])
+        @AssistedFactory
+        interface Factory {
+            fun create(seriesId: Long): MetadataMatchViewModel
+        }
+
         private var libraryId: Long = -1L
 
         /**
@@ -114,8 +129,13 @@ class MetadataMatchViewModel
             MutableStateFlow<MetadataMatchUiState>(MetadataMatchUiState.Search(query = ""))
         val uiState: StateFlow<MetadataMatchUiState> = _uiState.asStateFlow()
 
-        private val _writeBackStarted = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
-        val writeBackStarted: SharedFlow<Unit> = _writeBackStarted.asSharedFlow()
+        /**
+         * Fires once the confirmed plan is the worker's problem — the flow is over and the caller
+         * should leave it. Named for what happened, not for the pop it used to trigger: after the
+         * flow becomes a mode there is no destination to pop.
+         */
+        private val _matchCommitted = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+        val matchCommitted: SharedFlow<Unit> = _matchCommitted.asSharedFlow()
 
         init {
             viewModelScope.launch {
@@ -271,6 +291,6 @@ class MetadataMatchViewModel
                     items = items,
                 ),
             )
-            _writeBackStarted.tryEmit(Unit)
+            _matchCommitted.tryEmit(Unit)
         }
     }

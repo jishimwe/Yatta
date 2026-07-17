@@ -1,6 +1,5 @@
 package com.jpishimwe.yatta.ui.metadata
 
-import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import com.jpishimwe.yatta.data.LibraryRepository
@@ -103,7 +102,7 @@ class MetadataMatchViewModelTest {
 
     private fun viewModel() =
         MetadataMatchViewModel(
-            savedStateHandle = SavedStateHandle(mapOf("seriesId" to 10L)),
+            seriesId = 10L,
             libraryRepository = libraryRepository,
             metadataProvider = metadataProvider,
             metadataWriteRepository = metadataWriteRepository,
@@ -292,7 +291,7 @@ class MetadataMatchViewModelTest {
         }
 
     @Test
-    fun `confirm write back excludes skipped entries and fires writeBackStarted`() =
+    fun `confirm write back excludes skipped entries and fires matchCommitted`() =
         runTest(dispatcher) {
             coEvery { metadataProvider.search("Monster") } returns
                 Result.success(listOf(searchResult))
@@ -304,7 +303,7 @@ class MetadataMatchViewModelTest {
             every { metadataWriteRepository.enqueueWriteBack(capture(planSlot)) } just runs
 
             val vm = viewModel()
-            vm.writeBackStarted.test {
+            vm.matchCommitted.test {
                 vm.uiState.test {
                     awaitItem()
                     vm.onEvent(MetadataMatchEvent.ResultSelected(searchResult))

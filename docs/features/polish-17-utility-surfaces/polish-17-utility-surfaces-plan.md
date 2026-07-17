@@ -286,7 +286,14 @@ shippable groups.
    glance on a real device** when one is next available.
 7. **`MetadataMatchViewModel` → assisted injection.** `savedStateHandle["seriesId"]` →
    `@AssistedInject` on `seriesId`, per `MetadataEditViewModel`'s pattern. `writeBackStarted` renamed
-   to reflect "exit match mode". Update existing VM tests.
+   to reflect "exit match mode". Update existing VM tests. ✅ *Done. `@HiltViewModel(assistedFactory =
+   Factory::class)` + `@AssistedInject` + a nested `Factory`, exactly mirroring `MetadataEditViewModel`.
+   `writeBackStarted` → **`matchCommitted`** — the literal "exit match mode" reads as an imperative
+   rather than a signal (`viewModel.exitMatchMode.collect {}`), so it is named for what happened; the
+   caller decides that means leave. `MetadataMatchScreen` takes `seriesId` and calls the factory via
+   `creationCallback`; the nav host reads the arg and passes it. Both are deleted in task 8 — kept
+   working here so this commit stands on its own. All 9 VM tests pass (the `SavedStateHandle` fixture
+   is gone; construction is now `MetadataMatchViewModel(seriesId = 10L, …)`).*
 8. **Search as a sheet.** New `MetadataMatchSheet` (mirroring `MetadataEditSheet`) hosting the
    `Search` state with `FloatingGlassSearchField` + `MetadataSearchResultCard`. Opened from series
    detail's existing `onFindMetadata`. Delete the `MetadataMatchScreen` nav destination, its route,
@@ -303,11 +310,13 @@ shippable groups.
 1. **Batch "Series info only" (task 9).** The only behavior change here. If per-issue control is
    genuinely wanted, keep the per-entry event and put the toggle in the tile's long-press menu next
    to Remap — the covers still replace the checkboxes either way. *Blocking for task 9 only.*
-2. **Does match mode survive process death?** Today the flow is a destination, so `SavedStateHandle`
-   carries `seriesId` for free. As a mode on series detail with a scoped store owner, an in-progress
-   match is lost on process death. *Recommend accepting it:* the flow is short-lived, nothing is
-   written until Confirm, and the edit sheet already made this trade in polish-13. Flagged because it
-   is a real regression from "destination" semantics.
+2. **Does match mode survive process death?** ~~As a mode, an in-progress match is lost on process
+   death — a real regression from "destination" semantics.~~ **Corrected during task 7: there is no
+   regression to accept, because there was never anything to lose.** `MetadataMatchViewModel._uiState`
+   is a plain `MutableStateFlow` that `init` resets to `Search`; `SavedStateHandle` carried only
+   `seriesId`, never the review. A half-finished match has always died on process death. The mode
+   changes only *where the user lands afterwards* — the search step today, plain series detail once
+   it is a sheet — which is arguably the better of the two. **Resolved, not blocking.**
 3. **Exceptions sheet vs. inline.** With no confidence score (see *Deferred*), "exceptions" means
    simply "unmatched". If a series matches 27/27 the sheet never appears and Confirm is one tap —
    good. If it matches 3/27 the sheet is 24 rows and is worse than the grid. *Recommend:* show the

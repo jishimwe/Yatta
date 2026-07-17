@@ -182,8 +182,12 @@ fun YattaNavHost(navController: NavHostController = rememberNavController()) {
                             listOf(
                                 navArgument(Routes.ARG_SERIES_ID) { type = NavType.LongType },
                             ),
-                    ) {
-                        MetadataMatchScreen(onBack = { navController.popBackStack() })
+                    ) { backStackEntry ->
+                        MetadataMatchScreen(
+                            seriesId =
+                                backStackEntry.arguments?.getLong(Routes.ARG_SERIES_ID) ?: -1L,
+                            onBack = { navController.popBackStack() },
+                        )
                     }
 
                     composable(
