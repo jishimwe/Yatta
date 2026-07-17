@@ -267,7 +267,23 @@ shippable groups.
 **D+E — the flow**
 
 6. **Split `SeriesDetailScreenContent`** (580 → three files under the cap). Pure refactor, no
-   behavior change. Build + verify the screen is untouched visually.
+   behavior change. Build + verify the screen is untouched visually. ✅ *Done. 585 → `SeriesDetailScreenContent.kt`
+   194 (selectors, the `Box` scaffold, the two `FloatingGlassCircle`s, `toComicInput`, previews),
+   `SeriesDetailHeader.kt` 280 (`SeriesHeader` + `SeriesHeaderText` + `SeriesBottomStrip`),
+   `SeriesDetailGrid.kt` 186 (the `Loaded` branch: grid, actions sheet, `ComicInfoDetail`).
+   `SeriesHeader` went `private` → `internal`, since Kotlin's `private` is file-scoped; `SeriesBottomStrip`
+   and `ComicInfoDetail` stay `private` beside their only caller. `SeriesHeaderText` is a new extraction
+   — the header's text column was inline and would have carried `SeriesDetailHeader.kt` past the cap.*
+
+   **No device was attached, so the visual check was done mechanically instead:** diffing the old
+   file's code against the union of the three new ones (imports stripped, whitespace normalised,
+   sorted) leaves only reflows, FQN→import cleanups (`androidx.compose.ui.graphics.Color` → `Color`
+   in a file that already imported it), the `uiState` → `state` rename inside the grid, the new
+   signatures, and KDoc. No behavior-bearing line is unaccounted for. The two hazards of extracting a
+   composable were checked by hand: `Modifier.weight(1f)` still resolves at the call site inside
+   `RowScope` with its chain order intact, and `actionsSheetComic`'s `remember` keeps the same
+   composition lifetime (it lives exactly as long as the `Loaded` branch either way). **Still worth a
+   glance on a real device** when one is next available.
 7. **`MetadataMatchViewModel` → assisted injection.** `savedStateHandle["seriesId"]` →
    `@AssistedInject` on `seriesId`, per `MetadataEditViewModel`'s pattern. `writeBackStarted` renamed
    to reflect "exit match mode". Update existing VM tests.
@@ -319,6 +335,14 @@ shippable groups.
 3. **Edit-form field state.** Task 3 keeps the `String` overload, so the form retains today's latent
    IME desync under fast typing. Moving it to `TextFieldState` reshapes `MetadataEditViewModel`'s
    event surface and deserves its own pass.
+4. **`LibrarySelectors.kt` does not exist.** Noticed during task 6: `LibrarySelectorsTest` tests four
+   pure selectors — `selectHeroContent` / `selectRecentlyAddedSeries` (in `LibraryScreenContent.kt`)
+   and `selectReadTarget` / `selectFeaturedComic` (in `SeriesDetailScreenContent.kt`) — so the test is
+   named after a production file nobody ever wrote. It also means `LibraryViewModel` imports
+   `selectReadTarget` *from a `…ScreenContent.kt` file*, which is a ViewModel reaching into a UI file
+   for domain logic. Consolidating all four is the fix; task 6 moved none of them, because moving only
+   the two it owns would make the test half-true and leave the smell in place. Cheap, and it wants
+   `LibraryScreenContent.kt` (467 lines, also over the cap) in the same pass.
 
 ## Verification
 
@@ -332,7 +356,8 @@ shippable groups.
   - Library / series detail / hero unchanged.
   - Match screen shows its titles, on `#0B0C0F`.
 - **Task 6 regression check** — the split is a pure refactor: series detail must be pixel-identical
-  before and after.
+  before and after. *No device was attached, so this was verified by normalised code diff instead —
+  see task 6. A device pass is still owed.*
 - **On-device manual** (tablet): search sheet is the same pill as library search; the ten edit fields
   have no M3 underline; match mode badges land on the covers already on screen; no nav hop occurs
   during the whole flow; the actions sheet shows a cover and a readable path.
