@@ -132,7 +132,7 @@ be hand-rolled rather than themed.
 >
 > **Corrected during task 2 — `YattaField` ships the `String` overload only.** An earlier draft of
 > this plan called for both overloads, but nothing in this pass would consume a `TextFieldState`
-> one: task 4 migrates the search to `FloatingGlassSearchField`, which already has its own, and the
+> one: task 8 moves the search onto `FloatingGlassSearchField`, which already has its own, and the
 > edit form deliberately stays `String` (see *Deferred*). Shipping a second public overload with zero
 > callers is speculative API — it lands **with** the deferred form-state pass, which is the thing
 > that needs it.
@@ -205,10 +205,14 @@ control is hoisted.
 
 ### Sequencing against `polish-16-phosphor-icons`
 
-Both touch `CoverActionsSheet.kt`, `MetadataMatchScreenContent.kt`, `MetadataEditSheetContent.kt`.
-Orthogonal in content, colliding textually. **Land this plan first:** it *deletes* icon call sites
-(the `RemoveFromLibrary` row, the search `leadingIcon`, the whole match screen) and adds others in
-match mode. Phosphor's "22 call sites across 21 files" must be re-derived afterwards.
+~~**Land this plan first**~~ — **overtaken by events.** This plan argued for going first because it
+deletes icon call sites (the `RemoveFromLibrary` row, the search `leadingIcon`, the whole match
+screen), so migrating them to Phosphor beforehand would mean doing that work twice. Phosphor landed
+anyway during task 4: `YattaIcons` now exists and every sheet names its icons through it.
+
+The cost was as predicted but small: task 5 deletes a `YattaIcons.Delete` reference that was just
+migrated, and tasks 8–9 will delete a few more. Nothing is blocked. Icon call sites this plan removes
+should simply be dropped from any remaining Phosphor accounting rather than re-migrated.
 
 ## Tasks
 
@@ -236,8 +240,14 @@ shippable groups.
 
 **F — sheets**
 
-4. **`YattaActionSheet` header slot.** Optional `header: (@Composable () -> Unit)?` between the title
-   and the divider. `ManageLibrariesSheet` / `PageActionsSheet` unaffected by default.
+4. **`YattaActionSheet` header slot.** ✅ *Done. Shipped as two slots rather than one opaque `header`:
+   `leading` (the object's art — the caller sizes it, since only it knows cover vs page thumb) and
+   `supporting` (`ColumnScope`, the quiet detail under the title). One raw `header` slot would have
+   let each caller rebuild the identity layout by hand — the very duplication `YattaActionSheet`
+   exists to kill — whereas these two let the sheet keep owning the row. Both default to null.
+   Verified on device: with both null, every element of `CoverActionsSheet` sits at **byte-identical
+   uiautomator bounds** before and after, so the `Text` → `Row { Column { Text } }` refactor is a
+   true no-op for the other two callers.*
 5. **`CoverActionsSheet` adopts it.** Cover + `ComicDisplayName` + `format · pages` + decoded path in
    the header; `CoverAction.Info` and `CoverAction.RemoveFromLibrary` removed from the sealed type,
    from `seriesCoverActions` / `comicCoverActions`, and their strings deleted; `infoDetail` param
