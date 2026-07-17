@@ -9,6 +9,27 @@ class FilenameParserTest {
 
     private fun parse(filename: String) = parser.parse(filename)
 
+    /**
+     * The chapter-range-plus-volume shape — `FilenameParser`'s own KDoc cites this exact filename as
+     * an example, but nothing tested it until a "1 of 27 volumes match" report put the parser under
+     * suspicion. It was innocent: every volume parses correctly. Locked in across the whole run, not
+     * just volume 1, because the bug being chased was specifically "only the first one works".
+     */
+    @Test
+    fun `chapter range with volume in parens parses the volume, for every volume`() {
+        val parsed =
+            (1..27).map { v ->
+                val start = (v - 1) * 4 + 1
+                parse(
+                    "Claymore - c%03d-%03d (v%02d) [Digital] [VIZ Media].cbz"
+                        .format(start, start + 3, v),
+                )
+            }
+
+        assertEquals(listOf("Claymore"), parsed.map { it.first }.distinct())
+        assertEquals((1..27).map { it.toFloat() }, parsed.map { it.second })
+    }
+
     @Test
     fun `standard series hash issue`() {
         val (series, issue) = parse("Batman #001.cbz")
