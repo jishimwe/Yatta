@@ -90,7 +90,7 @@ jobs:
       # mapping.txt is the only way to deobfuscate a crash from this build later — the runner
       # workspace that produced it is destroyed when this job ends, so it must ship with the APK.
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           generate_release_notes: true
           files: |
