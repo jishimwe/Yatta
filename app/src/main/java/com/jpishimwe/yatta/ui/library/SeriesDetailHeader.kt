@@ -46,8 +46,6 @@ import com.jpishimwe.yatta.ui.designsystem.coverSharedElement
 import com.jpishimwe.yatta.ui.designsystem.rememberHeroHeight
 import com.jpishimwe.yatta.ui.theme.BricolageGrotesque
 import com.jpishimwe.yatta.ui.theme.HankenGrotesk
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.hazeSource
 
 /**
  * The series' hero: its cover at full bleed, its name, and the one button that resumes reading.
@@ -62,7 +60,6 @@ internal fun SeriesHeader(
     featured: ComicWithProgress?,
     seedColor: Color,
     onComicTap: (ComicWithProgress) -> Unit,
-    hazeState: HazeState,
     topInset: Dp = 0.dp,
 ) {
     val seriesId = series?.id
@@ -76,7 +73,7 @@ internal fun SeriesHeader(
                 HeroBackdrop(
                     coverPath = featured?.comic?.coverThumbPath ?: series?.coverThumbPath,
                     seedColor = seedColor,
-                    modifier = Modifier.fillMaxSize().hazeSource(state = hazeState),
+                    modifier = Modifier.fillMaxSize(),
                 )
 
                 Row(

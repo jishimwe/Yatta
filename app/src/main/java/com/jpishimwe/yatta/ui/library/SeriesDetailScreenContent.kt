@@ -9,10 +9,17 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.model.ComicWithProgress
 import com.jpishimwe.yatta.reader.ComicInput
@@ -84,6 +91,8 @@ fun SeriesDetailScreenContent(
 ) {
     val hazeState = rememberHazeState()
     val review = match?.review
+    val density = LocalDensity.current
+    var matchBarHeight by remember { mutableStateOf(0.dp) }
 
     Box(modifier = modifier.fillMaxSize()) {
         when (uiState) {
@@ -105,6 +114,11 @@ fun SeriesDetailScreenContent(
                     onMarkComicRead = onMarkComicRead,
                     onMarkComicUnread = onMarkComicUnread,
                     onSetAsSeriesCover = onSetAsSeriesCover,
+                    // The panel's height is dynamic (loading/error/edition-notice states all
+                    // differ), so the grid can't reserve a fixed guess for it — it has to be
+                    // measured. The extra Spacing.lg is breathing room above the panel, matching
+                    // the gap its own .padding(Spacing.lg) already leaves below it.
+                    matchBarInset = if (review != null) matchBarHeight + Spacing.lg else 0.dp,
                 )
         }
 
@@ -146,7 +160,10 @@ fun SeriesDetailScreenContent(
                     Modifier
                         .align(Alignment.BottomCenter)
                         .navigationBarsPadding()
-                        .padding(Spacing.lg),
+                        .padding(Spacing.lg)
+                        .onSizeChanged { size ->
+                            matchBarHeight = with(density) { size.height.toDp() }
+                        },
             )
         }
     }

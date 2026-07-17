@@ -21,6 +21,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.model.ComicDisplayName
 import com.jpishimwe.yatta.model.ComicFilePath
@@ -35,6 +37,7 @@ import com.jpishimwe.yatta.ui.designsystem.rememberCoverSeedColor
 import com.jpishimwe.yatta.ui.metadata.MatchMode
 import com.jpishimwe.yatta.ui.metadata.MatchModeCoverCard
 import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeSource
 
 /**
  * The series' volumes, under its hero.
@@ -56,6 +59,7 @@ internal fun SeriesDetailGrid(
     onMarkComicRead: (ComicWithProgress) -> Unit = {},
     onMarkComicUnread: (ComicWithProgress) -> Unit = {},
     onSetAsSeriesCover: (ComicWithProgress) -> Unit = {},
+    matchBarInset: Dp = 0.dp,
 ) {
     val series = state.series
     val comics = state.comics
@@ -74,7 +78,7 @@ internal fun SeriesDetailGrid(
 
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = CoverCardMinWidth),
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize().hazeSource(state = hazeState),
         contentPadding =
             PaddingValues(
                 start = Spacing.lg,
@@ -82,7 +86,7 @@ internal fun SeriesDetailGrid(
                 bottom =
                     WindowInsets.navigationBars
                         .asPaddingValues()
-                        .calculateBottomPadding() + Spacing.lg,
+                        .calculateBottomPadding() + Spacing.lg + matchBarInset,
             ),
         horizontalArrangement = Arrangement.spacedBy(Spacing.lg),
         verticalArrangement = Arrangement.spacedBy(Spacing.xl),
@@ -93,7 +97,6 @@ internal fun SeriesDetailGrid(
                 featured = featured,
                 seedColor = seedColor,
                 onComicTap = onComicTap,
-                hazeState = hazeState,
                 topInset =
                     WindowInsets.statusBars
                         .asPaddingValues()
