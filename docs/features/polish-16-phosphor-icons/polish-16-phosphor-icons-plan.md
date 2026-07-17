@@ -191,7 +191,7 @@ one-line revert to Regular in the facade if it doesn't land.
 | `Filled.Share` | `regular/share-network` | Regular | `Share` |
 | `Filled.Info` | `regular/info` | Regular | `Info` |
 | `Filled.Image` | `regular/image` | Regular | `Image` |
-| `Filled.GridView` | `regular/grid-four` | Regular | `Grid` |
+| `Filled.GridView` | `regular/squares-four` *(changed from `grid-four` post-ship)* | Regular | `Grid` |
 | `Filled.Delete` | `regular/trash` | Regular | `Delete` |
 | `Default.Refresh` | `regular/arrow-clockwise` | Regular | `Refresh` |
 | `Filled.Autorenew` | `regular/arrows-clockwise` | Regular | `Convert` |

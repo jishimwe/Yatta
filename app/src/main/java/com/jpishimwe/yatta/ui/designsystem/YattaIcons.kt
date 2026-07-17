@@ -47,7 +47,7 @@ object YattaIcons {
         @Composable get() = ImageVector.vectorResource(R.drawable.ph_image)
 
     val Grid: ImageVector
-        @Composable get() = ImageVector.vectorResource(R.drawable.ph_grid_four)
+        @Composable get() = ImageVector.vectorResource(R.drawable.ph_squares_four)
 
     val Delete: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ph_trash)

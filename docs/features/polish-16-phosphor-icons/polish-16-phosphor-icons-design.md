@@ -57,6 +57,11 @@ no size, placement, or behavior change.
 - Renames from the plan carried through unchanged: `Autorenew` → `Convert` (names the CBZ-repack
   role, not the Material glyph), `RadioButtonUnchecked` → `MarkUnread` (it was never a radio
   button).
+- **Post-ship swap: `Grid` moved from `regular/grid-four` to `regular/squares-four`.** Same role
+  (`YattaIcons.Grid`, the page-grid toggle), same weight, same pinned commit — `grid-four`'s glyph
+  reads as a literal 2×2 window/sash, `squares-four` as four discrete tiles, which is the closer
+  match for "switch to grid view". The drawable was renamed `ph_grid_four.xml` →
+  `ph_squares_four.xml` to keep the filename-mirrors-source-name convention intact.
 
 ## Verification
 
