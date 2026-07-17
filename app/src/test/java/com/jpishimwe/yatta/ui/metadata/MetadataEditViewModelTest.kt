@@ -20,6 +20,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.mockkStatic
+import io.mockk.slot
 import io.mockk.unmockkAll
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -199,6 +200,46 @@ class MetadataEditViewModelTest {
                 assertEquals(true, saved.saved)
                 assertNull(saved.error)
             }
+        }
+
+    @Test
+    fun `save carries through the fields the form does not model`() =
+        runTest(dispatcher) {
+            val source = mockk<ComicSource>(relaxed = true)
+            coEvery { comicSourceFactory.open(any()) } returns source
+            // The file has fields the form never shows. ComicInfoWriter omits nulls and the archive
+            // is rewritten wholesale, so editing Series must not silently delete Count/Web/AgeRating/
+            // LanguageISO — including the Web link a MangaDex fetch had just written.
+            coEvery { source.metadata() } returns
+                ComicMetadata(
+                    pageCount = 20,
+                    series = "Monster",
+                    count = 18,
+                    web = "https://mangadex.org/title/manga-1",
+                    ageRating = "Mature 17+",
+                    languageIso = "en",
+                )
+            val written = slot<ComicMetadata>()
+            coEvery { metadataWriter.writeMetadata(any(), any(), capture(written)) } returns
+                MetadataWriteResult.Success
+            coEvery { libraryRepository.getLibraryForSeries(10L) } returns
+                Library(id = 1L, rootUri = "content://root", displayName = "Library", addedAt = 0)
+
+            val vm = viewModel()
+            vm.uiState.test {
+                awaitItem()
+                vm.onEvent(MetadataEditEvent.FieldChanged(MetadataField.Series, "Berserk"))
+                awaitItem()
+                vm.onEvent(MetadataEditEvent.Save)
+                awaitItem() // isSaving
+                awaitItem() // saved
+            }
+
+            assertEquals("Berserk", written.captured.series)
+            assertEquals(18, written.captured.count)
+            assertEquals("https://mangadex.org/title/manga-1", written.captured.web)
+            assertEquals("Mature 17+", written.captured.ageRating)
+            assertEquals("en", written.captured.languageIso)
         }
 
     @Test

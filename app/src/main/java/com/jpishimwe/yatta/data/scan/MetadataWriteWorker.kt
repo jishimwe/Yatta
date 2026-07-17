@@ -11,10 +11,14 @@ import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.data.LibraryRepository
 import com.jpishimwe.yatta.data.ScanRepository
 import com.jpishimwe.yatta.data.metadata.write.MetadataApplier
+import com.jpishimwe.yatta.data.metadata.write.MetadataWriteItem
 import com.jpishimwe.yatta.data.metadata.write.MetadataWritePlan
 import com.jpishimwe.yatta.data.metadata.write.MetadataWriteResult
 import com.jpishimwe.yatta.data.metadata.write.MetadataWriter
 import com.jpishimwe.yatta.di.IoDispatcher
+import com.jpishimwe.yatta.model.ComicMetadata
+import com.jpishimwe.yatta.reader.ComicInput
+import com.jpishimwe.yatta.reader.ComicSourceFactory
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.CoroutineDispatcher
@@ -23,6 +27,9 @@ import kotlinx.serialization.json.Json
 import java.io.File
 
 private const val TAG = "MetadataWriteWorker"
+
+/** `Comic.format` for an unpacked directory — the one format that opens as a [ComicInput.Folder]. */
+private const val FORMAT_FOLDER = "FOLDER"
 
 /**
  * Batch write-back for a confirmed [MetadataWritePlan]: writes each comic's `ComicInfo.xml` via
@@ -39,6 +46,7 @@ class MetadataWriteWorker
         @Assisted params: WorkerParameters,
         private val libraryRepository: LibraryRepository,
         private val metadataWriter: MetadataWriter,
+        private val comicSourceFactory: ComicSourceFactory,
         private val scanRepository: ScanRepository,
         @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     ) : CoroutineWorker(context, params) {
@@ -105,7 +113,12 @@ class MetadataWriteWorker
                 setProgress(workDataOf(KEY_DONE to 0, KEY_TOTAL to plan.items.size))
 
                 for (item in plan.items) {
-                    val metadata = MetadataApplier.buildComicMetadata(plan.series, item)
+                    val metadata =
+                        MetadataApplier.buildComicMetadata(
+                            plan.series,
+                            item,
+                            existing = readExistingMetadata(item),
+                        )
                     val writeResult =
                         runCatching {
                             metadataWriter.writeMetadata(Uri.parse(item.uri), item.format, metadata)
@@ -181,4 +194,32 @@ class MetadataWriteWorker
                     Result.success(outputData)
                 }
             }
+
+        /**
+         * The comic's current `ComicInfo.xml`, so [MetadataApplier] can overlay onto it rather than
+         * replace it — see that class for what gets destroyed otherwise.
+         *
+         * Best-effort by design: a comic with no `ComicInfo.xml` (the common case) returns null, and
+         * so does an unreadable archive. Neither is a reason to abandon the write — a null existing
+         * simply means there is nothing to preserve, which is exactly the old behavior.
+         */
+        private suspend fun readExistingMetadata(item: MetadataWriteItem): ComicMetadata? {
+            val uri = Uri.parse(item.uri)
+            val input =
+                if (item.format == FORMAT_FOLDER) {
+                    ComicInput.Folder(uri)
+                } else {
+                    ComicInput.Archive(uri)
+                }
+            return runCatching {
+                val source = comicSourceFactory.open(input)
+                try {
+                    source.metadata()
+                } finally {
+                    source.close()
+                }
+            }.onFailure { e ->
+                Log.w(TAG, "Couldn't read existing metadata for ${item.uri}; writing without it", e)
+            }.getOrNull()
+        }
     }

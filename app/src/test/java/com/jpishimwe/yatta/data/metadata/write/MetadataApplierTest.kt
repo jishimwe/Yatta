@@ -1,5 +1,6 @@
 package com.jpishimwe.yatta.data.metadata.write
 
+import com.jpishimwe.yatta.model.ComicMetadata
 import com.jpishimwe.yatta.model.ReadingDirection
 import com.jpishimwe.yatta.model.SeriesMetadata
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -21,6 +22,110 @@ class MetadataApplierTest {
             genres = listOf("Psychological", "Thriller"),
             readingDirection = ReadingDirection.Rtl,
         )
+
+    /** A file that already carries good metadata — the thing write-back used to bulldoze. */
+    private val existing =
+        ComicMetadata(
+            pageCount = 182,
+            title = "The Silver-Eyed Slayer",
+            series = "Claymore (VIZ digital)",
+            issueNumber = 3f,
+            volume = 3,
+            summary = "The file's own summary.",
+            writer = "Norihiro Yagi",
+            penciller = "Norihiro Yagi",
+            genre = "Action",
+            count = 4,
+            web = "https://example.invalid/old",
+            publisher = "VIZ Media",
+            year = 2006,
+            ageRating = "Teen",
+            languageIso = "en",
+            readingDirection = ReadingDirection.Ltr,
+        )
+
+    private val matched =
+        MetadataWriteItem(
+            comicId = 1,
+            uri = "x",
+            format = "CBZ",
+            matchedVolume = "5",
+            chapterCount = 8,
+        )
+
+    /**
+     * The data-loss regression. `ComicInfoWriter` omits null fields and `CbzMetadataWriter` replaces
+     * `ComicInfo.xml` wholesale, so any field the applier leaves null is *deleted from the user's
+     * file*. MangaDex is not a source for these four, so the fetcher must not touch them.
+     */
+    @Test
+    fun `fields MangaDex never provides survive the write`() {
+        val metadata = MetadataApplier.buildComicMetadata(series, matched, existing)
+
+        assertEquals("The Silver-Eyed Slayer", metadata.title)
+        assertEquals("VIZ Media", metadata.publisher)
+        assertEquals("Teen", metadata.ageRating)
+        assertEquals("en", metadata.languageIso)
+    }
+
+    @Test
+    fun `a fetched value wins over the file's`() {
+        val metadata = MetadataApplier.buildComicMetadata(series, matched, existing)
+
+        assertEquals("Monster", metadata.series)
+        assertEquals("A gripping thriller.", metadata.summary)
+        assertEquals("Naoki Urasawa", metadata.writer)
+        assertEquals("Psychological, Thriller", metadata.genre)
+        assertEquals(1994, metadata.year)
+        assertEquals(ReadingDirection.Rtl, metadata.readingDirection)
+        assertEquals("https://mangadex.org/title/manga-1", metadata.web)
+        assertEquals(5, metadata.volume)
+        assertEquals(5f, metadata.issueNumber)
+        assertEquals(8, metadata.count)
+    }
+
+    @Test
+    fun `a field the provider lacks keeps the file's`() {
+        val sparse = series.copy(summary = null, author = null, year = null, genres = emptyList())
+
+        val metadata = MetadataApplier.buildComicMetadata(sparse, matched, existing)
+
+        assertEquals("The file's own summary.", metadata.summary)
+        assertEquals("Norihiro Yagi", metadata.writer)
+        assertEquals("Action", metadata.genre)
+        assertEquals(2006, metadata.year)
+    }
+
+    /** Makes the label true: "Keep your volume numbers; apply title, author, and summary." */
+    @Test
+    fun `series info only keeps the file's own volume and number`() {
+        val metadata =
+            MetadataApplier.buildComicMetadata(
+                series,
+                matched.copy(applySeriesOnly = true),
+                existing,
+            )
+
+        assertEquals(3, metadata.volume)
+        assertEquals(3f, metadata.issueNumber)
+        assertEquals(4, metadata.count)
+        assertEquals("Monster", metadata.series)
+    }
+
+    /**
+     * The Claymore case: MangaDex is missing 24 of 27 volumes, so most entries are unmatched. Having
+     * no volume to write is a reason to leave the field alone, not to erase what the file had.
+     */
+    @Test
+    fun `unmatched entry keeps the file's own volume and number`() {
+        val unmatched = MetadataWriteItem(comicId = 1, uri = "x", format = "CBZ")
+
+        val metadata = MetadataApplier.buildComicMetadata(series, unmatched, existing)
+
+        assertEquals(3, metadata.volume)
+        assertEquals(3f, metadata.issueNumber)
+        assertEquals(4, metadata.count)
+    }
 
     @Test
     fun `matched entry includes volume and count`() {
@@ -49,7 +154,7 @@ class MetadataApplierTest {
     }
 
     @Test
-    fun `applySeriesOnly omits volume and count even if matched`() {
+    fun `applySeriesOnly omits volume and count even if matched, with no existing file metadata`() {
         val item =
             MetadataWriteItem(
                 comicId = 1,
@@ -68,7 +173,7 @@ class MetadataApplierTest {
     }
 
     @Test
-    fun `unmatched entry has null volume and count`() {
+    fun `unmatched entry has null volume and count, with no existing file metadata`() {
         val item = MetadataWriteItem(comicId = 1, uri = "x", format = "CBZ")
         val metadata = MetadataApplier.buildComicMetadata(series, item)
 

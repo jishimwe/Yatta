@@ -117,6 +117,17 @@ class MetadataEditViewModel
         private val _uiState = MutableStateFlow<MetadataEditUiState>(MetadataEditUiState.Loading)
         val uiState: StateFlow<MetadataEditUiState> = _uiState.asStateFlow()
 
+        /**
+         * The file's `ComicInfo.xml` as loaded, kept so [save] can carry through the fields
+         * [MetadataEditForm] doesn't model.
+         *
+         * `ComicInfoWriter` omits nulls and `CbzMetadataWriter` replaces `ComicInfo.xml` wholesale,
+         * so a field this form never shows would otherwise be **deleted by saving an unrelated one** —
+         * including the `Web` link a MangaDex fetch had just written. A field the form doesn't model
+         * is not a field the user cleared.
+         */
+        private var loadedMetadata: ComicMetadata? = null
+
         init {
             viewModelScope.launch {
                 val cwp = libraryRepository.getComicWithProgressById(comicId).first()
@@ -134,6 +145,7 @@ class MetadataEditViewModel
                             metadata
                         }
                     }.getOrNull()
+                loadedMetadata = existing
 
                 val form =
                     MetadataEditForm(
@@ -231,6 +243,12 @@ class MetadataEditViewModel
                         publisher = form.publisher.ifBlank { null },
                         year = form.year.toIntOrNull(),
                         readingDirection = form.readingDirection,
+                        // Not on this form, so not the user's to clear by saving something else.
+                        // Unlike the fields above, where blank genuinely means "delete it".
+                        count = loadedMetadata?.count,
+                        web = loadedMetadata?.web,
+                        ageRating = loadedMetadata?.ageRating,
+                        languageIso = loadedMetadata?.languageIso,
                     )
                 val result =
                     metadataWriter.writeMetadata(

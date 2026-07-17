@@ -409,12 +409,21 @@ shippable groups.
 ## Deferred — two plans this pass produced but does not implement
 
 1. **Field locking** (`polish-18`?). Komga and Kavita both converged on per-field locks: edit a field,
-   it auto-locks, and a refresh won't overwrite it. Yatta has a manual editor *and* an auto-fetcher
-   writing the same `ComicInfo.xml` with **no arbitration** — a hand-edited Publisher is silently
-   eaten by the next MangaDex fetch. That is a data-loss shape, and it arguably outranks everything
-   in this plan on user harm. Needs a Room migration (`v2→v3`) and a lock affordance per `YattaField`.
-   Kavita's own bug tracker is a good argument for locks living in the schema, not in sheet state.
-   Refs: https://komga.org/docs/guides/edit-metadata/ · https://github.com/Kareadita/Kavita/issues/4228
+   it auto-locks, and a refresh won't overwrite it.
+
+   > **The data-loss half of this is now fixed** (2026-07-17, follow-up to this plan — see the
+   > VolumeMatcher/writer investigation below the tasks). Both writers were *replacing* `ComicInfo.xml`
+   > rather than merging, so every fetch **and** every manual save deleted fields it never modelled
+   > (`Title`, `Publisher`, `AgeRating`, `LanguageISO`, plus `Number`/`Volume` on unmatched comics).
+   > `MetadataApplier` and `MetadataEditViewModel` now overlay onto the existing file. That was the
+   > *unconditional* destruction; the fetcher no longer clobbers anything the user didn't ask it to.
+
+   What remains for real field locking is the narrower, opt-in case: the user hand-edits a field the
+   fetcher *does* own (Summary, Writer, Genre), and wants a later fetch to leave that specific field
+   alone. The merge can't decide that on its own — both sides have a value, and "keep mine" is a user
+   intent, not a null check. That still wants a Room migration (`v2→v3`) and a lock affordance per
+   `YattaField`. Kavita's own bug tracker is a good argument for locks living in the schema, not sheet
+   state. Refs: https://komga.org/docs/guides/edit-metadata/ · https://github.com/Kareadita/Kavita/issues/4228
 2. **Confidence + diff** (E proper). Show a match score, auto-accept above a threshold, and render the
    fetch path as a `was → now` diff rather than a blank form. **The score does not exist today** —
    `VolumeMatcher` is a deterministic exact map and `MatchEntry` carries no score, so this means
@@ -462,3 +471,35 @@ shippable groups.
 > [[polish-13-metadata-edit-sheet-design]] both still carry outstanding on-device verification (no
 > emulator in those sessions). This plan edits the same sheet as polish-13 — worth clearing all three
 > in one device pass.
+
+## Follow-up: the "1 of 27" report was a metadata-bulldozer bug in disguise (2026-07-17)
+
+A user report — "only 1 of 27 Claymore volumes match" — was assumed to be a `VolumeMatcher` bug.
+Investigated from evidence rather than by reading, and it decomposed into one non-bug and one real,
+worse bug.
+
+**Not a bug: `VolumeMatcher` and `FilenameParser`.** Probed with the real filenames and the live API:
+- `FilenameParser` turns all 27 `Claymore - c001-004 (v01) …` filenames into `1.0`–`27.0`. Correct;
+  its KDoc even cited that filename, but nothing had tested it. Now locked in (`FilenameParserTest`).
+- `VolumeMatcher` matches 27/27 against a complete aggregate. Correct. Now locked in
+  (`VolumeMatcherTest`).
+- `GET /manga/be8fe64b-…/aggregate` returns **three** volume buckets: `"27"`, `"26"`, `"1"`. The
+  English feed reports **6 chapters total**. Claymore is licensed by VIZ; MangaDex removes licensed
+  chapters but keeps the series page. So search finds it, everything looks right, and the volumes
+  simply aren't there. The matcher reporting 3-of-27 is the truth, not a defect. (The original report
+  said "1"; the real number is 3 — either way, the provider, not Yatta.)
+
+**The real bug this surfaced: write-back replaced `ComicInfo.xml` instead of merging it.** Both write
+paths — `MetadataApplier` (fetch) and `MetadataEditViewModel.save` (manual editor) — built a fresh
+`ComicMetadata`, and `ComicInfoWriter` omits null fields while `CbzMetadataWriter` rewrites the archive
+entry wholesale. So **every** write silently deleted every field the builder left null: `Title`,
+`Publisher`, `AgeRating`, `LanguageISO` unconditionally, plus `Number`/`Volume` on any unmatched comic
+(24 of 27 for Claymore). Room survived (its DAO coalesces); the file did not. This made the *correct*
+action for Claymore — "series info only" — actively destructive.
+
+**Fix:** both writers now overlay onto the existing file. The rule is *a fetched/edited value wins;
+otherwise keep what the file had*. Fields the fetcher isn't a source for, and fields the edit form
+doesn't model, pass through untouched. Commits after `4a19a1b`; regression tests in
+`MetadataApplierTest` and `MetadataEditViewModelTest`. This closes the *unconditional* data loss noted
+under Deferred #1; opt-in field locking (keeping your value for a field the fetcher also owns) is still
+its own pass.
