@@ -21,7 +21,7 @@ hilt = "2.59"
 hiltNavigationCompose = "1.2.0"
 
 # Persistence
-room = "2.7.1"
+room = "2.8.4"
 datastore = "1.2.1"
 
 # Background work
