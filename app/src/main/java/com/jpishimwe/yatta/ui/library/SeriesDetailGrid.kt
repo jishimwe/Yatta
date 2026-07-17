@@ -32,6 +32,8 @@ import com.jpishimwe.yatta.ui.designsystem.CoverPrimaryAction
 import com.jpishimwe.yatta.ui.designsystem.SheetCover
 import com.jpishimwe.yatta.ui.designsystem.Spacing
 import com.jpishimwe.yatta.ui.designsystem.rememberCoverSeedColor
+import com.jpishimwe.yatta.ui.metadata.MatchMode
+import com.jpishimwe.yatta.ui.metadata.MatchModeCoverCard
 import dev.chrisbanes.haze.HazeState
 
 /**
@@ -47,6 +49,7 @@ internal fun SeriesDetailGrid(
     paletteCache: CoverPaletteCache,
     onComicTap: (ComicWithProgress) -> Unit,
     modifier: Modifier = Modifier,
+    match: MatchMode? = null,
     onConvertToCbz: ((ComicWithProgress) -> Unit)? = null,
     onComicGridTap: (ComicWithProgress) -> Unit = {},
     onEditMetadata: ((ComicWithProgress) -> Unit)? = null,
@@ -63,6 +66,11 @@ internal fun SeriesDetailGrid(
             paletteCache = paletteCache,
         )
     var actionsSheetComic by remember { mutableStateOf<ComicWithProgress?>(null) }
+    var remapComicId by remember { mutableStateOf<Long?>(null) }
+
+    val review = match?.review
+    val entriesByComicId =
+        remember(review) { review?.entries?.associateBy { it.comic.id }.orEmpty() }
 
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = CoverCardMinWidth),
@@ -98,26 +106,42 @@ internal fun SeriesDetailGrid(
             }
         }
         items(comics, key = { it.comic.id }) { cwp ->
-            val badgeLabel =
-                if (cwp.comic.pageCount > 0) {
-                    LocalResources.current.getQuantityString(
-                        R.plurals.library_page_count_badge,
-                        cwp.comic.pageCount,
-                        cwp.comic.pageCount,
-                    )
-                } else {
-                    null
-                }
-            CoverCard(
-                coverPath = cwp.comic.coverThumbPath,
-                title = ComicDisplayName.label(cwp.comic, series?.name),
-                progressFraction = cwp.progressFraction,
-                badgeLabel = badgeLabel,
-                completed = cwp.progress?.completed == true,
-                primaryAction = CoverPrimaryAction.Grid(onClick = { onComicGridTap(cwp) }),
-                onClick = { onComicTap(cwp) },
-                onLongClick = { actionsSheetComic = cwp },
-            )
+            val reviewEntry = entriesByComicId[cwp.comic.id]
+            if (review != null && reviewEntry != null) {
+                MatchModeCoverCard(
+                    cwp = cwp,
+                    seriesName = series?.name,
+                    entry = reviewEntry.entry,
+                    availableVolumes = review.availableVolumes,
+                    seriesOnly = review.seriesOnly,
+                    menuExpanded = remapComicId == cwp.comic.id,
+                    onMenuExpandedChange = { open ->
+                        remapComicId = if (open) cwp.comic.id else null
+                    },
+                    onEvent = match.onEvent,
+                )
+            } else {
+                val badgeLabel =
+                    if (cwp.comic.pageCount > 0) {
+                        LocalResources.current.getQuantityString(
+                            R.plurals.library_page_count_badge,
+                            cwp.comic.pageCount,
+                            cwp.comic.pageCount,
+                        )
+                    } else {
+                        null
+                    }
+                CoverCard(
+                    coverPath = cwp.comic.coverThumbPath,
+                    title = ComicDisplayName.label(cwp.comic, series?.name),
+                    progressFraction = cwp.progressFraction,
+                    badgeLabel = badgeLabel,
+                    completed = cwp.progress?.completed == true,
+                    primaryAction = CoverPrimaryAction.Grid(onClick = { onComicGridTap(cwp) }),
+                    onClick = { onComicTap(cwp) },
+                    onLongClick = { actionsSheetComic = cwp },
+                )
+            }
         }
     }
 

@@ -11,7 +11,6 @@ import com.jpishimwe.yatta.data.metadata.match.MatchEntry
 import com.jpishimwe.yatta.data.metadata.match.VolumeMatcher
 import com.jpishimwe.yatta.data.metadata.write.MetadataWriteItem
 import com.jpishimwe.yatta.data.metadata.write.MetadataWritePlan
-import com.jpishimwe.yatta.model.Comic
 import com.jpishimwe.yatta.model.SeriesMetadata
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -25,64 +24,6 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-
-/** One local comic paired with its [MatchEntry] for the review list. */
-data class MatchReviewEntry(
-    val comic: Comic,
-    val entry: MatchEntry,
-)
-
-sealed interface MetadataMatchUiState {
-    data class Search(
-        val query: String,
-        val results: List<SeriesMetadata> = emptyList(),
-        val isSearching: Boolean = false,
-        val error: String? = null,
-    ) : MetadataMatchUiState
-
-    data class Review(
-        val series: SeriesMetadata,
-        val entries: List<MatchReviewEntry> = emptyList(),
-        val availableVolumes: List<String> = emptyList(),
-        /**
-         * Non-null when the local series is a republished edition ("Deluxe Edition", "Omnibus", …)
-         * whose volume numbering can't be matched onto the provider's. Entries default to
-         * `applySeriesOnly` and the review UI shows an explanatory banner. Holds the edition label.
-         */
-        val editionLabel: String? = null,
-        val isLoading: Boolean = false,
-        val error: String? = null,
-    ) : MetadataMatchUiState
-}
-
-sealed interface MetadataMatchEvent {
-    data class QueryChanged(
-        val query: String,
-    ) : MetadataMatchEvent
-
-    data object Search : MetadataMatchEvent
-
-    data class ResultSelected(
-        val result: SeriesMetadata,
-    ) : MetadataMatchEvent
-
-    data object BackToSearch : MetadataMatchEvent
-
-    data class ToggleSkip(
-        val comicId: Long,
-    ) : MetadataMatchEvent
-
-    data class ToggleSeriesOnly(
-        val comicId: Long,
-    ) : MetadataMatchEvent
-
-    data class RemapVolume(
-        val comicId: Long,
-        val volume: String?,
-    ) : MetadataMatchEvent
-
-    data object ConfirmWriteBack : MetadataMatchEvent
-}
 
 /**
  * Drives the two-step "Find metadata" flow: free-text [MetadataMatchUiState.Search] against
@@ -159,8 +100,8 @@ class MetadataMatchViewModel
                 MetadataMatchEvent.BackToSearch -> backToSearch()
                 is MetadataMatchEvent.ToggleSkip ->
                     updateEntry(event.comicId) { it.copy(skipped = !it.skipped) }
-                is MetadataMatchEvent.ToggleSeriesOnly ->
-                    updateEntry(event.comicId) { it.copy(applySeriesOnly = !it.applySeriesOnly) }
+                is MetadataMatchEvent.SetSeriesOnlyForAll ->
+                    updateAllEntries { it.copy(applySeriesOnly = event.enabled) }
                 is MetadataMatchEvent.RemapVolume ->
                     updateEntry(event.comicId) {
                         it.copy(matchedVolume = event.volume, chapterCount = null)
@@ -264,6 +205,12 @@ class MetadataMatchViewModel
                             if (it.comic.id == comicId) it.copy(entry = transform(it.entry)) else it
                         },
                 )
+        }
+
+        private fun updateAllEntries(transform: (MatchEntry) -> MatchEntry) {
+            val review = _uiState.value as? MetadataMatchUiState.Review ?: return
+            _uiState.value =
+                review.copy(entries = review.entries.map { it.copy(entry = transform(it.entry)) })
         }
 
         private fun confirmWriteBack() {

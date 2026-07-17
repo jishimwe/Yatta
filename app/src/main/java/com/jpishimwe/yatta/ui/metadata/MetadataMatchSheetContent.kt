@@ -34,103 +34,59 @@ import com.jpishimwe.yatta.ui.designsystem.YattaField
 import com.jpishimwe.yatta.ui.designsystem.YattaIcons
 
 /**
- * The "Find metadata" flow, as a sheet over series detail rather than a nav destination — finishing
- * what [[polish-13-metadata-edit-sheet-design]] started, since this was the last metadata screen
- * standing. The series stays visible behind the scrim, which is the point: matching is a thing you
- * do *to* the series in front of you, not a place you travel to.
+ * The "Find metadata" search step, as a sheet over series detail rather than a nav destination —
+ * finishing what [[polish-13-metadata-edit-sheet-design]] started, since this was the last metadata
+ * screen standing. The series stays visible behind the scrim, which is the point: matching is a
+ * thing you do *to* the series in front of you, not a place you travel to.
  *
  * Uses the thin [YattaBottomSheet] container rather than `YattaActionSheet`, matching
  * [MetadataEditSheetContent]: this sheet owns its own header and is a form, not a list of actions.
  *
- * **[MetadataMatchUiState.Review] is hosted here only until match mode lands on the series-detail
- * grid.** Review is 27 rows about 27 covers that are already on screen behind this sheet; drawing it
- * in here is the arrangement the next task removes, kept working so this one ships on its own.
+ * Takes only [MetadataMatchUiState.Search]. Picking a result moves the flow to
+ * [MetadataMatchUiState.Review], at which point this sheet is gone and the grid behind it *becomes*
+ * the review — see [MatchModeCoverCard]. `rememberMatchMode` is what decides which of the two is on
+ * screen.
  */
 @Composable
 fun MetadataMatchSheetContent(
-    uiState: MetadataMatchUiState,
+    uiState: MetadataMatchUiState.Search,
     onEvent: (MetadataMatchEvent) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     YattaBottomSheet(onDismiss = onDismiss, modifier = modifier) {
         Column(modifier = Modifier.fillMaxWidth().fillMaxHeight(0.92f)) {
-            MetadataMatchHeader(
-                isReview = uiState is MetadataMatchUiState.Review,
-                onBackToSearch = { onEvent(MetadataMatchEvent.BackToSearch) },
-                onDismiss = onDismiss,
-            )
+            Row(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(
+                            start = Spacing.lg,
+                            end = Spacing.sm,
+                            top = Spacing.sm,
+                            bottom = Spacing.sm,
+                        ),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+            ) {
+                Text(
+                    text = stringResource(R.string.metadata_match_title_search),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(onClick = onDismiss) {
+                    Icon(
+                        YattaIcons.Close,
+                        contentDescription = stringResource(R.string.metadata_match_close),
+                    )
+                }
+            }
             HorizontalDivider()
 
-            when (uiState) {
-                is MetadataMatchUiState.Search ->
-                    MetadataSearchBody(
-                        state = uiState,
-                        onEvent = onEvent,
-                        modifier = Modifier.weight(1f),
-                    )
-
-                is MetadataMatchUiState.Review ->
-                    MetadataMatchReviewContent(
-                        state = uiState,
-                        onEvent = onEvent,
-                        modifier = Modifier.weight(1f),
-                    )
-            }
-        }
-    }
-}
-
-/**
- * Title, plus a back arrow that appears only in review.
- *
- * The screen this replaces gave one button both jobs — it popped the whole flow from search and
- * stepped back to search from review — so the only way out of review was the button that also meant
- * "leave". Here the two are separate: back returns to the results, × leaves the flow.
- */
-@Composable
-private fun MetadataMatchHeader(
-    isReview: Boolean,
-    onBackToSearch: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(
-                    start = Spacing.lg,
-                    end = Spacing.sm,
-                    top = Spacing.sm,
-                    bottom = Spacing.sm,
-                ),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-    ) {
-        if (isReview) {
-            IconButton(onClick = onBackToSearch) {
-                Icon(
-                    YattaIcons.ArrowBack,
-                    contentDescription = stringResource(R.string.metadata_match_back_to_search),
-                )
-            }
-        }
-        Text(
-            text =
-                stringResource(
-                    if (isReview) {
-                        R.string.metadata_match_title_review
-                    } else {
-                        R.string.metadata_match_title_search
-                    },
-                ),
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.weight(1f),
-        )
-        IconButton(onClick = onDismiss) {
-            Icon(
-                YattaIcons.Close,
-                contentDescription = stringResource(R.string.metadata_match_close),
+            MetadataSearchBody(
+                state = uiState,
+                onEvent = onEvent,
+                modifier = Modifier.weight(1f),
             )
         }
     }

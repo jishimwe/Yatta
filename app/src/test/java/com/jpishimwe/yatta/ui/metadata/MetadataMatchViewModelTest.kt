@@ -29,6 +29,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
@@ -243,6 +244,62 @@ class MetadataMatchViewModelTest {
                         .first { it.comic.id == 2L }
                         .entry.skipped,
                 )
+            }
+        }
+
+    @Test
+    fun `set series only for all applies to every entry at once`() =
+        runTest(dispatcher) {
+            coEvery { metadataProvider.search("Monster") } returns
+                Result.success(listOf(searchResult))
+            coEvery { metadataProvider.aggregate("manga-1") } returns
+                Result.success(
+                    SeriesAggregate(listOf(AggregateVolume("1", 8), AggregateVolume("2", 7))),
+                )
+
+            val vm = viewModel()
+            vm.uiState.test {
+                awaitItem()
+                vm.onEvent(MetadataMatchEvent.ResultSelected(searchResult))
+                val review = awaitLoadedReview()
+                assertFalse(review.seriesOnly)
+
+                vm.onEvent(MetadataMatchEvent.SetSeriesOnlyForAll(true))
+                val on = awaitItem() as MetadataMatchUiState.Review
+                assertTrue(on.entries.all { it.entry.applySeriesOnly })
+                assertTrue(on.seriesOnly)
+
+                vm.onEvent(MetadataMatchEvent.SetSeriesOnlyForAll(false))
+                val off = awaitItem() as MetadataMatchUiState.Review
+                assertTrue(off.entries.none { it.entry.applySeriesOnly })
+                assertFalse(off.seriesOnly)
+            }
+        }
+
+    @Test
+    fun `bar counts track both skipping and matching`() =
+        runTest(dispatcher) {
+            coEvery { metadataProvider.search("Monster") } returns
+                Result.success(listOf(searchResult))
+            // Only volume 1 exists upstream, so comic 2 (issue 2) finds no volume.
+            coEvery { metadataProvider.aggregate("manga-1") } returns
+                Result.success(SeriesAggregate(listOf(AggregateVolume("1", 8))))
+
+            val vm = viewModel()
+            vm.uiState.test {
+                awaitItem()
+                vm.onEvent(MetadataMatchEvent.ResultSelected(searchResult))
+
+                val review = awaitLoadedReview()
+                assertEquals(2, review.includedCount)
+                assertEquals(1, review.unmatchedCount)
+
+                // Skipping the unmatched one drops it from both counts: it is no longer going to be
+                // written, so it is no longer a problem to warn about.
+                vm.onEvent(MetadataMatchEvent.ToggleSkip(2L))
+                val skipped = awaitItem() as MetadataMatchUiState.Review
+                assertEquals(1, skipped.includedCount)
+                assertEquals(0, skipped.unmatchedCount)
             }
         }
 

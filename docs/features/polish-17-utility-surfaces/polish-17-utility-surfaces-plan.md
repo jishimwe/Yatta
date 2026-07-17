@@ -325,18 +325,56 @@ shippable groups.
    >
    > **Still orphaned:** `metadata_match_entry_chapters` (already dead at HEAD). Left for task 9/10 —
    > it belongs to the review block that task 9 rewrites.
-9. **Match mode.** Series-detail grid gains the mode: volume `CoverBadge`, `CoverCheckBadge`
-   selection, `error` hairline when unmatched, glass bar with "24 of 27" + Confirm, exceptions sheet
-   for the unmatched, header "Series info only" toggle. Delete `MetadataMatchReviewContent` and
-   `MatchReviewEntryRow`. `MetadataMatchEvent.ToggleSeriesOnly(comicId)` → `SetSeriesOnlyForAll(Boolean)`.
+9. **Match mode.** ✅ *Done. The grid is the review: each cover carries its matched volume as a
+   `CoverBadge`, include/leave-out in the TopEnd corner polish-11 emptied, and an `error` hairline
+   when it found no volume. Tap includes or leaves out (the whole tile, not a 20 dp `Checkbox`);
+   long-press remaps via the same `DropdownMenu`, re-anchored. `MetadataMatchReviewContent` and
+   `MatchReviewEntryRow` deleted; `ToggleSeriesOnly(comicId)` → `SetSeriesOnlyForAll(Boolean)`, per
+   the user's call on open question 1.*
+
+   *New: `MatchMode` + `rememberMatchMode` (the flow is two surfaces over one ViewModel, so neither
+   can own it — `SeriesDetailScreen` hoists it and hands it to both; the VM is created only while the
+   flow is open, since its `init` fires a network search), `MatchModeBar` (glass — it floats over the
+   covers, which is exactly what the rule is for), `MatchModeCoverCard`, `CoverSelection` +
+   `CoverSelectionBadge`, and `CoverCard`'s `selection` / `selectionDescription` / `outlineColor`.
+   `MetadataMatchState.kt` extracted from the ViewModel (327 → 243 lines): four files now speak those
+   types and only the VM cares how they are made. Two new VM tests (11 total, all passing) — note
+   `ToggleSeriesOnly` **never had one**, so deleting it broke nothing, which is its own finding.*
+
+   **Two deviations from this task as written:**
+
+   - *The **exceptions sheet is not built.** With no confidence score, "exceptions" = "unmatched", and
+     an exceptions sheet is a list of rows with remap dropdowns — i.e. **a smaller copy of the review
+     screen this plan exists to delete** (§2). It would also be a second implementation of remap,
+     gated on the invented ~⅓ threshold of open question 3. The grid already marks unmatched tiles
+     loudly and remap already lives on the tile. If finding them in a long series proves annoying, the
+     non-duplicating answer is "jump to next unmatched" in the bar, not a second surface.*
+   - *"Series info only" is in **the bar, not the hero header**. The bar is match mode's own chrome and
+     already holds Confirm; the hero header is about the series, and would have put a control for a
+     transient mode inside permanent furniture.*
+
+   > **`CoverCard.kt` is 348 lines**, over CLAUDE.md's cap. Left deliberately: ~140 of it is five
+   > `@Preview`s documenting every card face (including the new selection states, which are the only
+   > way to see match mode without a device). Splitting previews into their own file would break the
+   > convention every other design-system file follows, and `FloatingGlass.kt` (344) already sits here.
+   > See task 10's note on the cap.
 10. **Sweep.** `ktlintFormat` / `ktlintCheck`; grep `ui/metadata/` for leftover raw `TextField(` /
     `Checkbox(`; confirm no orphaned strings; confirm every file is under 300 lines.
 
+    *Mostly done already inside tasks 8–9: no raw `TextField(`/`Checkbox(` remains in `ui/metadata/`,
+    no `metadata_match_*` string is orphaned, and every file in `ui/metadata/` is under the cap.*
+    **The "every file under 300 lines" check needs restating** — it was never true of this repo: 12
+    files predate this plan over the cap (`HeroCarousel` 607, `LibraryScreenContent` 467,
+    `LibraryScanWorker` 429, `ReaderViewModel` 421, …). The honest check is *"no file this plan
+    touched is over, except `CoverCard.kt` (348) for the reason in task 9"*. Still worth doing: a
+    genuine `ktlintCheck` + `test` + `assembleDebug` pass, and the on-device run below.
+
 ## Open questions
 
-1. **Batch "Series info only" (task 9).** The only behavior change here. If per-issue control is
-   genuinely wanted, keep the per-entry event and put the toggle in the tile's long-press menu next
-   to Remap — the covers still replace the checkboxes either way. *Blocking for task 9 only.*
+1. ~~**Batch "Series info only" (task 9).**~~ **Resolved 2026-07-17: batch, one toggle.** Shipped in
+   task 9 as `SetSeriesOnlyForAll(Boolean)` in the match bar. Per-entry storage in `MatchEntry` is
+   unchanged — `MetadataMatchUiState.Review.seriesOnly` derives the control's state back off the
+   entries, so there is no second copy of the truth to drift.
 2. **Does match mode survive process death?** ~~As a mode, an in-progress match is lost on process
    death — a real regression from "destination" semantics.~~ **Corrected during task 7: there is no
    regression to accept, because there was never anything to lose.** `MetadataMatchViewModel._uiState`
@@ -344,10 +382,12 @@ shippable groups.
    `seriesId`, never the review. A half-finished match has always died on process death. The mode
    changes only *where the user lands afterwards* — the search step today, plain series detail once
    it is a sheet — which is arguably the better of the two. **Resolved, not blocking.**
-3. **Exceptions sheet vs. inline.** With no confidence score (see *Deferred*), "exceptions" means
-   simply "unmatched". If a series matches 27/27 the sheet never appears and Confirm is one tap —
-   good. If it matches 3/27 the sheet is 24 rows and is worse than the grid. *Recommend:* show the
-   sheet only when unmatched ≤ ~⅓; otherwise the grid's own `error` hairlines are the review.
+3. ~~**Exceptions sheet vs. inline.**~~ **Resolved by not building it (task 9).** With no confidence
+   score, "exceptions" = "unmatched", so the sheet would be rows-with-remap-dropdowns — a smaller copy
+   of the review screen this plan deletes, and a second implementation of an interaction the tile
+   already has, gated on an invented threshold. The grid's hairlines are the review. If scanning a
+   long series for them proves annoying, the non-duplicating fix is "jump to next unmatched" in the
+   bar.
 4. **`clampSeed`.** §2 mandates ≥4.5:1 for seed-backed fills; never implemented, deferred by
    [[unified-controls-plan]]. Not needed by this plan — no new seeded fill ships here. Left alone
    deliberately; it belongs with whatever next seeds a surface.

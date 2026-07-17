@@ -3,6 +3,7 @@ package com.jpishimwe.yatta.ui.library
 import android.net.Uri
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.CircularProgressIndicator
@@ -19,6 +20,8 @@ import com.jpishimwe.yatta.ui.designsystem.CoverPaletteCache
 import com.jpishimwe.yatta.ui.designsystem.FloatingGlassCircle
 import com.jpishimwe.yatta.ui.designsystem.Spacing
 import com.jpishimwe.yatta.ui.designsystem.YattaIcons
+import com.jpishimwe.yatta.ui.metadata.MatchMode
+import com.jpishimwe.yatta.ui.metadata.MatchModeBar
 import com.jpishimwe.yatta.ui.theme.YattaTheme
 import dev.chrisbanes.haze.rememberHazeState
 
@@ -70,6 +73,7 @@ fun SeriesDetailScreenContent(
     onBack: () -> Unit,
     paletteCache: CoverPaletteCache,
     modifier: Modifier = Modifier,
+    match: MatchMode? = null,
     onConvertToCbz: ((ComicWithProgress) -> Unit)? = null,
     onComicGridTap: (ComicWithProgress) -> Unit = {},
     onFindMetadata: (() -> Unit)? = null,
@@ -79,6 +83,7 @@ fun SeriesDetailScreenContent(
     onSetAsSeriesCover: (ComicWithProgress) -> Unit = {},
 ) {
     val hazeState = rememberHazeState()
+    val review = match?.review
 
     Box(modifier = modifier.fillMaxSize()) {
         when (uiState) {
@@ -93,6 +98,7 @@ fun SeriesDetailScreenContent(
                     hazeState = hazeState,
                     paletteCache = paletteCache,
                     onComicTap = onComicTap,
+                    match = match,
                     onConvertToCbz = onConvertToCbz,
                     onComicGridTap = onComicGridTap,
                     onEditMetadata = onEditMetadata,
@@ -102,18 +108,23 @@ fun SeriesDetailScreenContent(
                 )
         }
 
+        // In match mode, back leaves the mode rather than the series — the covers underneath are
+        // the thing being matched, so leaving the screen would throw the match away by surprise.
         FloatingGlassCircle(
-            onClick = onBack,
+            onClick = if (review != null) match.onExit else onBack,
             hazeState = hazeState,
             modifier = Modifier.align(Alignment.TopStart).statusBarsPadding().padding(Spacing.lg),
         ) {
             Icon(
-                YattaIcons.ArrowBack,
-                contentDescription = stringResource(R.string.reader_back),
+                if (review != null) YattaIcons.Close else YattaIcons.ArrowBack,
+                contentDescription =
+                    stringResource(
+                        if (review != null) R.string.metadata_match_close else R.string.reader_back,
+                    ),
             )
         }
 
-        if (onFindMetadata != null) {
+        if (onFindMetadata != null && match == null) {
             FloatingGlassCircle(
                 onClick = onFindMetadata,
                 hazeState = hazeState,
@@ -124,6 +135,19 @@ fun SeriesDetailScreenContent(
                     contentDescription = stringResource(R.string.metadata_find_action),
                 )
             }
+        }
+
+        if (review != null) {
+            MatchModeBar(
+                review = review,
+                onEvent = match.onEvent,
+                hazeState = hazeState,
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .navigationBarsPadding()
+                        .padding(Spacing.lg),
+            )
         }
     }
 }

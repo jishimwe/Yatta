@@ -129,25 +129,23 @@
     <!-- Metadata fetch: search & match -->
     <string name="metadata_find_action">Find metadata</string>
     <string name="metadata_match_title_search">Find metadata</string>
-    <string name="metadata_match_title_review">Review match</string>
     <string name="metadata_match_search_label">Series title</string>
     <string name="metadata_match_close">Close</string>
     <string name="metadata_match_empty_title">No matches found</string>
     <string name="metadata_match_empty_subtitle">Try a different search term</string>
     <string name="metadata_match_error">Search failed: %1$s</string>
-    <string name="metadata_match_back_to_search">Back to search</string>
-    <plurals name="metadata_match_review_subtitle">
-        <item quantity="one">%1$d issue</item>
-        <item quantity="other">%1$d issues</item>
-    </plurals>
     <string name="metadata_match_entry_unmatched">No match</string>
     <string name="metadata_match_entry_volume">Vol. %1$s</string>
-    <string name="metadata_match_entry_chapters">%1$d ch</string>
-    <string name="metadata_match_entry_skip">Skip</string>
-    <string name="metadata_match_entry_series_only">Series info only</string>
+    <string name="metadata_match_series_only">Series info only</string>
+    <string name="metadata_match_series_only_detail">Keep your volume numbers; apply title, author, and summary.</string>
+    <string name="metadata_match_selected_count">%1$d of %2$d selected</string>
+    <string name="metadata_match_unmatched_count">%1$d with no matching volume</string>
+    <string name="metadata_match_include_desc">Included — tap to leave out</string>
+    <string name="metadata_match_exclude_desc">Left out — tap to include</string>
+    <string name="metadata_match_remap_none">No match</string>
     <string name="metadata_match_write_back">Write back</string>
     <string name="metadata_match_aggregate_error">Couldn\'t load volumes: %1$s</string>
-    <string name="metadata_match_edition_notice">This looks like a %1$s. Its volumes are numbered differently from the source, so your volume numbers are kept and only series info is applied. Turn off \"Series info only\" on an entry to map it manually.</string>
+    <string name="metadata_match_edition_notice">This looks like a %1$s. Its volumes are numbered differently from the source, so your volume numbers are kept and only series info is applied. Turn off \"Series info only\" to map volumes manually.</string>
 
     <!-- Metadata write-back -->
     <string name="error_missing_write_plan">Missing metadata write plan</string>

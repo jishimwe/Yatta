@@ -1,6 +1,7 @@
 package com.jpishimwe.yatta.ui.designsystem
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +26,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -70,6 +73,61 @@ fun CoverCheckBadge(modifier: Modifier = Modifier) {
             tint = MaterialTheme.colorScheme.onPrimary,
             modifier = Modifier.size(14.dp),
         )
+    }
+}
+
+/**
+ * Whether a [CoverCard] is included in a batch operation — match mode's include/skip.
+ *
+ * Deliberately **not** [CoverCard]'s `completed`, which looks identical (an accent check) but means
+ * something else: read is a fact about the comic, included is a decision about the operation in
+ * front of you. Same glyph, different corner, different truth — so they get different types.
+ */
+enum class CoverSelection { Included, Excluded }
+
+/**
+ * The selection disc: filled accent check when included, hollow outline when not.
+ *
+ * A 28 dp disc rather than [CoverCheckBadge]'s 20 dp — this one is a *state*, read at a glance
+ * across a grid, and it sits alone in the card's TopEnd corner that polish-11 emptied.
+ */
+@Composable
+fun CoverSelectionBadge(
+    selection: CoverSelection,
+    contentDescription: String,
+    modifier: Modifier = Modifier,
+) {
+    val included = selection == CoverSelection.Included
+    Box(
+        modifier =
+            modifier
+                .size(28.dp)
+                .background(
+                    if (included) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        Color.Black.copy(alpha = 0.55f)
+                    },
+                    CircleShape,
+                ).border(
+                    width = 1.5.dp,
+                    color = if (included) Color.Transparent else Color.White.copy(alpha = 0.7f),
+                    shape = CircleShape,
+                ),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (included) {
+            Icon(
+                imageVector = YattaIcons.Check,
+                contentDescription = contentDescription,
+                tint = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier.size(18.dp),
+            )
+        } else {
+            // No glyph: an empty ring is "not chosen". An × here would read as "remove", which is a
+            // different promise than "this one stays behind".
+            Box(Modifier.semantics { this.contentDescription = contentDescription })
+        }
     }
 }
 

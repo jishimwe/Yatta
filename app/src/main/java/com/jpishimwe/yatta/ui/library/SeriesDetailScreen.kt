@@ -10,7 +10,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jpishimwe.yatta.model.ComicWithProgress
 import com.jpishimwe.yatta.ui.metadata.MetadataEditSheet
-import com.jpishimwe.yatta.ui.metadata.MetadataMatchSheet
+import com.jpishimwe.yatta.ui.metadata.MetadataMatchSheetContent
+import com.jpishimwe.yatta.ui.metadata.rememberMatchMode
 
 /**
  * Takes [seriesId] directly rather than only through its ViewModel's `SavedStateHandle`: both of its
@@ -30,12 +31,22 @@ fun SeriesDetailScreen(
     var editMetadataComicId by remember { mutableStateOf<Long?>(null) }
     var findMetadata by remember { mutableStateOf(false) }
 
+    // Hoisted here because the flow is two surfaces over one ViewModel: the search sheet below, and
+    // match mode on the grid inside the content. Neither can own it.
+    val match =
+        rememberMatchMode(
+            seriesId = seriesId,
+            active = findMetadata,
+            onExit = { findMetadata = false },
+        )
+
     SeriesDetailScreenContent(
         uiState = uiState,
         onComicTap = onComicTap,
         onComicGridTap = onComicGridTap,
         onBack = onBack,
         paletteCache = viewModel.paletteCache,
+        match = match,
         onConvertToCbz = viewModel::startConvert,
         onFindMetadata = { findMetadata = true },
         onEditMetadata = { cwp -> editMetadataComicId = cwp.comic.id },
@@ -49,7 +60,11 @@ fun SeriesDetailScreen(
         MetadataEditSheet(comicId = id, onDismiss = { editMetadataComicId = null })
     }
 
-    if (findMetadata) {
-        MetadataMatchSheet(seriesId = seriesId, onDismiss = { findMetadata = false })
+    match?.search?.let { search ->
+        MetadataMatchSheetContent(
+            uiState = search,
+            onEvent = match.onEvent,
+            onDismiss = match.onExit,
+        )
     }
 }

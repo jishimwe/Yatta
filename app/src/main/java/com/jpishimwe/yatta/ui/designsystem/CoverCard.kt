@@ -2,9 +2,12 @@ package com.jpishimwe.yatta.ui.designsystem
 
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -35,6 +38,9 @@ import com.jpishimwe.yatta.ui.theme.YattaTheme
  * window classes.
  */
 val CoverCardMinWidth = 160.dp
+
+/** Thick enough to read as deliberate against busy cover art, thin enough not to crop it. */
+private val CoverOutlineWidth = 2.dp
 
 /**
  * Where [CoverCard] renders its title: [Caption] below the art (grids — sharp 960px covers carry
@@ -67,15 +73,19 @@ sealed interface CoverPrimaryAction {
  * Each region of the card has exactly one job so overlays can't collide — see
  * `polish-10-cover-layout-revisit-design.md` for the audit that motivated this:
  * - **TopStart** — [badgeLabel]. Informational only, never interactive.
- * - **TopEnd** — reserved for the card's face. Interim state: callers may still overlay their own
- *   interactive affordance here (e.g. series-detail's ⋮ menu) on a scrimmed 48 dp disc; polish-11's
- *   long-press sheet empties this corner for good.
+ * - **TopEnd** — [selection], and only in a batch mode. polish-11's long-press sheet emptied this
+ *   corner of the ⋮ menu; polish-17's match mode is what finally claims it, for a state rather than
+ *   an action — the whole tile is the touch target, so nothing here is separately tappable.
  * - **BottomEnd** — [primaryAction], the single primary action, 48 dp touch target.
  * - **Bottom strip** — title + the read-check (relocated off TopEnd; fixes the
  *   check/⋮ collision) + progress as one composed unit. The title reserves [primaryAction]'s inset
  *   so long titles never run under the button.
  * - **Cover center** — reserved for polish-11's long-press sheet ([onLongClick]). No new permanent
  *   overlays.
+ *
+ * [outlineColor] draws a hairline around the art for a card that needs attention (match mode's
+ * unmatched volumes). It is a border on the existing art shape, not an extra ring outside it, so it
+ * costs no layout: a grid of outlined and un-outlined cards stays on one baseline.
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -89,6 +99,9 @@ fun CoverCard(
     completed: Boolean = false,
     badgeLabel: String? = null,
     primaryAction: CoverPrimaryAction? = null,
+    selection: CoverSelection? = null,
+    selectionDescription: String? = null,
+    outlineColor: Color? = null,
     sharedElementKey: Any? = null,
     onClick: () -> Unit = {},
     onLongClick: (() -> Unit)? = null,
@@ -171,6 +184,14 @@ fun CoverCard(
                 )
             }
 
+            if (selection != null) {
+                CoverSelectionBadge(
+                    selection = selection,
+                    contentDescription = selectionDescription.orEmpty(),
+                    modifier = Modifier.align(Alignment.TopEnd).padding(Spacing.sm),
+                )
+            }
+
             when (primaryAction) {
                 is CoverPrimaryAction.Read ->
                     CoverActionButton(
@@ -194,6 +215,16 @@ fun CoverCard(
 
                 null -> Unit
             }
+
+            // Last child, not a modifier on the art Box: modifier draws land *under* content, so a
+            // bordered Box would have the cover image painted straight over its hairline.
+            if (outlineColor != null) {
+                Box(
+                    Modifier
+                        .matchParentSize()
+                        .border(CoverOutlineWidth, outlineColor, artShape),
+                )
+            }
         }
 
         if (titleStyle == CoverTitleStyle.Caption) {
@@ -213,6 +244,44 @@ fun CoverCard(
                 reserveActionInset = false,
                 isOverlay = false,
                 modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
+/**
+ * Match mode's three tile states side by side: matched + included, unmatched + included (the
+ * hairline), and left out.
+ */
+@Preview
+@Composable
+private fun CoverCardSelectionPreview() {
+    YattaTheme {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            CoverCard(
+                coverPath = null,
+                title = "Claymore — Vol. 01",
+                badgeLabel = "Vol. 1",
+                selection = CoverSelection.Included,
+                selectionDescription = "Included",
+                modifier = Modifier.width(140.dp),
+            )
+            CoverCard(
+                coverPath = null,
+                title = "Claymore — Vol. 02",
+                badgeLabel = "No match",
+                selection = CoverSelection.Included,
+                selectionDescription = "Included",
+                outlineColor = MaterialTheme.colorScheme.error,
+                modifier = Modifier.width(140.dp),
+            )
+            CoverCard(
+                coverPath = null,
+                title = "Claymore — Vol. 03",
+                badgeLabel = "Vol. 3",
+                selection = CoverSelection.Excluded,
+                selectionDescription = "Left out",
+                modifier = Modifier.width(140.dp),
             )
         }
     }
