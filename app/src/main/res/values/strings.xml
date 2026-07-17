@@ -130,9 +130,8 @@
     <string name="metadata_find_action">Find metadata</string>
     <string name="metadata_match_title_search">Find metadata</string>
     <string name="metadata_match_title_review">Review match</string>
-    <string name="metadata_match_search_placeholder">Series title…</string>
-    <string name="metadata_match_search_action">Search</string>
-    <string name="metadata_match_searching">Searching…</string>
+    <string name="metadata_match_search_label">Series title</string>
+    <string name="metadata_match_close">Close</string>
     <string name="metadata_match_empty_title">No matches found</string>
     <string name="metadata_match_empty_subtitle">Try a different search term</string>
     <string name="metadata_match_error">Search failed: %1$s</string>

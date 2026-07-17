@@ -294,10 +294,37 @@ shippable groups.
    `creationCallback`; the nav host reads the arg and passes it. Both are deleted in task 8 — kept
    working here so this commit stands on its own. All 9 VM tests pass (the `SavedStateHandle` fixture
    is gone; construction is now `MetadataMatchViewModel(seriesId = 10L, …)`).*
-8. **Search as a sheet.** New `MetadataMatchSheet` (mirroring `MetadataEditSheet`) hosting the
-   `Search` state with `FloatingGlassSearchField` + `MetadataSearchResultCard`. Opened from series
-   detail's existing `onFindMetadata`. Delete the `MetadataMatchScreen` nav destination, its route,
-   and `MetadataMatchScreenContent`.
+8. **Search as a sheet.** ~~New `MetadataMatchSheet` … hosting the `Search` state with
+   `FloatingGlassSearchField` + `MetadataSearchResultCard`.~~ ✅ *Done, but **not with
+   `FloatingGlassSearchField`** — that instruction was wrong twice over:*
+
+   - *It breaks [[unified-controls-plan]]'s codified "one rule, two materials": **glass is chrome over
+     live art; container is modal-over-a-scrim**. A sheet is the second. `YattaField`'s own KDoc —
+     written in task 2 of this plan — already says "a field inside a sheet or a form is container".
+     The plan's task 8 contradicted the plan's task 2.*
+   - *`FloatingGlassSearchField` is not a generic pill. It hardcodes `R.string.library_search_placeholder`
+     ("Series series…") and a `library_search_match_count` chip that reads "%d **series**" — it would
+     have labelled MangaDex results as library series.*
+
+   *So the sheet uses **`YattaField`**, which also makes the search field and the ten edit fields one
+   family — the actual goal of the pass. `YattaField` gained a `keyboardActions` param (it already took
+   `keyboardOptions`; the submit action is its pair) to keep the existing IME-Search behavior.*
+
+   *Also shipped: `MetadataMatchSheet` (VM wiring, mirrors `MetadataEditSheet` exactly) +
+   `MetadataMatchSheetContent` (211 lines). `MetadataMatchScreen`, `MetadataMatchScreenContent`, the
+   `METADATA_MATCH` route, `Routes.metadataMatch()`, and the nav destination are all deleted —
+   **`SeriesDetailScreen` now takes `seriesId`** and owns both sheets. The header's one back button
+   that meant both "step back to search" and "leave the flow" is now two: back (review only) and ×.
+   Dead strings `metadata_match_search_action` / `metadata_match_searching` deleted (both were already
+   orphaned at HEAD); `metadata_match_search_placeholder` → `metadata_match_search_label`. `Theme.kt`'s
+   task-1 comment no longer names the deleted class.*
+
+   > **`Review` is temporarily hosted inside the sheet** (`MetadataMatchReviewContent` under a
+   > `weight(1f)`), because task 8 deletes the only thing that rendered it and task 9 is what gives it
+   > a real home. It works; it is not the destination. Task 9 deletes that branch.
+   >
+   > **Still orphaned:** `metadata_match_entry_chapters` (already dead at HEAD). Left for task 9/10 —
+   > it belongs to the review block that task 9 rewrites.
 9. **Match mode.** Series-detail grid gains the mode: volume `CoverBadge`, `CoverCheckBadge`
    selection, `error` hairline when unmatched, glass bar with "24 of 27" + Confirm, exceptions sheet
    for the unmatched, header "Series info only" toggle. Delete `MetadataMatchReviewContent` and
@@ -367,7 +394,10 @@ shippable groups.
 - **Task 6 regression check** — the split is a pure refactor: series detail must be pixel-identical
   before and after. *No device was attached, so this was verified by normalised code diff instead —
   see task 6. A device pass is still owed.*
-- **On-device manual** (tablet): search sheet is the same pill as library search; the ten edit fields
+- **On-device manual** (tablet): ~~search sheet is the same pill as library search~~ — **corrected in
+  task 8:** the sheet's field is a `YattaField`, deliberately *not* the library's glass pill (glass is
+  chrome over art; a sheet is container). Check instead that it is the same field as the edit sheet's;
+  the ten edit fields
   have no M3 underline; match mode badges land on the covers already on screen; no nav hop occurs
   during the whole flow; the actions sheet shows a cover and a readable path.
 - Grep: no raw `TextField(` in `ui/metadata/`; no `MetadataMatchScreen` route; no

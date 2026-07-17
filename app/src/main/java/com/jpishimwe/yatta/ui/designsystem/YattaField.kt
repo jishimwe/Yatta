@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -73,6 +74,7 @@ fun YattaField(
     singleLine: Boolean = true,
     placeholder: String? = null,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
 ) {
     var focused by remember { mutableStateOf(false) }
     val accent = MaterialTheme.colorScheme.primary
@@ -95,6 +97,7 @@ fun YattaField(
             textStyle = MaterialTheme.typography.bodyLarge.copy(color = contentColor),
             cursorBrush = SolidColor(accent),
             keyboardOptions = keyboardOptions,
+            keyboardActions = keyboardActions,
             modifier =
                 Modifier
                     .fillMaxWidth()

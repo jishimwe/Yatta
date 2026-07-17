@@ -54,10 +54,11 @@ fun YattaTheme(
         ) {
             // A `MaterialTheme` alone provides no container, so `LocalContentColor` keeps Compose's
             // default — `Color.Black`. Any screen without its own `Surface`/`Scaffold` root therefore
-            // paints every un-colored `Text` black on the near-black canvas: that is why
-            // `MetadataMatchScreen`'s titles were invisible while its hardcoded-`onSurfaceVariant`
-            // subtitles rendered. Sheets escaped it because `ModalBottomSheet` derives `contentColor`
-            // from its container, so the symptom only ever showed on nav destinations.
+            // paints every un-colored `Text` black on the near-black canvas: that is how this was
+            // found — the metadata match screen's titles were invisible while its
+            // hardcoded-`onSurfaceVariant` subtitles rendered. (That screen is now a sheet, but the
+            // trap it exposed is general.) Sheets escaped it because `ModalBottomSheet` derives
+            // `contentColor` from its container, so the symptom only ever showed on nav destinations.
             //
             // This belongs in the theme rather than in each screen: a per-screen fix leaves the next
             // screen to rediscover the bug. `Surface` also supplies `contentColorFor(background)` =

@@ -10,18 +10,25 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jpishimwe.yatta.model.ComicWithProgress
 import com.jpishimwe.yatta.ui.metadata.MetadataEditSheet
+import com.jpishimwe.yatta.ui.metadata.MetadataMatchSheet
 
+/**
+ * Takes [seriesId] directly rather than only through its ViewModel's `SavedStateHandle`: both of its
+ * sheets host an assisted-injected ViewModel keyed on it, and "find metadata" is no longer a
+ * destination this screen navigates to.
+ */
 @Composable
 fun SeriesDetailScreen(
+    seriesId: Long,
     onComicTap: (ComicWithProgress) -> Unit,
     onComicGridTap: (ComicWithProgress) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SeriesDetailViewModel = hiltViewModel(),
-    onFindMetadata: (() -> Unit)? = null,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var editMetadataComicId by remember { mutableStateOf<Long?>(null) }
+    var findMetadata by remember { mutableStateOf(false) }
 
     SeriesDetailScreenContent(
         uiState = uiState,
@@ -30,7 +37,7 @@ fun SeriesDetailScreen(
         onBack = onBack,
         paletteCache = viewModel.paletteCache,
         onConvertToCbz = viewModel::startConvert,
-        onFindMetadata = onFindMetadata,
+        onFindMetadata = { findMetadata = true },
         onEditMetadata = { cwp -> editMetadataComicId = cwp.comic.id },
         onMarkComicRead = viewModel::markComicRead,
         onMarkComicUnread = viewModel::markComicUnread,
@@ -40,5 +47,9 @@ fun SeriesDetailScreen(
 
     editMetadataComicId?.let { id ->
         MetadataEditSheet(comicId = id, onDismiss = { editMetadataComicId = null })
+    }
+
+    if (findMetadata) {
+        MetadataMatchSheet(seriesId = seriesId, onDismiss = { findMetadata = false })
     }
 }

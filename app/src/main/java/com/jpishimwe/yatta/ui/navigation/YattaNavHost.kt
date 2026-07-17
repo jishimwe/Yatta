@@ -33,7 +33,6 @@ import com.jpishimwe.yatta.ui.library.RecentlyAddedScreen
 import com.jpishimwe.yatta.ui.library.SeriesDetailScreen
 import com.jpishimwe.yatta.ui.library.SeriesPageGridScreen
 import com.jpishimwe.yatta.ui.library.toComicInput
-import com.jpishimwe.yatta.ui.metadata.MetadataMatchScreen
 import com.jpishimwe.yatta.ui.reader.ReaderScreen
 
 private object Routes {
@@ -43,7 +42,6 @@ private object Routes {
     const val PAGES = "library/series/{seriesId}/pages/{comicId}"
     const val ARG_COMIC_ID = "comicId"
     const val RECENTLY_ADDED = "library/recently-added"
-    const val METADATA_MATCH = "library/series/{seriesId}/match"
 
     fun series(seriesId: Long) = "library/series/$seriesId"
 
@@ -51,8 +49,6 @@ private object Routes {
         seriesId: Long,
         comicId: Long,
     ) = "library/series/$seriesId/pages/$comicId"
-
-    fun metadataMatch(seriesId: Long) = "library/series/$seriesId/match"
 }
 
 private data class ActiveReaderInput(
@@ -154,6 +150,7 @@ fun YattaNavHost(navController: NavHostController = rememberNavController()) {
                             val seriesId =
                                 backStackEntry.arguments?.getLong(Routes.ARG_SERIES_ID) ?: -1L
                             SeriesDetailScreen(
+                                seriesId = seriesId,
                                 onComicTap = { cwp ->
                                     val input = cwp.toComicInput()
                                     activeReaderInput =
@@ -169,25 +166,8 @@ fun YattaNavHost(navController: NavHostController = rememberNavController()) {
                                     )
                                 },
                                 onBack = { navController.popBackStack() },
-                                onFindMetadata = {
-                                    navController.navigate(Routes.metadataMatch(seriesId))
-                                },
                             )
                         }
-                    }
-
-                    composable(
-                        route = Routes.METADATA_MATCH,
-                        arguments =
-                            listOf(
-                                navArgument(Routes.ARG_SERIES_ID) { type = NavType.LongType },
-                            ),
-                    ) { backStackEntry ->
-                        MetadataMatchScreen(
-                            seriesId =
-                                backStackEntry.arguments?.getLong(Routes.ARG_SERIES_ID) ?: -1L,
-                            onBack = { navController.popBackStack() },
-                        )
                     }
 
                     composable(
