@@ -130,7 +130,9 @@
       "Bash(curl -s \"https://search.maven.org/solrsearch/select?q=g:%22com.adamglin%22&core=gav&rows=40&wt=json\")",
       "WebFetch(domain:raw.githubusercontent.com)",
       "Bash(gh api *)",
-      "Bash(./gradlew.bat ktlintCheck testDebugUnitTest)"
+      "Bash(./gradlew.bat ktlintCheck testDebugUnitTest)",
+      "PowerShell(.\\\\gradlew.bat ktlintCheck assembleDebug testDebugUnitTest lintDebug --console=plain)",
+      "Bash(pip install *)"
     ]
   }
 }

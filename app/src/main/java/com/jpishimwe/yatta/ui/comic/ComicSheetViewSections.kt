@@ -8,11 +8,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import com.jpishimwe.yatta.ui.designsystem.YattaSlidingPillToggle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -112,27 +109,27 @@ internal fun ComicSheetCredits(
  * style already used for reading direction in edit mode, [ComicSheetReadingSection]). Tapping the
  * already-selected segment is a no-op; only the transition fires an event.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ComicSheetReadStatusToggle(
     completed: Boolean,
     onEvent: (ComicSheetEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    SingleChoiceSegmentedButtonRow(modifier = modifier.fillMaxWidth()) {
-        SegmentedButton(
-            selected = !completed,
-            onClick = { if (completed) onEvent(ComicSheetEvent.MarkUnread) },
-            shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-            label = { Text(stringResource(R.string.cover_actions_status_unread)) },
-        )
-        SegmentedButton(
-            selected = completed,
-            onClick = { if (!completed) onEvent(ComicSheetEvent.MarkRead) },
-            shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-            label = { Text(stringResource(R.string.cover_actions_status_read)) },
-        )
-    }
+    YattaSlidingPillToggle(
+        options = listOf(false, true),
+        selectedOption = completed,
+        onOptionSelected = { isCompleted ->
+            if (isCompleted) onEvent(ComicSheetEvent.MarkRead)
+            else onEvent(ComicSheetEvent.MarkUnread)
+        },
+        labelProvider = { isCompleted ->
+            stringResource(
+                if (isCompleted) R.string.cover_actions_status_read
+                else R.string.cover_actions_status_unread
+            )
+        },
+        modifier = modifier
+    )
 }
 
 @Composable

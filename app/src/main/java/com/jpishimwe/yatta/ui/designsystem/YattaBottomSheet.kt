@@ -43,6 +43,7 @@ import com.jpishimwe.yatta.ui.theme.YattaTheme
 fun YattaBottomSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    seedColor: Color? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val controller = requireGlassModalController()
@@ -52,6 +53,7 @@ fun YattaBottomSheet(
             GlassSheet(
                 onDismiss = onDismiss,
                 modifier = modifier,
+                seedColor = seedColor,
                 content = content,
             )
         }

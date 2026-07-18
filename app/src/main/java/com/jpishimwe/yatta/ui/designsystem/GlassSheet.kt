@@ -13,11 +13,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -30,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -94,6 +98,7 @@ fun GlassSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     hazeState: HazeState? = requireGlassModalController().hazeState,
+    seedColor: Color? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val reducedMotion = LocalReducedMotion.current
@@ -122,10 +127,13 @@ fun GlassSheet(
             modifier =
                 Modifier
                     .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
+                    .fillMaxWidth(0.6f)
+                    .navigationBarsPadding()
+                    .imePadding()
+                    .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
                     .onSizeChanged { heightPx = it.height.toFloat().coerceAtLeast(1f) }
                     .graphicsLayer { translationY = dismissState.progress * heightPx }
-                    .floatingGlassSurface(hazeState, YattaShapes.sheet)
+                    .floatingGlassSurface(hazeState, RoundedCornerShape(28.dp))
                     .pointerInput(dismissState) {
                         val velocityTracker = VelocityTracker()
                         detectVerticalDragGestures(
@@ -154,16 +162,31 @@ fun GlassSheet(
                             change.consume()
                             dismissState.drag(dragAmount / heightPx)
                         }
-                    }.navigationBarsPadding()
-                    .imePadding(),
+                    },
         ) {
             // Content over glass needs GlassContentColor, not the LocalContentColor a caller's
             // ancestor happens to provide (often black — see FloatingGlassCircle/Pill/Panel, which
             // provide it for the same reason) — otherwise a Text() with no explicit color renders
             // invisible on this dark fill.
             CompositionLocalProvider(LocalContentColor provides GlassContentColor) {
-                DragHandle()
-                content()
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    if (seedColor != null) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(120.dp)
+                                .background(
+                                    Brush.verticalGradient(
+                                        listOf(seedColor.copy(alpha = 0.32f), Color.Transparent)
+                                    )
+                                )
+                        )
+                    }
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        DragHandle()
+                        content()
+                    }
+                }
             }
         }
     }

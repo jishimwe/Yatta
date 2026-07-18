@@ -41,12 +41,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "docs/features/motion-grounding/motion-grounding-plan.md",
+                "file": "docs/features/unified-modals/unified-modals-plan.md",
                 "mode": "preview",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "motion-grounding-plan"
+              "title": "unified-modals-plan"
             }
           },
           {
@@ -124,7 +124,7 @@
             "state": {
               "type": "search",
               "state": {
-                "query": "tag:#status/planned",
+                "query": "",
                 "matchingCase": false,
                 "explainSearch": false,
                 "collapseAll": false,
@@ -145,8 +145,7 @@
               "title": "Bookmarks"
             }
           }
-        ],
-        "currentTab": 1
+        ]
       }
     ],
     "direction": "horizontal",
@@ -228,13 +227,13 @@
             "state": {
               "type": "outline",
               "state": {
-                "file": "docs/features/motion-grounding/motion-grounding-plan.md",
+                "file": "docs/features/unified-modals/unified-modals-plan.md",
                 "followCursor": false,
                 "showSearch": false,
                 "searchQuery": ""
               },
               "icon": "lucide-list",
-              "title": "Outline of motion-grounding-plan"
+              "title": "Outline of unified-modals-plan"
             }
           }
         ],
@@ -257,23 +256,27 @@
   },
   "active": "8b859b2ba62b579c",
   "lastOpenFiles": [
-    "docs/features/ci-release/ci-release-plan.md",
-    "docs/features/ci-release/ci-release-plan.md.tmp.3916.ed2d8a552823",
-    "docs/features/ci-release",
     "app/build/intermediates/apks_from_bundle/debug/makeApkFromBundleForDebug/bundle.apks",
-    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/data/local/SeriesDao_Impl$Companion.dex",
-    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/DaggerYattaApplication_HiltComponents_SingletonC$ActivityRetainedCBuilder.dex",
-    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/data/metadata/remote/dto/MangaDexSearchResponseDto$$serializer.dex",
-    "app/build/intermediates/linked_resources_binary_format/debug/processDebugResources/output-metadata.json",
-    "app/build/intermediates/compile_and_runtime_r_class_jar/debug/processDebugResources/R.jar",
-    "app/build/intermediates/runtime_symbol_list/debug/processDebugResources/R.txt",
-    "app/build/intermediates/linked_resources_binary_format/debug/processDebugResources/linked-resources-binary-format-debug.ap_",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/ui/designsystem/GlassSheetKt.dex",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/ui/designsystem/YattaBottomSheetKt.dex",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/ui/metadata/MetadataMatchSheetContentKt$MetadataSearchBody$lambda$17$lambda$16$lambda$15$$inlined$items$default$4.dex",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/ui/metadata/ComposableSingletons$MetadataMatchSheetContentKt.dex",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/ui/designsystem/ComposableSingletons$YattaBottomSheetKt.dex",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/ui/metadata/MetadataMatchSheetContentKt.dex",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/ui/designsystem/GlassSheetKt$GlassSheet$1$5$1$2$1.dex",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/ui/designsystem/YattaBottomSheetKt$YattaBottomSheet_drOMvmE$lambda$2$lambda$1$$inlined$onDispose$1.dex",
+    "app/build/test-results/testDebugUnitTest/binary/results.bin",
+    "app/build/test-results/testDebugUnitTest/binary/output.bin.idx",
+    "docs/features/unified-modals/unified-modals-design.md",
+    "docs/features/motion-grounding/motion-grounding-plan.md",
+    "docs/features/unified-modals/unified-modals-plan.md",
+    "docs/features/ci-release/ci-release-design.md",
+    "docs/features/ci-release/ci-release-plan.md",
     "docs/features/motion-grounding/motion-grounding-design.md",
     "docs/features/polish-17-utility-surfaces/polish-17-utility-surfaces-design.md",
     "docs/features/library-power/library-power-plan.md",
     "docs/features/polish-17-utility-surfaces/polish-17-utility-surfaces-plan.md",
     "docs/features/polish-16-phosphor-icons/polish-16-phosphor-icons-plan.md",
-    "docs/features/motion-grounding/motion-grounding-plan.md",
     "docs/features/polish-16-phosphor-icons/polish-16-phosphor-icons-design.md",
     "docs/features/unified-controls/unified-controls-seed-guardrail.md",
     "docs/features/unified-controls/unified-controls-design.md",
@@ -289,10 +292,6 @@
     "docs/features/multiple-library-roots/multiple-library-roots-plan.md",
     "docs/features/cover-long-press-actions/cover-long-press-actions-plan.md",
     "docs/features/cover-layout-revisit/cover-layout-revisit-plan.md",
-    "docs/features/metadata-fetch/metadata-fetch-plan.md",
-    "docs/features/metadata-fetch/metadata-fetch-design.md",
-    "docs/features/ship-to-device/ship-to-device-plan.md",
-    "docs/features/page-thumbnails/page-thumbnails-design.md",
     "app/build/intermediates/merged-not-compiled-resources/release/drawable-nodpi-v4/haze_noise.webp",
     "app/build/intermediates/merged-not-compiled-resources/release/mipmap-xxxhdpi-v4/ic_launcher_round.webp",
     "app/build/intermediates/merged-not-compiled-resources/release/mipmap-xxxhdpi-v4/ic_launcher_foreground.webp",

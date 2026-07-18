@@ -1,13 +1,17 @@
 package com.jpishimwe.yatta.ui.library
 
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.ui.designsystem.SheetAction
+import com.jpishimwe.yatta.ui.designsystem.Spacing
 import com.jpishimwe.yatta.ui.designsystem.YattaActionSheet
 import com.jpishimwe.yatta.ui.designsystem.YattaIcons
+import com.jpishimwe.yatta.ui.designsystem.YattaSlidingPillToggle
 
 /**
  * Cover long-press actions bottom sheet, mirroring the reader's `PageActionsSheet`. Domain-agnostic
@@ -36,30 +40,38 @@ fun CoverActionsSheet(
         leading = cover,
         supporting = detail,
     ) {
+        val hasReadActions = items.any { it.action == CoverAction.MarkRead || it.action == CoverAction.MarkUnread }
+        val markReadItem = items.find { it.action == CoverAction.MarkRead }
+
+        if (hasReadActions) {
+            val isRead = markReadItem?.enabled == false
+            
+            YattaSlidingPillToggle(
+                options = listOf(false, true),
+                selectedOption = isRead,
+                onOptionSelected = { selectRead ->
+                    if (selectRead) {
+                        onAction(CoverAction.MarkRead)
+                    } else {
+                        onAction(CoverAction.MarkUnread)
+                    }
+                },
+                labelProvider = { selectRead ->
+                    stringResource(
+                        if (selectRead) R.string.cover_actions_status_read
+                        else R.string.cover_actions_status_unread
+                    )
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = Spacing.lg, vertical = Spacing.sm)
+            )
+        }
+
         items.forEach { item ->
             when (item.action) {
-                CoverAction.MarkRead ->
-                    SheetAction(
-                        icon = YattaIcons.MarkRead,
-                        label = stringResource(R.string.cover_actions_mark_read),
-                        enabled = item.enabled,
-                        onClick = {
-                            onAction(CoverAction.MarkRead)
-                            onDismiss()
-                        },
-                    )
-
-                CoverAction.MarkUnread ->
-                    SheetAction(
-                        icon = YattaIcons.MarkUnread,
-                        label = stringResource(R.string.cover_actions_mark_unread),
-                        enabled = item.enabled,
-                        onClick = {
-                            onAction(CoverAction.MarkUnread)
-                            onDismiss()
-                        },
-                    )
-
+                CoverAction.MarkRead -> {}
+                CoverAction.MarkUnread -> {}
                 CoverAction.SetAsSeriesCover ->
                     SheetAction(
                         icon = YattaIcons.Image,

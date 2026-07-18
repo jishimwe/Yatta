@@ -5,13 +5,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import com.jpishimwe.yatta.ui.designsystem.YattaSlidingPillToggle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -151,7 +148,6 @@ private val DIRECTION_OPTIONS =
         DirectionOption(ReadingDirection.Rtl, R.string.metadata_edit_direction_rtl),
     )
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ComicSheetReadingSection(
     direction: ReadingDirection?,
@@ -160,20 +156,12 @@ internal fun ComicSheetReadingSection(
 ) {
     Column(modifier) {
         ComicSheetSectionHeader(stringResource(R.string.metadata_edit_section_reading))
-        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-            DIRECTION_OPTIONS.forEachIndexed { index, option ->
-                SegmentedButton(
-                    selected = direction == option.direction,
-                    onClick = { onDirectionSelected(option.direction) },
-                    shape =
-                        SegmentedButtonDefaults.itemShape(
-                            index = index,
-                            count = DIRECTION_OPTIONS.size,
-                        ),
-                    label = { Text(stringResource(option.labelRes)) },
-                )
-            }
-        }
+        YattaSlidingPillToggle(
+            options = DIRECTION_OPTIONS,
+            selectedOption = DIRECTION_OPTIONS.first { it.direction == direction },
+            onOptionSelected = { onDirectionSelected(it.direction) },
+            labelProvider = { stringResource(it.labelRes) }
+        )
     }
 }
 
