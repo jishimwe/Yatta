@@ -6,7 +6,7 @@ import androidx.compose.ui.res.vectorResource
 import com.jpishimwe.yatta.R
 
 /**
- * The single place the app names an icon. Backed by 20 [Phosphor](https://phosphoricons.com)
+ * The single place the app names an icon. Backed by 21 [Phosphor](https://phosphoricons.com)
  * icons vendored as VectorDrawables (`res/drawable/ph_*.xml`), pinned from
  * [phosphor-icons/core](https://github.com/phosphor-icons/core) at commit
  * `2b75f3ad12b420c9504ef05df8d2564a28f8500e`, MIT-licensed (`licenses/phosphor-icons-MIT.txt`).
@@ -18,7 +18,7 @@ import com.jpishimwe.yatta.R
  * badge, where Regular's stroke goes mushy), and [Book] is Duotone (large decorative placeholder
  * / empty-state art, not a small functional glyph).
  *
- * **To add a 21st icon:** pull the SVG from `phosphor-icons/core`'s `assets/<weight>/<name>.svg`
+ * **To add a 22nd icon:** pull the SVG from `phosphor-icons/core`'s `assets/<weight>/<name>.svg`
  * (not `raw/` — that folder holds the hand-drawn multi-shape sources, not the single-path
  * `fill="currentColor"` glyphs this facade expects), copy its `d` verbatim into a new
  * `res/drawable/ph_<name>.xml` `android:pathData`, and add a getter here.
@@ -98,4 +98,9 @@ object YattaIcons {
 
     val LockOpen: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ph_lock_simple_open)
+
+    /** The series-detail "Find metadata" action — distinct from [Search], which means
+     * "search my library", not "fetch from MangaDex". */
+    val FindMetadata: ImageVector
+        @Composable get() = ImageVector.vectorResource(R.drawable.ph_magic_wand)
 }

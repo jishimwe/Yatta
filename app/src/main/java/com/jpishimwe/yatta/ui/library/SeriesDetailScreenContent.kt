@@ -135,7 +135,7 @@ fun SeriesDetailScreenContent(
                 modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(Spacing.lg),
             ) {
                 Icon(
-                    YattaIcons.Search,
+                    YattaIcons.FindMetadata,
                     contentDescription = stringResource(R.string.metadata_find_action),
                 )
             }
