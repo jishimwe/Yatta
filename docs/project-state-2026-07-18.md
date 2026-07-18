@@ -78,7 +78,7 @@ What this exposes, beyond the immediate fix:
 
 1. **The tag is burned until re-pointed.** `v1.0.3` points at a commit that fails verify. Once CI is green on `9e4ff15`, delete and re-push the tag there (versionName is still 1.0.3, so the drift check passes) — or bump to v1.0.4 if tag immutability is preferred.
 2. **The release workflow's happy path has still never completed.** The dry-run died (by design) at the drift check; v1.0.3 died earlier at ktlint. Keystore decode → signed build → apksigner → checksum → GitHub Release has **never executed end-to-end on a runner** — whether the keystore secrets are even configured is unverified. The first green tag will be the real test.
-3. **There is no local gate.** Two sessions pushed unformatted code the same night. A git pre-push hook running `ktlintCheck` (or a pre-commit `ktlintFormat`) is ~30 minutes of work and makes this class of red impossible.
+3. **There is no local gate.** Two sessions pushed unformatted code the same night. A git pre-push hook running `ktlintCheck` (or a pre-commit `ktlintFormat`) is ~30 minutes of work and makes this class of red impossible. *(✅ Done later the same day — see Addendum 3.)*
 4. **Tag-after-green, not tag-and-hope**: tag only commits whose CI run is already green (`gh run watch` before `git push --tags` — worth encoding in the release script).
 
 ## Phase-by-phase completion
@@ -151,8 +151,8 @@ The ranked steal list is otherwise unchanged: ComicVine provider → filters-as-
 
 **Immediate — unblock the release (hours):**
 - **Green the tag**: confirm CI on `9e4ff15`, then re-point `v1.0.3` (delete + re-push at the green commit; versionName already matches) or cut v1.0.4. Watch the release run all the way through — it's the first time keystore decode → sign → apksigner → checksum → Release will actually execute; expect a secrets surprise. *(✅ Done same day — v1.0.4 path taken; no secrets surprise, full pipeline green.)*
-- **Add the local gate**: a pre-push hook running `ktlintCheck` (or pre-commit `ktlintFormat`). Encode tag-after-green in the release script (`gh run watch` before pushing tags).
-- **The dead-code commit** — the six methods, `ReaderBlack`, `espresso-core`, the `@Suppress` smell. Third time flagged; 15 minutes.
+- **Add the local gate**: a pre-push hook running `ktlintCheck` (or pre-commit `ktlintFormat`). Encode tag-after-green in the release script (`gh run watch` before pushing tags). *(✅ Done — see Addendum 3.)*
+- **The dead-code commit** — the six methods, `ReaderBlack`, `espresso-core`, the `@Suppress` smell. Third time flagged; 15 minutes. *(✅ Done — commit `d85bd07`.)*
 - **Repo hygiene**: `git rm --cached` the tracked `.idea/`, `.obsidian/` (keep themes if wanted), and `.claude/settings.local.json`; add the latter two to `.gitignore`.
 - **Doc-sync commit**: CLAUDE.md status (Phase 4 partial, VolumeMatcher resolution), `window-adaptivity-plan` frontmatter → `in-progress`, §12 flags (polish-11 ✅, button-uniformization ✅ via unified-controls, clarity 🔶).
 
@@ -178,8 +178,8 @@ The ranked steal list is otherwise unchanged: ComicVine provider → filters-as-
 
 ## Recommended sequencing
 
-1. **Unblock v1.0.3** (green CI → re-tag → watch the release run to completion) + the local ktlint hook. The project's first CI-verified release artifact is the payoff. *(✅ Done same day as v1.0.4 — the ktlint hook is still worth adding.)*
-2. **The hygiene commit** (dead code + untrack churn files) and **the doc-sync commit**. Half a day combined.
+1. **Unblock v1.0.3** (green CI → re-tag → watch the release run to completion) + the local ktlint hook. The project's first CI-verified release artifact is the payoff. *(✅ Done same day as v1.0.4; the ktlint hook itself landed later the same day — see Addendum 3.)*
+2. **The hygiene commit** (dead code + untrack churn files) and **the doc-sync commit**. Half a day combined. *(Dead code ✅ done — commit `d85bd07`. Untrack churn files and doc-sync still open.)*
 3. **Device day** — burn the verification debt, smoke-test the release APK, generate the baseline profile. *(✅ Done 2026-07-18.)*
 4. **Phase 4 remainder** — refresh Pillar B's plan first, then B → C → D-remainder, adopting Roborazzi alongside.
 5. **polish-14 library search** (already specced/in-flight) and the **settings skeleton**.
@@ -204,4 +204,12 @@ Re-checked against the repo and Actions history the same day, after the audit la
 
 - **The release is green — as v1.0.4, not a re-tag.** Version bumped to 1.0.4 (versionCode 5), CI green (6m34s), and the Release run (29634376649) completed **end-to-end in 12m45s**: keystore decode, signed build, apksigner verify, checksum, and the GitHub Release (now Latest, published 06:52) all executed for the first time. Blind spot 1 ("the pipeline has never proven its happy path") and the incident's lessons 1–2 are closed; the keystore secrets are confirmed configured. `v1.0.3` remains a dead tag pointing at the ktlint-red commit — harmless, but deletable for hygiene. Phase 6 is now **fully complete**, both halves.
 - **The device-verification debt is cleared** — the on-device pass happened (user-confirmed). Gap #1, the scorecard's multi-root row, and sequencing step 3 are resolved. What this audit should carry forward is the *process* lesson, not the debt: six waves accumulated because shipping never waited on hardware; the cheap guard is to end each UI wave with at least a smoke look on a device or emulator.
-- **Still open after the resolution pass** (the audit's remaining spine): the hygiene commit (thrice-flagged dead code + untracked churn files), the doc-sync commit, the local ktlint pre-push hook, Phase 4 remainder (refresh Pillar B's plan first, Roborazzi alongside), polish-14 search, the settings skeleton, then 5d → 5b → 5c and ComicVine.
+- **Still open after the resolution pass** (the audit's remaining spine): the hygiene commit (thrice-flagged dead code + untracked churn files), the doc-sync commit, the local ktlint pre-push hook, Phase 4 remainder (refresh Pillar B's plan first, Roborazzi alongside), polish-14 search, the settings skeleton, then 5d → 5b → 5c and ComicVine. *(Dead code and the ktlint hook closed later the same day — see Addendum 3.)*
+
+## Addendum 3 — dead code + local ktlint gate, later 2026-07-18
+
+Two more items off the remaining spine, same day:
+
+- **The thrice-flagged dead code is gone** (commit `d85bd07`): the `LibraryRepository` single-root trio (`searchSeries`/`getContinueReading`/`getRecentlyAdded`) + the three DAO queries only they wrapped, `ReaderBlack`, and the unused `espresso-core` androidTest dep — each re-verified to have zero call sites before deletion. The `HeroCarousel` `@Suppress("UNUSED_PARAMETER") kind` smell was fixed at the root rather than just deleting the annotation: `kind` was dead in `HeroCta`, and tracing its only feeder (`HeroBottomStrip`) showed it was dead there too once removed — both parameters deleted, threaded up to the one call site. Verified via `ktlintFormat`/`assembleDebug`/`test` (341 tests) before committing.
+- **The local ktlint gate now exists.** `.githooks/pre-push` runs `ktlintCheck` and blocks the push on violations — the same check `verify.yml` runs first, just moved earlier so red never leaves the machine. Since `.git/hooks/` isn't trackable, the script lives in a tracked `.githooks/` dir wired up via `git config core.hooksPath .githooks` (one-time per clone, documented in CLAUDE.md). Verified both directions with `git hook run pre-push`: exits 0 on a clean tree, exits 1 and prints the fix command when a violation is introduced.
+- **Still open**: untracked churn files (`.idea/`, `.obsidian/`, `.claude/settings.local.json`), the doc-sync commit, Phase 4 remainder, the settings skeleton, then 5d → 5b → 5c and ComicVine.

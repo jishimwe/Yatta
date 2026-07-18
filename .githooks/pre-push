@@ -1,0 +1,18 @@
+#!/bin/sh
+# Blocks a push if ktlint finds violations — mirrors verify.yml's first (cheapest-fails-first)
+# check so unformatted code never leaves the machine. Closes the 2026-07-18 incident where two
+# same-night pushes landed ktlint-red and burned a release tag.
+#
+# One-time setup per clone: git config core.hooksPath .githooks
+
+echo "pre-push: running ktlintCheck..."
+./gradlew ktlintCheck -q
+
+if [ $? -ne 0 ]; then
+    echo ""
+    echo "pre-push: ktlintCheck failed — push blocked."
+    echo "Run './gradlew ktlintFormat' (or .\\gradlew.bat ktlintFormat) to auto-fix, then commit and push again."
+    exit 1
+fi
+
+exit 0

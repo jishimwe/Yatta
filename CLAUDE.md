@@ -53,6 +53,16 @@ This is a Kotlin/Android comic-reader project. When making UI, rendering, or ani
 .\gradlew.bat --stop               # Kill daemons (file locks)
 ```
 
+### Git Hooks
+
+A tracked `pre-push` hook (`.githooks/pre-push`) runs `ktlintCheck` and blocks the push if it
+fails — mirrors `verify.yml`'s first check so unformatted code never leaves the machine. One-time
+setup per clone:
+
+```bash
+git config core.hooksPath .githooks
+```
+
 ## Project Structure
 
 Single-module, package-by-feature. The package layout below mirrors the eventual multi-module
