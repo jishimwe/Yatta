@@ -6,7 +6,6 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -74,11 +73,11 @@ internal fun ComicSheetEditBody(
             onReset = { onEvent(ComicSheetEvent.ResetFieldToFetched(it)) },
         )
 
-    Column(modifier = modifier.fillMaxSize()) {
+    Column(modifier = modifier) {
         Column(
             modifier =
                 Modifier
-                    .weight(1f)
+                    .weight(1f, fill = false)
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = Spacing.lg),
         ) {

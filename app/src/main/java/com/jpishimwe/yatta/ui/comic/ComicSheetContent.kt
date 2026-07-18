@@ -11,13 +11,14 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -70,17 +71,24 @@ fun ComicSheetContent(
     paletteCache: CoverPaletteCache,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier.fillMaxWidth().fillMaxHeight(0.92f)) {
-        when (uiState) {
-            ComicSheetUiState.Loading -> ComicSheetSkeleton(onDismiss)
-            ComicSheetUiState.Error -> ComicSheetErrorBody(onDismiss)
-            is ComicSheetUiState.Loaded ->
-                ComicSheetBody(
-                    state = uiState,
-                    onEvent = onEvent,
-                    onDismiss = onDismiss,
-                    paletteCache = paletteCache,
-                )
+    // Content-sized, not pinned to a fixed fraction: a short comic (little summary, few credits)
+    // gets a short sheet. 92% of the available height is a ceiling, not a target — content beyond
+    // it scrolls (each body's own weight(1f, fill = false) + verticalScroll) rather than pushing
+    // the sheet off-screen.
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        val maxSheetHeight = maxHeight * 0.92f
+        Column(modifier = Modifier.fillMaxWidth().heightIn(max = maxSheetHeight)) {
+            when (uiState) {
+                ComicSheetUiState.Loading -> ComicSheetSkeleton(onDismiss)
+                ComicSheetUiState.Error -> ComicSheetErrorBody(onDismiss)
+                is ComicSheetUiState.Loaded ->
+                    ComicSheetBody(
+                        state = uiState,
+                        onEvent = onEvent,
+                        onDismiss = onDismiss,
+                        paletteCache = paletteCache,
+                    )
+            }
         }
     }
 }
@@ -93,7 +101,7 @@ private fun ComicSheetBody(
     paletteCache: CoverPaletteCache,
 ) {
     val reducedMotion = LocalReducedMotion.current
-    Column(modifier = Modifier.fillMaxWidth().fillMaxHeight()) {
+    Column(modifier = Modifier.fillMaxWidth()) {
         ComicSheetHeader(
             state = state,
             paletteCache = paletteCache,
@@ -123,21 +131,21 @@ private fun ComicSheetBody(
                         )
                 }
             },
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f, fill = false),
             label = "ComicSheetMode",
         ) { mode ->
             if (mode == ComicSheetMode.Edit) {
                 ComicSheetEditBody(
                     state = state,
                     onEvent = onEvent,
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxWidth(),
                 )
             } else {
                 ComicSheetViewBody(
                     state = state,
                     onEvent = onEvent,
                     onDismiss = onDismiss,
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
         }
@@ -154,11 +162,11 @@ private fun ComicSheetViewBody(
     val cwp = state.cwp
     val metadata = state.metadata
 
-    Column(modifier = modifier.fillMaxSize()) {
+    Column(modifier = modifier) {
         Column(
             modifier =
                 Modifier
-                    .weight(1f)
+                    .weight(1f, fill = false)
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = Spacing.lg),
         ) {
@@ -191,6 +199,7 @@ private fun ComicSheetViewBody(
                         onEvent(row.event)
                         if (row.dismissOnClick) onDismiss()
                     },
+                    dense = true,
                 )
             }
         }
