@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
@@ -172,14 +171,18 @@ fun GlassSheet(
                 Box(modifier = Modifier.fillMaxWidth()) {
                     if (seedColor != null) {
                         Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(120.dp)
-                                .background(
-                                    Brush.verticalGradient(
-                                        listOf(seedColor.copy(alpha = 0.32f), Color.Transparent)
-                                    )
-                                )
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height(120.dp)
+                                    .background(
+                                        Brush.verticalGradient(
+                                            listOf(
+                                                seedColor.copy(alpha = 0.32f),
+                                                Color.Transparent,
+                                            ),
+                                        ),
+                                    ),
                         )
                     }
                     Column(modifier = Modifier.fillMaxWidth()) {

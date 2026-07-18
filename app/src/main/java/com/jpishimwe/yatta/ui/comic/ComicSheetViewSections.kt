@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
-import com.jpishimwe.yatta.ui.designsystem.YattaSlidingPillToggle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -27,6 +26,7 @@ import com.jpishimwe.yatta.ui.designsystem.GlassContentColor
 import com.jpishimwe.yatta.ui.designsystem.GlassMutedColor
 import com.jpishimwe.yatta.ui.designsystem.Spacing
 import com.jpishimwe.yatta.ui.designsystem.YattaShapes
+import com.jpishimwe.yatta.ui.designsystem.YattaSlidingPillToggle
 
 /** [ComicSheetMode.View]'s fact chips, credits grid, and file-facts strip — the editorial detail
  * card's supporting sections, under the header and above the action rows. */
@@ -119,16 +119,22 @@ internal fun ComicSheetReadStatusToggle(
         options = listOf(false, true),
         selectedOption = completed,
         onOptionSelected = { isCompleted ->
-            if (isCompleted) onEvent(ComicSheetEvent.MarkRead)
-            else onEvent(ComicSheetEvent.MarkUnread)
+            if (isCompleted) {
+                onEvent(ComicSheetEvent.MarkRead)
+            } else {
+                onEvent(ComicSheetEvent.MarkUnread)
+            }
         },
         labelProvider = { isCompleted ->
             stringResource(
-                if (isCompleted) R.string.cover_actions_status_read
-                else R.string.cover_actions_status_unread
+                if (isCompleted) {
+                    R.string.cover_actions_status_read
+                } else {
+                    R.string.cover_actions_status_unread
+                },
             )
         },
-        modifier = modifier
+        modifier = modifier,
     )
 }
 

@@ -132,7 +132,9 @@
       "Bash(gh api *)",
       "Bash(./gradlew.bat ktlintCheck testDebugUnitTest)",
       "PowerShell(.\\\\gradlew.bat ktlintCheck assembleDebug testDebugUnitTest lintDebug --console=plain)",
-      "Bash(pip install *)"
+      "Bash(pip install *)",
+      "PowerShell(.\\\\gradlew.bat test --console=plain -q 2>&1 | Select-Object -Last 40)",
+      "Bash(./gradlew.bat ktlintCheck)"
     ]
   }
 }

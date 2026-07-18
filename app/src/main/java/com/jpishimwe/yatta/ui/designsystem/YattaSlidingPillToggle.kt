@@ -44,34 +44,37 @@ fun <T> YattaSlidingPillToggle(
     val selectedIndex = options.indexOf(selectedOption).coerceAtLeast(0)
 
     BoxWithConstraints(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(44.dp)
-            .clip(YattaShapes.button)
-            .background(containerColor)
-            .border(1.dp, GlassBorderColor, YattaShapes.button)
-            .padding(4.dp)
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .height(44.dp)
+                .clip(YattaShapes.button)
+                .background(containerColor)
+                .border(1.dp, GlassBorderColor, YattaShapes.button)
+                .padding(4.dp),
     ) {
         val totalWidth = maxWidth
         val tabWidth = totalWidth / options.size
 
         val offsetFraction by animateFloatAsState(
             targetValue = selectedIndex.toFloat(),
-            animationSpec = spring(
-                dampingRatio = 0.82f,
-                stiffness = 320f
-            ),
-            label = "sliding_pill_offset"
+            animationSpec =
+                spring(
+                    dampingRatio = 0.82f,
+                    stiffness = 320f,
+                ),
+            label = "sliding_pill_offset",
         )
 
         // Sliding indicator
         Box(
-            modifier = Modifier
-                .width(tabWidth)
-                .fillMaxHeight()
-                .offset(x = tabWidth * offsetFraction)
-                .clip(YattaShapes.button)
-                .background(indicatorColor)
+            modifier =
+                Modifier
+                    .width(tabWidth)
+                    .fillMaxHeight()
+                    .offset(x = tabWidth * offsetFraction)
+                    .clip(YattaShapes.button)
+                    .background(indicatorColor),
         )
 
         // Options text buttons
@@ -79,24 +82,28 @@ fun <T> YattaSlidingPillToggle(
             options.forEachIndexed { index, option ->
                 val isSelected = index == selectedIndex
                 Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .clip(YattaShapes.button)
-                        .clickable { onOptionSelected(option) },
-                    contentAlignment = Alignment.Center
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .clip(YattaShapes.button)
+                            .clickable { onOptionSelected(option) },
+                    contentAlignment = Alignment.Center,
                 ) {
                     Text(
                         text = labelProvider(option),
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
-                        ),
-                        color = if (isSelected) {
-                            MaterialTheme.colorScheme.onPrimary
-                        } else {
-                            GlassContentColor.copy(alpha = 0.7f)
-                        },
-                        textAlign = TextAlign.Center
+                        style =
+                            MaterialTheme.typography.bodyMedium.copy(
+                                fontWeight =
+                                    if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                            ),
+                        color =
+                            if (isSelected) {
+                                MaterialTheme.colorScheme.onPrimary
+                            } else {
+                                GlassContentColor.copy(alpha = 0.7f)
+                            },
+                        textAlign = TextAlign.Center,
                     )
                 }
             }

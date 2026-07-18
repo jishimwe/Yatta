@@ -40,12 +40,16 @@ fun CoverActionsSheet(
         leading = cover,
         supporting = detail,
     ) {
-        val hasReadActions = items.any { it.action == CoverAction.MarkRead || it.action == CoverAction.MarkUnread }
+        val hasReadActions =
+            items.any {
+                it.action == CoverAction.MarkRead ||
+                    it.action == CoverAction.MarkUnread
+            }
         val markReadItem = items.find { it.action == CoverAction.MarkRead }
 
         if (hasReadActions) {
             val isRead = markReadItem?.enabled == false
-            
+
             YattaSlidingPillToggle(
                 options = listOf(false, true),
                 selectedOption = isRead,
@@ -58,13 +62,17 @@ fun CoverActionsSheet(
                 },
                 labelProvider = { selectRead ->
                     stringResource(
-                        if (selectRead) R.string.cover_actions_status_read
-                        else R.string.cover_actions_status_unread
+                        if (selectRead) {
+                            R.string.cover_actions_status_read
+                        } else {
+                            R.string.cover_actions_status_unread
+                        },
                     )
                 },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = Spacing.lg, vertical = Spacing.sm)
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
             )
         }
 

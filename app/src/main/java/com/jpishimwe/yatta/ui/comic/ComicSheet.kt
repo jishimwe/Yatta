@@ -31,15 +31,20 @@ fun ComicSheet(
         )
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    val seedColor = when (val state = uiState) {
-        is ComicSheetUiState.Loaded -> rememberCoverSeedColor(state.cwp.comic.coverThumbPath, viewModel.paletteCache)
-        else -> Color.Transparent
-    }
+    val seedColor =
+        when (val state = uiState) {
+            is ComicSheetUiState.Loaded ->
+                rememberCoverSeedColor(
+                    state.cwp.comic.coverThumbPath,
+                    viewModel.paletteCache,
+                )
+            else -> Color.Transparent
+        }
 
     YattaBottomSheet(
         onDismiss = onDismiss,
         modifier = modifier,
-        seedColor = if (seedColor != Color.Transparent) seedColor else null
+        seedColor = if (seedColor != Color.Transparent) seedColor else null,
     ) {
         ComicSheetContent(
             uiState = uiState,

@@ -3,12 +3,10 @@ package com.jpishimwe.yatta.ui.comic
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import com.jpishimwe.yatta.ui.designsystem.YattaSlidingPillToggle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -22,6 +20,7 @@ import com.jpishimwe.yatta.ui.designsystem.GlassMutedColor
 import com.jpishimwe.yatta.ui.designsystem.Spacing
 import com.jpishimwe.yatta.ui.designsystem.YattaField
 import com.jpishimwe.yatta.ui.designsystem.YattaIcons
+import com.jpishimwe.yatta.ui.designsystem.YattaSlidingPillToggle
 
 /**
  * The per-field decorations every [YattaField] in edit mode carries, bundled so section composables
@@ -160,7 +159,7 @@ internal fun ComicSheetReadingSection(
             options = DIRECTION_OPTIONS,
             selectedOption = DIRECTION_OPTIONS.first { it.direction == direction },
             onOptionSelected = { onDirectionSelected(it.direction) },
-            labelProvider = { stringResource(it.labelRes) }
+            labelProvider = { stringResource(it.labelRes) },
         )
     }
 }
