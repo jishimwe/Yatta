@@ -189,6 +189,12 @@ private fun ComicSheetViewBody(
             )
         }
 
+        ComicSheetReadStatusToggle(
+            completed = cwp.progress?.completed == true,
+            onEvent = onEvent,
+            modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm),
+        )
+
         Column(modifier = Modifier.padding(bottom = Spacing.sm)) {
             comicSheetActions(state).forEach { row ->
                 SheetAction(

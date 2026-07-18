@@ -8,39 +8,24 @@ import com.jpishimwe.yatta.ui.designsystem.YattaIcons
 
 /**
  * One [SheetAction][com.jpishimwe.yatta.ui.designsystem.SheetAction] row in [ComicSheetMode.View] —
- * the same rows `comicCoverActions` used to build for `CoverActionsSheet` (D2), minus `EditMetadata`:
- * editing is now the sheet's own mode toggle (stage 2), not a row that opens another sheet.
+ * the same rows `comicCoverActions` used to build for `CoverActionsSheet` (D2), minus `EditMetadata`
+ * (editing is now the sheet's own mode toggle, not a row that opens another sheet) and
+ * MarkRead/MarkUnread (now [ComicSheetReadStatusToggle], a segmented control rather than two
+ * one-shot rows — read/unread is a state to reflect, not an action list to pick from).
  */
 data class ComicSheetActionRow(
     val icon: ImageVector,
     val label: String,
     val enabled: Boolean,
     val event: ComicSheetEvent,
-    /** False for a toggle-like action (mark read/unread) that a user might tap more than once
-     * without leaving the sheet; true for one that reads as "done here" (convert). */
+    /** False for a toggle-like action a user might tap more than once without leaving the sheet;
+     * true for one that reads as "done here" (convert). */
     val dismissOnClick: Boolean = false,
 )
 
 @Composable
-fun comicSheetActions(state: ComicSheetUiState.Loaded): List<ComicSheetActionRow> {
-    val cwp = state.cwp
-    return buildList {
-        add(
-            ComicSheetActionRow(
-                icon = YattaIcons.MarkRead,
-                label = stringResource(R.string.cover_actions_mark_read),
-                enabled = cwp.progress?.completed != true,
-                event = ComicSheetEvent.MarkRead,
-            ),
-        )
-        add(
-            ComicSheetActionRow(
-                icon = YattaIcons.MarkUnread,
-                label = stringResource(R.string.cover_actions_mark_unread),
-                enabled = cwp.progress != null,
-                event = ComicSheetEvent.MarkUnread,
-            ),
-        )
+fun comicSheetActions(state: ComicSheetUiState.Loaded): List<ComicSheetActionRow> =
+    buildList {
         add(
             ComicSheetActionRow(
                 icon = YattaIcons.Image,
@@ -61,4 +46,3 @@ fun comicSheetActions(state: ComicSheetUiState.Loaded): List<ComicSheetActionRow
             )
         }
     }
-}
