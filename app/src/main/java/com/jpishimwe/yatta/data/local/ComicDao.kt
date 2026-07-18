@@ -134,46 +134,6 @@ interface ComicDao {
                rp.fit_mode AS rp_fit, rp.completed AS rp_completed, rp.last_read_at AS rp_last_read
         FROM comics c
         LEFT JOIN read_progress rp ON rp.comic_hash = c.comic_hash
-        INNER JOIN series s ON s.id = c.series_id
-        WHERE s.library_id = :libraryId
-        ORDER BY c.added_at DESC
-        LIMIT :limit
-        """,
-    )
-    fun getRecentlyAddedComics(
-        libraryId: Long,
-        limit: Int,
-    ): Flow<List<ComicWithProgressData>>
-
-    @Query(
-        """
-        SELECT c.id, c.series_id, c.file_uri, c.comic_hash, c.format, c.page_count,
-               c.cover_thumb_path, c.title, c.series_name, c.issue_number, c.added_at,
-               rp.page AS rp_page, rp.reading_mode AS rp_mode, rp.direction AS rp_dir,
-               rp.fit_mode AS rp_fit, rp.completed AS rp_completed, rp.last_read_at AS rp_last_read
-        FROM comics c
-        INNER JOIN read_progress rp ON rp.comic_hash = c.comic_hash
-        INNER JOIN series s ON s.id = c.series_id
-        WHERE s.library_id = :libraryId
-          AND rp.completed = 0
-          AND rp.page > 0
-        ORDER BY rp.last_read_at DESC
-        LIMIT :limit
-        """,
-    )
-    fun getInProgressComics(
-        libraryId: Long,
-        limit: Int,
-    ): Flow<List<ComicWithProgressData>>
-
-    @Query(
-        """
-        SELECT c.id, c.series_id, c.file_uri, c.comic_hash, c.format, c.page_count,
-               c.cover_thumb_path, c.title, c.series_name, c.issue_number, c.added_at,
-               rp.page AS rp_page, rp.reading_mode AS rp_mode, rp.direction AS rp_dir,
-               rp.fit_mode AS rp_fit, rp.completed AS rp_completed, rp.last_read_at AS rp_last_read
-        FROM comics c
-        LEFT JOIN read_progress rp ON rp.comic_hash = c.comic_hash
         ORDER BY c.added_at DESC
         LIMIT :limit
         """,

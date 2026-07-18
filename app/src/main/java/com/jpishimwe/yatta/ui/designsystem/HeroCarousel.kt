@@ -178,7 +178,6 @@ fun HeroCarousel(
 
             HeroBottomStrip(
                 page = pages[pagerState.currentPage],
-                kind = heroContent.kind,
                 startPadding = if (isExpanded) coverWidth + Spacing.xl + Spacing.md else Spacing.lg,
                 seedColor = seedColor,
                 onComicTap = onComicTap,
@@ -331,7 +330,6 @@ private fun HeroTextBlock(
 @Composable
 private fun HeroCta(
     page: HeroPage,
-    @Suppress("UNUSED_PARAMETER") kind: HeroKind,
     seedColor: Color,
     onComicTap: (ComicWithProgress) -> Unit,
     onSeriesTap: (Long) -> Unit,
@@ -364,7 +362,6 @@ private fun HeroCta(
 @Composable
 private fun HeroBottomStrip(
     page: HeroPage,
-    kind: HeroKind,
     startPadding: Dp,
     seedColor: Color,
     onComicTap: (ComicWithProgress) -> Unit,
@@ -381,7 +378,7 @@ private fun HeroBottomStrip(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
-        HeroCta(page, kind, seedColor, onComicTap, onSeriesTap)
+        HeroCta(page, seedColor, onComicTap, onSeriesTap)
         if (page is HeroPage.Tome) {
             CoverProgress(
                 page.comic.progressFraction,

@@ -21,9 +21,6 @@ private val Canvas = Color(0xFF0B0C0F)
 private val OnCanvas = Color(0xFFF2F3F5)
 private val OnCanvasSecondary = Color(0xFFA8ADB7)
 
-// OLED reader background — never changes
-val ReaderBlack = Color(0xFF000000)
-
 // ---------- light scheme ----------
 val LightColorScheme =
     lightColorScheme(

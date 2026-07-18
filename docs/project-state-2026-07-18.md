@@ -117,16 +117,16 @@ Polish backlog (§12): now 21 items; **~15 shipped or superseded** (button unifo
 
 ## Excess & dead code
 
-Re-verified today; unchanged from the 07-05 audit and its addendum — **this is the third audit in a row flagging the same items**, all with zero call sites:
+**✅ Resolved 2026-07-18 (later same day)**, after three audits in a row flagging the same items, all re-verified to have zero call sites before removal:
 
-- Three `LibraryRepository` single-root methods: `searchSeries(libraryId, …)`, `getContinueReading(libraryId, …)`, `getRecentlyAdded(libraryId, …)` (`LibraryRepository.kt:68,81,89`).
-- The three DAO queries only they wrap: `SeriesDao.searchSeriesWithStats(libraryId, …)`, `ComicDao.getInProgressComics`, `ComicDao.getRecentlyAddedComics`.
-- `ReaderBlack` (`ui/theme/Color.kt:25`).
-- `espresso-core` in the app module's androidTest deps — zero usages (the previously-flagged `compose-ui-test-junit4` was removed; this one wasn't).
-- The `@Suppress("UNUSED_PARAMETER") kind` smell in `HeroCarousel.kt:334` — still there.
-- The ~20 orphaned string resources from the 07-05 audit — unaudited since; fold into polish-09.
+- Three `LibraryRepository` single-root methods: `searchSeries(libraryId, …)`, `getContinueReading(libraryId, …)`, `getRecentlyAdded(libraryId, …)` — removed.
+- The three DAO queries only they wrapped: `SeriesDao.searchSeriesWithStats(libraryId, …)`, `ComicDao.getInProgressComics`, `ComicDao.getRecentlyAddedComics` — removed.
+- `ReaderBlack` (`ui/theme/Color.kt`) — removed.
+- `espresso-core` in the app module's androidTest deps — removed (the `baselineprofile` module's own declaration correctly kept, since it has a real usage).
+- The `@Suppress("UNUSED_PARAMETER") kind` smell in `HeroCarousel.kt` — fixed at the root rather than just deleting the annotation: `kind` was genuinely unused inside `HeroCta`, and tracing its only feeder (`HeroBottomStrip`) showed `kind` was unused there too once removed from `HeroCta` — both parameters removed, threaded up to the one call site that passed it.
+- The ~20 orphaned string resources from the 07-05 audit — **still open**, folded into polish-09 (per that plan, closed clean on re-audit with no `strings.xml` changes needed as of the CLAUDE.md changelog — not independently re-verified in this pass).
 
-One 15-minute commit closes all of it. At this point the finding isn't the dead code — it's that "cleanup" items never get scheduled. Attach it to the next commit that touches `LibraryRepository`, or do it as the release-unblock commit's companion.
+Verified clean after removal: `ktlintFormat`, `assembleDebug`, and `test` (341 unit tests) all pass.
 
 ## Blind spots (things the backlog doesn't capture)
 
