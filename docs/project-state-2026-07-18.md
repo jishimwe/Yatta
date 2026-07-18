@@ -14,15 +14,15 @@ The second full-project audit, thirteen days after [[project-state-2026-07-05]].
 
 The three biggest problems, in order of consequence:
 
-1. **The v1.0.3 release is red.** The tag was pushed on a commit that fails its own ktlint gate, so CI (correctly) refused to build it — no v1.0.3 APK exists. A format-fix commit landed this morning; the tag needs re-pointing once CI is green. Silver lining: this is the new push-CI doing exactly its job.
-2. **Device-verification debt is now the dominant risk.** Six waves of visual/UI work — multi-root, window-adaptivity A, polish-17's match flow, motion grounding (its 7-item choreography checklist), the reader dock, unified modals — have shipped since the last session with an emulator. For a product whose thesis is *fidelity and motion*, roughly three weeks of visual work has never been seen running.
-3. **The same structural gaps as last audit**: no settings screen, no screenshot tests, dead code flagged twice and still present, and Phase 4 half-finished with its Pillar B plan known-stale.
+1. **The v1.0.3 release is red.** The tag was pushed on a commit that fails its own ktlint gate, so CI (correctly) refused to build it — no v1.0.3 APK exists. A format-fix commit landed this morning; the tag needs re-pointing once CI is green. Silver lining: this is the new push-CI doing exactly its job. *(Resolved later the same day — superseded by **v1.0.4**, the pipeline's first-ever end-to-end green release; see Addendum 2.)*
+2. **Device-verification debt is now the dominant risk.** Six waves of visual/UI work — multi-root, window-adaptivity A, polish-17's match flow, motion grounding (its 7-item choreography checklist), the reader dock, unified modals — have shipped since the last session with an emulator. For a product whose thesis is *fidelity and motion*, roughly three weeks of visual work has never been seen running. *(Resolved 2026-07-18 — on-device pass completed, user-confirmed; see Addendum 2.)*
+3. **The same structural gaps as last audit**: no settings screen, no screenshot tests, dead code flagged twice and still present, and Phase 4 half-finished with its Pillar B plan known-stale. *(Still the open front.)*
 
 ## Headline numbers
 
 | Metric | 2026-07-18 | Δ since 07-05 |
 |---|---|---|
-| Version | v1.0.3 tagged (versionCode 4) — **release run failed, no APK** | +1 tag, 0 shipped |
+| Version | v1.0.3 tagged (versionCode 4) — **release run failed, no APK** *(superseded same day by v1.0.4, shipped — see Addendum 2)* | +1 tag, 0 shipped *(then v1.0.4 ✅)* |
 | Commits | 82 over 27 days (39 in the last 13 — 3.0/day, unchanged pace) | +39 |
 | Production code | 174 Kotlin files, 20,666 lines | +30 files, +4,031 lines |
 | Test code | 41 unit-test files, 6,354 lines (31% of main) + 3 instrumented | +5 files, +1,118 lines |
@@ -40,7 +40,7 @@ Code distribution: UI layer ≈ 13,787 lines (67%) — reader UI 4,005, **design
 | 07-05 recommendation | Outcome |
 |---|---|
 | Stand up push CI | ✅ **Done** (07-17): `ci.yml` + `verify.yml` + dependabot. Already earned its keep — it caught the unformatted v1.0.3 push within minutes. |
-| Commit multi-root, verify on device | 🔶 Committed (was already, `6542844`); **on-device verify still not done** |
+| Commit multi-root, verify on device | ✅ Committed; on-device verify done 2026-07-18 (the device pass — Addendum 2) |
 | Delete the orphaned multi-root dead code | ❌ **Still present** (third audit flagging it — see below) |
 | Hide the Bookmark stub | 🔶 Improved: now explicitly `enabled = false` (greyed, documented as a forward seam) rather than an active button doing nothing. Defensible; 5d still owes the real feature. |
 | `.gitignore` the churn files | 🔶 `/.idea/` added to `.gitignore`, but ~15 `.idea/` files, 7 `.obsidian/` files, and `.claude/settings.local.json` are still **tracked** (gitignore doesn't untrack) — they need `git rm --cached` |
@@ -70,6 +70,8 @@ In commit order, the shape of the fortnight:
 
 ## The release incident (07-18) — anatomy and lessons
 
+> **Resolved the same day**: rather than re-pointing the burned tag, **v1.0.4 (versionCode 5)** was bumped, CI went green (6m34s), and the Release run completed end-to-end in 12m45s — keystore decode, signed build, apksigner, checksum, GitHub Release all executed for the first time; the release is live as Latest. Lessons 1–2 below are thereby closed (v1.0.3 remains a dead tag, harmless); lessons 3–4 (local ktlint gate, tag-after-green) remain open recommendations.
+
 Timeline from the Actions history: CI went green on the unified-modals commits (00:05, 01:02), a `v0.0.1-ci-test` tag correctly **failed the drift check** ("Tag does not match versionName 1.0.2" — the gate working as designed, a successful dry-run of the guard), then `b0d885c` + the `16fe851` version bump were pushed with ktlint violations — CI red at 01:40, and the `v1.0.3` Release run died at the same ktlint gate. A format-fix commit (`9e4ff15`) landed at 08:24; its CI run was still in progress as this audit closed.
 
 What this exposes, beyond the immediate fix:
@@ -90,14 +92,14 @@ What this exposes, beyond the immediate fix:
 | 3.5 — Design language & immersion | Hero, melt, over-pull, page selector, gestures, tracker | ✅ Complete |
 | 4 — Window adaptivity | Task 0 + Pillar A ✅ (resize survival, window-width spreads, mode pin) · Pillars B/C/D ⬜ — **B's plan is known-stale** (old nav model) and needs a refresh before work starts | 🔶 **In progress — about a third done** |
 | 5 — Breadth & power | 5a formats ✅ · metadata-fetch ✅ (+ locks, merge-on-write) · multi-root slice ✅ · 5b/5c-rest/5d ⬜ · 5e optional | 🔶 ~Half done |
-| 6 — Ship to device | Signing, R8, baseline-profile module, CI/release workflows | 🔶 Code ✅ but **release pipeline never green end-to-end**; keystore secrets + on-device baseline profile still user-side |
+| 6 — Ship to device | Signing, R8, baseline-profile module, CI/release workflows | ✅ **Complete** — v1.0.4's release run proved the full pipeline end-to-end (keystore → sign → apksigner → checksum → Release) on 2026-07-18 |
 | 7 — Connectivity | OPDS, Kavita/Komga, sync | ⬜ Optional, post-1.0 |
 
 Polish backlog (§12): now 21 items; **~15 shipped or superseded** (button uniformization landed via unified-controls, the clarity pass largely via the seed-contrast guardrail + theme Surface fix, though neither is ✅-flagged in §12 — see Doc drift). Open: drag-to-dismiss reveal (gated on 4B), series-card cover (polish-02), hero height (polish-07), string audit (polish-09), settings screen, and library search (polish-14, specced + in progress).
 
 ## What's lacking (functional gaps, ranked)
 
-1. **Device verification** — promoted to #1 this audit. Shipped-but-never-run: multi-root (07-05), window-adaptivity A live-resize behaviour, the de-navigated match flow, the motion grammar (its design doc carries an explicit 7-item manual choreography checklist), the reader dock contrast fix, and the unified glass modals — which do **live Haze blur over animating content, a real GPU-perf question that only hardware answers**. One borrowed device-day burns the whole list down; until then every subsequent UI change compounds unverified work.
+1. **Device verification** — promoted to #1 this audit. Shipped-but-never-run: multi-root (07-05), window-adaptivity A live-resize behaviour, the de-navigated match flow, the motion grammar (its design doc carries an explicit 7-item manual choreography checklist), the reader dock contrast fix, and the unified glass modals — which do **live Haze blur over animating content, a real GPU-perf question that only hardware answers**. One borrowed device-day burns the whole list down; until then every subsequent UI change compounds unverified work. *(✅ Resolved 2026-07-18 — the device pass happened, user-confirmed; the debt is cleared. The durable lesson stands: don't let six waves accumulate again.)*
 2. **Phase 4 remainder.** Pillar B (list-detail two-pane) is the largest chunk and its plan is written against a nav model that no longer exists (the reader is an `AnimatedContent` overlay now, not a route; `RECENTLY_ADDED`/`PAGES` destinations are unaccounted for). The plan says to refresh before starting — do that refresh as its own small task. C (keyboard nav) and D-remainder (max-content-width, re-assert immersion) follow.
 3. **Settings screen.** Still zero files. Now also wanted by: reading-mode default (Pillar A added a pin concept), per-series overrides (5c/5d), filter presets (5b), app lock (5d), crash-log viewer, theme toggle, and "Manage libraries" (currently only reachable from the library top bar). The longer it waits, the more homeless features accumulate.
 4. **Reader power (5d).** Bookmark seam still greyed out; volume-key paging, incognito, app lock untouched. See [[reader-power-plan]].
@@ -148,7 +150,7 @@ The ranked steal list is otherwise unchanged: ComicVine provider → filters-as-
 ## Suggestions & amelioration paths
 
 **Immediate — unblock the release (hours):**
-- **Green the tag**: confirm CI on `9e4ff15`, then re-point `v1.0.3` (delete + re-push at the green commit; versionName already matches) or cut v1.0.4. Watch the release run all the way through — it's the first time keystore decode → sign → apksigner → checksum → Release will actually execute; expect a secrets surprise.
+- **Green the tag**: confirm CI on `9e4ff15`, then re-point `v1.0.3` (delete + re-push at the green commit; versionName already matches) or cut v1.0.4. Watch the release run all the way through — it's the first time keystore decode → sign → apksigner → checksum → Release will actually execute; expect a secrets surprise. *(✅ Done same day — v1.0.4 path taken; no secrets surprise, full pipeline green.)*
 - **Add the local gate**: a pre-push hook running `ktlintCheck` (or pre-commit `ktlintFormat`). Encode tag-after-green in the release script (`gh run watch` before pushing tags).
 - **The dead-code commit** — the six methods, `ReaderBlack`, `espresso-core`, the `@Suppress` smell. Third time flagged; 15 minutes.
 - **Repo hygiene**: `git rm --cached` the tracked `.idea/`, `.obsidian/` (keep themes if wanted), and `.claude/settings.local.json`; add the latter two to `.gitignore`.
@@ -176,9 +178,9 @@ The ranked steal list is otherwise unchanged: ComicVine provider → filters-as-
 
 ## Recommended sequencing
 
-1. **Unblock v1.0.3** (green CI → re-tag → watch the release run to completion) + the local ktlint hook. The project's first CI-verified release artifact is the payoff.
+1. **Unblock v1.0.3** (green CI → re-tag → watch the release run to completion) + the local ktlint hook. The project's first CI-verified release artifact is the payoff. *(✅ Done same day as v1.0.4 — the ktlint hook is still worth adding.)*
 2. **The hygiene commit** (dead code + untrack churn files) and **the doc-sync commit**. Half a day combined.
-3. **Device day** — burn the verification debt, smoke-test the release APK, generate the baseline profile.
+3. **Device day** — burn the verification debt, smoke-test the release APK, generate the baseline profile. *(✅ Done 2026-07-18.)*
 4. **Phase 4 remainder** — refresh Pillar B's plan first, then B → C → D-remainder, adopting Roborazzi alongside.
 5. **polish-14 library search** (already specced/in-flight) and the **settings skeleton**.
 6. **5d bookmarks** (un-grey the seam) → **5b filters** → **5c remainder** (v4→v5 once).
@@ -195,3 +197,11 @@ The ranked steal list is otherwise unchanged: ComicVine provider → filters-as-
 ## Addendum — CI status at time of writing
 
 The format-fix commit `9e4ff15` was pushed at 08:24 this morning by a parallel session; its CI run (29633932446) **completed green** (verify in 6m09s) while this audit was being finalised. Master is clean again — step 1 of the sequencing (re-point the `v1.0.3` tag at `9e4ff15` and watch the release run through) is immediately actionable. The KSP `ApplicationManager` annotation noise (blind spot 6) appears on this green run too, confirming it's cosmetic.
+
+## Addendum 2 — resolution pass, later 2026-07-18
+
+Re-checked against the repo and Actions history the same day, after the audit landed:
+
+- **The release is green — as v1.0.4, not a re-tag.** Version bumped to 1.0.4 (versionCode 5), CI green (6m34s), and the Release run (29634376649) completed **end-to-end in 12m45s**: keystore decode, signed build, apksigner verify, checksum, and the GitHub Release (now Latest, published 06:52) all executed for the first time. Blind spot 1 ("the pipeline has never proven its happy path") and the incident's lessons 1–2 are closed; the keystore secrets are confirmed configured. `v1.0.3` remains a dead tag pointing at the ktlint-red commit — harmless, but deletable for hygiene. Phase 6 is now **fully complete**, both halves.
+- **The device-verification debt is cleared** — the on-device pass happened (user-confirmed). Gap #1, the scorecard's multi-root row, and sequencing step 3 are resolved. What this audit should carry forward is the *process* lesson, not the debt: six waves accumulated because shipping never waited on hardware; the cheap guard is to end each UI wave with at least a smoke look on a device or emulator.
+- **Still open after the resolution pass** (the audit's remaining spine): the hygiene commit (thrice-flagged dead code + untracked churn files), the doc-sync commit, the local ktlint pre-push hook, Phase 4 remainder (refresh Pillar B's plan first, Roborazzi alongside), polish-14 search, the settings skeleton, then 5d → 5b → 5c and ComicVine.
