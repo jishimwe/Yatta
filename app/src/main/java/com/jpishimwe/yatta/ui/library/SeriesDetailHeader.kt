@@ -25,6 +25,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -68,7 +69,16 @@ internal fun SeriesHeader(
     val isInProgress = featured?.progress?.let { !it.completed && it.page > 0 } == true
 
     Column {
-        Box(modifier = Modifier.fillMaxWidth().height(heroHeight)) {
+        Box(
+            modifier =
+                Modifier
+                    // The grid's own contentPadding insets every item by Spacing.lg on each
+                    // side; bleed past it here so the backdrop reaches the true screen edges
+                    // like HeroCarousel's, instead of showing background margins beside it.
+                    .gridHorizontalBleed(Spacing.lg)
+                    .fillMaxWidth()
+                    .height(heroHeight),
+        ) {
             Box(Modifier.fillMaxSize().clipToBounds()) {
                 HeroBackdrop(
                     coverPath = featured?.comic?.coverThumbPath ?: series?.coverThumbPath,
@@ -77,7 +87,10 @@ internal fun SeriesHeader(
                 )
 
                 Row(
-                    modifier = Modifier.fillMaxSize(),
+                    // Foreground content keeps the grid's original inset (now applied locally
+                    // since the Box above no longer gets it for free) so the cover/title don't
+                    // touch the bled edges.
+                    modifier = Modifier.fillMaxSize().padding(horizontal = Spacing.lg),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(Spacing.xl),
                 ) {
@@ -134,7 +147,10 @@ internal fun SeriesHeader(
                         isInProgress = isInProgress,
                         coverWidth = coverWidth,
                         onComicTap = onComicTap,
-                        modifier = Modifier.align(Alignment.BottomStart),
+                        modifier =
+                            Modifier
+                                .align(Alignment.BottomStart)
+                                .padding(horizontal = Spacing.lg),
                     )
                 }
             }
@@ -266,3 +282,24 @@ private fun SeriesBottomStrip(
         }
     }
 }
+
+/**
+ * Expands this item past a Lazy layout's horizontal `contentPadding` by [inset] on each side,
+ * so a single full-span item (the hero) can bleed to the true container edges while every other
+ * item still respects the grid's inset. [SeriesHeader] is kept as a scrolling grid item rather
+ * than a pinned overlay like [com.jpishimwe.yatta.ui.designsystem.HeroCarousel] (it scrolls away
+ * with the covers below it), so it has to claw the inset back itself instead of simply living
+ * outside the padded content area.
+ */
+private fun Modifier.gridHorizontalBleed(inset: Dp) =
+    layout { measurable, constraints ->
+        val insetPx = inset.roundToPx()
+        val bledWidth = constraints.maxWidth + insetPx * 2
+        val placeable =
+            measurable.measure(
+                constraints.copy(minWidth = bledWidth, maxWidth = bledWidth),
+            )
+        layout(placeable.width, placeable.height) {
+            placeable.placeRelative(-insetPx, 0)
+        }
+    }
