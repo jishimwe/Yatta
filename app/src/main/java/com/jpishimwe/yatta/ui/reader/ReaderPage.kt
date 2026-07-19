@@ -16,17 +16,22 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
@@ -36,6 +41,7 @@ import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.model.FitMode
 import com.jpishimwe.yatta.model.resolveForSize
 import com.jpishimwe.yatta.reader.PageResult
+import com.jpishimwe.yatta.ui.designsystem.ModalAnchor
 import com.jpishimwe.yatta.ui.designsystem.YattaTonalButton
 import kotlinx.coroutines.launch
 import me.saket.telephoto.subsamplingimage.SubSamplingImage
@@ -179,6 +185,7 @@ internal fun PageImageSurface(
 
     val gestureState = LocalReaderGestureState.current
     val scope = rememberCoroutineScope()
+    var pageCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
 
     // Cross-axis detector: intercepts vertical drags in the Initial pass BEFORE telephoto's
     // Main-pass transform detector. Gated on paged mode AND zoom-fraction at min (unzoomed).
@@ -212,10 +219,21 @@ internal fun PageImageSurface(
                 .then(crossAxisModifier)
                 // Macrobenchmark UI-tree anchor for the :baselineprofile generator's pinch-zoom step.
                 .testTag("reader_page")
+                .onGloballyPositioned { pageCoordinates = it }
                 .zoomable(
                     state = zoomableState,
                     onClick = { onToggleChrome() },
-                    onLongClick = { gestureState?.showPageActions(page.index) },
+                    onLongClick = { clickedAt ->
+                        // Anchored to the touch point (anchored-modals plan, Stage 4 task 14) — a
+                        // zero-size Rect at the finger's window position, not a tracked composable's
+                        // bounds like every other anchor in this plan, since a page long-press has
+                        // no persistent "row" to key off of.
+                        val anchor =
+                            pageCoordinates?.let { coordinates ->
+                                ModalAnchor(Rect(coordinates.localToWindow(clickedAt), Size.Zero))
+                            }
+                        gestureState?.showPageActions(page.index, anchor)
+                    },
                 ),
     )
 }

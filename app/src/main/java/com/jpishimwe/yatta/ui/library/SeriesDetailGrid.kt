@@ -28,8 +28,12 @@ import com.jpishimwe.yatta.ui.designsystem.CoverCard
 import com.jpishimwe.yatta.ui.designsystem.CoverCardMinWidth
 import com.jpishimwe.yatta.ui.designsystem.CoverPaletteCache
 import com.jpishimwe.yatta.ui.designsystem.CoverPrimaryAction
+import com.jpishimwe.yatta.ui.designsystem.ModalAnchor
 import com.jpishimwe.yatta.ui.designsystem.Spacing
+import com.jpishimwe.yatta.ui.designsystem.modalAnchor
 import com.jpishimwe.yatta.ui.designsystem.rememberCoverSeedColor
+import com.jpishimwe.yatta.ui.designsystem.requireGlassModalController
+import com.jpishimwe.yatta.ui.metadata.MatchDiffSheet
 import com.jpishimwe.yatta.ui.metadata.MatchMode
 import com.jpishimwe.yatta.ui.metadata.MatchModeCoverCard
 import dev.chrisbanes.haze.HazeState
@@ -60,7 +64,9 @@ internal fun SeriesDetailGrid(
             coverPath = featured?.comic?.coverThumbPath ?: series?.coverThumbPath,
             paletteCache = paletteCache,
         )
+    val modalController = requireGlassModalController()
     var actionsSheetComic by remember { mutableStateOf<ComicWithProgress?>(null) }
+    var actionsSheetAnchor by remember { mutableStateOf<ModalAnchor?>(null) }
     var remapComicId by remember { mutableStateOf<Long?>(null) }
 
     val review = match?.review
@@ -108,6 +114,7 @@ internal fun SeriesDetailGrid(
                     entry = reviewEntry.entry,
                     availableVolumes = review.availableVolumes,
                     seriesOnly = review.seriesOnly,
+                    lockedFields = reviewEntry.lockedFields,
                     menuExpanded = remapComicId == cwp.comic.id,
                     onMenuExpandedChange = { open ->
                         remapComicId = if (open) cwp.comic.id else null
@@ -125,6 +132,7 @@ internal fun SeriesDetailGrid(
                     } else {
                         null
                     }
+                val anchorKey = "comic-cover-anchor-${cwp.comic.id}"
                 CoverCard(
                     coverPath = cwp.comic.coverThumbPath,
                     title = ComicDisplayName.label(cwp.comic, series?.name),
@@ -134,15 +142,31 @@ internal fun SeriesDetailGrid(
                     completed = cwp.progress?.completed == true,
                     primaryAction = CoverPrimaryAction.Grid(onClick = { onComicGridTap(cwp) }),
                     onClick = { onComicTap(cwp) },
-                    onLongClick = { actionsSheetComic = cwp },
+                    onLongClick = {
+                        actionsSheetAnchor = modalController.anchorFor(anchorKey)
+                        actionsSheetComic = cwp
+                    },
+                    modifier = Modifier.modalAnchor(anchorKey),
                 )
             }
         }
     }
 
     // The combined comic sheet (D2) replaces CoverActionsSheet for the comic case — view, act, and
-    // (from stage 2) edit all live on the one surface now.
+    // (from stage 2) edit all live on the one surface now. Anchored to the pressed cover
+    // (anchored-modals plan, Stage 4 task 12 — the reference case for the rest of the migration).
     actionsSheetComic?.let { cwp ->
-        ComicSheet(comicId = cwp.comic.id, onDismiss = { actionsSheetComic = null })
+        ComicSheet(
+            comicId = cwp.comic.id,
+            onDismiss = { actionsSheetComic = null },
+            anchor = actionsSheetAnchor,
+        )
+    }
+
+    // The per-volume diff (match-review-diff plan Stage 3), opened from a match-mode tile's Info
+    // button — the opt-in file-IO tier, loaded only for the row the user opens. review's non-null
+    // check alone proves match is non-null too, same as the grid items block above.
+    if (review?.openDiff != null) {
+        MatchDiffSheet(review = review, seriesName = series?.name, onEvent = match.onEvent)
     }
 }

@@ -9,8 +9,10 @@ import com.jpishimwe.yatta.data.metadata.SeriesQueryNormalizer
 import com.jpishimwe.yatta.data.metadata.match.EditionDetector
 import com.jpishimwe.yatta.data.metadata.match.MatchEntry
 import com.jpishimwe.yatta.data.metadata.match.VolumeMatcher
+import com.jpishimwe.yatta.data.metadata.write.MetadataDiff
 import com.jpishimwe.yatta.data.metadata.write.MetadataWriteItem
 import com.jpishimwe.yatta.data.metadata.write.MetadataWritePlan
+import com.jpishimwe.yatta.domain.comic.ComicDetailLoader
 import com.jpishimwe.yatta.model.SeriesMetadata
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -51,6 +53,7 @@ class MetadataMatchViewModel
         private val libraryRepository: LibraryRepository,
         private val metadataProvider: MetadataProvider,
         private val metadataWriteRepository: MetadataWriteRepository,
+        private val comicDetailLoader: ComicDetailLoader,
     ) : ViewModel() {
         @AssistedFactory
         interface Factory {
@@ -106,6 +109,8 @@ class MetadataMatchViewModel
                     updateEntry(event.comicId) {
                         it.copy(matchedVolume = event.volume, chapterCount = null)
                     }
+                is MetadataMatchEvent.OpenDiff -> openDiff(event.comicId)
+                MetadataMatchEvent.CloseDiff -> closeDiff()
                 MetadataMatchEvent.ConfirmWriteBack -> confirmWriteBack()
             }
         }
@@ -144,6 +149,7 @@ class MetadataMatchViewModel
             _uiState.value = MetadataMatchUiState.Review(series = result, isLoading = true)
             viewModelScope.launch {
                 val comics = libraryRepository.getComicsForSeries(seriesId).first().map { it.comic }
+                val lockedFieldsByComicId = libraryRepository.getLockedFieldsForSeries(seriesId)
                 metadataProvider.aggregate(result.id).fold(
                     onSuccess = { aggregate ->
                         val plan = VolumeMatcher.match(comics, aggregate)
@@ -166,6 +172,7 @@ class MetadataMatchViewModel
                                             } else {
                                                 entry
                                             },
+                                        lockedFields = lockedFieldsByComicId[comic.id].orEmpty(),
                                     )
                                 }.sortedBy { it.comic.issueNumber ?: Float.MAX_VALUE }
                         _uiState.value =
@@ -211,6 +218,39 @@ class MetadataMatchViewModel
             val review = _uiState.value as? MetadataMatchUiState.Review ?: return
             _uiState.value =
                 review.copy(entries = review.entries.map { it.copy(entry = transform(it.entry)) })
+        }
+
+        /**
+         * Loads [comicId]'s `ComicInfo.xml` (the opt-in file-IO tier — [ComicDetailLoader.loadFile])
+         * and projects it against this row's own match via [MetadataDiff]. The [MetadataWriteItem]
+         * built here mirrors exactly what [confirmWriteBack] would send for this entry, so the
+         * preview and the write can't disagree about what row an entry corresponds to.
+         */
+        private fun openDiff(comicId: Long) {
+            val review = _uiState.value as? MetadataMatchUiState.Review ?: return
+            val reviewEntry = review.entries.firstOrNull { it.comic.id == comicId } ?: return
+            _uiState.value = review.copy(openDiff = ComicDiffState.Loading(comicId))
+            viewModelScope.launch {
+                val fileDetail = comicDetailLoader.loadFile(reviewEntry.comic)
+                val item =
+                    MetadataWriteItem(
+                        comicId = reviewEntry.comic.id,
+                        uri = reviewEntry.comic.fileUri,
+                        format = reviewEntry.comic.format,
+                        matchedVolume = reviewEntry.entry.matchedVolume,
+                        chapterCount = reviewEntry.entry.chapterCount,
+                        applySeriesOnly = reviewEntry.entry.applySeriesOnly,
+                        lockedFields = reviewEntry.lockedFields,
+                    )
+                val current = _uiState.value as? MetadataMatchUiState.Review ?: return@launch
+                val fields = MetadataDiff.project(current.series, item, fileDetail.metadata)
+                _uiState.value = current.copy(openDiff = ComicDiffState.Loaded(comicId, fields))
+            }
+        }
+
+        private fun closeDiff() {
+            val review = _uiState.value as? MetadataMatchUiState.Review ?: return
+            _uiState.value = review.copy(openDiff = null)
         }
 
         private fun confirmWriteBack() {

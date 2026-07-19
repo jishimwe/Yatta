@@ -1,10 +1,10 @@
 ---
 type: plan
 feature: polish-09-string-externalisation
-status: planned
+status: complete
 tags:
   - type/plan
-  - status/planned
+  - status/complete
   - feature/polish-09-string-externalisation
   - polish-backlog
 ---
@@ -13,6 +13,18 @@ tags:
 
 > Polish backlog item (§12 → Content & copy): move hardcoded user-facing strings still living in
 > Kotlin into `strings.xml`, per CLAUDE.md → "No hardcoded strings".
+>
+> **✅ Re-audited and closed 2026-07-18 — clean, no changes required.** A fresh sweep of
+> `app/src/main/java/**` for `Text("…")` / `contentDescription = "…"` / `placeholder = "…"` /
+> `label = "…"` literals (and separately, string-interpolation feeding `Text(...)`) turns up only the
+> same **preview-only** cases the plan's own initial context sweep already found —
+> `HeroBackdrop.kt:179` `"Hero content"`, `BoundaryOverpull.kt:319/337` `"Page content"`,
+> `YattaField.kt:185-190` sample field values — plus a `CoverCard`-preview `"Vol. N"` badge. The one
+> genuine non-preview hardcoded string, `ComicDisplayName.kt`'s `"Vol. ${formatIssueNumber(it)}"`, is
+> explicitly out of scope per this plan's own Approach section ("overlaps
+> [[polish-08-title-standardisation-plan]] — defer the `Vol. NN` composition to that plan"), and
+> `polish-08` has already shipped. No `strings.xml` changes were needed; Tasks 1–3 are the audit
+> itself, run twice now with the same clean result.
 
 ## Context
 

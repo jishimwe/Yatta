@@ -56,13 +56,16 @@ import com.jpishimwe.yatta.ui.designsystem.HeroContent
 import com.jpishimwe.yatta.ui.designsystem.HeroCoverBottomOverflow
 import com.jpishimwe.yatta.ui.designsystem.HeroKind
 import com.jpishimwe.yatta.ui.designsystem.HeroPage
+import com.jpishimwe.yatta.ui.designsystem.ModalAnchor
 import com.jpishimwe.yatta.ui.designsystem.Motion
 import com.jpishimwe.yatta.ui.designsystem.SectionHeader
 import com.jpishimwe.yatta.ui.designsystem.SheetCover
 import com.jpishimwe.yatta.ui.designsystem.Spacing
 import com.jpishimwe.yatta.ui.designsystem.YattaIcons
 import com.jpishimwe.yatta.ui.designsystem.YattaShapes
+import com.jpishimwe.yatta.ui.designsystem.modalAnchor
 import com.jpishimwe.yatta.ui.designsystem.rememberHeroHeight
+import com.jpishimwe.yatta.ui.designsystem.requireGlassModalController
 import com.jpishimwe.yatta.ui.theme.YattaTheme
 
 /**
@@ -131,7 +134,9 @@ fun LibraryScreenContent(
 ) {
     var searchActive by rememberSaveable { mutableStateOf(false) }
     var actionsSheetSeries by remember { mutableStateOf<Series?>(null) }
+    var actionsSheetAnchor by remember { mutableStateOf<ModalAnchor?>(null) }
     var manageLibrariesOpen by rememberSaveable { mutableStateOf(false) }
+    var manageLibrariesAnchor by remember { mutableStateOf<ModalAnchor?>(null) }
 
     Box(modifier = modifier.fillMaxSize()) {
         // Keyed on the state's class, not the state itself, so a Loaded->Loaded refresh (a new
@@ -175,7 +180,10 @@ fun LibraryScreenContent(
                             onSeriesTap = onSeriesTap,
                             onComicTap = onComicTap,
                             onSeriesRead = onSeriesRead,
-                            onSeriesLongPress = { actionsSheetSeries = it },
+                            onSeriesLongPress = { series, anchor ->
+                                actionsSheetSeries = series
+                                actionsSheetAnchor = anchor
+                            },
                             onSeeAllRecentlyAdded = onSeeAllRecentlyAdded,
                             topPadding = heroHeight + HeroCoverBottomOverflow,
                             modifier = Modifier.fillMaxSize(),
@@ -195,6 +203,7 @@ fun LibraryScreenContent(
                                 onDismiss = { actionsSheetSeries = null },
                                 cover = { SheetCover(series.coverThumbPath) },
                                 detail = { SeriesInfoDetail(series) },
+                                anchor = actionsSheetAnchor,
                             )
                         }
 
@@ -218,6 +227,7 @@ fun LibraryScreenContent(
                                 onRemove = onRemoveLibrary,
                                 onAddLibraryRoot = onAddLibraryRoot,
                                 onDismiss = { manageLibrariesOpen = false },
+                                anchor = manageLibrariesAnchor,
                             )
                         }
                     }
@@ -241,7 +251,13 @@ fun LibraryScreenContent(
                 onSearchQuery = onSearchQueryChanged,
                 onRescan = onRescan,
                 onAddLibraryRoot = onAddLibraryRoot,
-                onManageLibraries = loaded?.let { { manageLibrariesOpen = true } },
+                onManageLibraries =
+                    loaded?.let {
+                        { anchor: ModalAnchor? ->
+                            manageLibrariesAnchor = anchor
+                            manageLibrariesOpen = true
+                        }
+                    },
                 modifier = Modifier.align(Alignment.TopStart),
             )
         }
@@ -325,11 +341,13 @@ private fun LibraryGrid(
     onSeriesTap: (Long) -> Unit,
     onComicTap: (ComicWithProgress) -> Unit,
     onSeriesRead: (Long) -> Unit,
-    onSeriesLongPress: (Series) -> Unit,
+    onSeriesLongPress: (Series, ModalAnchor?) -> Unit,
     onSeeAllRecentlyAdded: () -> Unit,
     topPadding: Dp,
     modifier: Modifier = Modifier,
 ) {
+    val modalController = requireGlassModalController()
+
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = CoverCardMinWidth),
         modifier = modifier.fillMaxWidth(),
@@ -379,14 +397,24 @@ private fun LibraryGrid(
                                         series.comicCount,
                                         series.comicCount,
                                     )
+                                val anchorKey = "series-recent-anchor-${series.id}"
                                 CoverCard(
                                     coverPath = series.coverThumbPath,
                                     title = series.name,
                                     titleStyle = CoverTitleStyle.Overlay,
                                     badgeLabel = badgeLabel,
                                     onClick = { onSeriesTap(series.id) },
-                                    onLongClick = { onSeriesLongPress(series) },
-                                    modifier = Modifier.width(CoverCardMinWidth),
+                                    onLongClick = {
+                                        onSeriesLongPress(
+                                            series,
+                                            modalController.anchorFor(anchorKey),
+                                        )
+                                    },
+                                    modifier =
+                                        Modifier
+                                            .width(
+                                                CoverCardMinWidth,
+                                            ).modalAnchor(anchorKey),
                                 )
                             }
                         }
@@ -430,6 +458,7 @@ private fun LibraryGrid(
                         series.comicCount,
                         series.comicCount,
                     )
+                val anchorKey = "series-grid-anchor-${series.id}"
                 CoverCard(
                     coverPath = series.coverThumbPath,
                     title = series.name,
@@ -437,7 +466,13 @@ private fun LibraryGrid(
                     badgeLabel = badgeLabel,
                     primaryAction = CoverPrimaryAction.Read(onClick = { onSeriesRead(series.id) }),
                     onClick = { onSeriesTap(series.id) },
-                    onLongClick = { onSeriesLongPress(series) },
+                    onLongClick = {
+                        onSeriesLongPress(
+                            series,
+                            modalController.anchorFor(anchorKey),
+                        )
+                    },
+                    modifier = Modifier.modalAnchor(anchorKey),
                 )
             }
         }
@@ -459,11 +494,20 @@ private fun SeriesInfoDetail(series: Series) {
             series.comicCount,
             series.comicCount,
         )
-    Text(
-        text = "$countText · $statusText",
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
+    Column {
+        Text(
+            text = "$countText · $statusText",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        val matchedRes =
+            if (series.matched) R.string.series_info_matched else R.string.series_info_unmatched
+        Text(
+            text = stringResource(matchedRes),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 }
 
 @Preview

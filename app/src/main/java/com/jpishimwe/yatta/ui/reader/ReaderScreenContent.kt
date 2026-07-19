@@ -43,6 +43,7 @@ import com.jpishimwe.yatta.model.ReadingMode
 import com.jpishimwe.yatta.reader.PageResult
 import com.jpishimwe.yatta.ui.comic.ComicSheet
 import com.jpishimwe.yatta.ui.designsystem.LocalReducedMotion
+import com.jpishimwe.yatta.ui.designsystem.ModalAnchor
 import com.jpishimwe.yatta.ui.designsystem.Motion
 import com.jpishimwe.yatta.ui.designsystem.coverSharedElement
 import com.jpishimwe.yatta.ui.theme.YattaTheme
@@ -149,6 +150,7 @@ private fun LoadedReader(
     val reducedMotion = LocalReducedMotion.current
     val scope = rememberCoroutineScope()
     var showComicInfo by remember { mutableStateOf(false) }
+    var comicInfoAnchor by remember { mutableStateOf<ModalAnchor?>(null) }
     val isPagedMode = state.readingMode != ReadingMode.WebtoonVertical
 
     // Gesture state — recreated when the paged/webtoon mode boundary changes.
@@ -166,6 +168,7 @@ private fun LoadedReader(
     ImmersiveReaderEffect(chromeVisible = state.chromeVisible)
 
     val pageActionsIndex by gestureState.pageActionsIndex
+    val pageActionsAnchor by gestureState.pageActionsAnchor
 
     // Suspend the 3-second chrome auto-hide while the grid, page-actions sheet, or trackbar scrubbing is open.
     LaunchedEffect(state.chromeVisible, gridExpanded, pageActionsIndex, gestureState.isScrubbing) {
@@ -338,7 +341,8 @@ private fun LoadedReader(
             )
         }
 
-        // Page-actions sheet — opened by long-press or the chrome overflow menu.
+        // Page-actions sheet — opened by long-press (anchored to the touch point) or the chrome
+        // overflow menu (anchored to its button); see PageImageSurface/ReaderTopBar.
         if (pageActionsIndex != null) {
             PageActionsSheet(
                 pageIndex = pageActionsIndex!!,
@@ -346,17 +350,26 @@ private fun LoadedReader(
                 comicId = state.comicId,
                 onDismiss = { gestureState.hidePageActions() },
                 onEvent = onEvent,
-                onOpenComicInfo = { showComicInfo = true },
+                onOpenComicInfo = { anchor ->
+                    comicInfoAnchor = anchor
+                    showComicInfo = true
+                },
                 getPageFile = getPageFile,
+                anchor = pageActionsAnchor,
             )
         }
 
         // The combined comic sheet (D8, unified-modals stage 6) — "Comic info…" from the page
-        // actions sheet above. state.comicId is re-checked here (not just at dispatch time) since
-        // it's null until resolveNeighbours completes.
+        // actions sheet above, chained-anchored to that row (anchored-modals plan, Stage 4 task 15).
+        // state.comicId is re-checked here (not just at dispatch time) since it's null until
+        // resolveNeighbours completes.
         val comicId = state.comicId
         if (showComicInfo && comicId != null) {
-            ComicSheet(comicId = comicId, onDismiss = { showComicInfo = false })
+            ComicSheet(
+                comicId = comicId,
+                onDismiss = { showComicInfo = false },
+                anchor = comicInfoAnchor,
+            )
         }
     }
 }

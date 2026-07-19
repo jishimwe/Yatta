@@ -39,6 +39,8 @@ import com.jpishimwe.yatta.ui.designsystem.FloatingGlassPill
 import com.jpishimwe.yatta.ui.designsystem.LocalReducedMotion
 import com.jpishimwe.yatta.ui.designsystem.Motion
 import com.jpishimwe.yatta.ui.designsystem.YattaIcons
+import com.jpishimwe.yatta.ui.designsystem.modalAnchor
+import com.jpishimwe.yatta.ui.designsystem.requireGlassModalController
 import com.jpishimwe.yatta.ui.theme.YattaTheme
 import dev.chrisbanes.haze.HazeState
 
@@ -89,6 +91,8 @@ private fun TopBarContent(
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
     val gestureState = LocalReaderGestureState.current
+    val modalController = requireGlassModalController()
+    val overflowAnchorKey = "reader-chrome-overflow-button"
     val numericLabel =
         stringResource(R.string.reader_page_indicator, state.currentPage + 1, state.pageCount)
     val identityLabel = state.seriesVolumeLabel
@@ -162,7 +166,11 @@ private fun TopBarContent(
             }
 
             Box {
-                FloatingGlassCircle(onClick = { menuExpanded = true }, hazeState = hazeState) {
+                FloatingGlassCircle(
+                    onClick = { menuExpanded = true },
+                    hazeState = hazeState,
+                    modifier = Modifier.modalAnchor(overflowAnchorKey),
+                ) {
                     Icon(
                         imageVector = YattaIcons.MoreVert,
                         contentDescription = stringResource(R.string.reader_menu_more),
@@ -201,7 +209,10 @@ private fun TopBarContent(
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.reader_page_actions_open)) },
                             onClick = {
-                                gestureState.showPageActions(state.currentPage)
+                                gestureState.showPageActions(
+                                    state.currentPage,
+                                    modalController.anchorFor(overflowAnchorKey),
+                                )
                                 menuExpanded = false
                             },
                         )

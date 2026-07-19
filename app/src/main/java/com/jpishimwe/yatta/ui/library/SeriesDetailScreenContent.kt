@@ -25,8 +25,11 @@ import com.jpishimwe.yatta.model.ComicWithProgress
 import com.jpishimwe.yatta.reader.ComicInput
 import com.jpishimwe.yatta.ui.designsystem.CoverPaletteCache
 import com.jpishimwe.yatta.ui.designsystem.FloatingGlassCircle
+import com.jpishimwe.yatta.ui.designsystem.ModalAnchor
 import com.jpishimwe.yatta.ui.designsystem.Spacing
 import com.jpishimwe.yatta.ui.designsystem.YattaIcons
+import com.jpishimwe.yatta.ui.designsystem.modalAnchor
+import com.jpishimwe.yatta.ui.designsystem.requireGlassModalController
 import com.jpishimwe.yatta.ui.metadata.MatchMode
 import com.jpishimwe.yatta.ui.metadata.MatchModeBar
 import com.jpishimwe.yatta.ui.theme.YattaTheme
@@ -82,9 +85,11 @@ fun SeriesDetailScreenContent(
     modifier: Modifier = Modifier,
     match: MatchMode? = null,
     onComicGridTap: (ComicWithProgress) -> Unit = {},
-    onFindMetadata: (() -> Unit)? = null,
+    onFindMetadata: ((ModalAnchor?) -> Unit)? = null,
 ) {
     val hazeState = rememberHazeState()
+    val modalController = requireGlassModalController()
+    val findMetadataAnchorKey = "find-metadata-button"
     val review = match?.review
     val density = LocalDensity.current
     var matchBarHeight by remember { mutableStateOf(0.dp) }
@@ -130,9 +135,14 @@ fun SeriesDetailScreenContent(
 
         if (onFindMetadata != null && match == null) {
             FloatingGlassCircle(
-                onClick = onFindMetadata,
+                onClick = { onFindMetadata(modalController.anchorFor(findMetadataAnchorKey)) },
                 hazeState = hazeState,
-                modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(Spacing.lg),
+                modifier =
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .statusBarsPadding()
+                        .padding(Spacing.lg)
+                        .modalAnchor(findMetadataAnchorKey),
             ) {
                 Icon(
                     YattaIcons.FindMetadata,

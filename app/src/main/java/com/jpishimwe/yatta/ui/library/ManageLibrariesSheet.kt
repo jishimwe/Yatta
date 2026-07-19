@@ -21,6 +21,7 @@ import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.model.Library
 import com.jpishimwe.yatta.ui.designsystem.GlassContentColor
 import com.jpishimwe.yatta.ui.designsystem.GlassMutedColor
+import com.jpishimwe.yatta.ui.designsystem.ModalAnchor
 import com.jpishimwe.yatta.ui.designsystem.SheetAction
 import com.jpishimwe.yatta.ui.designsystem.YattaActionSheet
 import com.jpishimwe.yatta.ui.designsystem.YattaDialog
@@ -39,6 +40,7 @@ fun ManageLibrariesSheet(
     onAddLibraryRoot: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    anchor: ModalAnchor? = null,
 ) {
     var pendingRemoval by remember { mutableStateOf<Library?>(null) }
 
@@ -46,6 +48,7 @@ fun ManageLibrariesSheet(
         title = stringResource(R.string.manage_libraries_title),
         onDismiss = onDismiss,
         modifier = modifier,
+        anchor = anchor,
     ) {
         if (libraries.isEmpty()) {
             Text(

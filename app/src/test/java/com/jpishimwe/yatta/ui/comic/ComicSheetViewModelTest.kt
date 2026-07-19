@@ -10,6 +10,7 @@ import com.jpishimwe.yatta.data.metadata.write.MetadataWriteResult
 import com.jpishimwe.yatta.data.metadata.write.MetadataWriter
 import com.jpishimwe.yatta.data.scan.ConvertComicWorker
 import com.jpishimwe.yatta.data.scan.SafPermissions
+import com.jpishimwe.yatta.domain.comic.ComicDetailLoader
 import com.jpishimwe.yatta.model.Comic
 import com.jpishimwe.yatta.model.ComicMetadata
 import com.jpishimwe.yatta.model.ComicWithProgress
@@ -115,17 +116,26 @@ class ComicSheetViewModelTest {
         coEvery { comicSourceFactory.open(any()) } returns source
     }
 
+    // A real loader over the same mocked repository/factory this test already stubs, rather than a
+    // mocked ComicDetailLoader — every existing coEvery/every stub below keeps driving the VM exactly
+    // as before the Stage 1 extraction, which is the point: this file is unmodified in substance, only
+    // the one wiring line here changes (ComicDetailLoaderTest covers the loader in isolation).
     private fun viewModel() =
         ComicSheetViewModel(
             comicId = 1L,
             libraryRepository = libraryRepository,
-            comicSourceFactory = comicSourceFactory,
+            comicDetailLoader =
+                ComicDetailLoader(
+                    libraryRepository = libraryRepository,
+                    comicSourceFactory = comicSourceFactory,
+                    context = context,
+                    ioDispatcher = dispatcher,
+                ),
             metadataWriter = metadataWriter,
             scanRepository = scanRepository,
             workManager = workManager,
             paletteCache = CoverPaletteCache(),
             context = context,
-            ioDispatcher = dispatcher,
         )
 
     // --- load ---

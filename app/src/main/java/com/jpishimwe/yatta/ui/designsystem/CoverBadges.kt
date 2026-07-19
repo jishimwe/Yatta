@@ -3,6 +3,7 @@ package com.jpishimwe.yatta.ui.designsystem
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -34,10 +35,15 @@ import androidx.compose.ui.unit.dp
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.ui.theme.HankenGrotesk
 
+/**
+ * [icon] is an optional leading glyph (match mode's lock indicator) — still one job, TopStart,
+ * informational only; the icon annotates *why*, not a second thing to tap.
+ */
 @Composable
 fun CoverBadge(
     label: String,
     modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
 ) {
     Box(
         modifier =
@@ -46,15 +52,28 @@ fun CoverBadge(
                 .padding(horizontal = Spacing.sm, vertical = Spacing.xs),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text = label,
-            style =
-                MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = HankenGrotesk,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White,
-                ),
-        )
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (icon != null) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(12.dp),
+                )
+            }
+            Text(
+                text = label,
+                style =
+                    MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = HankenGrotesk,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White,
+                    ),
+            )
+        }
     }
 }
 

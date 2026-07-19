@@ -13,11 +13,13 @@ import com.jpishimwe.yatta.model.Comic
 import com.jpishimwe.yatta.model.ComicWithProgress
 import com.jpishimwe.yatta.model.FitMode
 import com.jpishimwe.yatta.model.Library
+import com.jpishimwe.yatta.model.MetadataField
 import com.jpishimwe.yatta.model.ReadProgress
 import com.jpishimwe.yatta.model.ReadingDirection
 import com.jpishimwe.yatta.model.ReadingMode
 import com.jpishimwe.yatta.model.ReadingStatus
 import com.jpishimwe.yatta.model.Series
+import com.jpishimwe.yatta.model.toLockedFields
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -116,6 +118,13 @@ class LibraryRepository
             comicId: Long,
             lockedFields: String,
         ) = comicDao.setLockedFields(comicId, lockedFields)
+
+        /** Parsed locked-fields set per comic for a whole series, in one query — the match review
+         * grid's "which volumes have locks" without an N+1 per-row Room read. */
+        suspend fun getLockedFieldsForSeries(seriesId: Long): Map<Long, Set<MetadataField>> =
+            comicDao
+                .getLockedFieldsForSeries(seriesId)
+                .associate { it.comicId to it.lockedFields.toLockedFields() }
 
         /** The series' `SeriesMetadata` from its last confirmed match, as JSON — null until one has
          * happened (D4). The combined comic sheet deserializes this for reset-to-fetched. */
@@ -299,6 +308,7 @@ class LibraryRepository
                 readingStatus = status,
                 summary = summary,
                 status = this.status,
+                matched = matched,
             )
         }
 

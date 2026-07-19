@@ -12,8 +12,11 @@ import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.data.metadata.match.MatchEntry
 import com.jpishimwe.yatta.model.ComicDisplayName
 import com.jpishimwe.yatta.model.ComicWithProgress
+import com.jpishimwe.yatta.model.MetadataField
 import com.jpishimwe.yatta.ui.designsystem.CoverCard
+import com.jpishimwe.yatta.ui.designsystem.CoverPrimaryAction
 import com.jpishimwe.yatta.ui.designsystem.CoverSelection
+import com.jpishimwe.yatta.ui.designsystem.YattaIcons
 
 /**
  * One volume, as reviewed in match mode — the same [CoverCard] that was already on screen, wearing
@@ -27,9 +30,14 @@ import com.jpishimwe.yatta.ui.designsystem.CoverSelection
  * - **Tap** — include or leave out. The whole tile, rather than `MatchReviewEntryRow`'s 20 dp
  *   `Checkbox`.
  * - **Long-press** — remap, the same `DropdownMenu` as before, re-anchored to the tile.
+ * - **BottomEnd** — [CoverPrimaryAction.Info] opens the per-volume diff (match-review-diff plan
+ *   Stage 3), the opt-in file-IO tier — loading `ComicInfo.xml` only for the row the user opens.
  *
  * Reading progress and the read-check are deliberately absent: in match mode the question is what
  * gets written, and how far you got through a volume has no bearing on it.
+ *
+ * [lockedFields] adds a lock glyph to the TopStart badge when non-empty (match-review-diff plan
+ * Stage 2) — Room-only, so this costs nothing to show for every tile in the grid.
  */
 @Composable
 fun MatchModeCoverCard(
@@ -38,6 +46,7 @@ fun MatchModeCoverCard(
     entry: MatchEntry,
     availableVolumes: List<String>,
     seriesOnly: Boolean,
+    lockedFields: Set<MetadataField>,
     menuExpanded: Boolean,
     onMenuExpandedChange: (Boolean) -> Unit,
     onEvent: (MetadataMatchEvent) -> Unit,
@@ -58,6 +67,7 @@ fun MatchModeCoverCard(
                     )
                 }
                     ?: stringResource(R.string.metadata_match_entry_unmatched),
+            badgeIcon = if (lockedFields.isNotEmpty()) YattaIcons.Lock else null,
             selection = if (included) CoverSelection.Included else CoverSelection.Excluded,
             selectionDescription =
                 stringResource(
@@ -76,6 +86,10 @@ fun MatchModeCoverCard(
                 } else {
                     null
                 },
+            primaryAction =
+                CoverPrimaryAction.Info(
+                    onClick = { onEvent(MetadataMatchEvent.OpenDiff(cwp.comic.id)) },
+                ),
             onClick = { onEvent(MetadataMatchEvent.ToggleSkip(cwp.comic.id)) },
             onLongClick = { onMenuExpandedChange(true) },
         )

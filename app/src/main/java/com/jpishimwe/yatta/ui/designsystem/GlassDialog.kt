@@ -28,25 +28,31 @@ private val DialogScrimColor = Color.Black.copy(alpha = 0.5f)
  * [GlassSheet], which is anchored to the bottom). No drag gesture — a dialog is confirmed or
  * dismissed by its own buttons or the scrim/predictive-back, never dragged.
  *
- * Same `hazeState` default/escape-hatch as [GlassSheet] — see that doc.
+ * Same `hazeState` default/escape-hatch as [GlassSheet] — see that doc. Same [isTopmost] stack fix
+ * too (anchored-modals plan, Stage 1): a dialog is usually the topmost entry by construction (it's
+ * opened *from* a sheet), but the parameter exists for symmetry and for the rare case of a dialog
+ * opened over another dialog.
  */
 @Composable
 fun GlassDialog(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     hazeState: HazeState? = requireGlassModalController().hazeState,
+    isTopmost: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Box(modifier = modifier.fillMaxSize()) {
-        Box(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .drawBehind { drawRect(DialogScrimColor) }
-                    .pointerInput(onDismiss) {
-                        detectTapGestures { onDismiss() }
-                    },
-        )
+        if (isTopmost) {
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .drawBehind { drawRect(DialogScrimColor) }
+                        .pointerInput(onDismiss) {
+                            detectTapGestures { onDismiss() }
+                        },
+            )
+        }
 
         Column(
             modifier =
@@ -64,7 +70,7 @@ fun GlassDialog(
         }
     }
 
-    PredictiveBackHandler(enabled = true) { progressFlow ->
+    PredictiveBackHandler(enabled = isTopmost) { progressFlow ->
         try {
             progressFlow.collect { }
             onDismiss()

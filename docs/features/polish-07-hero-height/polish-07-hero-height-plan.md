@@ -1,10 +1,10 @@
 ---
 type: plan
 feature: polish-07-hero-height
-status: planned
+status: complete
 tags:
   - type/plan
-  - status/planned
+  - status/complete
   - feature/polish-07-hero-height
   - polish-backlog
 ---
@@ -13,6 +13,12 @@ tags:
 
 > Polish backlog item (§12 → Library & series): "Taller top panel? — to evaluate on device"
 > (2026-06-30). This is a tuning spike, not a structural change.
+>
+> **✅ Resolved 2026-07-18 — on-device evaluation, no change needed.** User reviewed the home hero
+> and series-detail header on device at the existing `rememberHeroHeight()` value (`(screenHeightDp
+> * 0.40f).dp.coerceIn(220.dp, 600.dp)`, `ui/designsystem/HeroBackdrop.kt`) and is satisfied with the
+> current proportion — it already reads as a focal point without crowding the grid. No parameter
+> change made; the spike concludes the existing tuning is correct as-is.
 
 ## Context
 

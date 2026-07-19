@@ -35,10 +35,13 @@ import com.jpishimwe.yatta.ui.designsystem.FloatingGlassCircle
 import com.jpishimwe.yatta.ui.designsystem.FloatingGlassPill
 import com.jpishimwe.yatta.ui.designsystem.FloatingGlassSearchField
 import com.jpishimwe.yatta.ui.designsystem.LocalReducedMotion
+import com.jpishimwe.yatta.ui.designsystem.ModalAnchor
 import com.jpishimwe.yatta.ui.designsystem.Motion
 import com.jpishimwe.yatta.ui.designsystem.Spacing
 import com.jpishimwe.yatta.ui.designsystem.YattaIcons
 import com.jpishimwe.yatta.ui.designsystem.YattaShapes
+import com.jpishimwe.yatta.ui.designsystem.modalAnchor
+import com.jpishimwe.yatta.ui.designsystem.requireGlassModalController
 
 /**
  * The library's top chrome. Two mutually-exclusive states share one [AnimatedContent] slot so they
@@ -62,7 +65,7 @@ fun LibraryTopBar(
     onSearchQuery: (String) -> Unit,
     onRescan: () -> Unit,
     onAddLibraryRoot: () -> Unit,
-    onManageLibraries: (() -> Unit)?,
+    onManageLibraries: ((ModalAnchor?) -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val focusRequester = remember { FocusRequester() }
@@ -119,11 +122,14 @@ fun LibraryTopBar(
 @Composable
 private fun RestingCluster(
     onSearchActivate: () -> Unit,
-    onManageLibraries: (() -> Unit)?,
+    onManageLibraries: ((ModalAnchor?) -> Unit)?,
     onRescan: () -> Unit,
     onAddLibraryRoot: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val modalController = requireGlassModalController()
+    val manageLibrariesAnchorKey = "manage-libraries-button"
+
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(Spacing.sm, Alignment.End),
@@ -142,7 +148,12 @@ private fun RestingCluster(
             )
         }
         if (onManageLibraries != null) {
-            FloatingGlassCircle(onClick = onManageLibraries) {
+            FloatingGlassCircle(
+                onClick = {
+                    onManageLibraries(modalController.anchorFor(manageLibrariesAnchorKey))
+                },
+                modifier = Modifier.modalAnchor(manageLibrariesAnchorKey),
+            ) {
                 Icon(
                     imageVector = YattaIcons.FolderOpen,
                     contentDescription = stringResource(R.string.manage_libraries_icon_desc),

@@ -28,6 +28,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import com.jpishimwe.yatta.R
+import com.jpishimwe.yatta.ui.designsystem.ModalAnchor
 import com.jpishimwe.yatta.ui.designsystem.Spacing
 import com.jpishimwe.yatta.ui.designsystem.YattaBottomSheet
 import com.jpishimwe.yatta.ui.designsystem.YattaField
@@ -53,8 +54,9 @@ fun MetadataMatchSheetContent(
     onEvent: (MetadataMatchEvent) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    anchor: ModalAnchor? = null,
 ) {
-    YattaBottomSheet(onDismiss = onDismiss, modifier = modifier) {
+    YattaBottomSheet(onDismiss = onDismiss, modifier = modifier, anchor = anchor) {
         Column(modifier = Modifier.fillMaxWidth().fillMaxHeight(0.92f)) {
             Row(
                 modifier =

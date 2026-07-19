@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jpishimwe.yatta.model.ComicWithProgress
+import com.jpishimwe.yatta.ui.designsystem.ModalAnchor
 import com.jpishimwe.yatta.ui.metadata.MetadataMatchSheetContent
 import com.jpishimwe.yatta.ui.metadata.rememberMatchMode
 
@@ -29,6 +30,7 @@ fun SeriesDetailScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var findMetadata by remember { mutableStateOf(false) }
+    var findMetadataAnchor by remember { mutableStateOf<ModalAnchor?>(null) }
 
     // Hoisted here because the flow is two surfaces over one ViewModel: the search sheet below, and
     // match mode on the grid inside the content. Neither can own it.
@@ -46,7 +48,10 @@ fun SeriesDetailScreen(
         onBack = onBack,
         paletteCache = viewModel.paletteCache,
         match = match,
-        onFindMetadata = { findMetadata = true },
+        onFindMetadata = { anchor ->
+            findMetadataAnchor = anchor
+            findMetadata = true
+        },
         modifier = modifier,
     )
 
@@ -55,6 +60,7 @@ fun SeriesDetailScreen(
             uiState = search,
             onEvent = match.onEvent,
             onDismiss = match.onExit,
+            anchor = findMetadataAnchor,
         )
     }
 }

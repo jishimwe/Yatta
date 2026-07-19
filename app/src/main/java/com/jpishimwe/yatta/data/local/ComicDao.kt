@@ -29,6 +29,11 @@ data class ComicWithProgressData(
     @ColumnInfo(name = "rp_last_read") val progressLastReadAt: Long?,
 )
 
+data class ComicLockedFieldsRow(
+    @ColumnInfo(name = "id") val comicId: Long,
+    @ColumnInfo(name = "locked_fields") val lockedFields: String,
+)
+
 @Dao
 interface ComicDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
@@ -122,6 +127,12 @@ interface ComicDao {
         comicId: Long,
         lockedFields: String,
     )
+
+    /** One query for every comic's locks under a series (match-review-diff plan) — the match review
+     * grid needs this per volume, and N individual [getLockedFields] round-trips would be an
+     * N+1 pattern for a batch that can run to dozens of volumes. */
+    @Query("SELECT id, locked_fields FROM comics WHERE series_id = :seriesId")
+    suspend fun getLockedFieldsForSeries(seriesId: Long): List<ComicLockedFieldsRow>
 
     @Query("SELECT * FROM comics WHERE series_id = :seriesId ORDER BY issue_number ASC, title ASC")
     fun getComicsForSeries(seriesId: Long): Flow<List<ComicEntity>>

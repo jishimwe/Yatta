@@ -1,55 +1,128 @@
 package com.jpishimwe.yatta.ui.designsystem
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import dev.chrisbanes.haze.HazeState
 
 /**
- * The open-modal state behind [GlassModalHost] (D1/§4a) — one slot each for the current sheet and
- * dialog. Independent slots rather than a single stack: a sheet and a dialog can be open at once
- * (`ManageLibrariesSheet`'s remove confirmation sits *over* the still-open sheet), and nesting two
- * of the same kind is not a case this app has.
+ * One open modal, in registration order. [key] identifies the call site that pushed it (a
+ * `remember { Any() }` token owned by [YattaBottomSheet]/[YattaDialog]) so a recomposing caller
+ * updates its own entry in place instead of pushing a duplicate. [content] receives whether this
+ * entry is currently the topmost one — [GlassSheet]/[GlassDialog] use it to decide whether *they*
+ * draw a scrim and enable their own `PredictiveBackHandler` (anchored-modals plan, Stage 1).
+ */
+@Stable
+class ModalStackEntry internal constructor(
+    val key: Any,
+    val content: @Composable (isTopmost: Boolean) -> Unit,
+)
+
+/**
+ * The open-modal state behind [GlassModalHost] (D1/§4a; stack fix: anchored-modals plan Stage 1) —
+ * an ordered stack rather than one slot each for a sheet and a dialog. A dialog opened from within
+ * an open sheet (`ManageLibrariesSheet`'s remove confirmation) now lands *on* the stack instead of
+ * beside it: only the topmost entry draws a scrim and enables its `PredictiveBackHandler`, so two
+ * scrims never compound and Back always resolves to the entry the user is actually looking at.
  *
  * [hazeState] is created once by [GlassModalHost] and shared by every [GlassSheet]/[GlassDialog] it
  * shows, so they all blur the same tagged backdrop.
  *
  * [YattaBottomSheet]/[YattaActionSheet]/[YattaDialog] are the callers that populate this — they
- * register their content via [showSheet]/[showDialog] instead of opening a platform window, which is
- * what makes every existing call site inherit the host without changing its own signature.
+ * register their content via [push] instead of opening a platform window, which is what makes every
+ * existing call site inherit the host without changing its own signature.
  */
 @Stable
 class GlassModalController internal constructor(
     val hazeState: HazeState,
 ) {
-    var sheet by mutableStateOf<(@Composable () -> Unit)?>(null)
-        private set
+    private val entries = mutableStateListOf<ModalStackEntry>()
+    private val anchors = mutableStateMapOf<Any, Rect>()
 
-    var dialog by mutableStateOf<(@Composable () -> Unit)?>(null)
-        private set
+    val stack: List<ModalStackEntry> get() = entries
 
     val isModalOpen: Boolean
-        get() = sheet != null || dialog != null
+        get() = entries.isNotEmpty()
 
-    fun showSheet(content: @Composable () -> Unit) {
-        sheet = content
+    /** Adds [key]'s entry, or replaces its content in place (same stack position) if already open. */
+    fun push(
+        key: Any,
+        content: @Composable (isTopmost: Boolean) -> Unit,
+    ) {
+        val index = entries.indexOfFirst { it.key == key }
+        val entry = ModalStackEntry(key, content)
+        if (index >= 0) {
+            entries[index] = entry
+        } else {
+            entries.add(entry)
+        }
     }
 
-    fun dismissSheet() {
-        sheet = null
+    /** Removes [key]'s entry, wherever it sits in the stack. */
+    fun dismiss(key: Any) {
+        entries.removeAll { it.key == key }
     }
 
-    fun showDialog(content: @Composable () -> Unit) {
-        dialog = content
+    /** Removes only the topmost entry — a no-op on an empty stack. */
+    fun dismissTopmost() {
+        if (entries.isNotEmpty()) entries.removeAt(entries.lastIndex)
     }
 
-    fun dismissDialog() {
-        dialog = null
+    /** Empties the whole stack. */
+    fun clear() {
+        entries.clear()
     }
+
+    /**
+     * Records [key]'s current window bounds — called continuously by [Modifier.modalAnchor] while
+     * the anchored composable stays on screen, *not* only at press time. A caller opening a modal
+     * reads the latest value back via [anchorFor] at the moment it decides to open, which is what
+     * "captured at press time" (anchored-modals plan Stage 2) means in practice: this map is just
+     * the source that snapshot is taken from.
+     */
+    fun reportAnchor(
+        key: Any,
+        bounds: Rect,
+    ) {
+        anchors[key] = bounds
+    }
+
+    /** Forgets [key]'s bounds — called when the reporting composable leaves composition. */
+    fun clearAnchor(key: Any) {
+        anchors.remove(key)
+    }
+
+    /** The latest bounds reported for [key], or null if nothing has reported one (yet, or ever). */
+    fun anchorFor(key: Any): ModalAnchor? = anchors[key]?.let(::ModalAnchor)
 }
+
+/**
+ * Reports this composable's window bounds to the installed [GlassModalController], keyed by [key]
+ * so a recomposing list row updates its own entry instead of accumulating stale duplicates
+ * (anchored-modals plan, Stage 2). Bounds are tracked continuously while composed; nothing here
+ * decides when an anchor is "used" — that's [GlassModalController.anchorFor], read imperatively by
+ * a caller at the moment it opens a modal.
+ *
+ * `clipBounds = false`: a row scrolled partly off-screen should report its true (possibly
+ * off-window) bounds, not ones already clamped to the visible viewport — [AnchoredPlacement.solve]
+ * is what decides how to handle an off-screen anchor, not this modifier.
+ */
+fun Modifier.modalAnchor(key: Any): Modifier =
+    composed {
+        val controller = requireGlassModalController()
+        DisposableEffect(controller, key) { onDispose { controller.clearAnchor(key) } }
+        onGloballyPositioned { coordinates ->
+            controller.reportAnchor(key, coordinates.boundsInWindow(clipBounds = false))
+        }
+    }
 
 val LocalGlassModalController = staticCompositionLocalOf<GlassModalController?> { null }
 

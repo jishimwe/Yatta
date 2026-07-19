@@ -12,33 +12,23 @@ import com.jpishimwe.yatta.data.metadata.write.MetadataWriteResult
 import com.jpishimwe.yatta.data.metadata.write.MetadataWriter
 import com.jpishimwe.yatta.data.scan.ConvertComicWorker
 import com.jpishimwe.yatta.data.scan.SafPermissions
-import com.jpishimwe.yatta.di.IoDispatcher
+import com.jpishimwe.yatta.domain.comic.ComicDetail
+import com.jpishimwe.yatta.domain.comic.ComicDetailLoader
 import com.jpishimwe.yatta.model.Comic
 import com.jpishimwe.yatta.model.ComicMetadata
-import com.jpishimwe.yatta.model.ComicWithProgress
 import com.jpishimwe.yatta.model.MetadataField
 import com.jpishimwe.yatta.model.ReadingDirection
-import com.jpishimwe.yatta.model.SeriesMetadata
 import com.jpishimwe.yatta.model.serializeLockedFields
-import com.jpishimwe.yatta.model.toLockedFields
-import com.jpishimwe.yatta.reader.ArchiveFormat
-import com.jpishimwe.yatta.reader.ComicSourceFactory
-import com.jpishimwe.yatta.reader.archiveFormatFromMagic
 import com.jpishimwe.yatta.ui.designsystem.CoverPaletteCache
-import com.jpishimwe.yatta.ui.library.toComicInput
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.Json
 
 /**
  * Backs the combined comic sheet (D2) — evolved from the retired `MetadataEditViewModel`, whose
@@ -47,10 +37,11 @@ import kotlinx.serialization.json.Json
  * read/unread, set-as-series-cover, convert — so the sheet is self-sufficient from just [comicId]
  * (needed for stage 6's reader entry point, which has no `SeriesDetailViewModel` to borrow them from).
  *
- * [LibraryRepository.getComicWithProgressById] stays subscribed for the sheet's lifetime (not a
- * one-shot `.first()`) so a mark-read/unread tap reflects immediately without a dismiss/reopen; the
- * metadata/series-name/convertible-format checks are one-shot IO, loaded once on first arrival, and
- * never repeated by a later `cwp`-only emission (which would otherwise clobber in-progress edits).
+ * [ComicDetailLoader.observe] stays subscribed for the sheet's lifetime (not a one-shot `.first()`)
+ * so a mark-read/unread tap reflects immediately without a dismiss/reopen; the
+ * metadata/series-name/convertible-format/locks/fetched-json loads are one-shot IO, loaded once on
+ * first arrival, and never repeated by a later `cwp`-only emission (which would otherwise clobber
+ * in-progress edits) — see [ComicDetailLoader]'s own doc for how the tier split makes that guarantee.
  */
 @HiltViewModel(assistedFactory = ComicSheetViewModel.Factory::class)
 class ComicSheetViewModel
@@ -58,13 +49,12 @@ class ComicSheetViewModel
     constructor(
         @Assisted private val comicId: Long,
         private val libraryRepository: LibraryRepository,
-        private val comicSourceFactory: ComicSourceFactory,
+        private val comicDetailLoader: ComicDetailLoader,
         private val metadataWriter: MetadataWriter,
         private val scanRepository: ScanRepository,
         private val workManager: WorkManager,
         val paletteCache: CoverPaletteCache,
         @ApplicationContext private val context: Context,
-        @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     ) : ViewModel() {
         @AssistedFactory
         interface Factory {
@@ -83,14 +73,16 @@ class ComicSheetViewModel
 
         init {
             viewModelScope.launch {
-                libraryRepository.getComicWithProgressById(comicId).collect { cwp ->
-                    if (cwp == null) {
+                comicDetailLoader.observe(comicId).collect { detail ->
+                    if (detail == null) {
                         _uiState.value = ComicSheetUiState.Error
                         return@collect
                     }
                     when (val current = _uiState.value) {
-                        is ComicSheetUiState.Loaded -> _uiState.value = current.copy(cwp = cwp)
-                        else -> loadDetails(cwp)
+                        is ComicSheetUiState.Loaded ->
+                            _uiState.value =
+                                current.copy(cwp = detail.cwp)
+                        else -> loadDetails(detail)
                     }
                 }
             }
@@ -112,39 +104,18 @@ class ComicSheetViewModel
             }
         }
 
-        private suspend fun loadDetails(cwp: ComicWithProgress) {
-            val seriesName =
-                runCatching {
-                    libraryRepository.getSeriesById(cwp.comic.seriesId).first()?.name
-                }.getOrNull() ?: cwp.comic.seriesName
-            val metadata = loadMetadata(cwp)
-            loadedMetadata = metadata
-            val isConvertible = withContext(ioDispatcher) { isConvertibleByMagic(cwp) }
-            val lockedFields =
-                runCatching { libraryRepository.getLockedFields(cwp.comic.id) }
-                    .getOrNull()
-                    .orEmpty()
-                    .toLockedFields()
-            val fetchedSeries =
-                runCatching { libraryRepository.getFetchedJson(cwp.comic.seriesId) }
-                    .getOrNull()
-                    ?.let { json ->
-                        runCatching {
-                            Json.decodeFromString(
-                                SeriesMetadata.serializer(),
-                                json,
-                            )
-                        }.getOrNull()
-                    }
+        private suspend fun loadDetails(detail: ComicDetail) {
+            val fileDetail = comicDetailLoader.loadFile(detail.cwp.comic)
+            loadedMetadata = fileDetail.metadata
             _uiState.value =
                 ComicSheetUiState.Loaded(
-                    cwp = cwp,
-                    seriesName = seriesName,
-                    metadata = metadata,
-                    isConvertible = isConvertible,
-                    form = buildForm(cwp.comic, metadata, seriesName),
-                    lockedFields = lockedFields,
-                    fetchedValues = fetchedFieldValues(fetchedSeries),
+                    cwp = detail.cwp,
+                    seriesName = detail.seriesName,
+                    metadata = fileDetail.metadata,
+                    isConvertible = fileDetail.isConvertible,
+                    form = buildForm(detail.cwp.comic, fileDetail.metadata, detail.seriesName),
+                    lockedFields = detail.lockedFields,
+                    fetchedValues = detail.fetchedValues,
                 )
         }
 
@@ -166,32 +137,6 @@ class ComicSheetViewModel
                 year = existing?.year?.toString().orEmpty(),
                 readingDirection = existing?.readingDirection,
             )
-
-        private suspend fun loadMetadata(cwp: ComicWithProgress): ComicMetadata? =
-            runCatching {
-                withContext(ioDispatcher) {
-                    val source = comicSourceFactory.open(cwp.toComicInput())
-                    val metadata = source.metadata()
-                    source.close()
-                    metadata
-                }
-            }.getOrNull()
-
-        private fun isConvertibleByMagic(cwp: ComicWithProgress): Boolean {
-            if (cwp.comic.format !in CONVERTIBLE_FORMATS) return false
-            // TAR has no reliable magic bytes — archiveFormatFromMagic never returns Tar. Trust the
-            // DB format field instead, mirroring SeriesDetailViewModel.
-            if (cwp.comic.format == "CBT") return true
-            val uri = Uri.parse(cwp.comic.fileUri)
-            val magic =
-                runCatching {
-                    context.contentResolver.openInputStream(uri)?.use { it.readNBytes(8) }
-                }.getOrNull() ?: return false
-            return when (archiveFormatFromMagic(magic)) {
-                ArchiveFormat.Rar, ArchiveFormat.SevenZip -> true
-                else -> false
-            }
-        }
 
         private fun loaded() = _uiState.value as? ComicSheetUiState.Loaded
 
@@ -376,9 +321,5 @@ class ComicSheetViewModel
             // Reuse the single unique "library_scan" work (deduped + visible) rather than stacking
             // an invisible parallel full-library scan on every save.
             scanRepository.startScan(library.id, library.rootUri)
-        }
-
-        private companion object {
-            val CONVERTIBLE_FORMATS = setOf("CBR", "CB7", "CBT")
         }
     }

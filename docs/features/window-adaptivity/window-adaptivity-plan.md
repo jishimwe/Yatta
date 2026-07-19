@@ -1,10 +1,10 @@
 ---
 type: plan
 feature: window-adaptivity
-status: planned
+status: in-progress
 tags:
   - type/plan
-  - status/planned
+  - status/in-progress
   - feature/window-adaptivity
 ---
 
@@ -29,6 +29,16 @@ spec), and §10 (the Tab S11 device matrix QA bar). The Phase 4 bullets themselv
 > ([[reader-immersion-design]], [[page-thumbnails-design]]). The main plan doc still marks 3.5
 > "🔜 in progress" and Phase 4 "⬜ Next"; flipping those markers is a one-line edit that can ride
 > with this work. This is the next phase.
+
+> **Status note (2026-07-18):** Task 0 + Pillar A shipped 2026-07-15/16 and were device-verified
+> 2026-07-18 — `configChanges` resize survival, window-width-driven spread ⇄ single default (replacing
+> the orientation check this doc originally targeted), and reading-mode pin only on an explicit user
+> pick (Room `v2 → v3`). No design doc has been written for this slice yet. **Pillar B below is stale**:
+> it's written against the old nav model, where the reader was a `NavHost` destination — the reader is
+> now an `AnimatedContent` overlay above the still-composed library/series screen (landed in the
+> motion-grounding pass), and the `RECENTLY_ADDED`/`PAGES` destinations added since aren't accounted for
+> in the two-pane scaffold below. Refresh this section before starting Pillar B. Pillars C/D-remainder
+> are unaffected and still apply as written.
 
 ## Context
 

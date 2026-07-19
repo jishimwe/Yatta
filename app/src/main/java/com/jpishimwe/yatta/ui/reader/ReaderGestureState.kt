@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.jpishimwe.yatta.ui.designsystem.ModalAnchor
 import com.jpishimwe.yatta.ui.designsystem.Motion
 
 /**
@@ -53,6 +54,9 @@ class ReaderGestureState(
 
     /** Non-null while the page-actions sheet is open; contains the index of the long-pressed page. */
     val pageActionsIndex: MutableState<Int?> = mutableStateOf(null)
+
+    /** The anchor the sheet opened with — the touch point or the chrome overflow button's bounds. */
+    val pageActionsAnchor: MutableState<ModalAnchor?> = mutableStateOf(null)
 
     /**
      * Sets dismiss/grid progress from a vertical drag. [netFraction] is the **cumulative** signed
@@ -139,12 +143,17 @@ class ReaderGestureState(
         }
     }
 
-    fun showPageActions(index: Int) {
+    fun showPageActions(
+        index: Int,
+        anchor: ModalAnchor? = null,
+    ) {
         pageActionsIndex.value = index
+        pageActionsAnchor.value = anchor
     }
 
     fun hidePageActions() {
         pageActionsIndex.value = null
+        pageActionsAnchor.value = null
     }
 
     companion object {

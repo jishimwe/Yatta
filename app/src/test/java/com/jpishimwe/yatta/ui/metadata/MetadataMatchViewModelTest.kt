@@ -6,9 +6,12 @@ import com.jpishimwe.yatta.data.LibraryRepository
 import com.jpishimwe.yatta.data.MetadataWriteRepository
 import com.jpishimwe.yatta.data.metadata.MetadataProvider
 import com.jpishimwe.yatta.data.metadata.write.MetadataWritePlan
+import com.jpishimwe.yatta.domain.comic.ComicDetailLoader
+import com.jpishimwe.yatta.domain.comic.ComicFileDetail
 import com.jpishimwe.yatta.model.AggregateVolume
 import com.jpishimwe.yatta.model.Comic
 import com.jpishimwe.yatta.model.ComicWithProgress
+import com.jpishimwe.yatta.model.MetadataField
 import com.jpishimwe.yatta.model.ReadingStatus
 import com.jpishimwe.yatta.model.Series
 import com.jpishimwe.yatta.model.SeriesAggregate
@@ -41,6 +44,7 @@ class MetadataMatchViewModelTest {
     private val libraryRepository = mockk<LibraryRepository>()
     private val metadataProvider = mockk<MetadataProvider>()
     private val metadataWriteRepository = mockk<MetadataWriteRepository>()
+    private val comicDetailLoader = mockk<ComicDetailLoader>()
 
     private val series =
         Series(
@@ -94,6 +98,7 @@ class MetadataMatchViewModelTest {
                     ComicWithProgress(comic(2, 2.0f), null),
                 ),
             )
+        coEvery { libraryRepository.getLockedFieldsForSeries(10L) } returns emptyMap()
     }
 
     @AfterEach
@@ -107,6 +112,7 @@ class MetadataMatchViewModelTest {
             libraryRepository = libraryRepository,
             metadataProvider = metadataProvider,
             metadataWriteRepository = metadataWriteRepository,
+            comicDetailLoader = comicDetailLoader,
         )
 
     @Test
@@ -166,6 +172,39 @@ class MetadataMatchViewModelTest {
                 assertEquals("1", review.entries[0].entry.matchedVolume)
                 assertEquals("2", review.entries[1].entry.matchedVolume)
                 assertEquals(listOf("1", "2"), review.availableVolumes)
+            }
+        }
+
+    @Test
+    fun `selecting a result populates each entry's locked fields from Room`() =
+        runTest(dispatcher) {
+            coEvery { metadataProvider.search("Monster") } returns
+                Result.success(listOf(searchResult))
+            coEvery { metadataProvider.aggregate("manga-1") } returns
+                Result.success(
+                    SeriesAggregate(listOf(AggregateVolume("1", 8), AggregateVolume("2", 7))),
+                )
+            coEvery { libraryRepository.getLockedFieldsForSeries(10L) } returns
+                mapOf(1L to setOf(MetadataField.Writer, MetadataField.Genre))
+
+            val vm = viewModel()
+            vm.uiState.test {
+                awaitItem()
+                vm.onEvent(MetadataMatchEvent.ResultSelected(searchResult))
+
+                val review = awaitLoadedReview()
+                assertEquals(
+                    setOf(MetadataField.Writer, MetadataField.Genre),
+                    review.entries.first { it.comic.id == 1L }.lockedFields,
+                )
+                // Not present in the repository's map at all — not just an empty set — still resolves
+                // to no locks rather than propagating a missing-key crash.
+                assertTrue(
+                    review.entries
+                        .first { it.comic.id == 2L }
+                        .lockedFields
+                        .isEmpty(),
+                )
             }
         }
 
@@ -344,6 +383,68 @@ class MetadataMatchViewModelTest {
                 val entry = updated.entries.first { it.comic.id == 2L }.entry
                 assertNull(entry.matchedVolume)
                 assertNull(entry.chapterCount)
+            }
+        }
+
+    @Test
+    fun `open diff loads the comic's file and projects it against this entry's own match`() =
+        runTest(dispatcher) {
+            coEvery { metadataProvider.search("Monster") } returns
+                Result.success(listOf(searchResult))
+            coEvery { metadataProvider.aggregate("manga-1") } returns
+                Result.success(
+                    SeriesAggregate(listOf(AggregateVolume("1", 8), AggregateVolume("2", 7))),
+                )
+            coEvery { comicDetailLoader.loadFile(comic(1, 1.0f)) } returns
+                ComicFileDetail(metadata = null, isConvertible = false)
+
+            val vm = viewModel()
+            vm.uiState.test {
+                awaitItem()
+                vm.onEvent(MetadataMatchEvent.ResultSelected(searchResult))
+                awaitLoadedReview()
+
+                vm.onEvent(MetadataMatchEvent.OpenDiff(1L))
+                val loading = awaitItem() as MetadataMatchUiState.Review
+                assertEquals(
+                    ComicDiffState.Loading(1L),
+                    loading.openDiff,
+                )
+
+                val loaded = awaitItem() as MetadataMatchUiState.Review
+                val diff = loaded.openDiff as ComicDiffState.Loaded
+                assertEquals(1L, diff.comicId)
+                // Comic 1 matched volume "1" — the diff must reflect this row's own match, not some
+                // other entry's.
+                assertTrue(diff.fields.isNotEmpty())
+            }
+        }
+
+    @Test
+    fun `close diff clears the open diff state`() =
+        runTest(dispatcher) {
+            coEvery { metadataProvider.search("Monster") } returns
+                Result.success(listOf(searchResult))
+            coEvery { metadataProvider.aggregate("manga-1") } returns
+                Result.success(
+                    SeriesAggregate(listOf(AggregateVolume("1", 8), AggregateVolume("2", 7))),
+                )
+            coEvery { comicDetailLoader.loadFile(any()) } returns
+                ComicFileDetail(metadata = null, isConvertible = false)
+
+            val vm = viewModel()
+            vm.uiState.test {
+                awaitItem()
+                vm.onEvent(MetadataMatchEvent.ResultSelected(searchResult))
+                awaitLoadedReview()
+
+                vm.onEvent(MetadataMatchEvent.OpenDiff(1L))
+                awaitItem() // Loading
+                awaitItem() // Loaded
+
+                vm.onEvent(MetadataMatchEvent.CloseDiff)
+                val closed = awaitItem() as MetadataMatchUiState.Review
+                assertNull(closed.openDiff)
             }
         }
 

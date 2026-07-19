@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -61,6 +62,12 @@ sealed interface CoverPrimaryAction {
     data class Grid(
         val onClick: () -> Unit,
     ) : CoverPrimaryAction
+
+    /** Match mode's per-volume diff (match-review-diff plan Stage 3) — the only other caller of this
+     * slot; series/grid cards never combine with match mode. */
+    data class Info(
+        val onClick: () -> Unit,
+    ) : CoverPrimaryAction
 }
 
 /**
@@ -96,6 +103,7 @@ fun CoverCard(
     progressColor: Color? = null,
     completed: Boolean = false,
     badgeLabel: String? = null,
+    badgeIcon: ImageVector? = null,
     primaryAction: CoverPrimaryAction? = null,
     selection: CoverSelection? = null,
     selectionDescription: String? = null,
@@ -161,6 +169,7 @@ fun CoverCard(
             if (badgeLabel != null) {
                 CoverBadge(
                     label = badgeLabel,
+                    icon = badgeIcon,
                     modifier =
                         Modifier
                             .align(Alignment.TopStart)
@@ -191,6 +200,16 @@ fun CoverCard(
                     CoverActionButton(
                         icon = YattaIcons.Grid,
                         contentDescription = stringResource(R.string.reader_page_grid_open),
+                        containerColor = Color.Black.copy(alpha = 0.6f),
+                        iconColor = Color.White,
+                        onClick = primaryAction.onClick,
+                        modifier = Modifier.align(Alignment.BottomEnd).padding(Spacing.sm),
+                    )
+
+                is CoverPrimaryAction.Info ->
+                    CoverActionButton(
+                        icon = YattaIcons.Info,
+                        contentDescription = stringResource(R.string.metadata_match_diff_open_desc),
                         containerColor = Color.Black.copy(alpha = 0.6f),
                         iconColor = Color.White,
                         onClick = primaryAction.onClick,

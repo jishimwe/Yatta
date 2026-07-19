@@ -22,6 +22,10 @@ data class SeriesWithStats(
     @ColumnInfo(name = "completed_count") val completedCount: Int,
     val summary: String?,
     val status: String?,
+    /** `fetched_json IS NOT NULL` — whether a MangaDex match has ever been confirmed for this
+     * series (match-review-diff plan Stage 4). No timestamp: the column stores only the last
+     * fetch's payload, not when it happened. */
+    val matched: Boolean,
 )
 
 @Dao
@@ -44,7 +48,7 @@ interface SeriesDao {
     @Query(
         """
         SELECT s.id, s.library_id, s.name, s.name_key, s.reading_direction, s.cover_comic_id,
-               s.summary, s.status,
+               s.summary, s.status, (s.fetched_json IS NOT NULL) AS matched,
                COALESCE(
                  (SELECT ic.cover_thumb_path
                     FROM comics ic
@@ -80,7 +84,7 @@ interface SeriesDao {
     @Query(
         """
         SELECT s.id, s.library_id, s.name, s.name_key, s.reading_direction, s.cover_comic_id,
-               s.summary, s.status,
+               s.summary, s.status, (s.fetched_json IS NOT NULL) AS matched,
                COALESCE(
                  (SELECT ic.cover_thumb_path
                     FROM comics ic
@@ -109,7 +113,7 @@ interface SeriesDao {
     @Query(
         """
         SELECT s.id, s.library_id, s.name, s.name_key, s.reading_direction, s.cover_comic_id,
-               s.summary, s.status,
+               s.summary, s.status, (s.fetched_json IS NOT NULL) AS matched,
                COALESCE(
                  (SELECT ic.cover_thumb_path
                     FROM comics ic
@@ -137,7 +141,7 @@ interface SeriesDao {
     @Query(
         """
         SELECT s.id, s.library_id, s.name, s.name_key, s.reading_direction, s.cover_comic_id,
-               s.summary, s.status,
+               s.summary, s.status, (s.fetched_json IS NOT NULL) AS matched,
                COALESCE(
                  (SELECT ic.cover_thumb_path
                     FROM comics ic

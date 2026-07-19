@@ -6,6 +6,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.jpishimwe.yatta.ui.designsystem.ModalAnchor
 import com.jpishimwe.yatta.ui.designsystem.YattaBottomSheet
 import com.jpishimwe.yatta.ui.designsystem.rememberCoverSeedColor
 import com.jpishimwe.yatta.ui.designsystem.rememberScopedViewModelStoreOwner
@@ -16,12 +17,16 @@ import com.jpishimwe.yatta.ui.designsystem.rememberScopedViewModelStoreOwner
  * never pushed as a nav destination — matching `CoverActionsSheet`/`ManageLibrariesSheet`. The
  * ViewModel is assisted-injected on [comicId] and lives in a
  * [rememberScopedViewModelStoreOwner]-scoped store so every open gets a fresh instance.
+ *
+ * [anchor] is the pressed cover's (or reader row's) bounds, captured by the caller at open time —
+ * see [com.jpishimwe.yatta.ui.designsystem.modalAnchor] (anchored-modals plan, Stage 4).
  */
 @Composable
 fun ComicSheet(
     comicId: Long,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    anchor: ModalAnchor? = null,
 ) {
     val owner = rememberScopedViewModelStoreOwner(comicId)
     val viewModel =
@@ -45,6 +50,7 @@ fun ComicSheet(
         onDismiss = onDismiss,
         modifier = modifier,
         seedColor = if (seedColor != Color.Transparent) seedColor else null,
+        anchor = anchor,
     ) {
         ComicSheetContent(
             uiState = uiState,

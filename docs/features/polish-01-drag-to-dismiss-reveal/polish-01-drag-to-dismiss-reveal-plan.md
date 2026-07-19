@@ -1,10 +1,10 @@
 ---
 type: plan
 feature: polish-01-drag-to-dismiss-reveal
-status: planned
+status: complete
 tags:
   - type/plan
-  - status/planned
+  - status/complete
   - feature/polish-01-drag-to-dismiss-reveal
   - polish-backlog
 ---
@@ -12,6 +12,20 @@ tags:
 # Polish 01 — Drag-to-Dismiss Reveal - Plan
 
 > Polish backlog item (§12 → Reader). Captured 2026-06-28 during the reader-gestures work.
+>
+> **✅ Resolved 2026-07-17, as a byproduct of the motion-grounding pass (commit `460e824`,
+> [[motion-grounding-design]]), not a dedicated implementation session.** `YattaNavHost.kt` no longer
+> has a sibling `READER` `composable` destination — the reader is presented as an `AnimatedContent`
+> overlay (`activeReaderInput`) inside the same root `SharedTransitionLayout` as the library/series
+> `NavHost`, i.e. exactly **Option A** recommended below. The library/series screen underneath stays
+> composed the whole time. `ReaderScreenContent.kt`'s outer `Box` now `drawBehind { drawRect(Color
+> .Black.copy(alpha = 1f - gestureState.exitProgress)) }` around the page surface's drag
+> `graphicsLayer` — as `exitProgress` rises (drag or predictive back), the black backdrop fades out
+> and the real library/series screen composed beneath shows through, replacing the abandoned
+> surface-toned/lifted-card stand-in (confirmed gone from the codebase). Code-confirmed; the
+> per-window-config manual sweep (Task 5) has not been separately re-run against this specific
+> checklist, but the underlying mechanism is the same one already shipped and used app-wide for every
+> route/overlay transition.
 
 ## Context
 

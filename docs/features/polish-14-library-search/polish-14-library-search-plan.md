@@ -1,10 +1,10 @@
 ---
 type: plan
 feature: polish-14-library-search
-status: in-progress
+status: complete
 tags:
   - type/plan
-  - status/in-progress
+  - status/complete
   - feature/polish-14-library-search
   - polish-backlog
 ---
@@ -25,6 +25,10 @@ tags:
 > query is pushed one-way to the VM via `snapshotFlow { state.text }` for filtering (`matchCount`
 > stays async — a frame-late chip is invisible). Verified on device: slow per-character typing now
 > holds exactly `dude`, count chip renders. Build/lint/test green.
+>
+> **✅ Shipped 2026-07-18:** full manual verification pass completed on device — morph, live filter
+> + count chip, clear, `ImeAction.Search`, back-closes-search, Empty-state search, and the flat-glass
+> material match all confirmed. See [[polish-14-library-search-design]] for the as-built writeup.
 
 # Library Search — Glass Morph — Plan
 

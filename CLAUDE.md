@@ -217,10 +217,14 @@ Before marking any work complete:
 
 ## Current Status
 
-- **Phase**: Polish backlog (§12 of the plan) — wave 1 shipped 2026-07-01/02; Phase 4 (window
-  adaptivity) is the next full phase. Phase 6's code/CI is implemented; a handful of
-  secret-bearing/device-bound steps are still the user's to run (see [[ship-to-device-design]]).
-- **Done**: Phase 0 foundations, Phase 1 reader engine (CBZ/Folder/PDF, spreads, webtoon, fit modes, resume), Phase 2 library (Room DB, background scan worker, series-grouped cover grid, series detail, ComicInfo.xml parsing, cover thumbnails), Phase 3 design & motion (Bricolage Grotesque, brand palette, design-system tokens, cover-driven palette theming, CoverCard home rails, SharedTransitionLayout cover→reader transition, Haze glass reader chrome, reduced-motion/high-contrast accessibility), Library Redesign (HeroCarousel with crossfading blurred backdrop + auto-advance, Hanken Grotesk dual-typeface, overlay-title covers, pinned cluster FAB, selectHeroContent/selectFeaturedComic selectors, series detail HeroBackdrop header), Reader Immersion (ImmersiveReaderEffect true fullscreen + cutout melt, BoundaryOverpull series-continuity over-pull with peek panel, PageSelector expandable thumbnail grid replacing bare slider, selectAdjacentComics pure neighbour lookup, spread-slider calibration fix via leadPageForSlot, webtoon/continuous page reporting), Reader Gestures (drag-down-to-dismiss with graphicsLayer + PredictiveBackHandler, drag-up page grid via Initial-pass cross-axis detector, long-press page-actions sheet with Share/Info/SetAsCover/Bookmark-stub, CoverThumbnailExtractor pageIndex param, FileProvider share pipeline), Page Thumbnails v2 fix (ComicSource.pageThumbnail contract, direct small-bitmap PDF render eliminating OOM, downscaleStreamToJpeg two-pass stream decode, PageThumbnailStore generate-closure + AtomicLong O(1) eviction counter, ReaderViewModel reading-cache pollution removed, grid heightIn cap, comicKey produceState re-keying), Archive Formats Phase 5a (CBR/CB7/CBT via `RarComicSource`/`SevenZipComicSource`/`TarComicSource`, `ConvertComicWorker` repack-to-CBZ — see [[archive-formats-design]]), Ship-to-Device Phase 6 (release keystore wiring with a release-scoped fail-loud gate, R8 + resource shrinking with verified keep rules, `:baselineprofile` Macrobenchmark module, tag-triggered `release.yml` CI workflow, follow-on release-automation script + v1.0.1 versioning — see [[ship-to-device-design]]), Reader Tracker (cover-seeded `PageTracker` scrub bar — numerals row, hairline rail, scrub card, RTL/webtoon-aware — plus `CoverSeedColor` reader theming — see [[reader-tracker-plan]]), Polish wave 1 (cover resolution `COVER_THUMB_TARGET_PX = 960` + cache migration — see [[cover-resolution-design]]; `CoverBadge` volume/page-count + `CoverCheckBadge` read badges; series read affordances via CoverCard `primaryAction` + pure `selectReadTarget`; `SeriesPageGridScreen` with shared `PageThumbnailGrid` extracted from `PageSelector` + reader `startPage` nav; recently-added grouped by series via `selectRecentlyAddedSeries` + full-screen `RecentlyAddedScreen`; `ComicDisplayName` smart display titles — see the `polish-03`…`polish-06`/`polish-08` plans), Metadata Fetch (shipped standalone ahead of the rest of Phase 5 — MangaDex network client (Retrofit + kotlinx.serialization), `MetadataMatchScreen` search/match-review UI, lossless `CbzMetadataWriter` write-back (`ZipFile.copyRawEntries` + temp-then-replace via the shared `ArchiveWriteBack` helper), `MetadataWriteWorker` batch write-back with Room `v1→v2` migration + series rename/merge reconciliation, and a standalone `MetadataEditScreen` manual editor (later reworked into a sheet — see the
+- **Phase**: Polish backlog (§12 of the plan) — wave 1 shipped 2026-07-01/02, most of the rest closed
+  out 2026-07-18 (see Done below). Phase 4 (window adaptivity) is **in progress** — Task 0 + Pillar A
+  shipped and device-verified 2026-07-18; Pillars B/C/D remain, and Pillar B's plan is known-stale
+  against the current nav model and needs a refresh before work starts (see [[window-adaptivity-plan]]).
+  Phase 6 (ship-to-device) is **complete**: v1.0.4 shipped end-to-end through the CI/release pipeline
+  (keystore decode → signed build → apksigner → checksum → GitHub Release) on 2026-07-18 — the
+  secret-bearing/device-bound steps are done (see [[ship-to-device-design]], [[ci-release-design]]).
+- **Done**: Phase 0 foundations, Phase 1 reader engine (CBZ/Folder/PDF, spreads, webtoon, fit modes, resume), Phase 2 library (Room DB, background scan worker, series-grouped cover grid, series detail, ComicInfo.xml parsing, cover thumbnails), Phase 3 design & motion (Bricolage Grotesque, brand palette, design-system tokens, cover-driven palette theming, CoverCard home rails, SharedTransitionLayout cover→reader transition, Haze glass reader chrome, reduced-motion/high-contrast accessibility), Library Redesign (HeroCarousel with crossfading blurred backdrop + auto-advance, Hanken Grotesk dual-typeface, overlay-title covers, pinned cluster FAB, selectHeroContent/selectFeaturedComic selectors, series detail HeroBackdrop header), Reader Immersion (ImmersiveReaderEffect true fullscreen + cutout melt, BoundaryOverpull series-continuity over-pull with peek panel, PageSelector expandable thumbnail grid replacing bare slider, selectAdjacentComics pure neighbour lookup, spread-slider calibration fix via leadPageForSlot, webtoon/continuous page reporting), Reader Gestures (drag-down-to-dismiss with graphicsLayer + PredictiveBackHandler, drag-up page grid via Initial-pass cross-axis detector, long-press page-actions sheet with Share/Info/SetAsCover/Bookmark-stub, CoverThumbnailExtractor pageIndex param, FileProvider share pipeline), Page Thumbnails v2 fix (ComicSource.pageThumbnail contract, direct small-bitmap PDF render eliminating OOM, downscaleStreamToJpeg two-pass stream decode, PageThumbnailStore generate-closure + AtomicLong O(1) eviction counter, ReaderViewModel reading-cache pollution removed, grid heightIn cap, comicKey produceState re-keying), Archive Formats Phase 5a (CBR/CB7/CBT via `RarComicSource`/`SevenZipComicSource`/`TarComicSource`, `ConvertComicWorker` repack-to-CBZ — see [[archive-formats-design]]), Ship-to-Device Phase 6 (release keystore wiring with a release-scoped fail-loud gate, R8 + resource shrinking with verified keep rules, `:baselineprofile` Macrobenchmark module, tag-triggered `release.yml` CI workflow, follow-on release-automation script + v1.0.1 versioning; **complete** — v1.0.4 proved the pipeline end-to-end (keystore decode → signed build → apksigner → checksum → GitHub Release) on 2026-07-18 — see [[ship-to-device-design]]), Reader Tracker (cover-seeded `PageTracker` scrub bar — numerals row, hairline rail, scrub card, RTL/webtoon-aware — plus `CoverSeedColor` reader theming — see [[reader-tracker-plan]]), Polish wave 1 (cover resolution `COVER_THUMB_TARGET_PX = 960` + cache migration — see [[cover-resolution-design]]; `CoverBadge` volume/page-count + `CoverCheckBadge` read badges; series read affordances via CoverCard `primaryAction` + pure `selectReadTarget`; `SeriesPageGridScreen` with shared `PageThumbnailGrid` extracted from `PageSelector` + reader `startPage` nav; recently-added grouped by series via `selectRecentlyAddedSeries` + full-screen `RecentlyAddedScreen`; `ComicDisplayName` smart display titles — see the `polish-03`…`polish-06`/`polish-08` plans), Metadata Fetch (shipped standalone ahead of the rest of Phase 5 — MangaDex network client (Retrofit + kotlinx.serialization), `MetadataMatchScreen` search/match-review UI, lossless `CbzMetadataWriter` write-back (`ZipFile.copyRawEntries` + temp-then-replace via the shared `ArchiveWriteBack` helper), `MetadataWriteWorker` batch write-back with Room `v1→v2` migration + series rename/merge reconciliation, and a standalone `MetadataEditScreen` manual editor (later reworked into a sheet — see the
   Metadata Edit Sheet entry below) — see [[metadata-fetch-design]]), Cover Layout
   Revisit (fresh-pass `CoverCard` overlay-slot contract — `CoverTitleStyle` Caption/Overlay,
   sealed `CoverPrimaryAction` Read/Grid replacing the old boolean/lambda params, `YattaShapes.action`
@@ -245,7 +249,21 @@ Before marking any work complete:
   new reusable `rememberScopedViewModelStoreOwner` in `designsystem/` gives the sheet's ViewModel a
   fresh-per-open lifecycle (delegates `HasDefaultViewModelProviderFactory` to the screen's real owner
   so Hilt's DI graph still resolves) — see [[polish-13-metadata-edit-sheet-design]]; on-device manual
-  verification still outstanding, no emulator available in the implementing session), Utility Surfaces
+  verification still outstanding, no emulator available in the implementing session), Window Adaptivity
+  Phase 4 Task 0 + Pillar A (`configChanges` resize survival; window-width-driven spread ⇄ single
+  default replacing the old orientation check, landscape-aspect gated; reading-mode pin only on an
+  explicit user pick; Room `v2 → v3` — see [[window-adaptivity-plan]]; device-verified 2026-07-18;
+  Pillars B/C/D not started, and Pillar B's own plan is known-stale against the current nav model —
+  refresh it before building), Unified Controls (shared `YattaButton`/`YattaField`/action-sheet
+  component set consolidating ad-hoc buttons across library/series-detail/reader chrome; seed-contrast
+  guardrail v5; theme-level root `Surface` fix for the `LocalContentColor = Color.Black` trap that made
+  text unreadable over cover-derived palettes; 24 vendored Phosphor icon drawables behind `YattaIcons`
+  — closes the §12 button-uniformization and clarity-pass backlog items), Reader Bottom Chrome
+  (polish-15 — floating-glass reader dock replacing the old bottom bar; fixes the glass-tint anchoring
+  bug, previously only 1.05:1 contrast over white paper; `PageTrackerTrack` split out of `PageTracker`),
+  CI & Release (reusable `verify.yml`, push/PR `ci.yml`, hardened `release.yml` with version/tag-drift
+  check + apksigner verify + checksums, dependabot — see [[ci-release-design]]; proven end-to-end
+  2026-07-18 — see the Ship-to-Device entry above), Utility Surfaces
   (polish-17 — theme-level `Surface` fix for the `LocalContentColor = Color.Black` trap that made
   match-screen titles invisible; `YattaField` replacing M3 `TextField` across the metadata editor;
   `YattaActionSheet` `leading`/`supporting` header slots + `SheetCover` + pure `ComicFilePath.folderLabel`,
@@ -255,8 +273,10 @@ Before marking any work complete:
   `SeriesDetailScreenContent` split 585 → three files, `MetadataMatchViewModel` assisted-injected and
   split from `MetadataMatchState`, `ToggleSeriesOnly` → batch `SetSeriesOnlyForAll` — see
   [[polish-17-utility-surfaces-design]]; **never run on a device — no emulator in the implementing
-  session — and it surfaced a real `VolumeMatcher` bug: 1 of 27 volumes match despite correct issue
-  numbers**), Motion Grounding (six-rule motion grammar folded into
+  session** — it also surfaced a `VolumeMatcher` report (1 of 27 volumes match despite correct issue
+  numbers), later investigated and resolved as **not a bug** (MangaDex's licensed-stripped aggregate
+  for the test series; `VolumeMatcherTest`/`MetadataApplierTest` now lock the honest behaviour in),
+  Motion Grounding (six-rule motion grammar folded into
   [[design-language-plan]] §7; `Motion.kt` gains `spatialRect`/`spatialIntOffset`/`effectsIntSize`/
   `effectsColor`/`fastDp`; new `CoverSharedElement.kt` (`Modifier.coverSharedElement`) fixes the
   shared-element corner-pop by clipping the in-flight overlay to the resting shape, adopted by
@@ -277,8 +297,26 @@ Before marking any work complete:
   (`MetadataApplier` gates on `MetadataWriteItem.lockedFields`, re-read from Room per item at write
   time); reset-to-fetched via `series.fetched_json`; title FLIP + staggered edit-field reveal;
   reader's `PageActionsSheet` gains "Comic info…" using `ReaderUiState.Loaded.comicId` — see
-  [[unified-modals-design]]; **never run on a device — no emulator in the implementing session**).
-- **Next**: Phase 4 — window adaptivity (spread/single by window width, list-detail scaffold, keyboard navigation, resize survival). See [[window-adaptivity-plan]].
+  [[unified-modals-design]]; **never run on a device — no emulator in the implementing session**),
+  Library Search (`FloatingGlassSearchField` + extracted `ui/library/LibraryTopBar.kt` retire
+  `DockedSearchBar`; resting cluster (search/manage/rescan/add) migrates onto `FloatingGlass`; clear
+  (×) + live match count; `TextFieldState`-owned edit buffer fixes a character-scrambling bug from
+  round-tripping through the VM's `StateFlow`; shipped as an `AnimatedContent` cross-fade rather than
+  the `sharedBounds` morph stretch — see [[polish-14-library-search-design]]; device-verified
+  2026-07-18). Three earlier-drafted polish plans also closed out, each as a byproduct of other work
+  rather than a dedicated pass: **polish-01** (drag-to-dismiss reveal) resolved by the
+  motion-grounding overlay restructure — the reader is an `AnimatedContent` overlay above the
+  still-composed library/series screen, so the drag/predictive-back backdrop fade now reveals real
+  content; **polish-02** (series cover tracks the in-progress volume) resolved by a `SeriesDao`
+  `COALESCE` subquery added alongside the multiple-library-roots work; **polish-09** (string
+  externalisation audit) closed clean on re-audit, no `strings.xml` changes needed. **polish-07**
+  (taller hero — a tuning spike) closed 2026-07-18: on-device review confirmed the existing
+  `rememberHeroHeight()` proportion (`0.40f`/`(220.dp, 600.dp)`) already reads as a focal point
+  without crowding the grid — no parameter change made.
+- **Next**: Phase 4 remainder — Pillar B (list-detail scaffold; refresh its plan first, it's written
+  against the old nav model), Pillar C (keyboard navigation), Pillar D remainder (max-content-width,
+  re-assert immersion). Task 0 + Pillar A (window-width spreads, resize survival) already shipped —
+  see [[window-adaptivity-plan]].
 - **After Phase 4**: rest of Phase 5 — breadth & power features, split into five independently-shippable
   feature plans: [[archive-formats-plan]] (CBR/CB7/CBT, ✅ shipped — see [[archive-formats-design]]),
   [[metadata-fetch-plan]] (MangaDex auto-fetch + manual editor, ✅ shipped standalone — see

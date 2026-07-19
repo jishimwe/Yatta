@@ -17,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,22 +39,31 @@ import com.jpishimwe.yatta.ui.theme.YattaTheme
  * Use this directly only for a sheet that owns its own header and insets (the metadata editor's
  * near-full-height scrolling form). For the common icon-and-label action sheet, use
  * [YattaActionSheet], which adds the shared header and divider on top of this.
+ *
+ * [anchor] is the anchored-modals plan's Stage 2 plumbing — a snapshot of
+ * [GlassModalController.anchorFor] the caller captured at press time, threaded straight through to
+ * [GlassSheet]. Defaults to null, exactly today's edge-sheet presentation, so migrating a call site
+ * to report an anchor is opt-in (Stage 4).
  */
 @Composable
 fun YattaBottomSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     seedColor: Color? = null,
+    anchor: ModalAnchor? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val controller = requireGlassModalController()
-    DisposableEffect(controller) { onDispose { controller.dismissSheet() } }
+    val key = remember { Any() }
+    DisposableEffect(controller, key) { onDispose { controller.dismiss(key) } }
     SideEffect {
-        controller.showSheet {
+        controller.push(key) { isTopmost ->
             GlassSheet(
                 onDismiss = onDismiss,
                 modifier = modifier,
                 seedColor = seedColor,
+                isTopmost = isTopmost,
+                anchor = anchor,
                 content = content,
             )
         }
@@ -76,7 +86,8 @@ fun YattaBottomSheet(
  * caller knows whether it is a 2:3 cover or a square thumb. [supporting] stacks under [title] in
  * `ColumnScope` for the object's quiet detail (format, page count, where it lives on disk).
  *
- * Both default to null, which composes to exactly the previous title-only header.
+ * Both default to null, which composes to exactly the previous title-only header. [anchor] threads
+ * straight through to [YattaBottomSheet] — see that doc.
  */
 @Composable
 fun YattaActionSheet(
@@ -85,11 +96,12 @@ fun YattaActionSheet(
     modifier: Modifier = Modifier,
     leading: (@Composable () -> Unit)? = null,
     supporting: (@Composable ColumnScope.() -> Unit)? = null,
+    anchor: ModalAnchor? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     // No .navigationBarsPadding() here — GlassSheet's own container already applies it (D1/§4a
     // "what the host owns"), unlike the old ModalBottomSheet which needed each caller to opt in.
-    YattaBottomSheet(onDismiss = onDismiss, modifier = modifier) {
+    YattaBottomSheet(onDismiss = onDismiss, modifier = modifier, anchor = anchor) {
         Column(
             modifier =
                 Modifier

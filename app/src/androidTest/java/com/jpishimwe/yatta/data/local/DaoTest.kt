@@ -110,6 +110,42 @@ class DaoTest {
             assertTrue(series.isEmpty())
         }
 
+    /** [SeriesWithStats.matched] (match-review-diff plan Stage 4) — derived from
+     * `fetched_json IS NOT NULL`, so it flips the moment a match is confirmed and never needs its
+     * own write path. */
+    @Test
+    fun seriesWithStatsMatchedReflectsFetchedJson() =
+        runTest {
+            val libId =
+                libraryDao.insert(
+                    LibraryEntity(rootUri = "content://a", displayName = "A", addedAt = 1L),
+                )
+            val seriesId = seriesDao.upsertSeries(libId, "monster", "Monster", null)
+            comicDao.upsertComic(
+                ComicEntity(
+                    seriesId = seriesId,
+                    fileUri = "content://comic1",
+                    comicHash = "hash1",
+                    format = "CBZ",
+                    pageCount = 20,
+                    addedAt = 1L,
+                    updatedAt = 1L,
+                    contentSignature = 100L,
+                ),
+            )
+
+            val beforeMatch = seriesDao.getSeriesWithStatsById(seriesId).first()
+            assertNotNull(beforeMatch)
+            assertEquals(false, beforeMatch!!.matched)
+
+            val entity = seriesDao.getById(seriesId)!!
+            seriesDao.update(entity.copy(fetchedJson = """{"id":"manga-1"}"""))
+
+            val afterMatch = seriesDao.getSeriesWithStatsById(seriesId).first()
+            assertNotNull(afterMatch)
+            assertEquals(true, afterMatch!!.matched)
+        }
+
     @Test
     fun seriesCoverQueryWithReadProgress() =
         runTest {

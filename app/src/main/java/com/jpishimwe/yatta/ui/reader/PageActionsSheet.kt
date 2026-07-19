@@ -10,18 +10,25 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.FileProvider
 import com.jpishimwe.yatta.R
+import com.jpishimwe.yatta.ui.designsystem.ModalAnchor
 import com.jpishimwe.yatta.ui.designsystem.SheetAction
 import com.jpishimwe.yatta.ui.designsystem.YattaActionSheet
 import com.jpishimwe.yatta.ui.designsystem.YattaIcons
+import com.jpishimwe.yatta.ui.designsystem.modalAnchor
+import com.jpishimwe.yatta.ui.designsystem.requireGlassModalController
 import kotlinx.coroutines.launch
 import java.io.File
 
+private const val COMIC_INFO_ROW_ANCHOR_KEY = "page-actions-comic-info-row"
+
 /**
- * Page-actions bottom sheet opened by long-pressing a page or the chrome overflow menu.
- * Actions: Share (full-res via FileProvider), Page info, Set as cover (dispatched via [onEvent]),
- * Bookmark (always stubbed — forward seam for Phase 4 metadata), and Comic info — opens the
- * combined comic sheet (D8, unified-modals stage 6) via [onOpenComicInfo], disabled when [comicId]
- * is null (no library record for this comic).
+ * Page-actions bottom sheet opened by long-pressing a page (anchored to the touch point) or the
+ * chrome overflow menu (anchored to its button) — see [ModalAnchor]/`Modifier.modalAnchor`
+ * (anchored-modals plan, Stage 4 task 14). Actions: Share (full-res via FileProvider), Page info,
+ * Set as cover (dispatched via [onEvent]), Bookmark (always stubbed — forward seam for Phase 4
+ * metadata), and Comic info — opens the combined comic sheet (D8, unified-modals stage 6) via
+ * [onOpenComicInfo], anchored to this row (chained anchoring, task 15), disabled when [comicId] is
+ * null (no library record for this comic).
  */
 @Composable
 fun PageActionsSheet(
@@ -30,18 +37,21 @@ fun PageActionsSheet(
     comicId: Long?,
     onDismiss: () -> Unit,
     onEvent: (ReaderEvent) -> Unit,
-    onOpenComicInfo: () -> Unit,
+    onOpenComicInfo: (ModalAnchor?) -> Unit,
     getPageFile: suspend (Int) -> File?,
     modifier: Modifier = Modifier,
+    anchor: ModalAnchor? = null,
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    val modalController = requireGlassModalController()
     val actions = pageActions(pageIndex, comicId)
 
     YattaActionSheet(
         title = stringResource(R.string.reader_page_actions_title, pageIndex + 1),
         onDismiss = onDismiss,
         modifier = modifier,
+        anchor = anchor,
     ) {
         actions.forEach { item ->
             when (item.action) {
@@ -116,9 +126,10 @@ fun PageActionsSheet(
                         label = stringResource(R.string.reader_page_actions_comic_info),
                         enabled = item.enabled,
                         onClick = {
-                            onOpenComicInfo()
+                            onOpenComicInfo(modalController.anchorFor(COMIC_INFO_ROW_ANCHOR_KEY))
                             onDismiss()
                         },
+                        modifier = Modifier.modalAnchor(COMIC_INFO_ROW_ANCHOR_KEY),
                     )
             }
         }

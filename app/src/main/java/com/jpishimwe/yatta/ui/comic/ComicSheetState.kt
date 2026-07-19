@@ -4,7 +4,6 @@ import com.jpishimwe.yatta.model.ComicMetadata
 import com.jpishimwe.yatta.model.ComicWithProgress
 import com.jpishimwe.yatta.model.MetadataField
 import com.jpishimwe.yatta.model.ReadingDirection
-import com.jpishimwe.yatta.model.SeriesMetadata
 
 enum class ComicSheetMode {
     View,
@@ -85,30 +84,6 @@ fun changedFields(
         if (form.genre != snapshot.genre) add(MetadataField.Genre)
         if (form.publisher != snapshot.publisher) add(MetadataField.Publisher)
         if (form.year != snapshot.year) add(MetadataField.Year)
-    }
-}
-
-/**
- * Maps a series' last confirmed [SeriesMetadata] onto the [MetadataField]s
- * [com.jpishimwe.yatta.data.metadata.write.MetadataApplier] actually overlays from a fetch — the
- * same field set, so "diverges from fetched" means the same thing here as it does to that overlay.
- * Absent from the map = never fetched / provider had no opinion, matching [MetadataApplier]'s own
- * `series.x ?: existing?.x` fallback.
- */
-fun fetchedFieldValues(series: SeriesMetadata?): Map<MetadataField, String> {
-    if (series == null) return emptyMap()
-    return buildMap {
-        put(MetadataField.Series, series.title)
-        series.summary?.let { put(MetadataField.Summary, it) }
-        series.author?.let { put(MetadataField.Writer, it) }
-        series.artist?.let { put(MetadataField.Penciller, it) }
-        series.genres.takeIf { it.isNotEmpty() }?.let {
-            put(
-                MetadataField.Genre,
-                it.joinToString(", "),
-            )
-        }
-        series.year?.let { put(MetadataField.Year, it.toString()) }
     }
 }
 

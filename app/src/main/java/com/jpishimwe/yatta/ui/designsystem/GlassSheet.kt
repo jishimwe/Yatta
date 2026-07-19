@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -39,6 +40,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.dp
+import androidx.window.core.layout.WindowWidthSizeClass
 import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
@@ -48,7 +50,7 @@ private const val SHEET_COMMIT_FRACTION = 0.35f
 private const val SHEET_FLING_VELOCITY = 1200f
 
 /**
- * Progress-driven dismiss state for [GlassSheet], the same technique as the reader's
+ * Progress-driven dismiss state for [EdgeGlassSheet], the same technique as the reader's
  * `ReaderGestureState.exitProgress` (synchronous writes during drag, [animate] only for the
  * release/predictive-back settle) — see that file for why a plain float, not an `Animatable`, is
  * driven from pointer events: routing every drag delta through `Animatable`'s mutex can drop
@@ -91,6 +93,16 @@ private class SheetDismissState {
  * [GlassModalController]'s shared state, which is only reachable there. Pass `hazeState = null`
  * explicitly (skipping the default) to preview this shell standalone, same escape hatch
  * [floatingGlassSurface] itself offers.
+ *
+ * [isTopmost] is [GlassModalController]'s stack fix (anchored-modals plan, Stage 1): the scrim and
+ * the `PredictiveBackHandler` are only live for the topmost entry, so a dialog opened over this
+ * sheet doesn't compound its scrim on top of the dialog's own, and Back resolves to the dialog
+ * rather than racing two active handlers.
+ *
+ * [anchor] is the anchored-modals plan's Stage 3 dispatch: present [AnchoredGlassSheet] instead of
+ * the edge-pinned shell whenever there's a real origin to grow from *and* the window is wide enough
+ * for a floating panel to make sense (Stage 3 task 10) — a Compact window keeps today's edge sheet,
+ * the honest idiom at phone width, regardless of whether the caller reported an anchor.
  */
 @Composable
 fun GlassSheet(
@@ -98,6 +110,44 @@ fun GlassSheet(
     modifier: Modifier = Modifier,
     hazeState: HazeState? = requireGlassModalController().hazeState,
     seedColor: Color? = null,
+    isTopmost: Boolean = true,
+    anchor: ModalAnchor? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val windowWidthSizeClass = currentWindowAdaptiveInfo().windowSizeClass.windowWidthSizeClass
+    if (anchor != null && windowWidthSizeClass != WindowWidthSizeClass.COMPACT) {
+        AnchoredGlassSheet(
+            onDismiss = onDismiss,
+            modifier = modifier,
+            hazeState = hazeState,
+            seedColor = seedColor,
+            isTopmost = isTopmost,
+            anchor = anchor,
+            content = content,
+        )
+    } else {
+        EdgeGlassSheet(
+            onDismiss = onDismiss,
+            modifier = modifier,
+            hazeState = hazeState,
+            seedColor = seedColor,
+            isTopmost = isTopmost,
+            content = content,
+        )
+    }
+}
+
+/**
+ * Today's bottom-anchored shell, unchanged by the anchored-modals plan except for [isTopmost]
+ * (Stage 1) — [GlassSheet]'s fallback for a Compact window or a caller with no anchor to report.
+ */
+@Composable
+private fun EdgeGlassSheet(
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+    hazeState: HazeState?,
+    seedColor: Color?,
+    isTopmost: Boolean,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val reducedMotion = LocalReducedMotion.current
@@ -106,21 +156,23 @@ fun GlassSheet(
     var heightPx by remember { mutableFloatStateOf(1f) }
 
     Box(modifier = modifier.fillMaxSize()) {
-        Box(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .drawBehind {
-                        drawRect(
-                            ScrimColor.copy(
-                                alpha =
-                                    ScrimColor.alpha * (1f - dismissState.progress),
-                            ),
-                        )
-                    }.pointerInput(onDismiss) {
-                        detectTapGestures { onDismiss() }
-                    },
-        )
+        if (isTopmost) {
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .drawBehind {
+                            drawRect(
+                                ScrimColor.copy(
+                                    alpha =
+                                        ScrimColor.alpha * (1f - dismissState.progress),
+                                ),
+                            )
+                        }.pointerInput(onDismiss) {
+                            detectTapGestures { onDismiss() }
+                        },
+            )
+        }
 
         Column(
             modifier =
@@ -169,22 +221,7 @@ fun GlassSheet(
             // invisible on this dark fill.
             CompositionLocalProvider(LocalContentColor provides GlassContentColor) {
                 Box(modifier = Modifier.fillMaxWidth()) {
-                    if (seedColor != null) {
-                        Box(
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .height(120.dp)
-                                    .background(
-                                        Brush.verticalGradient(
-                                            listOf(
-                                                seedColor.copy(alpha = 0.32f),
-                                                Color.Transparent,
-                                            ),
-                                        ),
-                                    ),
-                        )
-                    }
+                    SheetSeedGradient(seedColor)
                     Column(modifier = Modifier.fillMaxWidth()) {
                         DragHandle()
                         content()
@@ -194,13 +231,37 @@ fun GlassSheet(
         }
     }
 
-    PredictiveBackHandler(enabled = true) { progressFlow ->
+    PredictiveBackHandler(enabled = isTopmost) { progressFlow ->
         try {
             progressFlow.collect { backEvent -> dismissState.seek(backEvent.progress) }
             dismissState.commit(reducedMotion, onDismiss)
         } catch (_: CancellationException) {
             scope.launch { dismissState.springBack(reducedMotion) }
         }
+    }
+}
+
+/**
+ * The soft seed-colour wash behind a sheet's header, shared by [EdgeGlassSheet] and
+ * [AnchoredGlassSheet] — a no-op `Box` when [seedColor] is null.
+ */
+@Composable
+internal fun SheetSeedGradient(seedColor: Color?) {
+    if (seedColor != null) {
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .height(120.dp)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                seedColor.copy(alpha = 0.32f),
+                                Color.Transparent,
+                            ),
+                        ),
+                    ),
+        )
     }
 }
 

@@ -231,6 +231,18 @@ private fun SeriesHeaderText(
                 overflow = TextOverflow.Ellipsis,
             )
         }
+        series?.let {
+            val matchedRes =
+                if (it.matched) R.string.series_info_matched else R.string.series_info_unmatched
+            Spacer(Modifier.height(Spacing.xs))
+            Text(
+                text = stringResource(matchedRes),
+                style =
+                    MaterialTheme.typography.bodySmall.copy(
+                        color = Color.White.copy(alpha = 0.6f),
+                    ),
+            )
+        }
     }
 }
 

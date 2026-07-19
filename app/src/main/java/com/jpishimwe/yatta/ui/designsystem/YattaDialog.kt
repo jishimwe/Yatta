@@ -12,6 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
@@ -39,10 +40,11 @@ fun YattaDialog(
     destructive: Boolean = false,
 ) {
     val controller = requireGlassModalController()
-    DisposableEffect(controller) { onDispose { controller.dismissDialog() } }
+    val key = remember { Any() }
+    DisposableEffect(controller, key) { onDispose { controller.dismiss(key) } }
     SideEffect {
-        controller.showDialog {
-            GlassDialog(onDismiss = onDismiss, modifier = modifier) {
+        controller.push(key) { isTopmost ->
+            GlassDialog(onDismiss = onDismiss, modifier = modifier, isTopmost = isTopmost) {
                 DialogBody(
                     title = title,
                     body = body,

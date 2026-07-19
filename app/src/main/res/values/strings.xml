@@ -141,6 +141,15 @@
     <string name="metadata_match_series_only_detail">Keep your volume numbers; apply title, author, and summary.</string>
     <string name="metadata_match_selected_count">%1$d of %2$d selected</string>
     <string name="metadata_match_unmatched_count">%1$d with no matching volume</string>
+    <plurals name="metadata_match_locked_count">
+        <item quantity="one">%1$d volume has locked fields — those values will be kept</item>
+        <item quantity="other">%1$d volumes have locked fields — those values will be kept</item>
+    </plurals>
+    <string name="metadata_match_diff_open_desc">View changes</string>
+    <string name="metadata_match_diff_blank">—</string>
+    <string name="metadata_match_diff_arrow">→</string>
+    <string name="metadata_match_diff_not_applicable">Not included — series info only</string>
+    <string name="metadata_match_diff_locked_note">Locked — kept as is</string>
     <string name="metadata_match_include_desc">Included — tap to leave out</string>
     <string name="metadata_match_exclude_desc">Left out — tap to include</string>
     <string name="metadata_match_remap_none">No match</string>
@@ -177,6 +186,8 @@
     <string name="cover_actions_status_unread">Unread</string>
     <string name="cover_actions_status_in_progress">In progress</string>
     <string name="cover_actions_status_read">Completed</string>
+    <string name="series_info_matched">Matched to MangaDex</string>
+    <string name="series_info_unmatched">Never matched</string>
 
     <!-- Manual metadata editor -->
     <string name="metadata_edit_title">Edit metadata</string>

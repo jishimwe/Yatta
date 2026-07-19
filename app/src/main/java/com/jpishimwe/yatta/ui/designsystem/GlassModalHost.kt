@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.hideFromAccessibility
@@ -55,8 +56,22 @@ fun GlassModalHost(
                 content()
             }
 
-            controller.sheet?.invoke()
-            controller.dialog?.invoke()
+            val stack = controller.stack
+            stack.forEachIndexed { index, entry ->
+                val isTopmost = index == stack.lastIndex
+                key(entry.key) {
+                    if (isTopmost) {
+                        entry.content(true)
+                    } else {
+                        // Same inertness contract as content() above, extended to every layer the
+                        // stack has buried — a sheet under an open dialog is exactly as unreachable
+                        // to TalkBack as the screen behind the whole stack.
+                        Box(modifier = Modifier.semantics { hideFromAccessibility() }) {
+                            entry.content(false)
+                        }
+                    }
+                }
+            }
         }
     }
 }

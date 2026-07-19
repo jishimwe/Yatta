@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.jpishimwe.yatta.R
+import com.jpishimwe.yatta.ui.designsystem.ModalAnchor
 import com.jpishimwe.yatta.ui.designsystem.SheetAction
 import com.jpishimwe.yatta.ui.designsystem.Spacing
 import com.jpishimwe.yatta.ui.designsystem.YattaActionSheet
@@ -32,6 +33,7 @@ fun CoverActionsSheet(
     modifier: Modifier = Modifier,
     cover: (@Composable () -> Unit)? = null,
     detail: (@Composable ColumnScope.() -> Unit)? = null,
+    anchor: ModalAnchor? = null,
 ) {
     YattaActionSheet(
         title = title,
@@ -39,6 +41,7 @@ fun CoverActionsSheet(
         modifier = modifier,
         leading = cover,
         supporting = detail,
+        anchor = anchor,
     ) {
         val hasReadActions =
             items.any {

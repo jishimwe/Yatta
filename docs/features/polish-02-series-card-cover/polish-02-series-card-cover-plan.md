@@ -1,10 +1,10 @@
 ---
 type: plan
 feature: polish-02-series-card-cover
-status: planned
+status: complete
 tags:
   - type/plan
-  - status/planned
+  - status/complete
   - feature/polish-02-series-card-cover
   - polish-backlog
 ---
@@ -12,6 +12,18 @@ tags:
 # Polish 02 — Series Cover = First or In-Progress Tome - Plan
 
 > Polish backlog item (§12 → Library & series, 2026-06-30).
+>
+> **✅ Resolved, as a byproduct of the multiple-library-roots pass (commit `6542844`,
+> [[polish-12-multiple-library-roots-design]]), not a dedicated implementation session.**
+> `SeriesDao.kt`'s `getSeriesWithStatsById`, `getSeriesWithStatsForLibrary`, and
+> `searchSeriesWithStats` queries all project `cover_thumb` as exactly the recommended **Option 1**
+> below: a correlated subquery `COALESCE`d ahead of the `cover_comic_id` join —
+> `(SELECT ic.cover_thumb_path FROM comics ic JOIN read_progress irp ON irp.comic_hash =
+> ic.comic_hash WHERE ic.series_id = s.id AND irp.completed = 0 AND irp.page > 0 ORDER BY
+> irp.last_read_at DESC LIMIT 1)` falling back to `cover_c.cover_thumb_path`. All three stats queries
+> stay consistent, and `cover_comic_id` / `Series.coverThumbPath` are untouched, matching the plan's
+> no-migration approach. Code-confirmed; Task 4's DAO instrumented test and Task 5's manual
+> read-a-middle-volume check have not been independently re-verified against this specific plan.
 
 ## Context
 
