@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicTextField
@@ -17,6 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
@@ -75,6 +77,10 @@ fun YattaField(
     placeholder: String? = null,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
+    /** A small glyph on the label row (the comic sheet's per-field lock toggle, polish-18 task 10)
+     * — always present when supplied, never conditional, so it can't shift under a fast typist's
+     * thumb the way a value-dependent trailing icon would. */
+    labelTrailing: (@Composable () -> Unit)? = null,
 ) {
     var focused by remember { mutableStateOf(false) }
     val accent = MaterialTheme.colorScheme.primary
@@ -87,6 +93,7 @@ fun YattaField(
         label = label,
         focused = focused,
         enabled = enabled,
+        labelTrailing = labelTrailing,
         modifier = modifier,
     ) {
         BasicTextField(
@@ -136,6 +143,7 @@ private fun YattaFieldContainer(
     focused: Boolean,
     enabled: Boolean,
     modifier: Modifier = Modifier,
+    labelTrailing: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val labelColor =
@@ -157,11 +165,15 @@ private fun YattaFieldContainer(
                 ).padding(horizontal = Spacing.lg, vertical = Spacing.sm),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = labelColor,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = labelColor,
+                modifier = Modifier.weight(1f),
+            )
+            labelTrailing?.invoke()
+        }
         content()
     }
 }

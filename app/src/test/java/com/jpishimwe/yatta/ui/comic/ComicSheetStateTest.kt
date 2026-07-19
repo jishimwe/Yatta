@@ -2,7 +2,11 @@ package com.jpishimwe.yatta.ui.comic
 
 import com.jpishimwe.yatta.model.Comic
 import com.jpishimwe.yatta.model.ComicWithProgress
+import com.jpishimwe.yatta.model.FitMode
 import com.jpishimwe.yatta.model.MetadataField
+import com.jpishimwe.yatta.model.ReadProgress
+import com.jpishimwe.yatta.model.ReadingDirection
+import com.jpishimwe.yatta.model.ReadingMode
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -104,6 +108,63 @@ class ComicSheetStateTest {
             )
 
         assertTrue(state.isDirty)
+    }
+
+    // --- comicSheetReadState (task 4) ---
+
+    @Test
+    fun `comicSheetReadState is Read with no progress`() {
+        val cwp = ComicWithProgress(fakeComic, null)
+
+        assertEquals(ComicSheetReadState.Read, comicSheetReadState(cwp))
+    }
+
+    @Test
+    fun `comicSheetReadState is Continue with the resume page for in-progress reads`() {
+        val cwp = ComicWithProgress(fakeComic, progress(page = 12, completed = false))
+
+        assertEquals(ComicSheetReadState.Continue(page = 13), comicSheetReadState(cwp))
+    }
+
+    @Test
+    fun `comicSheetReadState is ReadAgain once completed`() {
+        val cwp = ComicWithProgress(fakeComic, progress(page = 99, completed = true))
+
+        assertEquals(ComicSheetReadState.ReadAgain, comicSheetReadState(cwp))
+    }
+
+    private fun progress(
+        page: Int,
+        completed: Boolean,
+    ) = ReadProgress(
+        comicHash = "hash1",
+        page = page,
+        readingMode = ReadingMode.Single,
+        direction = ReadingDirection.Ltr,
+        fitMode = FitMode.Screen,
+        completed = completed,
+        lastReadAt = 0L,
+    )
+
+    // --- splitGenres (task 7) ---
+
+    @Test
+    fun `splitGenres is empty for null or blank`() {
+        assertTrue(splitGenres(null).isEmpty())
+        assertTrue(splitGenres("   ").isEmpty())
+    }
+
+    @Test
+    fun `splitGenres trims and drops blank entries`() {
+        assertEquals(
+            listOf("Action", "Comedy", "Drama", "School Life", "Sports"),
+            splitGenres("Action, Comedy,  Drama ,,School Life, Sports"),
+        )
+    }
+
+    @Test
+    fun `splitGenres returns a single entry unsplit`() {
+        assertEquals(listOf("Action"), splitGenres("Action"))
     }
 
     private fun loadedState(

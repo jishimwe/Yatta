@@ -6,11 +6,14 @@ import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -18,12 +21,14 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -150,10 +155,32 @@ private fun EdgeGlassSheet(
     isTopmost: Boolean,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val windowWidthSizeClass = currentWindowAdaptiveInfo().windowSizeClass.windowWidthSizeClass
+    val isExpanded = windowWidthSizeClass == WindowWidthSizeClass.EXPANDED
+
     val reducedMotion = LocalReducedMotion.current
     val scope = rememberCoroutineScope()
     val dismissState = remember { SheetDismissState() }
-    var heightPx by remember { mutableFloatStateOf(1f) }
+    var sizePx by remember { mutableFloatStateOf(1f) }
+    var entryProgress by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(Unit) {
+        val spec: AnimationSpec<Float> = if (reducedMotion) tween(150) else Motion.effects
+        animate(0f, 1f, animationSpec = spec) { v, _ -> entryProgress = v }
+    }
+
+    val alignment = if (isExpanded) Alignment.CenterEnd else Alignment.BottomCenter
+    val padding =
+        if (isExpanded) {
+            PaddingValues(top = 16.dp, bottom = 16.dp, end = 16.dp)
+        } else {
+            PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp)
+        }
+    val widthModifier =
+        if (isExpanded) {
+            Modifier.widthIn(max = 420.dp).fillMaxWidth().fillMaxHeight()
+        } else {
+            Modifier.widthIn(max = 620.dp).fillMaxWidth()
+        }
 
     Box(modifier = modifier.fillMaxSize()) {
         if (isTopmost) {
@@ -165,7 +192,8 @@ private fun EdgeGlassSheet(
                             drawRect(
                                 ScrimColor.copy(
                                     alpha =
-                                        ScrimColor.alpha * (1f - dismissState.progress),
+                                        ScrimColor.alpha * entryProgress *
+                                            (1f - dismissState.progress),
                                 ),
                             )
                         }.pointerInput(onDismiss) {
@@ -177,41 +205,70 @@ private fun EdgeGlassSheet(
         Column(
             modifier =
                 Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth(0.6f)
+                    .align(alignment)
+                    .then(widthModifier)
                     .navigationBarsPadding()
                     .imePadding()
-                    .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
-                    .onSizeChanged { heightPx = it.height.toFloat().coerceAtLeast(1f) }
-                    .graphicsLayer { translationY = dismissState.progress * heightPx }
-                    .floatingGlassSurface(hazeState, RoundedCornerShape(28.dp))
-                    .pointerInput(dismissState) {
+                    .padding(padding)
+                    .onSizeChanged {
+                        sizePx =
+                            (if (isExpanded) it.width else it.height).toFloat().coerceAtLeast(1f)
+                    }.graphicsLayer {
+                        if (isExpanded) {
+                            translationX = dismissState.progress * sizePx
+                        } else {
+                            translationY = dismissState.progress * sizePx
+                        }
+                        alpha = entryProgress
+                    }.floatingGlassSurface(hazeState, RoundedCornerShape(28.dp))
+                    .pointerInput(isExpanded, dismissState) {
                         val velocityTracker = VelocityTracker()
-                        detectVerticalDragGestures(
-                            onDragStart = { velocityTracker.resetTracking() },
-                            onDragEnd = {
-                                val flingDown = velocityTracker.calculateVelocity().y
-                                scope.launch {
-                                    if (dismissState.progress > SHEET_COMMIT_FRACTION ||
-                                        flingDown > SHEET_FLING_VELOCITY
-                                    ) {
-                                        dismissState.commit(reducedMotion, onDismiss)
-                                    } else {
-                                        dismissState.springBack(reducedMotion)
+                        if (isExpanded) {
+                            detectHorizontalDragGestures(
+                                onDragStart = { velocityTracker.resetTracking() },
+                                onDragEnd = {
+                                    val flingRight = velocityTracker.calculateVelocity().x
+                                    scope.launch {
+                                        if (dismissState.progress > SHEET_COMMIT_FRACTION ||
+                                            flingRight > SHEET_FLING_VELOCITY
+                                        ) {
+                                            dismissState.commit(reducedMotion, onDismiss)
+                                        } else {
+                                            dismissState.springBack(reducedMotion)
+                                        }
                                     }
-                                }
-                            },
-                            onDragCancel = {
-                                scope.launch {
-                                    dismissState.springBack(
-                                        reducedMotion,
-                                    )
-                                }
-                            },
-                        ) { change, dragAmount ->
-                            velocityTracker.addPosition(change.uptimeMillis, change.position)
-                            change.consume()
-                            dismissState.drag(dragAmount / heightPx)
+                                },
+                                onDragCancel = {
+                                    scope.launch { dismissState.springBack(reducedMotion) }
+                                },
+                            ) { change, dragAmount ->
+                                velocityTracker.addPosition(change.uptimeMillis, change.position)
+                                change.consume()
+                                dismissState.drag(dragAmount / sizePx)
+                            }
+                        } else {
+                            detectVerticalDragGestures(
+                                onDragStart = { velocityTracker.resetTracking() },
+                                onDragEnd = {
+                                    val flingDown = velocityTracker.calculateVelocity().y
+                                    scope.launch {
+                                        if (dismissState.progress > SHEET_COMMIT_FRACTION ||
+                                            flingDown > SHEET_FLING_VELOCITY
+                                        ) {
+                                            dismissState.commit(reducedMotion, onDismiss)
+                                        } else {
+                                            dismissState.springBack(reducedMotion)
+                                        }
+                                    }
+                                },
+                                onDragCancel = {
+                                    scope.launch { dismissState.springBack(reducedMotion) }
+                                },
+                            ) { change, dragAmount ->
+                                velocityTracker.addPosition(change.uptimeMillis, change.position)
+                                change.consume()
+                                dismissState.drag(dragAmount / sizePx)
+                            }
                         }
                     },
         ) {
@@ -220,9 +277,19 @@ private fun EdgeGlassSheet(
             // provide it for the same reason) — otherwise a Text() with no explicit color renders
             // invisible on this dark fill.
             CompositionLocalProvider(LocalContentColor provides GlassContentColor) {
-                Box(modifier = Modifier.fillMaxWidth()) {
+                Box(
+                    modifier =
+                        Modifier.fillMaxWidth().then(
+                            if (isExpanded) Modifier.fillMaxHeight() else Modifier,
+                        ),
+                ) {
                     SheetSeedGradient(seedColor)
-                    Column(modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier =
+                            Modifier.fillMaxWidth().then(
+                                if (isExpanded) Modifier.fillMaxHeight() else Modifier,
+                            ),
+                    ) {
                         DragHandle()
                         content()
                     }

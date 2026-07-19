@@ -10,17 +10,22 @@ const val DISMISS_COMMIT_FRACTION = 0.2f
 /** Fraction of the screen height an upward drag must travel before the page grid opens. */
 const val GRID_COMMIT_FRACTION = 0.15f
 
-/** Actions available in the long-press page actions sheet. */
+/**
+ * Actions available in the long-press page actions sheet.
+ *
+ * `Info` and `Bookmark` are gone (polish-18 tasks 12–13): `Info`'s only content — the page count —
+ * moved into the sheet's own identity header, the same fix `CoverActionsSheet`'s own `Info` row got
+ * first; `Bookmark` was permanently `onClick = {}` behind a real-looking label and returns, as a row
+ * that works, with [[reader-power-plan]].
+ */
 sealed interface PageAction {
     data object Share : PageAction
 
-    data class Info(
-        val index: Int,
-    ) : PageAction
-
     data object SetAsCover : PageAction
 
-    data object Bookmark : PageAction // always stubbed/disabled
+    data object SaveToGallery : PageAction
+
+    data object CopyImage : PageAction
 
     /** Opens the combined comic sheet (D8, unified-modals stage 6) for the comic being read. */
     data object ComicInfo : PageAction
@@ -33,22 +38,19 @@ data class PageActionItem(
 )
 
 /**
- * Returns the ordered list of page actions for [pageIndex]. Pure: no side effects, no
- * platform imports. Bookmark is always disabled — it is a forward seam for Phase 4 metadata.
- * [comicId] gates Comic Info: null when the comic has no library record (matches
- * [com.jpishimwe.yatta.ui.reader.ReaderUiState.Loaded.seriesVolumeLabel]'s same fallback).
+ * Returns the ordered list of page actions. Pure: no side effects, no platform imports.
+ * [comicId] gates Comic Info — omitted entirely (not shown disabled) when the comic has no library
+ * record, matching [com.jpishimwe.yatta.ui.reader.ReaderUiState.Loaded.seriesVolumeLabel]'s same
+ * fallback (task 14, polish-18: a silently-disabled row with no explanation is worse than no row).
  */
-fun pageActions(
-    pageIndex: Int,
-    comicId: Long?,
-): List<PageActionItem> =
-    listOf(
-        PageActionItem(PageAction.Share, enabled = true),
-        PageActionItem(PageAction.Info(pageIndex), enabled = true),
-        PageActionItem(PageAction.SetAsCover, enabled = true),
-        PageActionItem(PageAction.Bookmark, enabled = false),
-        PageActionItem(PageAction.ComicInfo, enabled = comicId != null),
-    )
+fun pageActions(comicId: Long?): List<PageActionItem> =
+    buildList {
+        add(PageActionItem(PageAction.Share, enabled = true))
+        add(PageActionItem(PageAction.SaveToGallery, enabled = true))
+        add(PageActionItem(PageAction.CopyImage, enabled = true))
+        add(PageActionItem(PageAction.SetAsCover, enabled = true))
+        if (comicId != null) add(PageActionItem(PageAction.ComicInfo, enabled = true))
+    }
 
 /**
  * Returns true to commit a dismiss (pop back), false to cancel (spring back).

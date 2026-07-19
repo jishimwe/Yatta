@@ -142,7 +142,8 @@
       "PowerShell($adb = \"$env:LOCALAPPDATA\\\\Android\\\\Sdk\\\\platform-tools\\\\adb.exe\"; Start-Sleep -Seconds 2; & $adb shell screencap -p /sdcard/yatta_library.png; & $adb pull /sdcard/yatta_library.png \"$env:TEMP\\\\yatta_library.png\")",
       "PowerShell($adb = \"$env:LOCALAPPDATA\\\\Android\\\\Sdk\\\\platform-tools\\\\adb.exe\"; & $adb shell uiautomator dump /sdcard/ui.xml; & $adb pull /sdcard/ui.xml \"$env:TEMP\\\\ui.xml\")",
       "Bash(./gradlew.bat compileDebugKotlin compileDebugUnitTestKotlin --console=plain)",
-      "Bash(tasklist)"
+      "Bash(tasklist)",
+      "WebFetch(domain:claude.ai)"
     ]
   }
 }

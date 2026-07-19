@@ -23,9 +23,28 @@ data class ComicSheetActionRow(
     val dismissOnClick: Boolean = false,
 )
 
+/**
+ * [canRead] is whether opening the reader from here is meaningful — false from the reader's own
+ * "Comic info…" entry point, where reading the comic already on screen is a no-op the row must not
+ * offer at all (task 4, polish-18).
+ */
 @Composable
-fun comicSheetActions(state: ComicSheetUiState.Loaded): List<ComicSheetActionRow> =
+fun comicSheetActions(
+    state: ComicSheetUiState.Loaded,
+    canRead: Boolean,
+): List<ComicSheetActionRow> =
     buildList {
+        if (canRead) {
+            add(
+                ComicSheetActionRow(
+                    icon = YattaIcons.Play,
+                    label = comicSheetReadLabel(comicSheetReadState(state.cwp)),
+                    enabled = true,
+                    event = ComicSheetEvent.Read,
+                    dismissOnClick = true,
+                ),
+            )
+        }
         add(
             ComicSheetActionRow(
                 icon = YattaIcons.Image,
@@ -45,4 +64,13 @@ fun comicSheetActions(state: ComicSheetUiState.Loaded): List<ComicSheetActionRow
                 ),
             )
         }
+    }
+
+@Composable
+private fun comicSheetReadLabel(readState: ComicSheetReadState): String =
+    when (readState) {
+        ComicSheetReadState.Read -> stringResource(R.string.comic_sheet_read)
+        is ComicSheetReadState.Continue ->
+            stringResource(R.string.comic_sheet_continue_page, readState.page)
+        ComicSheetReadState.ReadAgain -> stringResource(R.string.comic_sheet_read_again)
     }

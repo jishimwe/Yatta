@@ -1,5 +1,8 @@
 package com.jpishimwe.yatta.ui.comic
 
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.tween
@@ -26,8 +29,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,8 +37,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.jpishimwe.yatta.R
@@ -51,11 +54,17 @@ import com.jpishimwe.yatta.ui.designsystem.LocalReducedMotion
 import com.jpishimwe.yatta.ui.designsystem.Motion
 import com.jpishimwe.yatta.ui.designsystem.SheetAction
 import com.jpishimwe.yatta.ui.designsystem.SheetCover
+import com.jpishimwe.yatta.ui.designsystem.SheetIconButton
 import com.jpishimwe.yatta.ui.designsystem.Spacing
 import com.jpishimwe.yatta.ui.designsystem.YattaField
 import com.jpishimwe.yatta.ui.designsystem.YattaIcons
 import com.jpishimwe.yatta.ui.designsystem.YattaShapes
+import com.jpishimwe.yatta.ui.designsystem.YattaTonalButton
 import com.jpishimwe.yatta.ui.designsystem.rememberCoverSeedColor
+
+/** SAF document format the app never offers a single-file share/view for — there is no one file to
+ * hand another app, only a tree of pages. */
+private const val FORMAT_FOLDER = "FOLDER"
 
 /**
  * The combined comic sheet's body (D2) — [ComicSheetMode.View] is an editorial detail card: a
@@ -70,6 +79,10 @@ fun ComicSheetContent(
     onDismiss: () -> Unit,
     paletteCache: CoverPaletteCache,
     modifier: Modifier = Modifier,
+    /** Null from the reader's own "Comic info…" entry point — reading the comic already open is a
+     * no-op the sheet must not offer (task 4, polish-18). Non-null everywhere else: series detail's
+     * comic long-press supplies its own navigation. */
+    onRead: (() -> Unit)? = null,
 ) {
     // Content-sized, not pinned to a fixed fraction: a short comic (little summary, few credits)
     // gets a short sheet. 92% of the available height is a ceiling, not a target — content beyond
@@ -80,13 +93,18 @@ fun ComicSheetContent(
         Column(modifier = Modifier.fillMaxWidth().heightIn(max = maxSheetHeight)) {
             when (uiState) {
                 ComicSheetUiState.Loading -> ComicSheetSkeleton(onDismiss)
-                ComicSheetUiState.Error -> ComicSheetErrorBody(onDismiss)
+                ComicSheetUiState.Error ->
+                    ComicSheetErrorBody(
+                        onDismiss = onDismiss,
+                        onRetry = { onEvent(ComicSheetEvent.Retry) },
+                    )
                 is ComicSheetUiState.Loaded ->
                     ComicSheetBody(
                         state = uiState,
                         onEvent = onEvent,
                         onDismiss = onDismiss,
                         paletteCache = paletteCache,
+                        onRead = onRead,
                     )
             }
         }
@@ -99,6 +117,7 @@ private fun ComicSheetBody(
     onEvent: (ComicSheetEvent) -> Unit,
     onDismiss: () -> Unit,
     paletteCache: CoverPaletteCache,
+    onRead: (() -> Unit)?,
 ) {
     val reducedMotion = LocalReducedMotion.current
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -145,6 +164,7 @@ private fun ComicSheetBody(
                     state = state,
                     onEvent = onEvent,
                     onDismiss = onDismiss,
+                    onRead = onRead,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
@@ -157,10 +177,18 @@ private fun ComicSheetViewBody(
     state: ComicSheetUiState.Loaded,
     onEvent: (ComicSheetEvent) -> Unit,
     onDismiss: () -> Unit,
+    onRead: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val cwp = state.cwp
     val metadata = state.metadata
+    val context = LocalContext.current
+
+    // Read is the caller's navigation to own, not a ViewModel concern — intercepted here rather
+    // than reaching ComicSheetViewModel (see ComicSheetEvent.Read's doc).
+    val dispatch: (ComicSheetEvent) -> Unit = { event ->
+        if (event == ComicSheetEvent.Read) onRead?.invoke() else onEvent(event)
+    }
 
     Column(modifier = modifier) {
         Column(
@@ -182,34 +210,91 @@ private fun ComicSheetViewBody(
             ComicSheetChips(metadata, modifier = Modifier.padding(top = Spacing.lg))
             ComicSheetCredits(metadata, modifier = Modifier.padding(top = Spacing.lg))
             ComicSheetFileFacts(
-                cwp.comic.format,
-                cwp.comic.pageCount,
                 cwp.comic.fileUri,
                 modifier = Modifier.padding(top = Spacing.lg, bottom = Spacing.lg),
             )
         }
 
-        ComicSheetReadStatusToggle(
-            completed = cwp.progress?.completed == true,
+        ComicSheetProgressRow(
+            cwp = cwp,
             onEvent = onEvent,
             modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm),
         )
 
         Column(modifier = Modifier.padding(bottom = Spacing.sm)) {
-            comicSheetActions(state).forEach { row ->
+            comicSheetActions(state, canRead = onRead != null).forEach { row ->
                 SheetAction(
                     icon = row.icon,
                     label = row.label,
                     enabled = row.enabled,
                     onClick = {
-                        onEvent(row.event)
+                        dispatch(row.event)
                         if (row.dismissOnClick) onDismiss()
+                    },
+                    dense = true,
+                )
+            }
+
+            if (cwp.comic.format != FORMAT_FOLDER) {
+                SheetAction(
+                    icon = YattaIcons.Share,
+                    label = stringResource(R.string.comic_sheet_share),
+                    enabled = true,
+                    onClick = {
+                        shareComic(context, cwp.comic.fileUri, cwp.comic.format)
+                        onDismiss()
+                    },
+                    dense = true,
+                )
+                SheetAction(
+                    icon = YattaIcons.FolderOpen,
+                    label = stringResource(R.string.comic_sheet_show_in_files),
+                    enabled = true,
+                    onClick = {
+                        showComicInFiles(context, cwp.comic.fileUri, cwp.comic.format)
+                        onDismiss()
                     },
                     dense = true,
                 )
             }
         }
     }
+}
+
+private fun mimeTypeForComicFormat(format: String): String =
+    if (format == "PDF") "application/pdf" else "application/octet-stream"
+
+/** Shares the comic's own SAF document — already a `content://` URI the receiving app can read
+ * directly, unlike the reader's page share, which extracts a plain [java.io.File] first and needs
+ * `FileProvider` to make it accessible outside this app's sandbox (task 9, polish-18). */
+private fun shareComic(
+    context: Context,
+    fileUri: String,
+    format: String,
+) {
+    val intent =
+        Intent(Intent.ACTION_SEND).apply {
+            type = mimeTypeForComicFormat(format)
+            putExtra(Intent.EXTRA_STREAM, Uri.parse(fileUri))
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+    context.startActivity(Intent.createChooser(intent, null))
+}
+
+/** Hands the comic's document off to whatever app the system resolves for it — typically the Files
+ * app the SAF tree was granted from, landing on this file. No `runCatching`-free guarantee across
+ * every OEM file manager, so this is one of the behaviors this plan couldn't verify on a device. */
+private fun showComicInFiles(
+    context: Context,
+    fileUri: String,
+    format: String,
+) {
+    val intent =
+        Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(Uri.parse(fileUri), mimeTypeForComicFormat(format))
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+    runCatching { context.startActivity(intent) }
 }
 
 @Composable
@@ -238,9 +323,22 @@ private fun ComicSheetHeader(
         ) {
             SheetCover(path = state.cwp.comic.coverThumbPath, modifier = Modifier.width(72.dp))
             Column(modifier = Modifier.weight(1f)) {
-                state.seriesName?.takeIf { it.isNotBlank() }?.let { series ->
+                // Series name plus volume/issue (task 6) — the only place volume/issue appears at
+                // all when the title is a real custom one, not a "Series — Vol. NN" restatement
+                // ComicDisplayName.label already folds it into.
+                val eyebrow =
+                    listOfNotNull(
+                        state.seriesName?.takeIf { it.isNotBlank() },
+                        state.cwp.comic.issueNumber?.let {
+                            stringResource(
+                                R.string.metadata_match_entry_volume,
+                                ComicDisplayName.formatIssueNumber(it),
+                            )
+                        },
+                    ).joinToString(" · ").uppercase()
+                if (eyebrow.isNotBlank()) {
                     Text(
-                        text = series.uppercase(),
+                        text = eyebrow,
                         style = MaterialTheme.typography.labelSmall,
                         color = GlassMutedColor,
                         maxLines = 1,
@@ -266,21 +364,18 @@ private fun ComicSheetHeader(
                 )
             }
             if (state.mode == ComicSheetMode.View) {
-                IconButton(onClick = { onEvent(ComicSheetEvent.EnterEdit) }) {
-                    Icon(
-                        YattaIcons.Edit,
-                        contentDescription = stringResource(R.string.comic_sheet_edit),
-                        tint = GlassContentColor,
-                    )
-                }
-            }
-            IconButton(onClick = onDismiss) {
-                Icon(
-                    YattaIcons.Close,
-                    contentDescription = stringResource(R.string.metadata_edit_close_desc),
-                    tint = GlassContentColor,
+                SheetIconButton(
+                    icon = YattaIcons.Edit,
+                    contentDescription = stringResource(R.string.comic_sheet_edit),
+                    onClick = { onEvent(ComicSheetEvent.EnterEdit) },
+                    modifier = Modifier.padding(end = Spacing.sm),
                 )
             }
+            SheetIconButton(
+                icon = YattaIcons.Close,
+                contentDescription = stringResource(R.string.metadata_edit_close_desc),
+                onClick = onDismiss,
+            )
         }
     }
 }
@@ -343,13 +438,11 @@ private fun ComicSheetSkeleton(onDismiss: () -> Unit) {
                         .clip(YattaShapes.cover)
                         .background(GlassBorderColor),
             )
-            IconButton(onClick = onDismiss) {
-                Icon(
-                    YattaIcons.Close,
-                    contentDescription = stringResource(R.string.metadata_edit_close_desc),
-                    tint = GlassContentColor,
-                )
-            }
+            SheetIconButton(
+                icon = YattaIcons.Close,
+                contentDescription = stringResource(R.string.metadata_edit_close_desc),
+                onClick = onDismiss,
+            )
         }
         LazyColumn(modifier = Modifier.weight(1f).padding(horizontal = Spacing.lg)) {
             items(3) {
@@ -367,29 +460,43 @@ private fun ComicSheetSkeleton(onDismiss: () -> Unit) {
     }
 }
 
+/**
+ * [onRetry] re-runs the load (task 8). There is no filename to show alongside it: this state fires
+ * when the comic's own Room row is gone (the underlying [com.jpishimwe.yatta.model.Comic] this
+ * sheet would need to name itself is exactly what's missing), so the message names the situation
+ * instead of the file.
+ */
 @Composable
-private fun ComicSheetErrorBody(onDismiss: () -> Unit) {
+private fun ComicSheetErrorBody(
+    onDismiss: () -> Unit,
+    onRetry: () -> Unit,
+) {
     Column(modifier = Modifier.fillMaxWidth().fillMaxHeight()) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(Spacing.lg),
             horizontalArrangement = Arrangement.End,
         ) {
-            IconButton(onClick = onDismiss) {
-                Icon(
-                    YattaIcons.Close,
-                    contentDescription = stringResource(R.string.metadata_edit_close_desc),
-                    tint = GlassContentColor,
-                )
-            }
+            SheetIconButton(
+                icon = YattaIcons.Close,
+                contentDescription = stringResource(R.string.metadata_edit_close_desc),
+                onClick = onDismiss,
+            )
         }
-        Box(
+        Column(
             modifier = Modifier.weight(1f).fillMaxWidth().padding(Spacing.xl),
-            contentAlignment = Alignment.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
         ) {
             Text(
-                text = stringResource(R.string.metadata_edit_load_failed),
+                text = stringResource(R.string.comic_sheet_load_failed),
                 style = MaterialTheme.typography.bodyMedium,
                 color = GlassContentColor,
+                textAlign = TextAlign.Center,
+            )
+            YattaTonalButton(
+                text = stringResource(R.string.reader_retry),
+                onClick = onRetry,
+                modifier = Modifier.padding(top = Spacing.lg),
             )
         }
     }

@@ -75,6 +75,23 @@ interface SeriesDao {
     @Query("SELECT * FROM series WHERE library_id = :libraryId ORDER BY name_key ASC")
     fun getSeriesForLibrary(libraryId: Long): Flow<List<SeriesEntity>>
 
+    /** Series with at least one comic — matches the `HAVING COUNT(DISTINCT c.id) > 0` filter every
+     * other series-listing query in this DAO already applies, so the Manage Libraries sheet's count
+     * (polish-18 task 20) describes what's actually visible in the grid, not empty rows the scan
+     * left behind. */
+    @Query(
+        """
+        SELECT COUNT(*) FROM (
+            SELECT s.id FROM series s
+            LEFT JOIN comics c ON c.series_id = s.id
+            WHERE s.library_id = :libraryId
+            GROUP BY s.id
+            HAVING COUNT(c.id) > 0
+        )
+        """,
+    )
+    fun getSeriesCountForLibrary(libraryId: Long): Flow<Int>
+
     @Query("UPDATE series SET cover_comic_id = :comicId WHERE id = :seriesId")
     suspend fun setCoverComicId(
         seriesId: Long,

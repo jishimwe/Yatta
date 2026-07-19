@@ -48,8 +48,8 @@ private val AnchoredSheetMaxWidth = 620.dp
 private val AnchoredSheetMargin = 16.dp
 private val AnchoredDismissDistance = 140.dp
 private const val ANCHORED_SHEET_MAX_HEIGHT_FRACTION = 0.7f
-private const val ANCHORED_COMMIT_FRACTION = 0.35f
-private const val ANCHORED_COLLAPSE_FRACTION = 0.3f
+private const val ANCHORED_COMMIT_FRACTION = 0.65f
+private const val ANCHORED_COLLAPSE_FRACTION = 0.6f
 
 /**
  * Rect-typed analogue of [GlassSheet]'s `SheetDismissState`: [currentRect] interpolates between a
@@ -160,12 +160,16 @@ internal fun AnchoredGlassSheet(
     val settleSpec: AnimationSpec<Rect> = if (reducedMotion) tween(150) else Motion.spatialRect
     val commitDistancePx = with(density) { AnchoredDismissDistance.toPx() }
 
-    // Entry, and re-settling in place if the resting rect itself moves (a rotation/resize while
-    // open, or the first onSizeChanged correction landing after a placeholder-sized first frame) —
-    // the anchored-modals plan's open question on stale anchors is resolved here as "re-report and
-    // follow" rather than "freeze", the simpler of the two options it left undecided.
-    LaunchedEffect(restingRect) {
-        rectState.settle(restingRect, settleSpec)
+    // The very first restingRect is computed from measuredHeightPx's placeholder guess, not the
+    // content's real height — onSizeChanged corrects it moments later. Rather than visibly animate
+    // to the guessed rect and then re-settle to the corrected one (the "opens at the wrong size,
+    // then resizes" bug), the panel stays invisible (see the graphicsLayer's alpha below) and un-
+    // animated until the first real measurement lands, then plays exactly one settle — from the
+    // anchor to the now-correct restingRect. A later genuine resize (rotation, async image growing
+    // the content) still re-settles in place same as before, since hasMeasuredOnce stays true.
+    var hasMeasuredOnce by remember { mutableStateOf(false) }
+    LaunchedEffect(restingRect, hasMeasuredOnce) {
+        if (hasMeasuredOnce) rectState.settle(restingRect, settleSpec)
     }
 
     fun commitDismiss() {
@@ -200,6 +204,7 @@ internal fun AnchoredGlassSheet(
                     .heightIn(max = with(density) { maxHeightPx.toDp() })
                     .onSizeChanged {
                         measuredHeightPx = it.height.toFloat().coerceAtLeast(1f)
+                        hasMeasuredOnce = true
                     }.graphicsLayer {
                         transformOrigin = TransformOrigin(0f, 0f)
                         val safeWidth = restingRect.width.coerceAtLeast(1f)
@@ -211,7 +216,12 @@ internal fun AnchoredGlassSheet(
                         scaleY = scaleYValue
                         translationX = current.left - restingRect.left
                         translationY = current.top - restingRect.top
-                        alpha = ((scaleXValue + scaleYValue) / 2f).coerceIn(0f, 1f)
+                        alpha =
+                            if (hasMeasuredOnce) {
+                                ((scaleXValue + scaleYValue) / 2f).coerceIn(0f, 1f)
+                            } else {
+                                0f
+                            }
                     }.floatingGlassSurface(hazeState, YattaShapes.dialog)
                     .pointerInput(restingRect, collapsedRect) {
                         var cumulative = Offset.Zero

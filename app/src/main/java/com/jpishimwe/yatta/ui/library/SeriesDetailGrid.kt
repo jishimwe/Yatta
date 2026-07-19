@@ -160,6 +160,10 @@ internal fun SeriesDetailGrid(
             comicId = cwp.comic.id,
             onDismiss = { actionsSheetComic = null },
             anchor = actionsSheetAnchor,
+            onRead = {
+                onComicTap(cwp)
+                actionsSheetComic = null
+            },
         )
     }
 

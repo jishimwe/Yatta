@@ -1,17 +1,22 @@
 package com.jpishimwe.yatta.ui.comic
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.model.MetadataField
 import com.jpishimwe.yatta.model.ReadingDirection
@@ -176,8 +181,14 @@ private fun ComicSheetSectionHeader(title: String) {
 
 /**
  * Binds one [MetadataField] to a [YattaField]: a "·" on the label when changed (D7), a lock toggle
- * (D3), and — only when [ComicFieldActions.fetchedValues] has an entry that differs from [value] — a
- * reset-to-fetched button (D4).
+ * on the label row (D3), and — only when [ComicFieldActions.fetchedValues] has an entry that differs
+ * from [value] — a "was: «fetched»" restore row under the field (D4).
+ *
+ * The lock glyph sits in [YattaField]'s `labelTrailing` slot rather than a trailing icon beside the
+ * input: that slot is always present, so it can never be shifted sideways by the reset row's own
+ * appearing/disappearing the way two icons sharing one trailing slot could (task 10, polish-18) —
+ * the reset row lives on its own line below instead, where its appearance only grows the field
+ * downward, never moves a control out from under a typing thumb.
  */
 @Composable
 private fun ComicMetadataTextField(
@@ -193,31 +204,54 @@ private fun ComicMetadataTextField(
     val fetchedValue = actions.fetchedValues[field]
     val isOverridden = fetchedValue != null && fetchedValue != value
 
-    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+    Column(modifier = modifier) {
         YattaField(
             value = value,
             onValueChange = { actions.onFieldChanged(field, it) },
             label = if (field in actions.changed) "$base ·" else base,
             singleLine = singleLine,
-            modifier = Modifier.weight(1f),
+            labelTrailing = {
+                val lockDescRes =
+                    if (isLocked) {
+                        R.string.comic_sheet_unlock_field
+                    } else {
+                        R.string.comic_sheet_lock_field
+                    }
+                Icon(
+                    imageVector = if (isLocked) YattaIcons.Lock else YattaIcons.LockOpen,
+                    contentDescription = stringResource(lockDescRes, base),
+                    tint = if (isLocked) GlassContentColor else GlassMutedColor,
+                    modifier =
+                        Modifier
+                            .size(28.dp)
+                            .clip(CircleShape)
+                            .clickable(onClick = { actions.onToggleLock(field) })
+                            .padding(5.dp),
+                )
+            },
+            modifier = Modifier.fillMaxWidth(),
         )
-        if (isOverridden) {
-            IconButton(onClick = { actions.onReset(field) }) {
+        if (isOverridden && fetchedValue != null) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                modifier =
+                    Modifier
+                        .padding(top = 4.dp, start = Spacing.sm)
+                        .clickable(onClick = { actions.onReset(field) }),
+            ) {
                 Icon(
                     imageVector = YattaIcons.Refresh,
                     contentDescription = stringResource(R.string.comic_sheet_reset_field, base),
                     tint = GlassMutedColor,
+                    modifier = Modifier.size(14.dp),
+                )
+                Text(
+                    text = stringResource(R.string.comic_sheet_reset_field_inline, fetchedValue),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = GlassMutedColor,
                 )
             }
-        }
-        val lockDescRes =
-            if (isLocked) R.string.comic_sheet_unlock_field else R.string.comic_sheet_lock_field
-        IconButton(onClick = { actions.onToggleLock(field) }) {
-            Icon(
-                imageVector = if (isLocked) YattaIcons.Lock else YattaIcons.LockOpen,
-                contentDescription = stringResource(lockDescRes, base),
-                tint = if (isLocked) GlassContentColor else GlassMutedColor,
-            )
         }
     }
 }

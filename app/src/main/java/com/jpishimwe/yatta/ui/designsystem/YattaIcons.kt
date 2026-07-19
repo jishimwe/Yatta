@@ -6,7 +6,7 @@ import androidx.compose.ui.res.vectorResource
 import com.jpishimwe.yatta.R
 
 /**
- * The single place the app names an icon. Backed by 21 [Phosphor](https://phosphoricons.com)
+ * The single place the app names an icon. Backed by 27 [Phosphor](https://phosphoricons.com)
  * icons vendored as VectorDrawables (`res/drawable/ph_*.xml`), pinned from
  * [phosphor-icons/core](https://github.com/phosphor-icons/core) at commit
  * `2b75f3ad12b420c9504ef05df8d2564a28f8500e`, MIT-licensed (`licenses/phosphor-icons-MIT.txt`).
@@ -103,4 +103,22 @@ object YattaIcons {
      * "search my library", not "fetch from MangaDex". */
     val FindMetadata: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ph_magic_wand)
+
+    /** Regular weight, unlike [Book] (Duotone, decorative-only per this file's own weight
+     * strategy) — the comic sheet's "Comic info" row needs a small functional glyph distinct
+     * from the reader's page-info [Info] icon (polish-18 task 14's icon-collision fix). */
+    val BookOpen: ImageVector
+        @Composable get() = ImageVector.vectorResource(R.drawable.ph_book_open)
+
+    /** Save-to-gallery (page actions). */
+    val Download: ImageVector
+        @Composable get() = ImageVector.vectorResource(R.drawable.ph_download_simple)
+
+    /** Copy-image (page actions) — distinct from [Share], which hands the file to another app. */
+    val Copy: ImageVector
+        @Composable get() = ImageVector.vectorResource(R.drawable.ph_copy)
+
+    /** "Open series" / disclosure — a plain forward chevron, not [ArrowBack] reversed. */
+    val CaretRight: ImageVector
+        @Composable get() = ImageVector.vectorResource(R.drawable.ph_caret_right)
 }

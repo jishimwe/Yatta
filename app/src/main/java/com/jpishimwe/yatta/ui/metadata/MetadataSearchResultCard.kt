@@ -8,7 +8,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -22,6 +24,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.jpishimwe.yatta.model.SeriesMetadata
+import com.jpishimwe.yatta.ui.designsystem.GlassBorderColor
+import com.jpishimwe.yatta.ui.designsystem.GlassContentColor
+import com.jpishimwe.yatta.ui.designsystem.GlassMutedColor
 import com.jpishimwe.yatta.ui.designsystem.Spacing
 import com.jpishimwe.yatta.ui.designsystem.YattaIcons
 import com.jpishimwe.yatta.ui.designsystem.YattaShapes
@@ -65,7 +70,7 @@ fun MetadataSearchResultCard(
                     Icon(
                         YattaIcons.Book,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = GlassMutedColor,
                     )
                 }
             }
@@ -75,18 +80,20 @@ fun MetadataSearchResultCard(
             Text(
                 text = result.title,
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = GlassContentColor,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = metadataResultSubtitle(result),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = GlassMutedColor,
             )
             if (result.summary != null) {
                 Text(
                     text = result.summary,
                     style = MaterialTheme.typography.bodySmall,
+                    color = GlassMutedColor,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.fillMaxWidth(),
@@ -99,3 +106,43 @@ fun MetadataSearchResultCard(
 private fun metadataResultSubtitle(result: SeriesMetadata): String =
     listOfNotNull(result.year?.toString(), result.author, result.status, result.demographic)
         .joinToString(" · ")
+
+/** [MetadataSearchResultCard]-shaped placeholder for the search's loading state (task 25,
+ * polish-18) — replaces the bare spinner [[design-language-plan]] §6 retired. */
+@Composable
+fun MetadataSearchResultSkeleton(modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+    ) {
+        Box(
+            modifier =
+                Modifier
+                    .width(72.dp)
+                    .aspectRatio(2f / 3f)
+                    .clip(YattaShapes.cover)
+                    .background(GlassBorderColor),
+        )
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+        ) {
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxWidth(0.7f)
+                        .height(16.dp)
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(GlassBorderColor),
+            )
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxWidth(0.4f)
+                        .height(12.dp)
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(GlassBorderColor),
+            )
+        }
+    }
+}

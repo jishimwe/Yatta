@@ -254,6 +254,68 @@ class DaoTest {
             assertEquals("/thumbs/comic1.jpg", statsCompleted!!.coverThumbPath)
         }
 
+    /** Per-library facts for the Manage Libraries sheet (polish-18 task 20) — a series with zero
+     * comics (an empty scan artifact) must not inflate the series count, matching every other
+     * series-listing query's own `HAVING COUNT(DISTINCT c.id) > 0` filter. */
+    @Test
+    fun libraryStatsCountComicsAndNonEmptySeriesPerRoot() =
+        runTest {
+            val libA =
+                libraryDao.insert(
+                    LibraryEntity(rootUri = "content://lib-a", displayName = "A", addedAt = 1L),
+                )
+            val libB =
+                libraryDao.insert(
+                    LibraryEntity(rootUri = "content://lib-b", displayName = "B", addedAt = 1L),
+                )
+            val seriesA1 = seriesDao.upsertSeries(libA, "batman", "Batman", null)
+            val seriesA2 = seriesDao.upsertSeries(libA, "empty", "Empty Series", null)
+            val seriesB1 = seriesDao.upsertSeries(libB, "xmen", "X-Men", null)
+
+            comicDao.upsertComic(
+                ComicEntity(
+                    seriesId = seriesA1,
+                    fileUri = "content://a1-1",
+                    comicHash = "a1-1",
+                    format = "CBZ",
+                    pageCount = 20,
+                    addedAt = 1L,
+                    updatedAt = 1L,
+                    contentSignature = 1L,
+                ),
+            )
+            comicDao.upsertComic(
+                ComicEntity(
+                    seriesId = seriesA1,
+                    fileUri = "content://a1-2",
+                    comicHash = "a1-2",
+                    format = "CBZ",
+                    pageCount = 20,
+                    addedAt = 1L,
+                    updatedAt = 1L,
+                    contentSignature = 2L,
+                ),
+            )
+            // seriesA2 stays empty — must not count toward libA's series total.
+            comicDao.upsertComic(
+                ComicEntity(
+                    seriesId = seriesB1,
+                    fileUri = "content://b1-1",
+                    comicHash = "b1-1",
+                    format = "CBZ",
+                    pageCount = 20,
+                    addedAt = 1L,
+                    updatedAt = 1L,
+                    contentSignature = 3L,
+                ),
+            )
+
+            assertEquals(2, comicDao.getComicCountForLibrary(libA).first())
+            assertEquals(1, seriesDao.getSeriesCountForLibrary(libA).first())
+            assertEquals(1, comicDao.getComicCountForLibrary(libB).first())
+            assertEquals(1, seriesDao.getSeriesCountForLibrary(libB).first())
+        }
+
     // ── ComicDao ──────────────────────────────────────────────────────────────
 
     @Test

@@ -53,13 +53,13 @@
     <!-- Page actions sheet (long-press) -->
     <string name="reader_page_actions_title">Page %1$d</string>
     <string name="reader_page_actions_share">Share page</string>
-    <string name="reader_page_actions_info">Page info</string>
     <string name="reader_page_actions_comic_info">Comic info…</string>
     <string name="reader_page_actions_set_cover">Set as cover</string>
-    <string name="reader_page_actions_bookmark">Bookmark (coming soon)</string>
     <string name="reader_page_actions_open">Page actions</string>
     <string name="reader_page_actions_cover_updating">Updating cover…</string>
     <string name="reader_page_actions_info_detail">Page %1$d of %2$d</string>
+    <string name="reader_page_actions_save_gallery">Save to gallery</string>
+    <string name="reader_page_actions_copy_image">Copy image</string>
 
     <!-- Library Screen -->
     <string name="library_empty_title">No library yet</string>
@@ -155,6 +155,7 @@
     <string name="metadata_match_remap_none">No match</string>
     <string name="metadata_match_write_back">Write back</string>
     <string name="metadata_match_aggregate_error">Couldn\'t load volumes: %1$s</string>
+    <string name="metadata_match_no_match_action">No match — leave as is</string>
     <string name="metadata_match_edition_notice">This looks like a %1$s. Its volumes are numbered differently from the source, so your volume numbers are kept and only series info is applied. Turn off \"Series info only\" to map volumes manually.</string>
 
     <!-- Metadata write-back -->
@@ -173,8 +174,9 @@
     <string name="manage_libraries_empty">No libraries yet</string>
     <string name="manage_libraries_add">Add another folder</string>
     <string name="manage_libraries_remove_desc">Remove library</string>
-    <string name="manage_libraries_remove_confirm_title">Remove this library?</string>
-    <string name="manage_libraries_remove_confirm_body">"%1$s" will be removed from Yatta along with its scanned metadata and covers. Your files on disk are never touched.</string>
+    <string name="manage_libraries_rescan_desc">Rescan this library</string>
+    <string name="manage_libraries_stats">%1$d comics · %2$d series · added %3$s</string>
+    <string name="manage_libraries_remove_confirm_body">Removes %1$d series (%2$d comics) from Yatta. Your files stay where they are.</string>
     <string name="manage_libraries_remove_confirm_action">Remove</string>
     <string name="manage_libraries_cancel">Cancel</string>
 
@@ -188,6 +190,11 @@
     <string name="cover_actions_status_read">Completed</string>
     <string name="series_info_matched">Matched to MangaDex</string>
     <string name="series_info_unmatched">Never matched</string>
+    <string name="cover_actions_match_metadata">Match metadata…</string>
+    <string name="cover_actions_read_next">Read next</string>
+    <string name="cover_actions_open_series">Open series</string>
+    <string name="cover_actions_rescan_series">Rescan this series</string>
+    <string name="cover_actions_completed_count">%2$s · %1$d read</string>
 
     <!-- Manual metadata editor -->
     <string name="metadata_edit_title">Edit metadata</string>
@@ -210,7 +217,6 @@
     <string name="metadata_edit_section_identity">Identity</string>
     <string name="metadata_edit_section_credits">Credits &amp; details</string>
     <string name="metadata_edit_section_reading">Reading</string>
-    <string name="metadata_edit_load_failed">Couldn\'t load this comic</string>
     <string name="metadata_edit_action">Edit metadata</string>
 
     <!-- Combined comic sheet (unified-modals) -->
@@ -218,5 +224,16 @@
     <string name="comic_sheet_lock_field">Lock %1$s — shield it from the next auto-fetch</string>
     <string name="comic_sheet_unlock_field">Unlock %1$s</string>
     <string name="comic_sheet_reset_field">Reset %1$s to the last fetch</string>
+    <string name="comic_sheet_reset_field_inline">Was: %1$s</string>
+
+    <!-- Combined comic sheet content pass (polish-18) -->
+    <string name="comic_sheet_read">Read</string>
+    <string name="comic_sheet_read_again">Read again</string>
+    <string name="comic_sheet_continue_page">Continue · page %1$d</string>
+    <string name="comic_sheet_page_of">Page %1$d of %2$d</string>
+    <string name="comic_sheet_not_started">Not started</string>
+    <string name="comic_sheet_share">Share</string>
+    <string name="comic_sheet_show_in_files">Show in files</string>
+    <string name="comic_sheet_load_failed">This comic is no longer in your library</string>
 </resources>
 

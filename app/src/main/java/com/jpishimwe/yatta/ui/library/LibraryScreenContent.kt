@@ -42,7 +42,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.model.ComicWithProgress
-import com.jpishimwe.yatta.model.ReadingStatus
+import com.jpishimwe.yatta.model.Library
 import com.jpishimwe.yatta.model.ScanState
 import com.jpishimwe.yatta.model.Series
 import com.jpishimwe.yatta.ui.designsystem.CoverCard
@@ -51,6 +51,7 @@ import com.jpishimwe.yatta.ui.designsystem.CoverPaletteCache
 import com.jpishimwe.yatta.ui.designsystem.CoverPrimaryAction
 import com.jpishimwe.yatta.ui.designsystem.CoverTitleStyle
 import com.jpishimwe.yatta.ui.designsystem.EmptyState
+import com.jpishimwe.yatta.ui.designsystem.GlassMutedColor
 import com.jpishimwe.yatta.ui.designsystem.HeroCarousel
 import com.jpishimwe.yatta.ui.designsystem.HeroContent
 import com.jpishimwe.yatta.ui.designsystem.HeroCoverBottomOverflow
@@ -131,6 +132,9 @@ fun LibraryScreenContent(
     onMarkSeriesRead: (Long) -> Unit = {},
     onMarkSeriesUnread: (Long) -> Unit = {},
     onRemoveLibrary: (Long) -> Unit = {},
+    onFindMetadata: (Long) -> Unit = {},
+    onRescanSeries: (Long) -> Unit = {},
+    onRescanLibrary: (Library) -> Unit = {},
 ) {
     var searchActive by rememberSaveable { mutableStateOf(false) }
     var actionsSheetSeries by remember { mutableStateOf<Series?>(null) }
@@ -197,6 +201,10 @@ fun LibraryScreenContent(
                                     when (action) {
                                         CoverAction.MarkRead -> onMarkSeriesRead(series.id)
                                         CoverAction.MarkUnread -> onMarkSeriesUnread(series.id)
+                                        CoverAction.MatchMetadata -> onFindMetadata(series.id)
+                                        CoverAction.ReadNext -> onSeriesRead(series.id)
+                                        CoverAction.OpenSeries -> onSeriesTap(series.id)
+                                        CoverAction.RescanSeries -> onRescanSeries(series.id)
                                         else -> Unit
                                     }
                                 },
@@ -224,7 +232,9 @@ fun LibraryScreenContent(
                         if (manageLibrariesOpen) {
                             ManageLibrariesSheet(
                                 libraries = currentState.libraries,
+                                libraryStats = currentState.libraryStats,
                                 onRemove = onRemoveLibrary,
+                                onRescan = onRescanLibrary,
                                 onAddLibraryRoot = onAddLibraryRoot,
                                 onDismiss = { manageLibrariesOpen = false },
                                 anchor = manageLibrariesAnchor,
@@ -479,15 +489,9 @@ private fun LibraryGrid(
     }
 }
 
-/** The cover-actions sheet's Info row detail for a library series card. */
+/** The cover-actions sheet's identity-header detail for a library series card. */
 @Composable
 private fun SeriesInfoDetail(series: Series) {
-    val statusText =
-        when (series.readingStatus) {
-            ReadingStatus.Read -> stringResource(R.string.cover_actions_status_read)
-            ReadingStatus.InProgress -> stringResource(R.string.cover_actions_status_in_progress)
-            ReadingStatus.Unread -> stringResource(R.string.cover_actions_status_unread)
-        }
     val countText =
         LocalResources.current.getQuantityString(
             R.plurals.library_volume_count_badge,
@@ -496,16 +500,24 @@ private fun SeriesInfoDetail(series: Series) {
         )
     Column {
         Text(
-            text = "$countText · $statusText",
+            // "N read", not the readingStatus pill's own word — the pill directly below already
+            // shows Unread/In progress/Completed, so restating it here was the header saying the
+            // same fact twice (task 19, polish-18).
+            text =
+                stringResource(
+                    R.string.cover_actions_completed_count,
+                    series.completedCount,
+                    countText,
+                ),
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = GlassMutedColor,
         )
         val matchedRes =
             if (series.matched) R.string.series_info_matched else R.string.series_info_unmatched
         Text(
             text = stringResource(matchedRes),
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = GlassMutedColor,
         )
     }
 }

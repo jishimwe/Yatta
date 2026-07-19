@@ -6,11 +6,13 @@ import com.jpishimwe.yatta.data.LibraryRepository
 import com.jpishimwe.yatta.data.ScanRepository
 import com.jpishimwe.yatta.model.ComicWithProgress
 import com.jpishimwe.yatta.model.Library
+import com.jpishimwe.yatta.model.LibraryStats
 import com.jpishimwe.yatta.model.ScanState
 import com.jpishimwe.yatta.model.Series
 import com.jpishimwe.yatta.ui.designsystem.CoverPaletteCache
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -21,6 +23,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -37,6 +40,8 @@ sealed interface LibraryUiState {
         val searchQuery: String = "",
         val continueReading: List<ComicWithProgress> = emptyList(),
         val recentlyAdded: List<ComicWithProgress> = emptyList(),
+        /** Per-root facts for the Manage Libraries sheet (task 20) — keyed by [Library.id]. */
+        val libraryStats: Map<Long, LibraryStats> = emptyMap(),
     ) : LibraryUiState
 }
 
@@ -71,6 +76,16 @@ class LibraryViewModel
                 .flatMapLatest { libraries ->
                     if (libraries.isEmpty()) return@flatMapLatest flowOf(LibraryUiState.Empty)
 
+                    // Broken out with an explicit type: nesting this combine(...) inline in the
+                    // 5-argument combine below defeats Kotlin's inference (the compiler can't
+                    // solve the outer call's T5 and this call's own R simultaneously).
+                    val libraryStatsFlow: Flow<Map<Long, LibraryStats>> =
+                        combine(
+                            libraries.map { lib ->
+                                libraryRepository.getLibraryStats(lib.id).map { lib.id to it }
+                            },
+                        ) { pairs -> pairs.toMap() }
+
                     combine(
                         searchQuery.flatMapLatest { q ->
                             if (q.isBlank()) {
@@ -84,7 +99,8 @@ class LibraryViewModel
                         },
                         libraryRepository.getAllContinueReading(),
                         libraryRepository.getAllRecentlyAdded(limit = 200),
-                    ) { series, scanState, continueReading, recentlyAdded ->
+                        libraryStatsFlow,
+                    ) { series, scanState, continueReading, recentlyAdded, libraryStats ->
                         LibraryUiState.Loaded(
                             libraries = libraries,
                             series = series,
@@ -92,6 +108,7 @@ class LibraryViewModel
                             searchQuery = searchQuery.value,
                             continueReading = continueReading,
                             recentlyAdded = recentlyAdded,
+                            libraryStats = libraryStats,
                         )
                     }
                 }.stateIn(
@@ -121,6 +138,12 @@ class LibraryViewModel
             }
         }
 
+        /** Per-root rescan from the Manage Libraries sheet (task 22, polish-18) — [onStartScan]
+         * rescans every root; this is the same call scoped to one. */
+        fun rescanLibrary(library: Library) {
+            viewModelScope.launch { scanRepository.startScan(library.id, library.rootUri) }
+        }
+
         fun onRemoveLibrary(libraryId: Long) {
             viewModelScope.launch { libraryRepository.removeLibrary(libraryId) }
         }
@@ -141,5 +164,16 @@ class LibraryViewModel
 
         fun markSeriesUnread(seriesId: Long) {
             viewModelScope.launch { libraryRepository.markSeriesUnread(seriesId) }
+        }
+
+        /** "Rescan this series" (task 18, polish-18) — there is no per-series scan, only per-root
+         * (`ScanRepository.startScan`'s unique work is keyed on the library, not the series), so
+         * this rescans the whole library the series lives under. Same pattern as
+         * `ComicSheetViewModel.enqueueRescan` after a metadata save. */
+        fun rescanSeries(seriesId: Long) {
+            viewModelScope.launch {
+                val library = libraryRepository.getLibraryForSeries(seriesId) ?: return@launch
+                scanRepository.startScan(library.id, library.rootUri)
+            }
         }
     }

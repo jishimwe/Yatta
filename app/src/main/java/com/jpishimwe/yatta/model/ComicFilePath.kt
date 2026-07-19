@@ -42,6 +42,20 @@ object ComicFilePath {
     }
 
     /**
+     * A library root's own tree URI, as the folder path a person can read (Manage Libraries sheet,
+     * task 21) — like [folderLabel] but without dropping a last segment: a root has no filename to
+     * exclude, so [folderLabel]'s `dropLast(1)` would wrongly drop the root's own last real folder.
+     */
+    fun rootLabel(rootUri: String): String? {
+        val encoded = documentPart(rootUri) ?: return null
+        val decoded = percentDecode(encoded)
+        val path = decoded.substringAfter(':', decoded)
+        val folders = path.split('/').filter { it.isNotBlank() }
+        if (folders.isEmpty()) return null
+        return folders.takeLast(MAX_SEGMENTS).joinToString(" / ")
+    }
+
+    /**
      * A tree URI repeats the volume before `/document/`, so match on the **last** occurrence: the
      * document half is the one naming this comic. Folder-backed comics have no document part, and
      * fall back to the tree.

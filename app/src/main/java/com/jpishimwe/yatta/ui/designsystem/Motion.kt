@@ -54,11 +54,24 @@ object Motion {
             stiffness = Spring.StiffnessMediumLow,
         )
 
-    /** [SharedTransitionScope.BoundsTransform] target for cover flights — see [CoverSharedElement]. */
+    /**
+     * [SharedTransitionScope.BoundsTransform] target for cover flights — see [CoverSharedElement] —
+     * and [AnchoredGlassSheet]'s grow-from-anchor settle.
+     *
+     * Needs an explicit [visibilityThreshold][spring]: a bare `spring<Rect>()` falls back to
+     * [Spring.DefaultDisplacementThreshold] (0.01) applied to *every* vector component regardless of
+     * the type's natural units. For a screen-space [Rect] whose coordinates run into the hundreds or
+     * thousands of pixels, 0.01px is imperceptible but still technically "not arrived" — the spring
+     * keeps sampling for a long, invisible tail after it already looks settled, which also delays
+     * whatever awaits the `animate()` call (e.g. a dismiss's `onDismiss()`) well past the point the
+     * motion is done. 0.5px per side is below any real display's precision, so it can only ever
+     * trim dead tail, never visible motion.
+     */
     val spatialRect: SpringSpec<Rect> =
         spring(
             dampingRatio = Spring.DampingRatioNoBouncy,
             stiffness = SPATIAL_STIFFNESS,
+            visibilityThreshold = Rect(0.5f, 0.5f, 0.5f, 0.5f),
         )
 
     /** Slides — chrome in/out, anything else that translates rather than fades. */

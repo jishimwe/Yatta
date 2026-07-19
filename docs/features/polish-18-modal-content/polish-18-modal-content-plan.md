@@ -1,10 +1,10 @@
 ---
 type: plan
 feature: polish-18-modal-content
-status: planned
+status: implemented
 tags:
   - type/plan
-  - status/planned
+  - status/implemented
   - feature/polish-18-modal-content
 ---
 

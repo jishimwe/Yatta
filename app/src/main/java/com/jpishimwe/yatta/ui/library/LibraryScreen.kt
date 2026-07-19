@@ -22,6 +22,9 @@ fun LibraryScreen(
     onSeeAllRecentlyAdded: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: LibraryViewModel = hiltViewModel(),
+    /** Navigation is the caller's concern (task 16, polish-18) — a series long-pressed from the
+     * library grid opens series detail already in the "Find metadata" flow. */
+    onFindMetadata: (seriesId: Long) -> Unit = onSeriesTap,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -61,6 +64,9 @@ fun LibraryScreen(
         onRescan = viewModel::onStartScan,
         onSearchQueryChanged = viewModel::onSearchQueryChanged,
         onSeeAllRecentlyAdded = onSeeAllRecentlyAdded,
+        onFindMetadata = onFindMetadata,
+        onRescanSeries = viewModel::rescanSeries,
+        onRescanLibrary = viewModel::rescanLibrary,
         modifier = modifier,
     )
 }

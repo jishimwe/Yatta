@@ -5,6 +5,7 @@ import com.jpishimwe.yatta.data.LibraryRepository
 import com.jpishimwe.yatta.data.ScanRepository
 import com.jpishimwe.yatta.model.ComicWithProgress
 import com.jpishimwe.yatta.model.Library
+import com.jpishimwe.yatta.model.LibraryStats
 import com.jpishimwe.yatta.model.ReadingStatus
 import com.jpishimwe.yatta.model.ScanState
 import com.jpishimwe.yatta.model.Series
@@ -56,6 +57,9 @@ class LibraryViewModelTest {
         val emptyComics = flowOf(emptyList<ComicWithProgress>())
         every { libraryRepository.getAllContinueReading(any()) } returns emptyComics
         every { libraryRepository.getAllRecentlyAdded(any()) } returns emptyComics
+        // A relaxed mock's Flow<T> return never emits, which would hang combine() forever
+        // waiting on this ingredient — every test needs a real (if empty) value here.
+        every { libraryRepository.getLibraryStats(any()) } returns flowOf(LibraryStats(0, 0))
     }
 
     @AfterEach

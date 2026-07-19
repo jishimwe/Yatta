@@ -27,9 +27,12 @@ fun SeriesDetailScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SeriesDetailViewModel = hiltViewModel(),
+    /** Opens already in the "Find metadata" flow — the library grid's "Match metadata…" row hoists
+     * its trigger through nav rather than this screen's own FAB (task 16, polish-18). */
+    startWithMatch: Boolean = false,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    var findMetadata by remember { mutableStateOf(false) }
+    var findMetadata by remember { mutableStateOf(startWithMatch) }
     var findMetadataAnchor by remember { mutableStateOf<ModalAnchor?>(null) }
 
     // Hoisted here because the flow is two surfaces over one ViewModel: the search sheet below, and
@@ -58,6 +61,7 @@ fun SeriesDetailScreen(
     match?.search?.let { search ->
         MetadataMatchSheetContent(
             uiState = search,
+            localSeries = (uiState as? SeriesDetailUiState.Loaded)?.series,
             onEvent = match.onEvent,
             onDismiss = match.onExit,
             anchor = findMetadataAnchor,

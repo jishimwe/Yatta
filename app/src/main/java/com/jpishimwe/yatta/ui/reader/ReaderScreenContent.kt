@@ -348,6 +348,9 @@ private fun LoadedReader(
                 pageIndex = pageActionsIndex!!,
                 pageCount = state.pageCount,
                 comicId = state.comicId,
+                seriesVolumeLabel = state.seriesVolumeLabel,
+                comicKey = state.comicKey,
+                thumbnailFile = thumbnailFile,
                 onDismiss = { gestureState.hidePageActions() },
                 onEvent = onEvent,
                 onOpenComicInfo = { anchor ->

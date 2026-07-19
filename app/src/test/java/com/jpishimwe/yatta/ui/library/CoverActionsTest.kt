@@ -59,11 +59,18 @@ class CoverActionsTest {
     ) = items.first { it.action == action }
 
     @Test
-    fun `series actions are MarkRead MarkUnread in order`() {
+    fun `series actions include read-state toggle plus match, read-next, open, rescan rows`() {
         val items = seriesCoverActions(series(ReadingStatus.InProgress))
 
         assertEquals(
-            listOf(CoverAction.MarkRead, CoverAction.MarkUnread),
+            listOf(
+                CoverAction.MarkRead,
+                CoverAction.MarkUnread,
+                CoverAction.MatchMetadata,
+                CoverAction.ReadNext,
+                CoverAction.OpenSeries,
+                CoverAction.RescanSeries,
+            ),
             items.map { it.action },
         )
     }

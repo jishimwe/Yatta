@@ -312,7 +312,23 @@ Before marking any work complete:
   externalisation audit) closed clean on re-audit, no `strings.xml` changes needed. **polish-07**
   (taller hero — a tuning spike) closed 2026-07-18: on-device review confirmed the existing
   `rememberHeroHeight()` proportion (`0.40f`/`(220.dp, 600.dp)`) already reads as a focal point
-  without crowding the grid — no parameter change made.
+  without crowding the grid — no parameter change made. Modal Content Pass (polish-18 — content-only
+  follow-up to unified-modals: `ComicSheet` view mode gains a working Continue/Read/Read-again row
+  (pure `comicSheetReadState`), a page-progress readout, `FlowRow` genre chips (pure `splitGenres`),
+  de-duplicated header facts, an actionable error state (`ComicSheetEvent.Retry`), and Share/
+  Show-in-files rows; edit mode's lock toggle moves onto `YattaField`'s new `labelTrailing` slot and
+  reset becomes a non-reflowing row under the field; `PageActionsSheet` gains an identity header
+  (thumbnail + `seriesVolumeLabel`), loses its inert `Info`/`Bookmark` rows, and gains Save-to-gallery/
+  Copy-image (4 new vendored Phosphor icons); `CoverActionsSheet`'s series case gains Match-metadata/
+  Read-next/Open-series/Rescan (`Series.completedCount` fixes the header's redundant status line);
+  `ManageLibrariesSheet` gains per-root comic/series counts (`LibraryRepository.getLibraryStats`,
+  two new DAO queries), a human-readable path (`ComicFilePath.rootLabel`), per-root rescan, and an
+  inline remove-confirm strip that retires the app's last `YattaDialog` caller; `MetadataMatchSheetContent`
+  gains a content-sized ceiling (`YattaActionSheet`'s new optional `maxHeightFraction`), result-card
+  skeletons, a "no match" exit, and an identity header off the *local* series — see
+  [[polish-18-modal-content-design]]; **device-verified 2026-07-19** against real library data,
+  catching and fixing one real layout bug (`YattaSlidingPillToggle`'s internal `fillMaxWidth()`
+  starving a `Row`-sibling text column — fixed by stacking instead of siding).
 - **Next**: Phase 4 remainder — Pillar B (list-detail scaffold; refresh its plan first, it's written
   against the old nav model), Pillar C (keyboard navigation), Pillar D remainder (max-content-width,
   re-assert immersion). Task 0 + Pillar A (window-width spreads, resize survival) already shipped —

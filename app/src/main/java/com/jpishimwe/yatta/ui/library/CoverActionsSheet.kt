@@ -115,6 +115,50 @@ fun CoverActionsSheet(
                             onDismiss()
                         },
                     )
+
+                CoverAction.MatchMetadata ->
+                    SheetAction(
+                        icon = YattaIcons.FindMetadata,
+                        label = stringResource(R.string.cover_actions_match_metadata),
+                        enabled = item.enabled,
+                        onClick = {
+                            onAction(CoverAction.MatchMetadata)
+                            onDismiss()
+                        },
+                    )
+
+                CoverAction.ReadNext ->
+                    SheetAction(
+                        icon = YattaIcons.Play,
+                        label = stringResource(R.string.cover_actions_read_next),
+                        enabled = item.enabled,
+                        onClick = {
+                            onAction(CoverAction.ReadNext)
+                            onDismiss()
+                        },
+                    )
+
+                CoverAction.OpenSeries ->
+                    SheetAction(
+                        icon = YattaIcons.CaretRight,
+                        label = stringResource(R.string.cover_actions_open_series),
+                        enabled = item.enabled,
+                        onClick = {
+                            onAction(CoverAction.OpenSeries)
+                            onDismiss()
+                        },
+                    )
+
+                CoverAction.RescanSeries ->
+                    SheetAction(
+                        icon = YattaIcons.Refresh,
+                        label = stringResource(R.string.cover_actions_rescan_series),
+                        enabled = item.enabled,
+                        onClick = {
+                            onAction(CoverAction.RescanSeries)
+                            onDismiss()
+                        },
+                    )
             }
         }
     }

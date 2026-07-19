@@ -78,6 +78,15 @@ internal val GlassContentColor = Color(0xFFF2F3F5)
 internal val GlassMutedColor = Color.White.copy(alpha = 0.62f)
 
 /**
+ * Error text on glass. A fixed constant rather than `MaterialTheme.colorScheme.error`, for the same
+ * reason as [GlassContentColor]/[GlassMutedColor]: [GlassTint] always darkens the surface toward
+ * black regardless of the app's light/dark theme, so a *light*-theme `error` (tuned for a bright
+ * `surface`) would under-contrast here. Pinned to the dark scheme's own `error` value, which is
+ * already tuned for a dark backdrop — exactly what glass always composites toward.
+ */
+internal val GlassErrorColor = Color(0xFFFFB4AB)
+
+/**
  * Shadow → clip → (blur or flat fill) → border, in that order so the shadow draws unclipped
  * and the blur/fill is contained to [shape]. Mirrors the hand-rolled surface already used by
  * [com.jpishimwe.yatta.ui.reader.PageTracker]'s `ScrubCard`, and is now the single Haze recipe

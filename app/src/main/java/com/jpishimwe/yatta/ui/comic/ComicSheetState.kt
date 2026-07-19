@@ -67,6 +67,30 @@ sealed interface ComicSheetUiState {
     }
 }
 
+/**
+ * The sheet's primary read affordance (task 4, polish-18) — purely a function of progress, so it's
+ * unit-testable without the `@Composable` `stringResource` calls that resolve it to a label.
+ */
+sealed interface ComicSheetReadState {
+    data object Read : ComicSheetReadState
+
+    /** [page] is 1-indexed — the page a "Continue" tap would resume on. */
+    data class Continue(
+        val page: Int,
+    ) : ComicSheetReadState
+
+    data object ReadAgain : ComicSheetReadState
+}
+
+fun comicSheetReadState(cwp: ComicWithProgress): ComicSheetReadState {
+    val progress = cwp.progress
+    return when {
+        progress?.completed == true -> ComicSheetReadState.ReadAgain
+        progress != null -> ComicSheetReadState.Continue(page = progress.page + 1)
+        else -> ComicSheetReadState.Read
+    }
+}
+
 /** Which fields differ from the snapshot taken when edit began — the "edited" marker (D7). Pure. */
 fun changedFields(
     form: ComicMetadataForm,
@@ -88,6 +112,15 @@ fun changedFields(
 }
 
 sealed interface ComicSheetEvent {
+    /** The primary "Continue / Read / Read again" row (task 4). Intercepted by [ComicSheetContent]
+     * before it reaches [ComicSheetViewModel] — opening the reader is the caller's concern (the
+     * sheet has three entry points, and the reader's own must not offer this at all). */
+    data object Read : ComicSheetEvent
+
+    /** Re-runs the load after [ComicSheetUiState.Error] (task 8) — a one-shot re-read rather than
+     * waiting on the live subscription, so the user gets explicit feedback from the tap. */
+    data object Retry : ComicSheetEvent
+
     data object MarkRead : ComicSheetEvent
 
     data object MarkUnread : ComicSheetEvent

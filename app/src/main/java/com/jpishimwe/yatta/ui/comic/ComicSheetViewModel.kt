@@ -28,6 +28,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
@@ -90,6 +91,9 @@ class ComicSheetViewModel
 
         fun onEvent(event: ComicSheetEvent) {
             when (event) {
+                // Handled by ComicSheetContent before dispatch reaches here — see the event's doc.
+                ComicSheetEvent.Read -> {}
+                ComicSheetEvent.Retry -> retry()
                 ComicSheetEvent.MarkRead -> markRead()
                 ComicSheetEvent.MarkUnread -> markUnread()
                 ComicSheetEvent.SetAsSeriesCover -> setAsSeriesCover()
@@ -137,6 +141,24 @@ class ComicSheetViewModel
                 year = existing?.year?.toString().orEmpty(),
                 readingDirection = existing?.readingDirection,
             )
+
+        /** A one-shot re-read of [comicDetailLoader], for [ComicSheetEvent.Retry]. The live
+         * subscription in [init] already recovers automatically the moment Room emits a non-null
+         * row again; this exists so a Retry tap gets its own immediate Loading → outcome beat
+         * instead of silently doing nothing until the next unrelated emission. */
+        private fun retry() {
+            _uiState.value = ComicSheetUiState.Loading
+            viewModelScope.launch {
+                val detail = comicDetailLoader.observe(comicId).first()
+                if (detail !=
+                    null
+                ) {
+                    loadDetails(detail)
+                } else {
+                    _uiState.value = ComicSheetUiState.Error
+                }
+            }
+        }
 
         private fun loaded() = _uiState.value as? ComicSheetUiState.Loaded
 

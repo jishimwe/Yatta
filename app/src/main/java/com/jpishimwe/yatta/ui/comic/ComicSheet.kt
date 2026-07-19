@@ -27,6 +27,9 @@ fun ComicSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     anchor: ModalAnchor? = null,
+    /** Null from the reader's own "Comic info…" entry point (task 4, polish-18) — see
+     * [ComicSheetContent]'s parameter of the same name. */
+    onRead: (() -> Unit)? = null,
 ) {
     val owner = rememberScopedViewModelStoreOwner(comicId)
     val viewModel =
@@ -57,6 +60,7 @@ fun ComicSheet(
             onEvent = viewModel::onEvent,
             onDismiss = onDismiss,
             paletteCache = viewModel.paletteCache,
+            onRead = onRead,
         )
     }
 }

@@ -34,13 +34,21 @@ import com.jpishimwe.yatta.ui.reader.ReaderScreen
 
 private object Routes {
     const val LIBRARY = "library"
-    const val SERIES = "library/series/{seriesId}"
+    const val SERIES = "library/series/{seriesId}?openMatch={openMatch}"
     const val ARG_SERIES_ID = "seriesId"
+    const val ARG_OPEN_MATCH = "openMatch"
     const val PAGES = "library/series/{seriesId}/pages/{comicId}"
     const val ARG_COMIC_ID = "comicId"
     const val RECENTLY_ADDED = "library/recently-added"
 
-    fun series(seriesId: Long) = "library/series/$seriesId"
+    /** [openMatch] opens series detail already in the "Find metadata" flow — the library grid's
+     * "Match metadata…" row hoists the trigger this way rather than duplicating match-mode's
+     * one-ViewModel-two-surfaces setup on a screen with no series grid of its own (task 16,
+     * polish-18). */
+    fun series(
+        seriesId: Long,
+        openMatch: Boolean = false,
+    ) = "library/series/$seriesId?openMatch=$openMatch"
 
     fun pages(
         seriesId: Long,
@@ -135,6 +143,11 @@ fun YattaNavHost(navController: NavHostController = rememberNavController()) {
                                 onSeeAllRecentlyAdded = {
                                     navController.navigate(Routes.RECENTLY_ADDED)
                                 },
+                                onFindMetadata = { seriesId ->
+                                    navController.navigate(
+                                        Routes.series(seriesId, openMatch = true),
+                                    )
+                                },
                             )
                         }
                     }
@@ -155,13 +168,20 @@ fun YattaNavHost(navController: NavHostController = rememberNavController()) {
                         arguments =
                             listOf(
                                 navArgument(Routes.ARG_SERIES_ID) { type = NavType.LongType },
+                                navArgument(Routes.ARG_OPEN_MATCH) {
+                                    type = NavType.BoolType
+                                    defaultValue = false
+                                },
                             ),
                     ) { backStackEntry ->
                         CompositionLocalProvider(LocalAnimatedVisibilityScope provides this) {
                             val seriesId =
                                 backStackEntry.arguments?.getLong(Routes.ARG_SERIES_ID) ?: -1L
+                            val openMatch =
+                                backStackEntry.arguments?.getBoolean(Routes.ARG_OPEN_MATCH) ?: false
                             SeriesDetailScreen(
                                 seriesId = seriesId,
+                                startWithMatch = openMatch,
                                 onComicTap = { cwp ->
                                     val input = cwp.toComicInput()
                                     activeReaderInput =

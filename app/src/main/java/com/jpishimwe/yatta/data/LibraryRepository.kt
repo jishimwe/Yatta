@@ -13,6 +13,7 @@ import com.jpishimwe.yatta.model.Comic
 import com.jpishimwe.yatta.model.ComicWithProgress
 import com.jpishimwe.yatta.model.FitMode
 import com.jpishimwe.yatta.model.Library
+import com.jpishimwe.yatta.model.LibraryStats
 import com.jpishimwe.yatta.model.MetadataField
 import com.jpishimwe.yatta.model.ReadProgress
 import com.jpishimwe.yatta.model.ReadingDirection
@@ -21,6 +22,7 @@ import com.jpishimwe.yatta.model.ReadingStatus
 import com.jpishimwe.yatta.model.Series
 import com.jpishimwe.yatta.model.toLockedFields
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
@@ -89,6 +91,13 @@ class LibraryRepository
 
         suspend fun getLibraryById(id: Long): Library? =
             libraryDao.getById(id)?.let { Library(it.id, it.rootUri, it.displayName, it.addedAt) }
+
+        /** Per-root comic/series counts for the Manage Libraries sheet (task 20). */
+        fun getLibraryStats(libraryId: Long): Flow<LibraryStats> =
+            combine(
+                comicDao.getComicCountForLibrary(libraryId),
+                seriesDao.getSeriesCountForLibrary(libraryId),
+            ) { comicCount, seriesCount -> LibraryStats(comicCount, seriesCount) }
 
         /** Resolves the library a series lives under — used to target write-back/convert/rescan at
          * the comic's own root now that a second root can exist (`Comic.seriesId → Series.libraryId
@@ -309,6 +318,7 @@ class LibraryRepository
                 summary = summary,
                 status = this.status,
                 matched = matched,
+                completedCount = completedCount,
             )
         }
 

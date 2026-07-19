@@ -137,6 +137,17 @@ interface ComicDao {
     @Query("SELECT * FROM comics WHERE series_id = :seriesId ORDER BY issue_number ASC, title ASC")
     fun getComicsForSeries(seriesId: Long): Flow<List<ComicEntity>>
 
+    /** Comics have no `library_id` of their own — only their series does — so this counts through
+     * the join (Manage Libraries sheet's per-root facts, polish-18 task 20). */
+    @Query(
+        """
+        SELECT COUNT(*) FROM comics c
+        JOIN series s ON s.id = c.series_id
+        WHERE s.library_id = :libraryId
+        """,
+    )
+    fun getComicCountForLibrary(libraryId: Long): Flow<Int>
+
     @Query(
         """
         SELECT c.id, c.series_id, c.file_uri, c.comic_hash, c.format, c.page_count,

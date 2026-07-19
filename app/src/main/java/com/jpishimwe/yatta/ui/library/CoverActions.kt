@@ -25,6 +25,18 @@ sealed interface CoverAction {
     data object Convert : CoverAction
 
     data object EditMetadata : CoverAction
+
+    /** Opens the "Find metadata" flow for this series (D2 in unified-modals-plan; never wired
+     * until polish-18 task 16). */
+    data object MatchMetadata : CoverAction
+
+    /** Opens the reader on this series' next unread/in-progress volume — the same target
+     * `LibraryViewModel.onSeriesRead` already resolves for the card's own primary action. */
+    data object ReadNext : CoverAction
+
+    data object OpenSeries : CoverAction
+
+    data object RescanSeries : CoverAction
 }
 
 /** A [CoverAction] paired with its availability. */
@@ -36,7 +48,8 @@ data class CoverActionItem(
 /**
  * Ordered actions for a library series card. Pure: no side effects, no platform imports.
  * Mark-read/unread disable once the series is already fully in that state (a completed series
- * can't be marked read again; an untouched series has nothing to unmark).
+ * can't be marked read again; an untouched series has nothing to unmark). Match metadata/Read
+ * next/Open series/Rescan (task 16–18) are always available — none of them depend on read state.
  */
 fun seriesCoverActions(series: Series): List<CoverActionItem> =
     listOf(
@@ -45,6 +58,10 @@ fun seriesCoverActions(series: Series): List<CoverActionItem> =
             CoverAction.MarkUnread,
             enabled = series.readingStatus != ReadingStatus.Unread,
         ),
+        CoverActionItem(CoverAction.MatchMetadata, enabled = true),
+        CoverActionItem(CoverAction.ReadNext, enabled = true),
+        CoverActionItem(CoverAction.OpenSeries, enabled = true),
+        CoverActionItem(CoverAction.RescanSeries, enabled = true),
     )
 
 /**

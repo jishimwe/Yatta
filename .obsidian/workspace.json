@@ -257,16 +257,17 @@
   "active": "8b859b2ba62b579c",
   "lastOpenFiles": [
     "app/build/intermediates/apks_from_bundle/debug/makeApkFromBundleForDebug/bundle.apks",
-    "app/build/intermediates/module_bundle/debug/buildDebugPreBundle/base.zip",
-    "app/build/intermediates/module_bundle/debug/buildDebugPreBundle",
-    "app/build/intermediates/module_bundle/debug",
-    "app/build/intermediates/module_bundle",
-    "app/build/intermediates/dex/debug/mergeProjectDexDebug/4/classes.dex",
-    "app/build/intermediates/dex/debug/mergeProjectDexDebug/5/classes.dex",
-    "app/build/intermediates/dex/debug/mergeProjectDexDebug/8/classes.dex",
-    "app/build/intermediates/dex/debug/mergeProjectDexDebug/9/classes.dex",
-    "app/build/intermediates/dex/debug/mergeProjectDexDebug/7/classes.dex",
-    "app/build/intermediates/dex/debug/mergeProjectDexDebug/15/classes.dex",
+    "app/build/intermediates/intermediary_bundle/debug/packageDebugBundle/intermediary-bundle.aab",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/data/metadata/remote/MangaDexProvider_Factory.dex",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/data/scan/ArchiveWriteBack.dex",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/data/metadata/remote/dto/TagDto.dex",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/model/LibraryStats.dex",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/DaggerYattaApplication_HiltComponents_SingletonC$SingletonCImpl.dex",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/data/local/SeriesDao_Impl$1.dex",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/DaggerYattaApplication_HiltComponents_SingletonC$ViewModelCBuilder.dex",
+    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/ui/reader/PageAction$CopyImage.dex",
+    "app/build/kspCaches/debug/backups/java/com/jpishimwe/yatta/data/metadata/remote/MangaDexProvider_Factory.java",
+    "docs/features/polish-18-modal-content/polish-18-modal-content-design.md",
     "app/build/intermediates/packaged_res/debug/packageDebugResources/mipmap-xxxhdpi-v4/ic_launcher_round.webp",
     "app/build/intermediates/packaged_res/debug/packageDebugResources/mipmap-xxxhdpi-v4/ic_launcher_foreground.webp",
     "app/build/intermediates/packaged_res/debug/packageDebugResources/mipmap-xxxhdpi-v4/ic_launcher.webp",
@@ -300,7 +301,6 @@
     "docs/features/polish-12-multiple-library-roots/polish-12-multiple-library-roots-design.md",
     "docs/features/polish-11-cover-long-press-actions/polish-11-cover-long-press-actions-design.md",
     "docs/features/design-language/design-language-plan.md",
-    "docs/comic-reader-android-plan.md",
-    "docs/features/polish-10-cover-layout-revisit/polish-10-cover-layout-revisit-design.md"
+    "docs/comic-reader-android-plan.md"
   ]
 }

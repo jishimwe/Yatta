@@ -3,11 +3,13 @@ package com.jpishimwe.yatta.ui.designsystem
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.HorizontalDivider
@@ -88,6 +90,13 @@ fun YattaBottomSheet(
  *
  * Both default to null, which composes to exactly the previous title-only header. [anchor] threads
  * straight through to [YattaBottomSheet] — see that doc.
+ *
+ * [maxHeightFraction] caps the whole sheet (header included) at that fraction of the available
+ * height — a ceiling, not a target: content beyond it scrolls inside its own `weight(1f, fill =
+ * false)` rather than pushing the sheet off-screen, the same recipe the combined comic sheet uses.
+ * Defaults to null (today's unconstrained, content-sized behavior) since every other caller's list
+ * is short enough to never need it; the match sheet's search results are the one that does
+ * (polish-18 task 27).
  */
 @Composable
 fun YattaActionSheet(
@@ -97,21 +106,52 @@ fun YattaActionSheet(
     leading: (@Composable () -> Unit)? = null,
     supporting: (@Composable ColumnScope.() -> Unit)? = null,
     anchor: ModalAnchor? = null,
+    maxHeightFraction: Float? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     // No .navigationBarsPadding() here — GlassSheet's own container already applies it (D1/§4a
     // "what the host owns"), unlike the old ModalBottomSheet which needed each caller to opt in.
     YattaBottomSheet(onDismiss = onDismiss, modifier = modifier, anchor = anchor) {
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 16.dp),
-        ) {
-            SheetHeader(title = title, leading = leading, supporting = supporting)
-            HorizontalDivider(color = GlassBorderColor)
-            content()
+        if (maxHeightFraction != null) {
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                YattaActionSheetBody(
+                    title = title,
+                    leading = leading,
+                    supporting = supporting,
+                    heightModifier = Modifier.heightIn(max = maxHeight * maxHeightFraction),
+                    content = content,
+                )
+            }
+        } else {
+            YattaActionSheetBody(
+                title = title,
+                leading = leading,
+                supporting = supporting,
+                heightModifier = Modifier,
+                content = content,
+            )
         }
+    }
+}
+
+@Composable
+private fun YattaActionSheetBody(
+    title: String,
+    leading: (@Composable () -> Unit)?,
+    supporting: (@Composable ColumnScope.() -> Unit)?,
+    heightModifier: Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .then(heightModifier)
+                .padding(bottom = 16.dp),
+    ) {
+        SheetHeader(title = title, leading = leading, supporting = supporting)
+        HorizontalDivider(color = GlassBorderColor)
+        content()
     }
 }
 
