@@ -1,6 +1,7 @@
 package com.jpishimwe.yatta.ui.library
 
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -93,6 +94,11 @@ fun SeriesDetailScreenContent(
     val review = match?.review
     val density = LocalDensity.current
     var matchBarHeight by remember { mutableStateOf(0.dp) }
+
+    // In match mode, back exits the mode rather than the series — same semantics as the × button
+    // below, but for system/predictive back, which would otherwise pop the nav route and silently
+    // discard the in-progress match.
+    BackHandler(enabled = review != null) { match?.onExit?.invoke() }
 
     Box(modifier = modifier.fillMaxSize()) {
         when (uiState) {
@@ -193,6 +199,33 @@ private fun SeriesDetailScreenContentLoadedPreview() {
     YattaTheme {
         SeriesDetailScreenContent(
             uiState = fakeSeriesDetailUiStateLoaded(),
+            onComicTap = {},
+            onBack = {},
+            paletteCache = CoverPaletteCache(),
+        )
+    }
+}
+
+/**
+ * Phone-width, in-progress hero (code-review fix): below the hero's compact-width threshold the
+ * bottom strip no longer has room beside a full-height cover — this is the exact case that used
+ * to wrap the "Continue Reading" label and collapse the progress bar to zero width.
+ */
+@Preview(widthDp = 411, heightDp = 891)
+@Composable
+private fun SeriesDetailScreenContentCompactInProgressPreview() {
+    YattaTheme {
+        SeriesDetailScreenContent(
+            uiState =
+                SeriesDetailUiState.Loaded(
+                    series = fakeSeries(0),
+                    comics =
+                        listOf(
+                            fakeComicWithReadState(0, page = 40),
+                            fakeComicWithProgress(1),
+                            fakeComicWithProgress(2),
+                        ),
+                ),
             onComicTap = {},
             onBack = {},
             paletteCache = CoverPaletteCache(),

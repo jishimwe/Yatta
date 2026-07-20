@@ -3,6 +3,7 @@ package com.jpishimwe.yatta.ui.library
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,11 +14,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,10 +46,24 @@ import com.jpishimwe.yatta.ui.designsystem.Spacing
 import com.jpishimwe.yatta.ui.designsystem.YattaIcons
 import com.jpishimwe.yatta.ui.designsystem.YattaPrimaryButton
 import com.jpishimwe.yatta.ui.designsystem.YattaShapes
+import com.jpishimwe.yatta.ui.designsystem.clampSeed
 import com.jpishimwe.yatta.ui.designsystem.coverSharedElement
 import com.jpishimwe.yatta.ui.designsystem.rememberHeroHeight
 import com.jpishimwe.yatta.ui.theme.BricolageGrotesque
 import com.jpishimwe.yatta.ui.theme.HankenGrotesk
+
+/**
+ * Below this width, the bottom strip has no room beside a full-height cover (polish review: a
+ * phone-width hero left a "Continue Reading" button only ~138dp to work with, wrapping the label
+ * and collapsing the progress bar to zero). Mirrors Material's own compact/medium window-width
+ * boundary (`WindowWidthSizeClass.COMPACT` is `< 600dp`), but measured off this hero's own
+ * [BoxWithConstraints] rather than the window size class so it reacts to the hero's actual
+ * available width — and so it renders correctly in an `@Preview` sized below the threshold.
+ */
+private val SeriesHeroCompactMaxWidth = 600.dp
+
+/** The cover's share of available width once it can no longer be sized off hero height alone. */
+private const val COMPACT_COVER_WIDTH_FRACTION = 0.34f
 
 /**
  * The series' hero: its cover at full bleed, its name, and the one button that resumes reading.
@@ -65,11 +82,12 @@ internal fun SeriesHeader(
 ) {
     val seriesId = series?.id
     val heroHeight = rememberHeroHeight()
-    val coverWidth = (heroHeight - topInset) * (2f / 3f)
     val isInProgress = featured?.progress?.let { !it.completed && it.page > 0 } == true
+    val coverPath = featured?.comic?.coverThumbPath ?: series?.coverThumbPath
+    val sharedElementKey = seriesId?.let { "series-cover-$it" }
 
     Column {
-        Box(
+        BoxWithConstraints(
             modifier =
                 Modifier
                     // The grid's own contentPadding insets every item by Spacing.lg on each
@@ -79,79 +97,98 @@ internal fun SeriesHeader(
                     .fillMaxWidth()
                     .height(heroHeight),
         ) {
+            val isCompact = maxWidth < SeriesHeroCompactMaxWidth
+            val coverWidth = (heroHeight - topInset) * (2f / 3f)
+            // Computed here, not inside the Column below: BoxWithConstraintsScope.maxWidth needs
+            // an unambiguous implicit receiver, and nesting under ColumnScope's own receiver
+            // requires an explicit qualifier.
+            val compactCoverWidth = minOf(coverWidth, maxWidth * COMPACT_COVER_WIDTH_FRACTION)
+
             Box(Modifier.fillMaxSize().clipToBounds()) {
                 HeroBackdrop(
-                    coverPath = featured?.comic?.coverThumbPath ?: series?.coverThumbPath,
+                    coverPath = coverPath,
                     seedColor = seedColor,
                     modifier = Modifier.fillMaxSize(),
                 )
 
-                Row(
-                    // Foreground content keeps the grid's original inset (now applied locally
-                    // since the Box above no longer gets it for free) so the cover/title don't
-                    // touch the bled edges.
-                    modifier = Modifier.fillMaxSize().padding(horizontal = Spacing.lg),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.xl),
-                ) {
-                    val coverPath = featured?.comic?.coverThumbPath ?: series?.coverThumbPath
-                    val sharedElementKey = seriesId?.let { "series-cover-$it" }
-
-                    // Background/placeholder clip lives on this outer Box; the shared-element
-                    // image below carries its own resting clip via coverSharedElement, so flight
-                    // and rest are the same shape by construction (motion-grounding §0.4).
-                    Box(
-                        modifier =
-                            Modifier
-                                .padding(top = topInset)
-                                .fillMaxHeight()
-                                .aspectRatio(2f / 3f)
-                                .clip(YattaShapes.cover)
-                                .background(MaterialTheme.colorScheme.surfaceVariant),
+                if (isCompact) {
+                    // Tablet's Row-beside-strip geometry doesn't fit here: stack cover+text above
+                    // the strip instead of beside it, so the strip can claim the hero's full width
+                    // rather than starve in whatever's left to the right of the cover. Anchored to
+                    // the bottom (not centered/top) so it reads as one contiguous block above the
+                    // divider, matching where the strip used to sit.
+                    Column(
+                        modifier = Modifier.fillMaxSize().padding(horizontal = Spacing.lg),
+                        verticalArrangement = Arrangement.Bottom,
                     ) {
-                        val imageModifier =
-                            Modifier.fillMaxSize().coverSharedElement(
-                                sharedElementKey,
-                                YattaShapes.cover,
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(top = topInset),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(Spacing.xl),
+                        ) {
+                            SeriesCoverArt(
+                                coverPath = coverPath,
+                                seriesName = series?.name,
+                                sharedElementKey = sharedElementKey,
+                                sizeModifier = Modifier.width(compactCoverWidth),
                             )
-                        if (coverPath != null) {
-                            AsyncImage(
-                                model = coverPath,
-                                contentDescription = series?.name,
-                                contentScale = ContentScale.Crop,
-                                modifier = imageModifier,
+                            SeriesHeaderText(
+                                series = series,
+                                isInProgress = isInProgress,
+                                seedColor = seedColor,
+                                topInset = 0.dp,
+                                modifier = Modifier.weight(1f),
                             )
-                        } else {
-                            Box(imageModifier, contentAlignment = Alignment.Center) {
-                                Icon(
-                                    YattaIcons.Book,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(72.dp),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
+                        }
+                        if (featured != null) {
+                            Spacer(Modifier.height(Spacing.md))
+                            SeriesBottomStrip(
+                                featured = featured,
+                                isInProgress = isInProgress,
+                                startInset = 0.dp,
+                                onComicTap = onComicTap,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
                         }
                     }
+                } else {
+                    Row(
+                        // Foreground content keeps the grid's original inset (now applied locally
+                        // since the Box above no longer gets it for free) so the cover/title don't
+                        // touch the bled edges.
+                        modifier = Modifier.fillMaxSize().padding(horizontal = Spacing.lg),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.xl),
+                    ) {
+                        SeriesCoverArt(
+                            coverPath = coverPath,
+                            seriesName = series?.name,
+                            sharedElementKey = sharedElementKey,
+                            sizeModifier = Modifier.fillMaxHeight(),
+                            topInset = topInset,
+                        )
 
-                    SeriesHeaderText(
-                        series = series,
-                        isInProgress = isInProgress,
-                        topInset = topInset,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
+                        SeriesHeaderText(
+                            series = series,
+                            isInProgress = isInProgress,
+                            seedColor = seedColor,
+                            topInset = topInset,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
 
-                if (featured != null) {
-                    SeriesBottomStrip(
-                        featured = featured,
-                        isInProgress = isInProgress,
-                        coverWidth = coverWidth,
-                        onComicTap = onComicTap,
-                        modifier =
-                            Modifier
-                                .align(Alignment.BottomStart)
-                                .padding(horizontal = Spacing.lg),
-                    )
+                    if (featured != null) {
+                        SeriesBottomStrip(
+                            featured = featured,
+                            isInProgress = isInProgress,
+                            startInset = coverWidth + Spacing.xl + Spacing.md,
+                            onComicTap = onComicTap,
+                            modifier =
+                                Modifier
+                                    .align(Alignment.BottomStart)
+                                    .padding(horizontal = Spacing.lg),
+                        )
+                    }
                 }
             }
         }
@@ -160,11 +197,62 @@ internal fun SeriesHeader(
     }
 }
 
+/**
+ * The hero cover thumbnail. [sizeModifier] decides how it's sized — full hero height (tablet, via
+ * [Modifier.fillMaxHeight]) or a capped width (compact, via [Modifier.width]) — everything else
+ * (aspect ratio, clip, shared-element, placeholder) is identical either way.
+ */
+@Composable
+private fun SeriesCoverArt(
+    coverPath: String?,
+    seriesName: String?,
+    sharedElementKey: String?,
+    sizeModifier: Modifier,
+    topInset: Dp = 0.dp,
+) {
+    // Background/placeholder clip lives on this outer Box; the shared-element image below carries
+    // its own resting clip via coverSharedElement, so flight and rest are the same shape by
+    // construction (motion-grounding §0.4).
+    Box(
+        modifier =
+            Modifier
+                .padding(top = topInset)
+                .then(sizeModifier)
+                .aspectRatio(2f / 3f)
+                .clip(YattaShapes.cover)
+                .background(MaterialTheme.colorScheme.surfaceVariant),
+    ) {
+        val imageModifier =
+            Modifier.fillMaxSize().coverSharedElement(
+                sharedElementKey,
+                YattaShapes.cover,
+            )
+        if (coverPath != null) {
+            AsyncImage(
+                model = coverPath,
+                contentDescription = seriesName,
+                contentScale = ContentScale.Crop,
+                modifier = imageModifier,
+            )
+        } else {
+            Box(imageModifier, contentAlignment = Alignment.Center) {
+                Icon(
+                    YattaIcons.Book,
+                    contentDescription = null,
+                    modifier = Modifier.size(72.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
 /** Eyebrow, name, count, summary — the text column beside the hero cover. */
 @Composable
 private fun SeriesHeaderText(
     series: Series?,
     isInProgress: Boolean,
+    seedColor: Color,
     topInset: Dp,
     modifier: Modifier = Modifier,
 ) {
@@ -183,6 +271,11 @@ private fun SeriesHeaderText(
             } else {
                 stringResource(R.string.series_eyebrow_default)
             }
+        // HeroBackdrop is always dark (40% black overlay + scrims) regardless of app theme, so
+        // `colorScheme.primary` reads fine in dark theme's orange but is unreadable light-theme
+        // blue over scrimmed art; anchor to the seed instead and clamp it for contrast, same as
+        // HeroCarousel's eyebrow (design-language §2).
+        val eyebrowColor = remember(seedColor) { clampSeed(seedColor) }
         Text(
             text = eyebrow,
             style =
@@ -190,7 +283,7 @@ private fun SeriesHeaderText(
                     fontFamily = HankenGrotesk,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 0.24.em,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = eyebrowColor,
                 ),
         )
         Spacer(Modifier.height(Spacing.xs))
@@ -246,12 +339,16 @@ private fun SeriesHeaderText(
     }
 }
 
-/** Start/Continue plus, mid-read, the progress bar and page count — inset to clear the cover. */
+/**
+ * Start/Continue plus, mid-read, the progress bar and page count. [startInset] clears the cover
+ * beside it (tablet) or is zero when the strip instead sits full-width beneath the cover row
+ * (compact) — see [SeriesHeader].
+ */
 @Composable
 private fun SeriesBottomStrip(
     featured: ComicWithProgress,
     isInProgress: Boolean,
-    coverWidth: Dp,
+    startInset: Dp,
     onComicTap: (ComicWithProgress) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -259,7 +356,7 @@ private fun SeriesBottomStrip(
         modifier =
             modifier
                 .fillMaxWidth()
-                .padding(start = coverWidth + Spacing.xl + Spacing.md)
+                .padding(start = startInset)
                 .background(
                     Brush.verticalGradient(
                         listOf(Color.Transparent, Color.Black.copy(alpha = 0.3f)),
