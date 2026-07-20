@@ -25,6 +25,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -51,18 +52,45 @@ private const val ANCHORED_SHEET_MAX_HEIGHT_FRACTION = 0.7f
 private const val ANCHORED_COMMIT_FRACTION = 0.65f
 private const val ANCHORED_COLLAPSE_FRACTION = 0.6f
 
+// The two fades the container transform runs on one clock (see [revealFraction]). The container —
+// glass fill, border, shadow — is a plain rounded rect that survives being scaled, so it fades in
+// almost immediately and stays up for the whole morph. The *content* is text: it must never be on
+// screen while the panel is small enough to distort it, so it only starts arriving once the panel
+// is a third of the way open, and on the way out it is gone long before the panel reaches the
+// anchor. Without this split the whole sheet stayed legible all the way down into a cover-sized
+// card — the "shrunk to a card" exit.
+private const val CONTAINER_FADE_END = 0.30f
+private const val CONTENT_FADE_START = 0.35f
+private const val CONTENT_FADE_END = 0.85f
+
+// Ceiling on the content layer's counter-scale (see the content graphicsLayer). 1/scale diverges as
+// the panel collapses; past this point the content is fully faded out anyway, so clamping only
+// bounds the size of a layer nobody can see.
+private const val MAX_CONTENT_COUNTER_SCALE = 4f
+
 /**
  * Rect-typed analogue of [GlassSheet]'s `SheetDismissState`: [currentRect] interpolates between a
  * resting rect and a collapsed one (the anchor's own rect, or a small centre stand-in when there is
- * none), reusing [Motion.spatialRect] for every settle — entry, spring-back, commit — while an
- * active drag or predictive-back gesture writes [currentRect] synchronously instead, for the same
- * reason `ReaderGestureState` does: routing every drag delta through the settle animation's mutex
- * can drop accumulation.
+ * none), reusing [Motion.spatialRect] for the entry and spring-back settles — [Motion.exitRect] for
+ * the commit — while an active drag or predictive-back gesture writes [currentRect] synchronously
+ * instead, for the same reason `ReaderGestureState` does: routing every drag delta through the
+ * settle animation's mutex can drop accumulation.
+ *
+ * [isIdle] is the resting state, and it is a distinct state rather than "[currentRect] happens to
+ * equal the resting rect". At rest the panel renders as a plain identity transform, so a resting
+ * rect that *changes* — content finishing an async load and growing the sheet — is absorbed by the
+ * layout alone. Comparing rects instead would leave the panel scaled by the ratio between the old
+ * and new sizes until something re-settled it, and re-settling is worse still: a spring on the
+ * transform stretches live text, where a relayout just moves it.
  */
 private class AnchoredRectState(
     initialRect: Rect,
 ) {
     var currentRect by mutableStateOf(initialRect)
+        private set
+
+    /** True once a settle has landed: render identity and ignore [currentRect] entirely. */
+    var isIdle by mutableStateOf(false)
         private set
 
     /** 0 = resting, 1 = fully collapsed — only meaningful mid-drag/mid-back-gesture. */
@@ -74,19 +102,70 @@ private class AnchoredRectState(
         restingRect: Rect,
         collapsedRect: Rect,
     ) {
+        isIdle = false
         dragProgress = fraction.coerceIn(0f, 1f)
         currentRect = lerp(restingRect, collapsedRect, dragProgress)
     }
 
+    /** Jumps to [rect] with no animation — the entry's starting pose, once the real one is known. */
+    fun snapTo(rect: Rect) {
+        isIdle = false
+        dragProgress = 0f
+        currentRect = rect
+    }
+
+    /** Drops straight to rest, absorbing a resting-rect change the layout has already applied. */
+    fun snapIdle(rect: Rect) {
+        currentRect = rect
+        dragProgress = 0f
+        isIdle = true
+    }
+
+    /**
+     * [restAtEnd] separates the settles that land the panel at rest (entry, spring-back) from the
+     * one that lands it collapsed and on its way out of composition (commit), which must keep
+     * rendering its transform until the caller's `onDismiss` actually removes it.
+     */
     suspend fun settle(
         target: Rect,
         spec: AnimationSpec<Rect>,
+        restAtEnd: Boolean,
     ) {
+        isIdle = false
         animate(Rect.VectorConverter, currentRect, target, animationSpec = spec) { r, _ ->
             currentRect = r
         }
+        if (restAtEnd) snapIdle(target)
     }
 }
+
+/**
+ * The morph's shared clock: 0 with the panel at [collapsedRect], 1 with it at [restingRect].
+ *
+ * Deliberately *not* the raw scale factor. The collapsed rect is the anchor — a real cover card, not
+ * a point — so raw scale bottoms out somewhere around 0.3, and an alpha driven off it (as this used
+ * to be) can never reach zero: the sheet popped out of existence at a quarter opacity. Normalising
+ * against the collapsed scale gives both fades a range that actually ends.
+ */
+private fun revealFraction(
+    current: Rect,
+    restingRect: Rect,
+    collapsedRect: Rect,
+): Float {
+    val restWidth = restingRect.width.coerceAtLeast(1f)
+    val restHeight = restingRect.height.coerceAtLeast(1f)
+    val raw = (current.width / restWidth + current.height / restHeight) / 2f
+    val floor = (collapsedRect.width / restWidth + collapsedRect.height / restHeight) / 2f
+    val span = 1f - floor
+    return if (span <= 0.001f) 1f else ((raw - floor) / span).coerceIn(0f, 1f)
+}
+
+/** Maps [revealFraction] onto one fade's own slice of the timeline. */
+private fun fadeSegment(
+    fraction: Float,
+    start: Float,
+    end: Float,
+): Float = ((fraction - start) / (end - start)).coerceIn(0f, 1f)
 
 /**
  * The floating, content-sized panel [GlassSheet] dispatches to when there's a real anchor and the
@@ -158,6 +237,7 @@ internal fun AnchoredGlassSheet(
 
     val rectState = remember { AnchoredRectState(initialRect = collapsedRect) }
     val settleSpec: AnimationSpec<Rect> = if (reducedMotion) tween(150) else Motion.spatialRect
+    val exitSpec: AnimationSpec<Rect> = if (reducedMotion) tween(150) else Motion.exitRect
     val commitDistancePx = with(density) { AnchoredDismissDistance.toPx() }
 
     // The very first restingRect is computed from measuredHeightPx's placeholder guess, not the
@@ -165,19 +245,68 @@ internal fun AnchoredGlassSheet(
     // to the guessed rect and then re-settle to the corrected one (the "opens at the wrong size,
     // then resizes" bug), the panel stays invisible (see the graphicsLayer's alpha below) and un-
     // animated until the first real measurement lands, then plays exactly one settle — from the
-    // anchor to the now-correct restingRect. A later genuine resize (rotation, async image growing
-    // the content) still re-settles in place same as before, since hasMeasuredOnce stays true.
+    // anchor to the now-correct restingRect.
     var hasMeasuredOnce by remember { mutableStateOf(false) }
-    LaunchedEffect(restingRect, hasMeasuredOnce) {
-        if (hasMeasuredOnce) rectState.settle(restingRect, settleSpec)
-    }
 
-    fun commitDismiss() {
-        scope.launch {
-            rectState.settle(collapsedRect, settleSpec)
-            onDismiss()
+    // Exactly one grow-from-anchor per open. Every restingRect change *after* it lands — an async
+    // load growing the body, a rotation, an image arriving — is absorbed by the layout instead
+    // (snapIdle), because animating it would mean springing the transform, and a spring on the
+    // transform stretches text that is sitting right there being read. See AnchoredRectState.isIdle.
+    //
+    // Two flags, not one: hasStartedEntry stops a mid-entry resting-rect change from re-snapping
+    // back to the anchor, while hasPlayedEntry is only set once the settle *returns*. A resting rect
+    // that changes while the entry is still in flight (the common case — the body's real height
+    // arriving a frame or two in) therefore re-targets the same growth at the corrected rect and
+    // flows on from wherever it is, rather than being cut short into a pop.
+    var hasStartedEntry by remember { mutableStateOf(false) }
+    var hasPlayedEntry by remember { mutableStateOf(false) }
+
+    // Set once the collapse is committed, never cleared — see GlassSheet's SheetDismissState.
+    // Beyond guarding a second dismiss, it stops the resting-rect effect below from yanking the
+    // panel back open: content settling its height mid-exit would otherwise re-target restingRect
+    // and fight the collapse.
+    var isExiting by remember { mutableStateOf(false) }
+
+    LaunchedEffect(restingRect, hasMeasuredOnce, isExiting) {
+        if (!hasMeasuredOnce || isExiting) return@LaunchedEffect
+        if (hasPlayedEntry) {
+            rectState.snapIdle(restingRect)
+        } else {
+            if (!hasStartedEntry) {
+                hasStartedEntry = true
+                // Start from the collapsed rect as computed *now* — the one remembered at
+                // construction was derived from the placeholder height, and for a centred
+                // (anchor-less) open that makes it the wrong point to grow from.
+                rectState.snapTo(collapsedRect)
+            }
+            rectState.settle(restingRect, settleSpec, restAtEnd = true)
+            hasPlayedEntry = true
         }
     }
+
+    // The one way out, matching EdgeGlassSheet: collapse to the anchor first, tell the caller last,
+    // because the caller's onDismiss is what stops emitting this panel. Remembered so it is a
+    // stable pointerInput key — the tap-catcher used to key on the caller's onDismiss, a fresh
+    // lambda every caller frame, restarting the detector continuously.
+    val currentOnDismiss by rememberUpdatedState(onDismiss)
+    val currentCollapsedRect by rememberUpdatedState(collapsedRect)
+    val currentExitSpec by rememberUpdatedState(exitSpec)
+    val requestDismiss: () -> Unit =
+        remember(rectState, scope) {
+            {
+                if (!isExiting) {
+                    isExiting = true
+                    scope.launch {
+                        rectState.settle(
+                            currentCollapsedRect,
+                            currentExitSpec,
+                            restAtEnd = false,
+                        )
+                        currentOnDismiss()
+                    }
+                }
+            }
+        }
 
     Box(modifier = modifier.fillMaxSize()) {
         if (isTopmost) {
@@ -186,8 +315,8 @@ internal fun AnchoredGlassSheet(
                 modifier =
                     Modifier
                         .fillMaxSize()
-                        .pointerInput(onDismiss) {
-                            detectTapGestures { commitDismiss() }
+                        .pointerInput(requestDismiss) {
+                            detectTapGestures { requestDismiss() }
                         },
             )
         }
@@ -206,22 +335,33 @@ internal fun AnchoredGlassSheet(
                         measuredHeightPx = it.height.toFloat().coerceAtLeast(1f)
                         hasMeasuredOnce = true
                     }.graphicsLayer {
+                        // The container half of the morph: the glass panel scales and translates
+                        // between the anchor's rect and its resting one. At rest this is a plain
+                        // identity transform, so a resting-rect change is pure layout.
                         transformOrigin = TransformOrigin(0f, 0f)
-                        val safeWidth = restingRect.width.coerceAtLeast(1f)
-                        val safeHeight = restingRect.height.coerceAtLeast(1f)
-                        val current = rectState.currentRect
-                        val scaleXValue = current.width / safeWidth
-                        val scaleYValue = current.height / safeHeight
-                        scaleX = scaleXValue
-                        scaleY = scaleYValue
-                        translationX = current.left - restingRect.left
-                        translationY = current.top - restingRect.top
-                        alpha =
-                            if (hasMeasuredOnce) {
-                                ((scaleXValue + scaleYValue) / 2f).coerceIn(0f, 1f)
-                            } else {
-                                0f
-                            }
+                        if (rectState.isIdle) {
+                            scaleX = 1f
+                            scaleY = 1f
+                            translationX = 0f
+                            translationY = 0f
+                            alpha = 1f
+                        } else {
+                            val current = rectState.currentRect
+                            scaleX = current.width / restingRect.width.coerceAtLeast(1f)
+                            scaleY = current.height / restingRect.height.coerceAtLeast(1f)
+                            translationX = current.left - restingRect.left
+                            translationY = current.top - restingRect.top
+                            alpha =
+                                if (!hasMeasuredOnce) {
+                                    0f
+                                } else {
+                                    fadeSegment(
+                                        revealFraction(current, restingRect, collapsedRect),
+                                        0f,
+                                        CONTAINER_FADE_END,
+                                    )
+                                }
+                        }
                     }.floatingGlassSurface(hazeState, YattaShapes.dialog)
                     .pointerInput(restingRect, collapsedRect) {
                         var cumulative = Offset.Zero
@@ -229,13 +369,27 @@ internal fun AnchoredGlassSheet(
                             onDragStart = { cumulative = Offset.Zero },
                             onDragEnd = {
                                 if (rectState.dragProgress > ANCHORED_COMMIT_FRACTION) {
-                                    commitDismiss()
-                                } else {
-                                    scope.launch { rectState.settle(restingRect, settleSpec) }
+                                    requestDismiss()
+                                } else if (!isExiting) {
+                                    scope.launch {
+                                        rectState.settle(
+                                            restingRect,
+                                            settleSpec,
+                                            restAtEnd = true,
+                                        )
+                                    }
                                 }
                             },
                             onDragCancel = {
-                                scope.launch { rectState.settle(restingRect, settleSpec) }
+                                if (!isExiting) {
+                                    scope.launch {
+                                        rectState.settle(
+                                            restingRect,
+                                            settleSpec,
+                                            restAtEnd = true,
+                                        )
+                                    }
+                                }
                             },
                         ) { change, dragAmount ->
                             change.consume()
@@ -248,8 +402,48 @@ internal fun AnchoredGlassSheet(
                         }
                     },
         ) {
-            CompositionLocalProvider(LocalContentColor provides GlassContentColor) {
-                Box(modifier = Modifier.fillMaxWidth()) {
+            CompositionLocalProvider(
+                LocalContentColor provides GlassContentColor,
+                LocalModalDismissRequest provides requestDismiss,
+            ) {
+                // The content half of the morph. It counter-scales the container's transform, so
+                // the text inside is drawn at its true size for the whole animation and the
+                // shrinking panel *crops* it (the container clips, one layer out) rather than
+                // squashing it — a cover anchor and a wide sheet have nothing like the same aspect
+                // ratio, so scaling content with the container distorted every glyph on the way
+                // out. Its fade also runs ahead of the container's, so the content is gone before
+                // the panel is small enough for the crop to read as damage.
+                Box(
+                    modifier =
+                        Modifier.fillMaxWidth().graphicsLayer {
+                            transformOrigin = TransformOrigin(0f, 0f)
+                            if (rectState.isIdle) {
+                                scaleX = 1f
+                                scaleY = 1f
+                                alpha = 1f
+                            } else {
+                                val current = rectState.currentRect
+                                val containerScaleX =
+                                    (
+                                        current.width / restingRect.width.coerceAtLeast(1f)
+                                    ).coerceAtLeast(0.001f)
+                                val containerScaleY =
+                                    (
+                                        current.height / restingRect.height.coerceAtLeast(1f)
+                                    ).coerceAtLeast(0.001f)
+                                scaleX =
+                                    (1f / containerScaleX).coerceAtMost(MAX_CONTENT_COUNTER_SCALE)
+                                scaleY =
+                                    (1f / containerScaleY).coerceAtMost(MAX_CONTENT_COUNTER_SCALE)
+                                alpha =
+                                    fadeSegment(
+                                        revealFraction(current, restingRect, collapsedRect),
+                                        CONTENT_FADE_START,
+                                        CONTENT_FADE_END,
+                                    )
+                            }
+                        },
+                ) {
                     SheetSeedGradient(seedColor)
                     Column(modifier = Modifier.fillMaxWidth()) {
                         content()
@@ -264,10 +458,17 @@ internal fun AnchoredGlassSheet(
             progressFlow.collect { backEvent ->
                 rectState.seek(backEvent.progress, restingRect, collapsedRect)
             }
-            rectState.settle(collapsedRect, settleSpec)
-            onDismiss()
+            requestDismiss()
         } catch (_: CancellationException) {
-            scope.launch { rectState.settle(restingRect, settleSpec) }
+            if (!isExiting) {
+                scope.launch {
+                    rectState.settle(
+                        restingRect,
+                        settleSpec,
+                        restAtEnd = true,
+                    )
+                }
+            }
         }
     }
 }

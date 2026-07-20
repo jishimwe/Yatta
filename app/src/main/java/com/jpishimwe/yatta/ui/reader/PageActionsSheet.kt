@@ -37,6 +37,7 @@ import com.jpishimwe.yatta.ui.designsystem.YattaActionSheet
 import com.jpishimwe.yatta.ui.designsystem.YattaIcons
 import com.jpishimwe.yatta.ui.designsystem.YattaShapes
 import com.jpishimwe.yatta.ui.designsystem.modalAnchor
+import com.jpishimwe.yatta.ui.designsystem.modalDismiss
 import com.jpishimwe.yatta.ui.designsystem.requireGlassModalController
 import kotlinx.coroutines.launch
 import java.io.File
@@ -102,6 +103,9 @@ fun PageActionsSheet(
             )
         },
     ) {
+        // Closes through the sheet's exit animation — see LocalModalDismissRequest.
+        val dismiss = modalDismiss(onDismiss)
+
         actions.forEach { item ->
             when (item.action) {
                 PageAction.Share ->
@@ -113,7 +117,7 @@ fun PageActionsSheet(
                             scope.launch {
                                 getPageFile(pageIndex)?.let { file -> sharePageFile(context, file) }
                             }
-                            onDismiss()
+                            dismiss()
                         },
                     )
                 PageAction.SaveToGallery ->
@@ -127,7 +131,7 @@ fun PageActionsSheet(
                                     savePageToGallery(context, file)
                                 }
                             }
-                            onDismiss()
+                            dismiss()
                         },
                     )
                 PageAction.CopyImage ->
@@ -139,7 +143,7 @@ fun PageActionsSheet(
                             scope.launch {
                                 getPageFile(pageIndex)?.let { file -> copyPageImage(context, file) }
                             }
-                            onDismiss()
+                            dismiss()
                         },
                     )
                 PageAction.SetAsCover ->
@@ -149,7 +153,7 @@ fun PageActionsSheet(
                         enabled = item.enabled,
                         onClick = {
                             onEvent(ReaderEvent.SetCoverFromPage(pageIndex))
-                            onDismiss()
+                            dismiss()
                         },
                     )
                 PageAction.ComicInfo ->
@@ -159,7 +163,7 @@ fun PageActionsSheet(
                         enabled = item.enabled,
                         onClick = {
                             onOpenComicInfo(modalController.anchorFor(COMIC_INFO_ROW_ANCHOR_KEY))
-                            onDismiss()
+                            dismiss()
                         },
                         modifier = Modifier.modalAnchor(COMIC_INFO_ROW_ANCHOR_KEY),
                     )

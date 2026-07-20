@@ -18,14 +18,11 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -60,6 +57,7 @@ import com.jpishimwe.yatta.ui.designsystem.YattaField
 import com.jpishimwe.yatta.ui.designsystem.YattaIcons
 import com.jpishimwe.yatta.ui.designsystem.YattaShapes
 import com.jpishimwe.yatta.ui.designsystem.YattaTonalButton
+import com.jpishimwe.yatta.ui.designsystem.modalDismiss
 import com.jpishimwe.yatta.ui.designsystem.rememberCoverSeedColor
 
 /** SAF document format the app never offers a single-file share/view for — there is no one file to
@@ -184,6 +182,9 @@ private fun ComicSheetViewBody(
     val metadata = state.metadata
     val context = LocalContext.current
 
+    // Closes through the sheet's exit animation — see LocalModalDismissRequest.
+    val dismiss = modalDismiss(onDismiss)
+
     // Read is the caller's navigation to own, not a ViewModel concern — intercepted here rather
     // than reaching ComicSheetViewModel (see ComicSheetEvent.Read's doc).
     val dispatch: (ComicSheetEvent) -> Unit = { event ->
@@ -229,7 +230,7 @@ private fun ComicSheetViewBody(
                     enabled = row.enabled,
                     onClick = {
                         dispatch(row.event)
-                        if (row.dismissOnClick) onDismiss()
+                        if (row.dismissOnClick) dismiss()
                     },
                     dense = true,
                 )
@@ -242,7 +243,7 @@ private fun ComicSheetViewBody(
                     enabled = true,
                     onClick = {
                         shareComic(context, cwp.comic.fileUri, cwp.comic.format)
-                        onDismiss()
+                        dismiss()
                     },
                     dense = true,
                 )
@@ -252,7 +253,7 @@ private fun ComicSheetViewBody(
                     enabled = true,
                     onClick = {
                         showComicInFiles(context, cwp.comic.fileUri, cwp.comic.format)
-                        onDismiss()
+                        dismiss()
                     },
                     dense = true,
                 )
@@ -423,9 +424,16 @@ private fun ComicSheetTitleFlip(
     }
 }
 
+/**
+ * Deliberately content-sized, not [fillMaxHeight] — the sheet is measured while this is on screen,
+ * and a skeleton that fills the height cap makes the panel open at nearly full height and then
+ * visibly collapse onto the real (usually much shorter) body a moment later. Sized to approximate
+ * the loaded header plus a few lines of summary instead, so the arrival of real content is a small
+ * settle rather than a lurch.
+ */
 @Composable
 private fun ComicSheetSkeleton(onDismiss: () -> Unit) {
-    Column(modifier = Modifier.fillMaxWidth().fillMaxHeight()) {
+    Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(Spacing.lg),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -444,14 +452,20 @@ private fun ComicSheetSkeleton(onDismiss: () -> Unit) {
                 onClick = onDismiss,
             )
         }
-        LazyColumn(modifier = Modifier.weight(1f).padding(horizontal = Spacing.lg)) {
-            items(3) {
+        Column(
+            modifier =
+                Modifier.fillMaxWidth().padding(
+                    horizontal = Spacing.lg,
+                    vertical = Spacing.lg,
+                ),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md),
+        ) {
+            repeat(3) {
                 Box(
                     modifier =
                         Modifier
                             .fillMaxWidth()
                             .height(16.dp)
-                            .padding(vertical = Spacing.sm)
                             .clip(RoundedCornerShape(4.dp))
                             .background(GlassBorderColor),
                 )
@@ -471,7 +485,9 @@ private fun ComicSheetErrorBody(
     onDismiss: () -> Unit,
     onRetry: () -> Unit,
 ) {
-    Column(modifier = Modifier.fillMaxWidth().fillMaxHeight()) {
+    // Content-sized for the same reason as ComicSheetSkeleton — a short message should not open a
+    // full-height panel.
+    Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(Spacing.lg),
             horizontalArrangement = Arrangement.End,
@@ -483,7 +499,7 @@ private fun ComicSheetErrorBody(
             )
         }
         Column(
-            modifier = Modifier.weight(1f).fillMaxWidth().padding(Spacing.xl),
+            modifier = Modifier.fillMaxWidth().padding(Spacing.xl),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {

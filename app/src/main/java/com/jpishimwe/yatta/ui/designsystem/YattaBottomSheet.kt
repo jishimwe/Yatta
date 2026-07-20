@@ -18,8 +18,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -57,18 +58,34 @@ fun YattaBottomSheet(
 ) {
     val controller = requireGlassModalController()
     val key = remember { Any() }
-    DisposableEffect(controller, key) { onDispose { controller.dismiss(key) } }
-    SideEffect {
+
+    // Registered once, not once per recomposition. push() writes into a SnapshotStateList that
+    // GlassModalHost iterates, so re-pushing on every caller frame invalidated the host's whole
+    // modal subtree — and since the pushed lambda was a fresh instance each time, nothing inside
+    // could skip. Callers recompose freely (the library sits under an auto-advancing HeroCarousel
+    // and a Coil-loading grid), so that was a per-frame rebuild of the sheet underneath a
+    // full-screen blur. Changing params reach the entry through rememberUpdatedState instead, which
+    // scopes each invalidation to whatever actually reads the value.
+    val currentOnDismiss by rememberUpdatedState(onDismiss)
+    val currentModifier by rememberUpdatedState(modifier)
+    val currentSeedColor by rememberUpdatedState(seedColor)
+    val currentAnchor by rememberUpdatedState(anchor)
+    val currentContent by rememberUpdatedState(content)
+
+    DisposableEffect(controller, key) {
         controller.push(key) { isTopmost ->
             GlassSheet(
-                onDismiss = onDismiss,
-                modifier = modifier,
-                seedColor = seedColor,
+                // Read at invocation, not at composition, so the sheet does not recompose merely
+                // because the caller handed us a new lambda instance.
+                onDismiss = { currentOnDismiss() },
+                modifier = currentModifier,
+                seedColor = currentSeedColor,
                 isTopmost = isTopmost,
-                anchor = anchor,
-                content = content,
+                anchor = currentAnchor,
+                content = { currentContent(this) },
             )
         }
+        onDispose { controller.dismiss(key) }
     }
 }
 

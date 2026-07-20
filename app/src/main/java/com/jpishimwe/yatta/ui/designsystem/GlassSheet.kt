@@ -31,8 +31,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -66,6 +68,15 @@ private class SheetDismissState {
     var progress by mutableFloatStateOf(0f)
         private set
 
+    /**
+     * Set once the exit is committed and never cleared — the sheet is on its way out and the only
+     * thing left to do is finish the animation. Guards the re-entry an idempotent dismiss needs:
+     * a second scrim tap, or an action row firing while a drag release is already settling, must
+     * not start a second [commit] racing the first to call `onDismiss`.
+     */
+    var isExiting by mutableStateOf(false)
+        private set
+
     fun drag(deltaFraction: Float) {
         progress = (progress + deltaFraction).coerceIn(0f, 1f)
     }
@@ -75,17 +86,20 @@ private class SheetDismissState {
     }
 
     suspend fun springBack(reducedMotion: Boolean) {
+        if (isExiting) return
         val spec: AnimationSpec<Float> = if (reducedMotion) tween(150) else spring(stiffness = 300f)
         animate(progress, 0f, animationSpec = spec) { v, _ -> progress = v }
     }
 
-    suspend fun commit(
-        reducedMotion: Boolean,
-        onDismiss: () -> Unit,
-    ) {
+    /**
+     * Plays the exit from wherever the sheet currently sits — 0 for a tap or a row, mid-travel for a
+     * drag release or a predictive-back commit, so a gesture flows into its settle instead of
+     * restarting. The caller's `onDismiss` runs *after* this returns; see [LocalModalDismissRequest].
+     */
+    suspend fun commit(reducedMotion: Boolean) {
+        isExiting = true
         val spec: AnimationSpec<Float> = if (reducedMotion) tween(150) else Motion.spatial
         animate(progress, 1f, animationSpec = spec) { v, _ -> progress = v }
-        onDismiss()
     }
 }
 
@@ -168,6 +182,28 @@ private fun EdgeGlassSheet(
         animate(0f, 1f, animationSpec = spec) { v, _ -> entryProgress = v }
     }
 
+    // The one way out. Every dismiss path — scrim tap, action row, drag release, predictive back —
+    // plays the exit and only then tells the caller, because the caller's onDismiss is what stops
+    // emitting this sheet: call it first and there is nothing left on screen to animate. That was
+    // the scrim tap's bug (it called onDismiss directly and the sheet vanished in one frame) and
+    // every action row's, which reach this through LocalModalDismissRequest below.
+    //
+    // Remembered rather than rebuilt per recomposition so it is a stable pointerInput key: the
+    // scrim used to key on the caller's onDismiss, a fresh lambda every caller frame, which tore
+    // down and restarted the gesture detector continuously.
+    val currentOnDismiss by rememberUpdatedState(onDismiss)
+    val requestDismiss: () -> Unit =
+        remember(dismissState, scope, reducedMotion) {
+            {
+                if (!dismissState.isExiting) {
+                    scope.launch {
+                        dismissState.commit(reducedMotion)
+                        currentOnDismiss()
+                    }
+                }
+            }
+        }
+
     val alignment = if (isExpanded) Alignment.CenterEnd else Alignment.BottomCenter
     val padding =
         if (isExpanded) {
@@ -196,8 +232,8 @@ private fun EdgeGlassSheet(
                                             (1f - dismissState.progress),
                                 ),
                             )
-                        }.pointerInput(onDismiss) {
-                            detectTapGestures { onDismiss() }
+                        }.pointerInput(requestDismiss) {
+                            detectTapGestures { requestDismiss() }
                         },
             )
         }
@@ -228,14 +264,12 @@ private fun EdgeGlassSheet(
                                 onDragStart = { velocityTracker.resetTracking() },
                                 onDragEnd = {
                                     val flingRight = velocityTracker.calculateVelocity().x
-                                    scope.launch {
-                                        if (dismissState.progress > SHEET_COMMIT_FRACTION ||
-                                            flingRight > SHEET_FLING_VELOCITY
-                                        ) {
-                                            dismissState.commit(reducedMotion, onDismiss)
-                                        } else {
-                                            dismissState.springBack(reducedMotion)
-                                        }
+                                    if (dismissState.progress > SHEET_COMMIT_FRACTION ||
+                                        flingRight > SHEET_FLING_VELOCITY
+                                    ) {
+                                        requestDismiss()
+                                    } else {
+                                        scope.launch { dismissState.springBack(reducedMotion) }
                                     }
                                 },
                                 onDragCancel = {
@@ -251,14 +285,12 @@ private fun EdgeGlassSheet(
                                 onDragStart = { velocityTracker.resetTracking() },
                                 onDragEnd = {
                                     val flingDown = velocityTracker.calculateVelocity().y
-                                    scope.launch {
-                                        if (dismissState.progress > SHEET_COMMIT_FRACTION ||
-                                            flingDown > SHEET_FLING_VELOCITY
-                                        ) {
-                                            dismissState.commit(reducedMotion, onDismiss)
-                                        } else {
-                                            dismissState.springBack(reducedMotion)
-                                        }
+                                    if (dismissState.progress > SHEET_COMMIT_FRACTION ||
+                                        flingDown > SHEET_FLING_VELOCITY
+                                    ) {
+                                        requestDismiss()
+                                    } else {
+                                        scope.launch { dismissState.springBack(reducedMotion) }
                                     }
                                 },
                                 onDragCancel = {
@@ -276,7 +308,10 @@ private fun EdgeGlassSheet(
             // ancestor happens to provide (often black — see FloatingGlassCircle/Pill/Panel, which
             // provide it for the same reason) — otherwise a Text() with no explicit color renders
             // invisible on this dark fill.
-            CompositionLocalProvider(LocalContentColor provides GlassContentColor) {
+            CompositionLocalProvider(
+                LocalContentColor provides GlassContentColor,
+                LocalModalDismissRequest provides requestDismiss,
+            ) {
                 Box(
                     modifier =
                         Modifier.fillMaxWidth().then(
@@ -301,7 +336,7 @@ private fun EdgeGlassSheet(
     PredictiveBackHandler(enabled = isTopmost) { progressFlow ->
         try {
             progressFlow.collect { backEvent -> dismissState.seek(backEvent.progress) }
-            dismissState.commit(reducedMotion, onDismiss)
+            requestDismiss()
         } catch (_: CancellationException) {
             scope.launch { dismissState.springBack(reducedMotion) }
         }

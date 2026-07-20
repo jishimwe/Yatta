@@ -74,6 +74,20 @@ object Motion {
             visibilityThreshold = Rect(0.5f, 0.5f, 0.5f, 0.5f),
         )
 
+    /**
+     * [spatialRect]'s dismissal counterpart — an anchored modal collapsing back to the object it
+     * grew from. Stiffer on purpose: an exit travels the same distance as the entry but nobody is
+     * waiting to *read* the result, so entry-speed on the way out reads as the sheet overstaying.
+     * Same visibility threshold, for the reason [spatialRect] documents — doubly so here, since the
+     * caller's `onDismiss` waits on this animation returning.
+     */
+    val exitRect: SpringSpec<Rect> =
+        spring(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = 500f,
+            visibilityThreshold = Rect(0.5f, 0.5f, 0.5f, 0.5f),
+        )
+
     /** Slides — chrome in/out, anything else that translates rather than fades. */
     val spatialIntOffset: SpringSpec<IntOffset> =
         spring(

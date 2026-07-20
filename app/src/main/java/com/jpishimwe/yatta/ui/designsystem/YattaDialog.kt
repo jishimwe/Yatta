@@ -11,8 +11,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
@@ -41,21 +42,36 @@ fun YattaDialog(
 ) {
     val controller = requireGlassModalController()
     val key = remember { Any() }
-    DisposableEffect(controller, key) { onDispose { controller.dismiss(key) } }
-    SideEffect {
+
+    // Push-once, same reasoning as YattaBottomSheet — see that file's comment.
+    val currentTitle by rememberUpdatedState(title)
+    val currentBody by rememberUpdatedState(body)
+    val currentConfirmLabel by rememberUpdatedState(confirmLabel)
+    val currentOnConfirm by rememberUpdatedState(onConfirm)
+    val currentDismissLabel by rememberUpdatedState(dismissLabel)
+    val currentOnDismiss by rememberUpdatedState(onDismiss)
+    val currentModifier by rememberUpdatedState(modifier)
+    val currentDestructive by rememberUpdatedState(destructive)
+
+    DisposableEffect(controller, key) {
         controller.push(key) { isTopmost ->
-            GlassDialog(onDismiss = onDismiss, modifier = modifier, isTopmost = isTopmost) {
+            GlassDialog(
+                onDismiss = { currentOnDismiss() },
+                modifier = currentModifier,
+                isTopmost = isTopmost,
+            ) {
                 DialogBody(
-                    title = title,
-                    body = body,
-                    confirmLabel = confirmLabel,
-                    onConfirm = onConfirm,
-                    dismissLabel = dismissLabel,
-                    onDismiss = onDismiss,
-                    destructive = destructive,
+                    title = currentTitle,
+                    body = currentBody,
+                    confirmLabel = currentConfirmLabel,
+                    onConfirm = { currentOnConfirm() },
+                    dismissLabel = currentDismissLabel,
+                    onDismiss = { currentOnDismiss() },
+                    destructive = currentDestructive,
                 )
             }
         }
+        onDispose { controller.dismiss(key) }
     }
 }
 

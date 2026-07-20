@@ -143,7 +143,14 @@
       "PowerShell($adb = \"$env:LOCALAPPDATA\\\\Android\\\\Sdk\\\\platform-tools\\\\adb.exe\"; & $adb shell uiautomator dump /sdcard/ui.xml; & $adb pull /sdcard/ui.xml \"$env:TEMP\\\\ui.xml\")",
       "Bash(./gradlew.bat compileDebugKotlin compileDebugUnitTestKotlin --console=plain)",
       "Bash(tasklist)",
-      "WebFetch(domain:claude.ai)"
+      "WebFetch(domain:claude.ai)",
+      "PowerShell($adb = \"$env:LOCALAPPDATA\\\\Android\\\\Sdk\\\\platform-tools\\\\adb.exe\"; & $adb install -r \"app\\\\build\\\\outputs\\\\apk\\\\debug\\\\app-debug.apk\" 2>&1 | Select-Object -Last 5)",
+      "PowerShell($adb = \"$env:LOCALAPPDATA\\\\Android\\\\Sdk\\\\platform-tools\\\\adb.exe\"; & $adb shell am force-stop com.jpishimwe.yatta; & $adb shell am start -n com.jpishimwe.yatta/.MainActivity 2>&1 | Select-Object -First 3; Start-Sleep -Seconds 4; & $adb shell wm size; & $adb shell uiautomator dump /sdcard/ui.xml 2>&1 | Select-Object -Last 1)",
+      "PowerShell($adb = \"$env:LOCALAPPDATA\\\\Android\\\\Sdk\\\\platform-tools\\\\adb.exe\"; $tmp = \"C:\\\\Users\\\\ishim\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\C--Users-ishim-AndroidStudioProjects-Yatta\\\\9a93bb40-2f66-468c-aea0-1f6e403288d5\\\\scratchpad\"; & $adb pull /sdcard/ui.xml \"$tmp\\\\ui.xml\" 2>&1 | Select-Object -Last 1; \\(Get-Content \"$tmp\\\\ui.xml\"\\) -split '<node' | Where-Object { $_ -match 'content-desc=\"[^\"]{3,}\"' } | ForEach-Object { if \\($_ -match 'content-desc=\"\\([^\"]+\\)\"' \\) { $d=$Matches[1] }; if \\($_ -match 'bounds=\"\\([^\"]+\\)\"'\\) { \"$d  $\\($Matches[1]\\)\" } } | Select-Object -First 25)",
+      "PowerShell($adb = \"$env:LOCALAPPDATA\\\\Android\\\\Sdk\\\\platform-tools\\\\adb.exe\"; & $adb shell wm density; & $adb shell input swipe 924 2716 924 2716 800; Start-Sleep -Seconds 2; & $adb shell uiautomator dump /sdcard/ui2.xml 2>&1 | Select-Object -Last 1)",
+      "PowerShell(Out-Null *)",
+      "PowerShell($adb = \"$env:LOCALAPPDATA\\\\Android\\\\Sdk\\\\platform-tools\\\\adb.exe\"; & $adb shell dumpsys gfxinfo com.jpishimwe.yatta 2>&1 | Select-String -Pattern \"Total frames|Janky frames|50th|90th|95th|99th|Number Missed Vsync|Number High input|Number Slow UI thread|Number Slow bitmap|Number Slow issue draw\"; \"--- crashes ---\"; & $adb logcat -d -b crash 2>&1 | Select-Object -Last 8; \"--- exceptions ---\"; & $adb logcat -d 2>&1 | Select-String -Pattern \"AndroidRuntime|IllegalState|Exception\" | Select-Object -Last 8)",
+      "PowerShell($adb = \"$env:LOCALAPPDATA\\\\Android\\\\Sdk\\\\platform-tools\\\\adb.exe\"; & $adb shell wm size reset; & $adb shell wm density reset; Start-Sleep -Seconds 2; & $adb shell wm size; & $adb shell wm density)"
     ]
   }
 }

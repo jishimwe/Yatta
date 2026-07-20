@@ -36,6 +36,7 @@ import com.jpishimwe.yatta.ui.designsystem.Spacing
 import com.jpishimwe.yatta.ui.designsystem.YattaActionSheet
 import com.jpishimwe.yatta.ui.designsystem.YattaIcons
 import com.jpishimwe.yatta.ui.designsystem.YattaTextButton
+import com.jpishimwe.yatta.ui.designsystem.modalDismiss
 
 /**
  * Lists every watched root with its facts, a human-readable path, and a per-root rescan/remove,
@@ -69,6 +70,9 @@ fun ManageLibrariesSheet(
         modifier = modifier,
         anchor = anchor,
     ) {
+        // Closes through the sheet's exit animation — see LocalModalDismissRequest.
+        val dismiss = modalDismiss(onDismiss)
+
         if (libraries.isEmpty()) {
             EmptyState(
                 icon = YattaIcons.Book,
@@ -98,7 +102,7 @@ fun ManageLibrariesSheet(
             enabled = true,
             onClick = {
                 onAddLibraryRoot()
-                onDismiss()
+                dismiss()
             },
         )
     }

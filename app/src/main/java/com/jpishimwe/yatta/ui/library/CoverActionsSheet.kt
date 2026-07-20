@@ -13,6 +13,7 @@ import com.jpishimwe.yatta.ui.designsystem.Spacing
 import com.jpishimwe.yatta.ui.designsystem.YattaActionSheet
 import com.jpishimwe.yatta.ui.designsystem.YattaIcons
 import com.jpishimwe.yatta.ui.designsystem.YattaSlidingPillToggle
+import com.jpishimwe.yatta.ui.designsystem.modalDismiss
 
 /**
  * Cover long-press actions bottom sheet, mirroring the reader's `PageActionsSheet`. Domain-agnostic
@@ -43,6 +44,10 @@ fun CoverActionsSheet(
         supporting = detail,
         anchor = anchor,
     ) {
+        // Closes through the sheet's exit animation rather than yanking the caller's state out from
+        // under it — see LocalModalDismissRequest.
+        val dismiss = modalDismiss(onDismiss)
+
         val hasReadActions =
             items.any {
                 it.action == CoverAction.MarkRead ||
@@ -90,7 +95,7 @@ fun CoverActionsSheet(
                         enabled = item.enabled,
                         onClick = {
                             onAction(CoverAction.SetAsSeriesCover)
-                            onDismiss()
+                            dismiss()
                         },
                     )
 
@@ -101,7 +106,7 @@ fun CoverActionsSheet(
                         enabled = item.enabled,
                         onClick = {
                             onAction(CoverAction.Convert)
-                            onDismiss()
+                            dismiss()
                         },
                     )
 
@@ -112,7 +117,7 @@ fun CoverActionsSheet(
                         enabled = item.enabled,
                         onClick = {
                             onAction(CoverAction.EditMetadata)
-                            onDismiss()
+                            dismiss()
                         },
                     )
 
@@ -123,7 +128,7 @@ fun CoverActionsSheet(
                         enabled = item.enabled,
                         onClick = {
                             onAction(CoverAction.MatchMetadata)
-                            onDismiss()
+                            dismiss()
                         },
                     )
 
@@ -134,7 +139,7 @@ fun CoverActionsSheet(
                         enabled = item.enabled,
                         onClick = {
                             onAction(CoverAction.ReadNext)
-                            onDismiss()
+                            dismiss()
                         },
                     )
 
@@ -145,7 +150,7 @@ fun CoverActionsSheet(
                         enabled = item.enabled,
                         onClick = {
                             onAction(CoverAction.OpenSeries)
-                            onDismiss()
+                            dismiss()
                         },
                     )
 
@@ -156,7 +161,7 @@ fun CoverActionsSheet(
                         enabled = item.enabled,
                         onClick = {
                             onAction(CoverAction.RescanSeries)
-                            onDismiss()
+                            dismiss()
                         },
                     )
             }
