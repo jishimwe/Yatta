@@ -417,7 +417,12 @@ private fun Modifier.gridHorizontalBleed(inset: Dp) =
             measurable.measure(
                 constraints.copy(minWidth = bledWidth, maxWidth = bledWidth),
             )
-        layout(placeable.width, placeable.height) {
+        // Report the *incoming* width, not the bled one: the grid measures full-span items with
+        // fixed constraints, and a size report that violates them gets coerced with the overflow
+        // auto-centered — which shifted this whole header [inset] left (cover flush to the screen
+        // edge, backdrop stopping [inset] short of the right). The child still measures at
+        // bledWidth and simply draws past our reported bounds on both sides.
+        layout(constraints.maxWidth, placeable.height) {
             placeable.placeRelative(-insetPx, 0)
         }
     }
