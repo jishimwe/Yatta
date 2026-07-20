@@ -10,10 +10,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
@@ -366,7 +369,12 @@ private fun LibraryGrid(
                 start = Spacing.lg,
                 end = Spacing.lg,
                 top = topPadding,
-                bottom = Spacing.xxl,
+                // Nav-bar insets, not a fixed guess — a 3-button nav bar otherwise underlaps the
+                // grid's last row (matches SeriesDetailGrid's identical formula).
+                bottom =
+                    WindowInsets.navigationBars
+                        .asPaddingValues()
+                        .calculateBottomPadding() + Spacing.lg,
             ),
         horizontalArrangement = Arrangement.spacedBy(Spacing.lg),
         verticalArrangement = Arrangement.spacedBy(Spacing.xl),

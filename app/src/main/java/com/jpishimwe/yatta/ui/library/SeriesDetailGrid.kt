@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.runtime.Composable
@@ -51,6 +52,7 @@ internal fun SeriesDetailGrid(
     hazeState: HazeState,
     paletteCache: CoverPaletteCache,
     onComicTap: (ComicWithProgress) -> Unit,
+    gridState: LazyGridState,
     modifier: Modifier = Modifier,
     match: MatchMode? = null,
     onComicGridTap: (ComicWithProgress) -> Unit = {},
@@ -74,6 +76,7 @@ internal fun SeriesDetailGrid(
         remember(review) { review?.entries?.associateBy { it.comic.id }.orEmpty() }
 
     LazyVerticalGrid(
+        state = gridState,
         columns = GridCells.Adaptive(minSize = CoverCardMinWidth),
         modifier = modifier.fillMaxSize().hazeSource(state = hazeState),
         contentPadding =

@@ -2,20 +2,33 @@ package com.jpishimwe.yatta.ui.library
 
 import android.net.Uri
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -26,7 +39,9 @@ import com.jpishimwe.yatta.model.ComicWithProgress
 import com.jpishimwe.yatta.reader.ComicInput
 import com.jpishimwe.yatta.ui.designsystem.CoverPaletteCache
 import com.jpishimwe.yatta.ui.designsystem.FloatingGlassCircle
+import com.jpishimwe.yatta.ui.designsystem.LocalReducedMotion
 import com.jpishimwe.yatta.ui.designsystem.ModalAnchor
+import com.jpishimwe.yatta.ui.designsystem.Motion
 import com.jpishimwe.yatta.ui.designsystem.Spacing
 import com.jpishimwe.yatta.ui.designsystem.YattaIcons
 import com.jpishimwe.yatta.ui.designsystem.modalAnchor
@@ -94,6 +109,7 @@ fun SeriesDetailScreenContent(
     val review = match?.review
     val density = LocalDensity.current
     var matchBarHeight by remember { mutableStateOf(0.dp) }
+    val gridState = rememberLazyGridState()
 
     // In match mode, back exits the mode rather than the series — same semantics as the × button
     // below, but for system/predictive back, which would otherwise pop the nav route and silently
@@ -113,6 +129,7 @@ fun SeriesDetailScreenContent(
                     hazeState = hazeState,
                     paletteCache = paletteCache,
                     onComicTap = onComicTap,
+                    gridState = gridState,
                     match = match,
                     onComicGridTap = onComicGridTap,
                     // The panel's height is dynamic (loading/error/edition-notice states all
@@ -122,6 +139,41 @@ fun SeriesDetailScreenContent(
                     matchBarInset = if (review != null) matchBarHeight + Spacing.lg else 0.dp,
                 )
         }
+
+        // Unlike the home hero (which is pinned), the series hero scrolls away with the grid —
+        // once it has, scrolled-under covers slide beneath the status-bar icons with nothing to
+        // hold contrast, since the hero's own top scrim (HeroBackdrop) leaves with it. Fades in
+        // only past a small scroll threshold so it never doubles up with that scrim while the
+        // hero is still fully visible.
+        val reducedMotion = LocalReducedMotion.current
+        val scrimThresholdPx = with(density) { Spacing.lg.toPx() }
+        val scrimVisible by
+            remember(gridState) {
+                derivedStateOf {
+                    gridState.firstVisibleItemIndex > 0 ||
+                        gridState.firstVisibleItemScrollOffset > scrimThresholdPx
+                }
+            }
+        val scrimAlpha by
+            animateFloatAsState(
+                targetValue = if (scrimVisible) 1f else 0f,
+                animationSpec = if (reducedMotion) snap() else Motion.effects,
+                label = "seriesStatusBarScrim",
+            )
+        val statusBarInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .height(statusBarInset + Spacing.xl)
+                    .align(Alignment.TopCenter)
+                    .graphicsLayer(alpha = scrimAlpha)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color.Black.copy(alpha = 0.55f), Color.Transparent),
+                        ),
+                    ),
+        )
 
         // In match mode, back leaves the mode rather than the series — the covers underneath are
         // the thing being matched, so leaving the screen would throw the match away by surprise.

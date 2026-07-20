@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -86,77 +85,56 @@ internal fun SeriesHeader(
     val coverPath = featured?.comic?.coverThumbPath ?: series?.coverThumbPath
     val sharedElementKey = seriesId?.let { "series-cover-$it" }
 
-    Column {
-        BoxWithConstraints(
-            modifier =
-                Modifier
-                    // The grid's own contentPadding insets every item by Spacing.lg on each
-                    // side; bleed past it here so the backdrop reaches the true screen edges
-                    // like HeroCarousel's, instead of showing background margins beside it.
-                    .gridHorizontalBleed(Spacing.lg)
-                    .fillMaxWidth()
-                    .height(heroHeight),
-        ) {
-            val isCompact = maxWidth < SeriesHeroCompactMaxWidth
-            val coverWidth = (heroHeight - topInset) * (2f / 3f)
-            // Computed here, not inside the Column below: BoxWithConstraintsScope.maxWidth needs
-            // an unambiguous implicit receiver, and nesting under ColumnScope's own receiver
-            // requires an explicit qualifier.
-            val compactCoverWidth = minOf(coverWidth, maxWidth * COMPACT_COVER_WIDTH_FRACTION)
+    BoxWithConstraints(
+        modifier =
+            Modifier
+                // The grid's own contentPadding insets every item by Spacing.lg on each
+                // side; bleed past it here so the backdrop reaches the true screen edges
+                // like HeroCarousel's, instead of showing background margins beside it.
+                .gridHorizontalBleed(Spacing.lg)
+                .fillMaxWidth()
+                .height(heroHeight),
+    ) {
+        val isCompact = maxWidth < SeriesHeroCompactMaxWidth
+        // Spacing.lg bottom clearance below the cover, matching the home hero's cover — the
+        // pager foreground in HeroCarousel is padded Spacing.lg on every side, so its cover
+        // never runs flush to the band's edge either.
+        val coverWidth = (heroHeight - topInset - Spacing.lg) * (2f / 3f)
+        // Computed here, not inside the Column below: BoxWithConstraintsScope.maxWidth needs
+        // an unambiguous implicit receiver, and nesting under ColumnScope's own receiver
+        // requires an explicit qualifier.
+        val compactCoverWidth = minOf(coverWidth, maxWidth * COMPACT_COVER_WIDTH_FRACTION)
 
-            Box(Modifier.fillMaxSize().clipToBounds()) {
-                HeroBackdrop(
-                    coverPath = coverPath,
-                    seedColor = seedColor,
-                    modifier = Modifier.fillMaxSize(),
-                )
+        Box(Modifier.fillMaxSize().clipToBounds()) {
+            HeroBackdrop(
+                coverPath = coverPath,
+                seedColor = seedColor,
+                modifier = Modifier.fillMaxSize(),
+            )
 
-                if (isCompact) {
-                    // Tablet's Row-beside-strip geometry doesn't fit here: stack cover+text above
-                    // the strip instead of beside it, so the strip can claim the hero's full width
-                    // rather than starve in whatever's left to the right of the cover. Anchored to
-                    // the bottom (not centered/top) so it reads as one contiguous block above the
-                    // divider, matching where the strip used to sit.
-                    Column(
-                        modifier = Modifier.fillMaxSize().padding(horizontal = Spacing.lg),
-                        verticalArrangement = Arrangement.Bottom,
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(top = topInset),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(Spacing.xl),
-                        ) {
-                            SeriesCoverArt(
-                                coverPath = coverPath,
-                                seriesName = series?.name,
-                                sharedElementKey = sharedElementKey,
-                                sizeModifier = Modifier.width(compactCoverWidth),
-                            )
-                            SeriesHeaderText(
-                                series = series,
-                                isInProgress = isInProgress,
-                                seedColor = seedColor,
-                                topInset = 0.dp,
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-                        if (featured != null) {
-                            Spacer(Modifier.height(Spacing.md))
-                            SeriesBottomStrip(
-                                featured = featured,
-                                isInProgress = isInProgress,
-                                startInset = 0.dp,
-                                onComicTap = onComicTap,
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                        }
-                    }
-                } else {
+            if (isCompact) {
+                // Tablet's Row-beside-strip geometry doesn't fit here: stack cover+text above
+                // the strip instead of beside it, so the strip can claim the hero's full width
+                // rather than starve in whatever's left to the right of the cover. Anchored to
+                // the bottom (not centered/top) so it reads as one contiguous block sitting at
+                // the base of the band.
+                Column(
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .padding(
+                                start = Spacing.lg,
+                                end = Spacing.lg,
+                                // Only the cover ever sits flush against the band's bottom
+                                // edge here — when there's a featured comic, the strip
+                                // below it already occupies that edge (and stays flush,
+                                // matching the tablet branch and HeroCarousel's strip).
+                                bottom = if (featured == null) Spacing.lg else 0.dp,
+                            ),
+                    verticalArrangement = Arrangement.Bottom,
+                ) {
                     Row(
-                        // Foreground content keeps the grid's original inset (now applied locally
-                        // since the Box above no longer gets it for free) so the cover/title don't
-                        // touch the bled edges.
-                        modifier = Modifier.fillMaxSize().padding(horizontal = Spacing.lg),
+                        modifier = Modifier.fillMaxWidth().padding(top = topInset),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(Spacing.xl),
                     ) {
@@ -164,36 +142,67 @@ internal fun SeriesHeader(
                             coverPath = coverPath,
                             seriesName = series?.name,
                             sharedElementKey = sharedElementKey,
-                            sizeModifier = Modifier.fillMaxHeight(),
-                            topInset = topInset,
+                            sizeModifier = Modifier.width(compactCoverWidth),
                         )
-
                         SeriesHeaderText(
                             series = series,
                             isInProgress = isInProgress,
                             seedColor = seedColor,
-                            topInset = topInset,
+                            topInset = 0.dp,
                             modifier = Modifier.weight(1f),
                         )
                     }
-
                     if (featured != null) {
+                        Spacer(Modifier.height(Spacing.md))
                         SeriesBottomStrip(
                             featured = featured,
                             isInProgress = isInProgress,
-                            startInset = coverWidth + Spacing.xl + Spacing.md,
+                            startInset = 0.dp,
                             onComicTap = onComicTap,
-                            modifier =
-                                Modifier
-                                    .align(Alignment.BottomStart)
-                                    .padding(horizontal = Spacing.lg),
+                            modifier = Modifier.fillMaxWidth(),
                         )
                     }
                 }
+            } else {
+                Row(
+                    // Foreground content keeps the grid's original inset (now applied locally
+                    // since the Box above no longer gets it for free) so the cover/title don't
+                    // touch the bled edges.
+                    modifier = Modifier.fillMaxSize().padding(horizontal = Spacing.lg),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.xl),
+                ) {
+                    SeriesCoverArt(
+                        coverPath = coverPath,
+                        seriesName = series?.name,
+                        sharedElementKey = sharedElementKey,
+                        sizeModifier = Modifier.fillMaxHeight().padding(bottom = Spacing.lg),
+                        topInset = topInset,
+                    )
+
+                    SeriesHeaderText(
+                        series = series,
+                        isInProgress = isInProgress,
+                        seedColor = seedColor,
+                        topInset = topInset,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+
+                if (featured != null) {
+                    SeriesBottomStrip(
+                        featured = featured,
+                        isInProgress = isInProgress,
+                        startInset = coverWidth + Spacing.xl + Spacing.md,
+                        onComicTap = onComicTap,
+                        modifier =
+                            Modifier
+                                .align(Alignment.BottomStart)
+                                .padding(horizontal = Spacing.lg),
+                    )
+                }
             }
         }
-
-        HorizontalDivider()
     }
 }
 
