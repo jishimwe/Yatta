@@ -54,6 +54,12 @@ sealed interface ReaderUiState {
          * comic sheet (D8, unified-modals stage 6) without the reader owning a `LibraryRepository`
          * lookup of its own. */
         val comicId: Long? = null,
+        /** Writer credit, from [com.jpishimwe.yatta.reader.ComicSource.metadata] — feeds
+         * `PageActionsSheet`'s identity header without a `LibraryRepository` metadata query. */
+        val writer: String? = null,
+        /** Publication year, from [com.jpishimwe.yatta.reader.ComicSource.metadata] — feeds
+         * `PageActionsSheet`'s identity header without a `LibraryRepository` metadata query. */
+        val year: Int? = null,
     ) : ReaderUiState
 
     data class Error(

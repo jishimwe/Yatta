@@ -1,8 +1,6 @@
 package com.jpishimwe.yatta.ui.comic
 
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -26,10 +24,10 @@ import com.jpishimwe.yatta.model.ComicMetadata
 import com.jpishimwe.yatta.model.ComicWithProgress
 import com.jpishimwe.yatta.model.ReadingDirection
 import com.jpishimwe.yatta.ui.designsystem.GlassBorderColor
+import com.jpishimwe.yatta.ui.designsystem.GlassChip
 import com.jpishimwe.yatta.ui.designsystem.GlassContentColor
 import com.jpishimwe.yatta.ui.designsystem.GlassMutedColor
 import com.jpishimwe.yatta.ui.designsystem.Spacing
-import com.jpishimwe.yatta.ui.designsystem.YattaShapes
 import com.jpishimwe.yatta.ui.designsystem.YattaSlidingPillToggle
 
 /** Comma-delimited `ComicInfo.xml` genre string → one trimmed, non-blank entry per chip (task 7).
@@ -70,19 +68,6 @@ internal fun ComicSheetChips(
         verticalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
         chips.forEach { GlassChip(it) }
-    }
-}
-
-@Composable
-private fun GlassChip(label: String) {
-    Box(
-        modifier =
-            Modifier
-                .clip(YattaShapes.chip)
-                .border(1.dp, GlassBorderColor, YattaShapes.chip)
-                .padding(horizontal = Spacing.sm, vertical = 4.dp),
-    ) {
-        Text(text = label, style = MaterialTheme.typography.labelMedium, color = GlassContentColor)
     }
 }
 

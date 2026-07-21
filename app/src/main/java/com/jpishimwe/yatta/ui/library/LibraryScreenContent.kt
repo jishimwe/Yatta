@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -40,12 +41,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.model.ComicWithProgress
 import com.jpishimwe.yatta.model.Library
+import com.jpishimwe.yatta.model.ReadingDirection
 import com.jpishimwe.yatta.model.ScanState
 import com.jpishimwe.yatta.model.Series
 import com.jpishimwe.yatta.ui.designsystem.CoverCard
@@ -54,6 +57,8 @@ import com.jpishimwe.yatta.ui.designsystem.CoverPaletteCache
 import com.jpishimwe.yatta.ui.designsystem.CoverPrimaryAction
 import com.jpishimwe.yatta.ui.designsystem.CoverTitleStyle
 import com.jpishimwe.yatta.ui.designsystem.EmptyState
+import com.jpishimwe.yatta.ui.designsystem.GlassChip
+import com.jpishimwe.yatta.ui.designsystem.GlassContentColor
 import com.jpishimwe.yatta.ui.designsystem.GlassMutedColor
 import com.jpishimwe.yatta.ui.designsystem.HeroCarousel
 import com.jpishimwe.yatta.ui.designsystem.HeroContent
@@ -527,6 +532,36 @@ private fun SeriesInfoDetail(series: Series) {
             style = MaterialTheme.typography.bodySmall,
             color = GlassMutedColor,
         )
+
+        // Status/direction chips fetched via metadata-fetch (MangaDex) — status capitalized the
+        // same way SeriesDetailHeader's own header line does ("ongoing" -> "Ongoing"); RTL/LTR are
+        // the same literals ComicSheetChips already uses, not string resources.
+        val statusChip = series.status?.replaceFirstChar(Char::uppercase)
+        val directionChip =
+            series.readingDirection?.let { if (it == ReadingDirection.Rtl) "RTL" else "LTR" }
+        if (statusChip != null || directionChip != null) {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth().padding(top = Spacing.xs),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+            ) {
+                statusChip?.let { GlassChip(it) }
+                directionChip?.let { GlassChip(it) }
+            }
+        }
+
+        // Clamped prose — the full-length summary already lives on the series-detail header; this
+        // sheet only needs enough to jog memory before a match/read decision.
+        series.summary?.takeIf { it.isNotBlank() }?.let { summary ->
+            Text(
+                text = summary,
+                style = MaterialTheme.typography.bodySmall,
+                color = GlassContentColor,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth().padding(top = Spacing.xs),
+            )
+        }
     }
 }
 

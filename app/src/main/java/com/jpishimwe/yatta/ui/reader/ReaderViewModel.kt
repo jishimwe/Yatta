@@ -185,6 +185,26 @@ class ReaderViewModel
                 prefetcher.warmAround(opened, currentPage, opened.pageCount)
                 computeSpreadLayout(opened)
                 resolveNeighbours(input)
+                loadMetadataSummary(opened)
+            }
+        }
+
+        /**
+         * Best-effort writer/year for `PageActionsSheet`'s identity header — fetched off the main
+         * thread and applied after [ReaderUiState.Loaded] is first published, so parsing
+         * `ComicInfo.xml` never delays the first page paint. A miss (parse failure, or a source with
+         * no metadata) is silent — the header falls back to omitting the line.
+         */
+        private fun loadMetadataSummary(src: ComicSource) {
+            viewModelScope.launch(ioDispatcher) {
+                val meta = runCatching { src.metadata() }.getOrNull() ?: return@launch
+                _uiState.update { state ->
+                    if (state is ReaderUiState.Loaded) {
+                        state.copy(writer = meta.writer, year = meta.year)
+                    } else {
+                        state
+                    }
+                }
             }
         }
 

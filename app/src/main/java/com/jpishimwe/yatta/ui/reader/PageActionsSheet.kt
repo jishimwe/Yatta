@@ -51,10 +51,12 @@ private const val COMIC_INFO_ROW_ANCHOR_KEY = "page-actions-comic-info-row"
  *
  * Identity header (task 11): [thumbnailFile] supplies the same small bitmap the page grid already
  * generates via `PageThumbnailStore`, so this costs no extra decode; [seriesVolumeLabel] is already
- * resolved in `ReaderViewModel.resolveNeighbours`. Actions: Share, Save to gallery, Copy image (all
- * driving the same full-resolution [getPageFile] extraction), Set as cover, and Comic info — opens
- * the combined comic sheet (D8, unified-modals stage 6) via [onOpenComicInfo], anchored to this row
- * (chained anchoring, task 15), omitted entirely when [comicId] is null (task 14).
+ * resolved in `ReaderViewModel.resolveNeighbours`, and [writer]/[year] come from
+ * `ComicSource.metadata()` (`ReaderViewModel.loadMetadataSummary`). Actions: Share, Save to gallery,
+ * Copy image (all driving the same full-resolution [getPageFile] extraction), Set as cover, and
+ * Comic info — opens the combined comic sheet (D8, unified-modals stage 6) via [onOpenComicInfo],
+ * anchored to this row (chained anchoring, task 15), omitted entirely when [comicId] is null
+ * (task 14).
  */
 @Composable
 fun PageActionsSheet(
@@ -63,6 +65,8 @@ fun PageActionsSheet(
     comicId: Long?,
     seriesVolumeLabel: String?,
     comicKey: String,
+    writer: String?,
+    year: Int?,
     thumbnailFile: suspend (Int) -> File?,
     onDismiss: () -> Unit,
     onEvent: (ReaderEvent) -> Unit,
@@ -101,6 +105,14 @@ fun PageActionsSheet(
                 style = MaterialTheme.typography.bodySmall,
                 color = GlassMutedColor,
             )
+            val creditLine = listOfNotNull(writer, year?.toString()).joinToString(" · ")
+            if (creditLine.isNotEmpty()) {
+                Text(
+                    text = creditLine,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = GlassMutedColor,
+                )
+            }
         },
     ) {
         // Closes through the sheet's exit animation — see LocalModalDismissRequest.

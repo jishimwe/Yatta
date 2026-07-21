@@ -350,6 +350,8 @@ private fun LoadedReader(
                 comicId = state.comicId,
                 seriesVolumeLabel = state.seriesVolumeLabel,
                 comicKey = state.comicKey,
+                writer = state.writer,
+                year = state.year,
                 thumbnailFile = thumbnailFile,
                 onDismiss = { gestureState.hidePageActions() },
                 onEvent = onEvent,

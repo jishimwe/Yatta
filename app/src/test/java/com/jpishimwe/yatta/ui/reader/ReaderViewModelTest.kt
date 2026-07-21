@@ -114,6 +114,10 @@ class ReaderViewModelTest {
             coEvery { openPage(any()) } answers {
                 PageResult.Image(PageImage(index = firstArg(), source = mockk(relaxed = true)))
             }
+            // Relaxed mocks fabricate non-null field values (e.g. "" / 0) for an unstubbed
+            // ComicMetadata, which would make loadMetadataSummary's state.copy(writer/year)
+            // a genuinely distinct emission and break the turbine sequence assertions below.
+            coEvery { metadata() } returns null
         }
 
     @Test
