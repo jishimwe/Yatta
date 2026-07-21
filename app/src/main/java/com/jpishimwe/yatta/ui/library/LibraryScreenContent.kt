@@ -73,6 +73,7 @@ import com.jpishimwe.yatta.ui.designsystem.Spacing
 import com.jpishimwe.yatta.ui.designsystem.YattaIcons
 import com.jpishimwe.yatta.ui.designsystem.YattaShapes
 import com.jpishimwe.yatta.ui.designsystem.modalAnchor
+import com.jpishimwe.yatta.ui.designsystem.rememberCoverSeedColor
 import com.jpishimwe.yatta.ui.designsystem.rememberHeroHeight
 import com.jpishimwe.yatta.ui.designsystem.requireGlassModalController
 import com.jpishimwe.yatta.ui.theme.YattaTheme
@@ -217,6 +218,11 @@ fun LibraryScreenContent(
                                     }
                                 },
                                 onDismiss = { actionsSheetSeries = null },
+                                seedColor =
+                                    rememberCoverSeedColor(
+                                        series.coverThumbPath,
+                                        paletteCache,
+                                    ),
                                 cover = { SheetCover(series.coverThumbPath) },
                                 detail = { SeriesInfoDetail(series) },
                                 anchor = actionsSheetAnchor,

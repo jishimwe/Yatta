@@ -1,30 +1,33 @@
 package com.jpishimwe.yatta.ui.reader
 
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.ContentValues
-import android.content.Context
-import android.content.Intent
-import android.os.Environment
-import android.provider.MediaStore
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import androidx.core.content.FileProvider
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import com.jpishimwe.yatta.R
@@ -33,6 +36,8 @@ import com.jpishimwe.yatta.ui.designsystem.GlassBorderColor
 import com.jpishimwe.yatta.ui.designsystem.GlassMutedColor
 import com.jpishimwe.yatta.ui.designsystem.ModalAnchor
 import com.jpishimwe.yatta.ui.designsystem.SheetAction
+import com.jpishimwe.yatta.ui.designsystem.SheetTray
+import com.jpishimwe.yatta.ui.designsystem.Spacing
 import com.jpishimwe.yatta.ui.designsystem.YattaActionSheet
 import com.jpishimwe.yatta.ui.designsystem.YattaIcons
 import com.jpishimwe.yatta.ui.designsystem.YattaShapes
@@ -52,11 +57,16 @@ private const val COMIC_INFO_ROW_ANCHOR_KEY = "page-actions-comic-info-row"
  * Identity header (task 11): [thumbnailFile] supplies the same small bitmap the page grid already
  * generates via `PageThumbnailStore`, so this costs no extra decode; [seriesVolumeLabel] is already
  * resolved in `ReaderViewModel.resolveNeighbours`, and [writer]/[year] come from
- * `ComicSource.metadata()` (`ReaderViewModel.loadMetadataSummary`). Actions: Share, Save to gallery,
- * Copy image (all driving the same full-resolution [getPageFile] extraction), Set as cover, and
- * Comic info — opens the combined comic sheet (D8, unified-modals stage 6) via [onOpenComicInfo],
- * anchored to this row (chained anchoring, task 15), omitted entirely when [comicId] is null
- * (task 14).
+ * `ComicSource.metadata()` (`ReaderViewModel.loadMetadataSummary`).
+ *
+ * Actions split the same way `ComicSheet` established: [PageAction.SetAsCover]/[PageAction.ComicInfo]
+ * are in-app decisions with no settled glyph, so they stay labelled rows in a [SheetTray]; Share/Save
+ * to gallery/Copy image are OS-trained hand-off icons that need no label, so they sit as a quiet,
+ * icon-only cluster inside that same tray, below a divider — [PageActionIconButton] deliberately
+ * quieter than [com.jpishimwe.yatta.ui.designsystem.SheetIconButton]'s filled+bordered circle, since a
+ * receding hand-off action shouldn't compete with the tray's own rows. [onOpenComicInfo] opens the
+ * combined comic sheet (D8, unified-modals stage 6), anchored to this row (chained anchoring, task
+ * 15), omitted entirely when [comicId] is null (task 14).
  */
 @Composable
 fun PageActionsSheet(
@@ -118,69 +128,139 @@ fun PageActionsSheet(
         // Closes through the sheet's exit animation — see LocalModalDismissRequest.
         val dismiss = modalDismiss(onDismiss)
 
-        actions.forEach { item ->
-            when (item.action) {
-                PageAction.Share ->
-                    SheetAction(
-                        icon = YattaIcons.Share,
-                        label = stringResource(R.string.reader_page_actions_share),
-                        enabled = item.enabled,
-                        onClick = {
-                            scope.launch {
-                                getPageFile(pageIndex)?.let { file -> sharePageFile(context, file) }
-                            }
-                            dismiss()
-                        },
-                    )
-                PageAction.SaveToGallery ->
-                    SheetAction(
-                        icon = YattaIcons.Download,
-                        label = stringResource(R.string.reader_page_actions_save_gallery),
-                        enabled = item.enabled,
-                        onClick = {
-                            scope.launch {
-                                getPageFile(pageIndex)?.let { file ->
-                                    savePageToGallery(context, file)
-                                }
-                            }
-                            dismiss()
-                        },
-                    )
-                PageAction.CopyImage ->
-                    SheetAction(
-                        icon = YattaIcons.Copy,
-                        label = stringResource(R.string.reader_page_actions_copy_image),
-                        enabled = item.enabled,
-                        onClick = {
-                            scope.launch {
-                                getPageFile(pageIndex)?.let { file -> copyPageImage(context, file) }
-                            }
-                            dismiss()
-                        },
-                    )
-                PageAction.SetAsCover ->
-                    SheetAction(
-                        icon = YattaIcons.Image,
-                        label = stringResource(R.string.reader_page_actions_set_cover),
-                        enabled = item.enabled,
-                        onClick = {
-                            onEvent(ReaderEvent.SetCoverFromPage(pageIndex))
-                            dismiss()
-                        },
-                    )
-                PageAction.ComicInfo ->
-                    SheetAction(
-                        icon = YattaIcons.BookOpen,
-                        label = stringResource(R.string.reader_page_actions_comic_info),
-                        enabled = item.enabled,
-                        onClick = {
-                            onOpenComicInfo(modalController.anchorFor(COMIC_INFO_ROW_ANCHOR_KEY))
-                            dismiss()
-                        },
-                        modifier = Modifier.modalAnchor(COMIC_INFO_ROW_ANCHOR_KEY),
-                    )
+        val trayActions =
+            actions.filter {
+                it.action == PageAction.SetAsCover || it.action == PageAction.ComicInfo
+            }
+        val handoffActions =
+            actions.filter {
+                it.action == PageAction.Share ||
+                    it.action == PageAction.SaveToGallery ||
+                    it.action == PageAction.CopyImage
+            }
+
+        SheetTray(
+            modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm),
+        ) {
+            trayActions.forEach { item ->
+                when (item.action) {
+                    PageAction.SetAsCover ->
+                        SheetAction(
+                            icon = YattaIcons.Image,
+                            label = stringResource(R.string.reader_page_actions_set_cover),
+                            enabled = item.enabled,
+                            onClick = {
+                                onEvent(ReaderEvent.SetCoverFromPage(pageIndex))
+                                dismiss()
+                            },
+                            dense = true,
+                        )
+                    PageAction.ComicInfo ->
+                        SheetAction(
+                            icon = YattaIcons.BookOpen,
+                            label = stringResource(R.string.reader_page_actions_comic_info),
+                            enabled = item.enabled,
+                            onClick = {
+                                onOpenComicInfo(
+                                    modalController.anchorFor(COMIC_INFO_ROW_ANCHOR_KEY),
+                                )
+                                dismiss()
+                            },
+                            modifier = Modifier.modalAnchor(COMIC_INFO_ROW_ANCHOR_KEY),
+                            dense = true,
+                        )
+                    else -> {}
+                }
+            }
+
+            if (handoffActions.isNotEmpty()) {
+                HorizontalDivider(color = GlassBorderColor)
+                Row(
+                    modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.xs),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                ) {
+                    handoffActions.forEach { item ->
+                        when (item.action) {
+                            PageAction.Share ->
+                                PageActionIconButton(
+                                    icon = YattaIcons.Share,
+                                    contentDescription =
+                                        stringResource(
+                                            R.string.reader_page_actions_share,
+                                        ),
+                                    onClick = {
+                                        scope.launch {
+                                            getPageFile(pageIndex)?.let { file ->
+                                                sharePageFile(context, file)
+                                            }
+                                        }
+                                        dismiss()
+                                    },
+                                )
+                            PageAction.SaveToGallery ->
+                                PageActionIconButton(
+                                    icon = YattaIcons.Download,
+                                    contentDescription =
+                                        stringResource(R.string.reader_page_actions_save_gallery),
+                                    onClick = {
+                                        scope.launch {
+                                            getPageFile(pageIndex)?.let { file ->
+                                                savePageToGallery(context, file)
+                                            }
+                                        }
+                                        dismiss()
+                                    },
+                                )
+                            PageAction.CopyImage ->
+                                PageActionIconButton(
+                                    icon = YattaIcons.Copy,
+                                    contentDescription =
+                                        stringResource(R.string.reader_page_actions_copy_image),
+                                    onClick = {
+                                        scope.launch {
+                                            getPageFile(pageIndex)?.let { file ->
+                                                copyPageImage(context, file)
+                                            }
+                                        }
+                                        dismiss()
+                                    },
+                                )
+                            else -> {}
+                        }
+                    }
+                }
             }
         }
+    }
+}
+
+/**
+ * A muted, borderless icon-only tap target for a hand-off action (Share/Save/Copy) whose glyph is
+ * OS-trained enough to need no label — one register quieter than
+ * [com.jpishimwe.yatta.ui.designsystem.SheetIconButton]'s filled+bordered circle, since these sit
+ * *inside* the tray rather than beside a sheet's identity header. [contentDescription] keeps the
+ * action accessible even with the label gone.
+ */
+@Composable
+private fun PageActionIconButton(
+    icon: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier =
+            Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .clickable(onClick = onClick, role = Role.Button),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = GlassMutedColor,
+            modifier = Modifier.size(20.dp),
+        )
     }
 }
 
@@ -216,49 +296,4 @@ private fun PageActionsThumbnail(
             )
         }
     }
-}
-
-private fun sharePageFile(
-    context: Context,
-    file: File,
-) {
-    val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-    val intent =
-        Intent(Intent.ACTION_SEND).apply {
-            type = "image/*"
-            putExtra(Intent.EXTRA_STREAM, uri)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
-    context.startActivity(Intent.createChooser(intent, null))
-}
-
-/**
- * Writes the already-extracted page straight into the system gallery via `MediaStore` — no storage
- * permission needed on API 29+ (min SDK 34) to insert the app's own media (task 15, polish-18).
- */
-private fun savePageToGallery(
-    context: Context,
-    file: File,
-) {
-    val resolver = context.contentResolver
-    val values =
-        ContentValues().apply {
-            put(MediaStore.Images.Media.DISPLAY_NAME, file.name)
-            put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
-            put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/Yatta")
-        }
-    val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return
-    resolver.openOutputStream(uri)?.use { out -> file.inputStream().use { it.copyTo(out) } }
-}
-
-/** Same `FileProvider` URI as [sharePageFile]; the OS grants the pasting app read access to a
- * clipboard `content://` URI automatically. */
-private fun copyPageImage(
-    context: Context,
-    file: File,
-) {
-    val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-    val clipboardManager =
-        context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
-    clipboardManager.setPrimaryClip(ClipData.newUri(context.contentResolver, "Page image", uri))
 }
