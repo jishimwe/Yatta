@@ -21,6 +21,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.jpishimwe.yatta.reader.ComicInput
+import com.jpishimwe.yatta.reader.toComicInput
 import com.jpishimwe.yatta.ui.designsystem.GlassModalHost
 import com.jpishimwe.yatta.ui.designsystem.LocalAnimatedVisibilityScope
 import com.jpishimwe.yatta.ui.designsystem.LocalSharedTransitionScope
@@ -29,7 +30,6 @@ import com.jpishimwe.yatta.ui.library.LibraryScreen
 import com.jpishimwe.yatta.ui.library.RecentlyAddedScreen
 import com.jpishimwe.yatta.ui.library.SeriesDetailScreen
 import com.jpishimwe.yatta.ui.library.SeriesPageGridScreen
-import com.jpishimwe.yatta.ui.library.toComicInput
 import com.jpishimwe.yatta.ui.reader.ReaderScreen
 
 private object Routes {

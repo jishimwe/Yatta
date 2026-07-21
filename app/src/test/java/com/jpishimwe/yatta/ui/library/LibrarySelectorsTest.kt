@@ -23,6 +23,7 @@ class LibrarySelectorsTest {
         id: Long,
         seriesId: Long = 1L,
         pageCount: Int = 10,
+        issueNumber: Float? = id.toFloat(),
     ) = Comic(
         id = id,
         seriesId = seriesId,
@@ -33,7 +34,7 @@ class LibrarySelectorsTest {
         coverThumbPath = null,
         title = "Issue $id",
         seriesName = "Series",
-        issueNumber = id.toFloat(),
+        issueNumber = issueNumber,
         addedAt = id,
     )
 
@@ -58,8 +59,9 @@ class LibrarySelectorsTest {
         page: Int = 0,
         completed: Boolean = false,
         lastReadAt: Long = 0L,
+        issueNumber: Float? = id.toFloat(),
     ): ComicWithProgress {
-        val c = comic(id, seriesId)
+        val c = comic(id, seriesId, issueNumber = issueNumber)
         val p =
             if (page > 0 ||
                 completed
@@ -268,26 +270,38 @@ class LibrarySelectorsTest {
     }
 
     @Test
-    fun `selectReadTarget picks first unread tome in issue number order when no in-progress`() {
-        // Let's have:
-        // Issue 1: completed
-        // Issue 2: unread
-        // Issue 3: unread
-        // Note: they might not be passed in order, so let's pass them shuffled to verify sorting.
-        val c3 = cwp(3L) // unread
+    fun `selectReadTarget picks first unread tome in incoming order when no in-progress`() {
+        // The contract (item 4, series-page review): selectReadTarget trusts the incoming order
+        // rather than re-deriving it — the DAO already returns
+        // `issue_number ASC NULLS LAST, title ASC`, so callers must pass a list already in that
+        // order. Issue 1: completed, issue 2: unread, issue 3: unread, passed in DAO order.
         val c1 = cwp(1L, page = 10, completed = true) // read
         val c2 = cwp(2L) // unread
-        val comics = listOf(c3, c1, c2)
+        val c3 = cwp(3L) // unread
+        val comics = listOf(c1, c2, c3)
         assertEquals(2L, selectReadTarget(comics)!!.comic.id)
     }
 
     @Test
-    fun `selectReadTarget falls back to first tome in issue number order when all are read`() {
-        // All completed. Should return issue 1.
-        val c3 = cwp(3L, page = 10, completed = true)
+    fun `selectReadTarget falls back to first tome in incoming order when all are read`() {
+        // All completed, passed in DAO order. Should return issue 1.
         val c1 = cwp(1L, page = 10, completed = true)
         val c2 = cwp(2L, page = 10, completed = true)
-        val comics = listOf(c3, c2, c1)
+        val c3 = cwp(3L, page = 10, completed = true)
+        val comics = listOf(c1, c2, c3)
+        assertEquals(1L, selectReadTarget(comics)!!.comic.id)
+    }
+
+    @Test
+    fun `selectReadTarget trusts DAO order over issue number for an unnumbered volume`() {
+        // Locks the exact bug item 4 fixed: the old implementation re-sorted with
+        // `compareBy { it.comic.issueNumber }`, and Kotlin's nullable compareBy puts nulls
+        // *first* — the opposite of the DAO's `issue_number ASC NULLS LAST`. So a numbered
+        // unread volume followed (in DAO order) by an unnumbered unread volume must still pick
+        // the numbered one, matching the DAO order rather than a null-first re-sort.
+        val numbered = cwp(1L, issueNumber = 3f) // unread, numbered
+        val unnumbered = cwp(2L, issueNumber = null) // unread, no issue number
+        val comics = listOf(numbered, unnumbered)
         assertEquals(1L, selectReadTarget(comics)!!.comic.id)
     }
 }

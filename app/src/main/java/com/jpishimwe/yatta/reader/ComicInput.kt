@@ -1,6 +1,7 @@
 package com.jpishimwe.yatta.reader
 
 import android.net.Uri
+import com.jpishimwe.yatta.model.ComicWithProgress
 import java.security.MessageDigest
 
 /**
@@ -18,6 +19,21 @@ sealed interface ComicInput {
     data class Folder(
         override val uri: Uri,
     ) : ComicInput
+}
+
+/**
+ * The `comics.format` value the scanner writes for a folder-of-images comic
+ * (`LibraryScanWorker.formatOf`) — the one format that maps to [ComicInput.Folder] rather than
+ * [ComicInput.Archive]. This is only the reader-input side's own copy of that literal (item 8,
+ * series-page review) — the scan/data layer has its own private copies it writes/reads from, and
+ * this move doesn't touch those or the DB schema.
+ */
+const val FORMAT_FOLDER = "FOLDER"
+
+/** Converts a library record to the [ComicInput] the reader engine opens it through. */
+fun ComicWithProgress.toComicInput(): ComicInput {
+    val uri = Uri.parse(comic.fileUri)
+    return if (comic.format == FORMAT_FOLDER) ComicInput.Folder(uri) else ComicInput.Archive(uri)
 }
 
 /**

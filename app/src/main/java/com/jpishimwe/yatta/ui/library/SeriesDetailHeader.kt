@@ -78,6 +78,10 @@ internal fun SeriesHeader(
     seedColor: Color,
     onComicTap: (ComicWithProgress) -> Unit,
     topInset: Dp = 0.dp,
+    /** True while match mode's grid of match tiles is active (item 6, series-page review): the
+     * strip's Continue/Start button would otherwise open the reader on top of the in-progress
+     * match session, so it's suppressed for the duration. The header text/cover stay. */
+    matchActive: Boolean = false,
 ) {
     val seriesId = series?.id
     val heroHeight = rememberHeroHeight()
@@ -128,8 +132,10 @@ internal fun SeriesHeader(
                                 // Only the cover ever sits flush against the band's bottom
                                 // edge here — when there's a featured comic, the strip
                                 // below it already occupies that edge (and stays flush,
-                                // matching the tablet branch and HeroCarousel's strip).
-                                bottom = if (featured == null) Spacing.lg else 0.dp,
+                                // matching the tablet branch and HeroCarousel's strip). Match
+                                // mode suppresses the strip (item 6), so it counts as "no strip"
+                                // for this purpose too.
+                                bottom = if (featured == null || matchActive) Spacing.lg else 0.dp,
                             ),
                     verticalArrangement = Arrangement.Bottom,
                 ) {
@@ -152,7 +158,7 @@ internal fun SeriesHeader(
                             modifier = Modifier.weight(1f),
                         )
                     }
-                    if (featured != null) {
+                    if (featured != null && !matchActive) {
                         Spacer(Modifier.height(Spacing.md))
                         SeriesBottomStrip(
                             featured = featured,
@@ -189,7 +195,7 @@ internal fun SeriesHeader(
                     )
                 }
 
-                if (featured != null) {
+                if (featured != null && !matchActive) {
                     SeriesBottomStrip(
                         featured = featured,
                         isInProgress = isInProgress,
@@ -334,11 +340,17 @@ private fun SeriesHeaderText(
             )
         }
         series?.let {
-            val matchedRes =
-                if (it.matched) R.string.series_info_matched else R.string.series_info_unmatched
+            // Read-progress fact, not the matched/unmatched sync state (item 1, series-page
+            // review) — that plumbing detail moved to a dot indicator on the find-metadata
+            // button instead, where the action that would fix it actually lives.
             Spacer(Modifier.height(Spacing.xs))
             Text(
-                text = stringResource(matchedRes),
+                text =
+                    stringResource(
+                        R.string.series_info_read_count,
+                        it.completedCount,
+                        it.comicCount,
+                    ),
                 style =
                     MaterialTheme.typography.bodySmall.copy(
                         color = Color.White.copy(alpha = 0.6f),

@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jpishimwe.yatta.data.LibraryRepository
 import com.jpishimwe.yatta.data.MetadataWriteRepository
+import com.jpishimwe.yatta.data.ScanRepository
 import com.jpishimwe.yatta.model.ComicWithProgress
 import com.jpishimwe.yatta.model.MetadataWriteState
 import com.jpishimwe.yatta.model.Series
@@ -14,6 +15,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 sealed interface SeriesDetailUiState {
@@ -41,6 +43,7 @@ class SeriesDetailViewModel
         savedStateHandle: SavedStateHandle,
         private val libraryRepository: LibraryRepository,
         private val metadataWriteRepository: MetadataWriteRepository,
+        private val scanRepository: ScanRepository,
         val paletteCache: CoverPaletteCache,
     ) : ViewModel() {
         private val seriesId: Long = checkNotNull(savedStateHandle["seriesId"])
@@ -62,4 +65,16 @@ class SeriesDetailViewModel
                 started = SharingStarted.WhileSubscribed(5_000),
                 initialValue = SeriesDetailUiState.Loading,
             )
+
+        /** Empty-series "Rescan library" (item 5, series-page review): there is no per-series
+         * scan, only per-root, so this rescans the whole library the series lives under — same
+         * pattern as `LibraryViewModel.rescanSeries`. A series with zero comics still has a
+         * `series_id` row (and thus a resolvable library) until the next scan prunes it, so this
+         * resolves even from the empty state it's shown on. */
+        fun rescanLibrary() {
+            viewModelScope.launch {
+                val library = libraryRepository.getLibraryForSeries(seriesId) ?: return@launch
+                scanRepository.startScan(library.id, library.rootUri)
+            }
+        }
     }

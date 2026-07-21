@@ -1,11 +1,16 @@
 package com.jpishimwe.yatta.ui.library
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -17,8 +22,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.jpishimwe.yatta.R
@@ -29,8 +36,11 @@ import com.jpishimwe.yatta.ui.designsystem.CoverCard
 import com.jpishimwe.yatta.ui.designsystem.CoverCardMinWidth
 import com.jpishimwe.yatta.ui.designsystem.CoverPaletteCache
 import com.jpishimwe.yatta.ui.designsystem.CoverPrimaryAction
+import com.jpishimwe.yatta.ui.designsystem.EmptyState
 import com.jpishimwe.yatta.ui.designsystem.ModalAnchor
 import com.jpishimwe.yatta.ui.designsystem.Spacing
+import com.jpishimwe.yatta.ui.designsystem.YattaIcons
+import com.jpishimwe.yatta.ui.designsystem.YattaTonalButton
 import com.jpishimwe.yatta.ui.designsystem.modalAnchor
 import com.jpishimwe.yatta.ui.designsystem.rememberCoverSeedColor
 import com.jpishimwe.yatta.ui.designsystem.requireGlassModalController
@@ -56,6 +66,7 @@ internal fun SeriesDetailGrid(
     modifier: Modifier = Modifier,
     match: MatchMode? = null,
     onComicGridTap: (ComicWithProgress) -> Unit = {},
+    onRescanLibrary: () -> Unit = {},
     matchBarInset: Dp = 0.dp,
 ) {
     val series = state.series
@@ -101,11 +112,31 @@ internal fun SeriesDetailGrid(
                     WindowInsets.statusBars
                         .asPaddingValues()
                         .calculateTopPadding(),
+                matchActive = review != null,
             )
         }
         state.writeState?.let { writeState ->
             item(span = { GridItemSpan(maxLineSpan) }) {
                 MetadataWriteBanner(writeState)
+            }
+        }
+        if (comics.isEmpty()) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(top = Spacing.xl),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    EmptyState(
+                        icon = YattaIcons.Book,
+                        title = stringResource(R.string.series_empty_title),
+                        subtitle = stringResource(R.string.series_empty_subtitle),
+                    )
+                    Spacer(Modifier.height(Spacing.md))
+                    YattaTonalButton(
+                        text = stringResource(R.string.series_empty_rescan),
+                        onClick = onRescanLibrary,
+                    )
+                }
             }
         }
         items(comics, key = { it.comic.id }) { cwp ->

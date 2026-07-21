@@ -55,6 +55,7 @@ fun SeriesDetailScreen(
             findMetadataAnchor = anchor
             findMetadata = true
         },
+        onRescanLibrary = viewModel::rescanLibrary,
         modifier = modifier,
     )
 

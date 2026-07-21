@@ -13,6 +13,7 @@ import com.jpishimwe.yatta.reader.ComicSource
 import com.jpishimwe.yatta.reader.ComicSourceFactory
 import com.jpishimwe.yatta.reader.comicIdFor
 import com.jpishimwe.yatta.reader.decode.PageThumbnailStore
+import com.jpishimwe.yatta.reader.toComicInput
 import com.jpishimwe.yatta.ui.designsystem.CoverPaletteCache
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher

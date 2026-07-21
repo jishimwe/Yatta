@@ -11,19 +11,19 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -52,30 +52,42 @@ fun HeroBackdrop(
 ) {
     val reducedMotion = rememberIsReducedMotion()
 
-    val infiniteTransition = rememberInfiniteTransition(label = "heroBackdropDrift")
-    val driftScale by infiniteTransition.animateFloat(
-        initialValue = 1.10f,
-        targetValue = 1.40f,
-        animationSpec =
-            infiniteRepeatable(
-                animation = tween(durationMillis = 8000, easing = LinearEasing),
-                repeatMode = RepeatMode.Reverse,
-            ),
-        label = "driftScale",
-    )
-    val driftX by infiniteTransition.animateFloat(
-        initialValue = -20f,
-        targetValue = 20f,
-        animationSpec =
-            infiniteRepeatable(
-                animation = tween(durationMillis = 11000, easing = LinearEasing),
-                repeatMode = RepeatMode.Reverse,
-            ),
-        label = "driftX",
-    )
+    // Reduced motion never creates the infinite transition at all — rather than creating it and
+    // discarding its values, which would keep an 8-11s animation loop ticking (and recomposing
+    // whatever reads it) underneath a static result nobody sees (code-review item 3). A
+    // conditional composable call is safe here: `reducedMotion` flips rarely, and both branches
+    // are internally consistent (fresh `remember`/animation state either way).
+    val driftScale: State<Float>
+    val driftX: State<Float>
+    if (reducedMotion) {
+        driftScale = remember { mutableStateOf(1.20f) }
+        driftX = remember { mutableStateOf(0f) }
+    } else {
+        val infiniteTransition = rememberInfiniteTransition(label = "heroBackdropDrift")
+        driftScale =
+            infiniteTransition.animateFloat(
+                initialValue = 1.10f,
+                targetValue = 1.40f,
+                animationSpec =
+                    infiniteRepeatable(
+                        animation = tween(durationMillis = 8000, easing = LinearEasing),
+                        repeatMode = RepeatMode.Reverse,
+                    ),
+                label = "driftScale",
+            )
+        driftX =
+            infiniteTransition.animateFloat(
+                initialValue = -20f,
+                targetValue = 20f,
+                animationSpec =
+                    infiniteRepeatable(
+                        animation = tween(durationMillis = 11000, easing = LinearEasing),
+                        repeatMode = RepeatMode.Reverse,
+                    ),
+                label = "driftX",
+            )
+    }
 
-    val backdropScale = if (reducedMotion) 1.20f else driftScale
-    val backdropOffsetX = if (reducedMotion) 0.dp else driftX.dp
     val bgColor = MaterialTheme.colorScheme.background
     val context = LocalContext.current
 
@@ -96,9 +108,17 @@ fun HeroBackdrop(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .scale(backdropScale)
-                    .offset(x = backdropOffsetX)
-                    .blur(16.dp, edgeTreatment = BlurredEdgeTreatment.Unbounded),
+                    // Reads driftScale/driftX inside the layer block, not in composition (item 3,
+                    // code review) — a State read here only invalidates this layer's draw phase,
+                    // instead of recomposing the whole AsyncImage node every frame of an 8-11s
+                    // loop. GraphicsLayerScope is itself a Density, so `.dp.toPx()` needs no
+                    // extra LocalDensity plumbing.
+                    .graphicsLayer {
+                        val scale = driftScale.value
+                        scaleX = scale
+                        scaleY = scale
+                        translationX = driftX.value.dp.toPx()
+                    }.blur(16.dp, edgeTreatment = BlurredEdgeTreatment.Unbounded),
         )
 
         // Seed-color glow overlay
