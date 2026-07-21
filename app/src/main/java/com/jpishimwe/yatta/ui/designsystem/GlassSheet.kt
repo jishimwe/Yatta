@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -46,11 +47,13 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.window.core.layout.WindowWidthSizeClass
 import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.math.roundToInt
 
 private val ScrimColor = Color.Black.copy(alpha = 0.5f)
 private const val SHEET_COMMIT_FRACTION = 0.35f
@@ -249,12 +252,18 @@ private fun EdgeGlassSheet(
                     .onSizeChanged {
                         sizePx =
                             (if (isExpanded) it.width else it.height).toFloat().coerceAtLeast(1f)
-                    }.graphicsLayer {
+                    }.offset {
+                        // Placement-time, not graphicsLayer translation: Haze only re-samples the
+                        // backdrop when a placement pass moves the node (onGloballyPositioned ->
+                        // positionOnScreen -> invalidateDraw). A draw-time translation would slide
+                        // a frozen blur capture along with the sheet instead of live glass passing
+                        // over the content behind it.
                         if (isExpanded) {
-                            translationX = dismissState.progress * sizePx
+                            IntOffset((dismissState.progress * sizePx).roundToInt(), 0)
                         } else {
-                            translationY = dismissState.progress * sizePx
+                            IntOffset(0, (dismissState.progress * sizePx).roundToInt())
                         }
+                    }.graphicsLayer {
                         alpha = entryProgress
                     }.floatingGlassSurface(hazeState, RoundedCornerShape(28.dp))
                     .pointerInput(isExpanded, dismissState) {

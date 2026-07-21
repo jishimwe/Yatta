@@ -178,9 +178,11 @@ private fun fadeSegment(
  *
  * Position comes from [AnchoredPlacement.solve]; entry, spring-back, and commit all animate
  * [AnchoredRectState.currentRect] with [Motion.spatialRect] between that resting rect and a
- * "collapsed" one, rendered as a top-left-pivoted `graphicsLayer` scale + translate rather than a
- * real relayout — the same growth the plan calls for, without re-measuring content every frame.
- * Alpha rides the same scale (no separate fade timeline to keep in sync).
+ * "collapsed" one. The translate half of that growth is placement-time (a `Modifier.offset {}`),
+ * so Haze live-samples the backdrop under the moving panel; only the scale is a top-left-pivoted
+ * `graphicsLayer` transform, not a real relayout — the same growth the plan calls for, without
+ * re-measuring content every frame. Alpha rides the same scale (no separate fade timeline to keep
+ * in sync).
  *
  * No scrim (task 11) — focus comes from the blur [hazeState] is already computing. The invisible
  * tap-catcher below the panel still dismisses on an outside tap, animating the same collapse as a
@@ -325,32 +327,34 @@ internal fun AnchoredGlassSheet(
             modifier =
                 Modifier
                     .offset {
-                        IntOffset(
-                            restingRect.left.roundToInt(),
-                            restingRect.top.roundToInt(),
-                        )
+                        // The translate half of the morph is placement-time so Haze re-samples the
+                        // backdrop under the panel every frame of the morph (see EdgeGlassSheet's
+                        // offset comment). The scale half stays in the graphicsLayer below — Haze
+                        // samples an axis-aligned rect at the node's *layout* size, so a draw-time
+                        // scale compresses a fresh sample rather than shrinking the sampling window;
+                        // truly live scaling would need per-frame relayout, which reflows the
+                        // content text (rejected — see the content counter-scale).
+                        val rect = if (rectState.isIdle) restingRect else rectState.currentRect
+                        IntOffset(rect.left.roundToInt(), rect.top.roundToInt())
                     }.width(with(density) { contentWidthPx.toDp() })
                     .heightIn(max = with(density) { maxHeightPx.toDp() })
                     .onSizeChanged {
                         measuredHeightPx = it.height.toFloat().coerceAtLeast(1f)
                         hasMeasuredOnce = true
                     }.graphicsLayer {
-                        // The container half of the morph: the glass panel scales and translates
-                        // between the anchor's rect and its resting one. At rest this is a plain
-                        // identity transform, so a resting-rect change is pure layout.
+                        // The container half of the morph: the glass panel scales between the
+                        // anchor's rect and its resting one (translate is handled by the offset
+                        // above). At rest this is a plain identity transform, so a resting-rect
+                        // change is pure layout.
                         transformOrigin = TransformOrigin(0f, 0f)
                         if (rectState.isIdle) {
                             scaleX = 1f
                             scaleY = 1f
-                            translationX = 0f
-                            translationY = 0f
                             alpha = 1f
                         } else {
                             val current = rectState.currentRect
                             scaleX = current.width / restingRect.width.coerceAtLeast(1f)
                             scaleY = current.height / restingRect.height.coerceAtLeast(1f)
-                            translationX = current.left - restingRect.left
-                            translationY = current.top - restingRect.top
                             alpha =
                                 if (!hasMeasuredOnce) {
                                     0f
