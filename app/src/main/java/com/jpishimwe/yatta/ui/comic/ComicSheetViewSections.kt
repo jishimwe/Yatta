@@ -15,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -28,7 +29,6 @@ import com.jpishimwe.yatta.ui.designsystem.GlassChip
 import com.jpishimwe.yatta.ui.designsystem.GlassContentColor
 import com.jpishimwe.yatta.ui.designsystem.GlassMutedColor
 import com.jpishimwe.yatta.ui.designsystem.Spacing
-import com.jpishimwe.yatta.ui.designsystem.YattaSlidingPillToggle
 
 /** Comma-delimited `ComicInfo.xml` genre string → one trimmed, non-blank entry per chip (task 7).
  * Pure so it's unit-testable without a Compose rule, unlike [ComicSheetChips] itself. */
@@ -106,20 +106,17 @@ internal fun ComicSheetCredits(
 }
 
 /**
- * Progress readout (task 5) plus the read/unread toggle, as one row — "page N of M" and a hairline
- * bar say *how far*; the toggle stays the trailing control for the one-tap "mark done/undo" case a
- * bare percentage can't express — stacked below rather than beside it, since
- * [YattaSlidingPillToggle] always sizes itself to `fillMaxWidth()` internally and would otherwise
- * starve a `Row`-sibling text column down to near-zero width. Read/unread is a two-segment toggle
- * rather than two stacked "Mark as…" rows — a comic's read status is a state to reflect, not a list
- * of one-shot actions to pick from (the segmented-button style already used for reading direction in
- * edit mode, [ComicSheetReadingSection]). Tapping the already-selected segment is a no-op; only the
- * transition fires an event.
+ * Progress readout (task 5) — "page N of M" and a hairline bar seeded to the cover's colour. Pure
+ * display: the read/unread control is now a row in the sheet's [com.jpishimwe.yatta.ui.designsystem.SheetTray],
+ * not a toggle here, so this composable emits no events. [progressColor] is the cover seed already
+ * clamped by [com.jpishimwe.yatta.ui.designsystem.clampSeedFill] (shared with the seeded primary
+ * button so bar and button read as one accent); it clears WCAG's 3:1 non-text minimum against the
+ * track and must never be used as text.
  */
 @Composable
 internal fun ComicSheetProgressRow(
     cwp: ComicWithProgress,
-    onEvent: (ComicSheetEvent) -> Unit,
+    progressColor: Color,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
@@ -137,7 +134,7 @@ internal fun ComicSheetProgressRow(
         )
         LinearProgressIndicator(
             progress = { cwp.progressFraction },
-            color = GlassContentColor,
+            color = progressColor,
             trackColor = GlassBorderColor,
             modifier =
                 Modifier
@@ -145,27 +142,6 @@ internal fun ComicSheetProgressRow(
                     .padding(top = 4.dp)
                     .height(3.dp)
                     .clip(RoundedCornerShape(2.dp)),
-        )
-        YattaSlidingPillToggle(
-            options = listOf(false, true),
-            selectedOption = cwp.progress?.completed == true,
-            onOptionSelected = { isCompleted ->
-                if (isCompleted) {
-                    onEvent(ComicSheetEvent.MarkRead)
-                } else {
-                    onEvent(ComicSheetEvent.MarkUnread)
-                }
-            },
-            labelProvider = { isCompleted ->
-                stringResource(
-                    if (isCompleted) {
-                        R.string.cover_actions_status_read
-                    } else {
-                        R.string.cover_actions_status_unread
-                    },
-                )
-            },
-            modifier = Modifier.padding(top = Spacing.sm),
         )
     }
 }

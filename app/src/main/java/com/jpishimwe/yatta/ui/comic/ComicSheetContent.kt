@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -52,12 +53,16 @@ import com.jpishimwe.yatta.ui.designsystem.Motion
 import com.jpishimwe.yatta.ui.designsystem.SheetAction
 import com.jpishimwe.yatta.ui.designsystem.SheetCover
 import com.jpishimwe.yatta.ui.designsystem.SheetIconButton
+import com.jpishimwe.yatta.ui.designsystem.SheetTray
 import com.jpishimwe.yatta.ui.designsystem.Spacing
 import com.jpishimwe.yatta.ui.designsystem.YattaField
 import com.jpishimwe.yatta.ui.designsystem.YattaIcons
+import com.jpishimwe.yatta.ui.designsystem.YattaPrimaryButton
 import com.jpishimwe.yatta.ui.designsystem.YattaShapes
 import com.jpishimwe.yatta.ui.designsystem.YattaTonalButton
+import com.jpishimwe.yatta.ui.designsystem.clampSeedFill
 import com.jpishimwe.yatta.ui.designsystem.modalDismiss
+import com.jpishimwe.yatta.ui.designsystem.onSeedColor
 import com.jpishimwe.yatta.ui.designsystem.rememberCoverSeedColor
 
 /** SAF document format the app never offers a single-file share/view for — there is no one file to
@@ -118,10 +123,11 @@ private fun ComicSheetBody(
     onRead: (() -> Unit)?,
 ) {
     val reducedMotion = LocalReducedMotion.current
+    val seedColor = rememberCoverSeedColor(state.cwp.comic.coverThumbPath, paletteCache)
     Column(modifier = Modifier.fillMaxWidth()) {
         ComicSheetHeader(
             state = state,
-            paletteCache = paletteCache,
+            seedColor = seedColor,
             onEvent = onEvent,
             onDismiss = onDismiss,
         )
@@ -160,6 +166,7 @@ private fun ComicSheetBody(
             } else {
                 ComicSheetViewBody(
                     state = state,
+                    seedColor = seedColor,
                     onEvent = onEvent,
                     onDismiss = onDismiss,
                     onRead = onRead,
@@ -173,6 +180,7 @@ private fun ComicSheetBody(
 @Composable
 private fun ComicSheetViewBody(
     state: ComicSheetUiState.Loaded,
+    seedColor: Color,
     onEvent: (ComicSheetEvent) -> Unit,
     onDismiss: () -> Unit,
     onRead: (() -> Unit)?,
@@ -180,7 +188,6 @@ private fun ComicSheetViewBody(
 ) {
     val cwp = state.cwp
     val metadata = state.metadata
-    val context = LocalContext.current
 
     // Closes through the sheet's exit animation — see LocalModalDismissRequest.
     val dismiss = modalDismiss(onDismiss)
@@ -190,6 +197,9 @@ private fun ComicSheetViewBody(
     val dispatch: (ComicSheetEvent) -> Unit = { event ->
         if (event == ComicSheetEvent.Read) onRead?.invoke() else onEvent(event)
     }
+
+    val fill = clampSeedFill(seedColor)
+    val onFill = onSeedColor(fill)
 
     Column(modifier = modifier) {
         Column(
@@ -218,12 +228,39 @@ private fun ComicSheetViewBody(
 
         ComicSheetProgressRow(
             cwp = cwp,
-            onEvent = onEvent,
+            progressColor = fill,
             modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm),
         )
 
-        Column(modifier = Modifier.padding(bottom = Spacing.sm)) {
-            comicSheetActions(state, canRead = onRead != null).forEach { row ->
+        if (onRead != null) {
+            Row(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(start = Spacing.lg, end = Spacing.lg, top = Spacing.sm),
+                horizontalArrangement = Arrangement.Center,
+            ) {
+                YattaPrimaryButton(
+                    text = comicSheetReadLabel(comicSheetReadState(cwp)),
+                    onClick = {
+                        dispatch(ComicSheetEvent.Read)
+                        dismiss()
+                    },
+                    containerColor = fill,
+                    contentColor = onFill,
+                    modifier = Modifier.widthIn(min = 180.dp),
+                )
+            }
+        }
+
+        SheetTray(
+            modifier =
+                Modifier.padding(
+                    horizontal = Spacing.lg,
+                    vertical = Spacing.sm,
+                ),
+        ) {
+            comicSheetActions(state).forEach { row ->
                 SheetAction(
                     icon = row.icon,
                     label = row.label,
@@ -231,29 +268,6 @@ private fun ComicSheetViewBody(
                     onClick = {
                         dispatch(row.event)
                         if (row.dismissOnClick) dismiss()
-                    },
-                    dense = true,
-                )
-            }
-
-            if (cwp.comic.format != FORMAT_FOLDER) {
-                SheetAction(
-                    icon = YattaIcons.Share,
-                    label = stringResource(R.string.comic_sheet_share),
-                    enabled = true,
-                    onClick = {
-                        shareComic(context, cwp.comic.fileUri, cwp.comic.format)
-                        dismiss()
-                    },
-                    dense = true,
-                )
-                SheetAction(
-                    icon = YattaIcons.FolderOpen,
-                    label = stringResource(R.string.comic_sheet_show_in_files),
-                    enabled = true,
-                    onClick = {
-                        showComicInFiles(context, cwp.comic.fileUri, cwp.comic.format)
-                        dismiss()
                     },
                     dense = true,
                 )
@@ -301,11 +315,12 @@ private fun showComicInFiles(
 @Composable
 private fun ComicSheetHeader(
     state: ComicSheetUiState.Loaded,
-    paletteCache: CoverPaletteCache,
+    seedColor: Color,
     onEvent: (ComicSheetEvent) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val seedColor = rememberCoverSeedColor(state.cwp.comic.coverThumbPath, paletteCache)
+    val context = LocalContext.current
+    val dismiss = modalDismiss(onDismiss)
     Box(modifier = Modifier.fillMaxWidth()) {
         Box(
             modifier =
@@ -364,19 +379,46 @@ private fun ComicSheetHeader(
                     color = GlassMutedColor,
                 )
             }
-            if (state.mode == ComicSheetMode.View) {
-                SheetIconButton(
-                    icon = YattaIcons.Edit,
-                    contentDescription = stringResource(R.string.comic_sheet_edit),
-                    onClick = { onEvent(ComicSheetEvent.EnterEdit) },
-                    modifier = Modifier.padding(end = Spacing.sm),
-                )
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                if (state.mode == ComicSheetMode.View && state.cwp.comic.format != FORMAT_FOLDER) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                        SheetIconButton(
+                            icon = YattaIcons.Share,
+                            contentDescription = stringResource(R.string.comic_sheet_share),
+                            onClick = {
+                                shareComic(context, state.cwp.comic.fileUri, state.cwp.comic.format)
+                                dismiss()
+                            },
+                        )
+                        SheetIconButton(
+                            icon = YattaIcons.FolderOpen,
+                            contentDescription = stringResource(R.string.comic_sheet_show_in_files),
+                            onClick = {
+                                showComicInFiles(
+                                    context,
+                                    state.cwp.comic.fileUri,
+                                    state.cwp.comic.format,
+                                )
+                                dismiss()
+                            },
+                        )
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                    if (state.mode == ComicSheetMode.View) {
+                        SheetIconButton(
+                            icon = YattaIcons.Edit,
+                            contentDescription = stringResource(R.string.comic_sheet_edit),
+                            onClick = { onEvent(ComicSheetEvent.EnterEdit) },
+                        )
+                    }
+                    SheetIconButton(
+                        icon = YattaIcons.Close,
+                        contentDescription = stringResource(R.string.metadata_edit_close_desc),
+                        onClick = onDismiss,
+                    )
+                }
             }
-            SheetIconButton(
-                icon = YattaIcons.Close,
-                contentDescription = stringResource(R.string.metadata_edit_close_desc),
-                onClick = onDismiss,
-            )
         }
     }
 }
