@@ -25,8 +25,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.ui.theme.YattaTheme
 
 /**
@@ -136,6 +138,7 @@ fun YattaActionSheet(
                     leading = leading,
                     supporting = supporting,
                     heightModifier = Modifier.heightIn(max = maxHeight * maxHeightFraction),
+                    onDismiss = onDismiss,
                     content = content,
                 )
             }
@@ -145,6 +148,7 @@ fun YattaActionSheet(
                 leading = leading,
                 supporting = supporting,
                 heightModifier = Modifier,
+                onDismiss = onDismiss,
                 content = content,
             )
         }
@@ -157,6 +161,7 @@ private fun YattaActionSheetBody(
     leading: (@Composable () -> Unit)?,
     supporting: (@Composable ColumnScope.() -> Unit)?,
     heightModifier: Modifier,
+    onDismiss: () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
@@ -166,7 +171,12 @@ private fun YattaActionSheetBody(
                 .then(heightModifier)
                 .padding(bottom = 16.dp),
     ) {
-        SheetHeader(title = title, leading = leading, supporting = supporting)
+        SheetHeader(
+            title = title,
+            leading = leading,
+            supporting = supporting,
+            onDismiss = onDismiss,
+        )
         HorizontalDivider(color = GlassBorderColor)
         content()
     }
@@ -175,13 +185,21 @@ private fun YattaActionSheetBody(
 /**
  * The action sheet's identity block. Split out so [YattaActionSheetPreview] can render it directly —
  * a `ModalBottomSheet` needs a real window and never composes in a `@Preview`.
+ *
+ * [onDismiss] backs a trailing close (✕) — modal-grammar plan Stage 1: a phone's drag handle stands
+ * in for a close affordance, but [AnchoredGlassSheet] deliberately draws neither handle nor scrim, so
+ * on the tablet this app is built for a sheet built on [YattaActionSheet] had no visible way to
+ * close at all. Routed through [modalDismiss] rather than calling [onDismiss] directly so the row
+ * plays the sheet's exit animation instead of cutting straight to removal — see that function's doc.
  */
 @Composable
 private fun SheetHeader(
     title: String,
     leading: (@Composable () -> Unit)?,
     supporting: (@Composable ColumnScope.() -> Unit)?,
+    onDismiss: () -> Unit,
 ) {
+    val dismiss = modalDismiss(onDismiss)
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -196,6 +214,11 @@ private fun SheetHeader(
             )
             supporting?.invoke(this)
         }
+        SheetIconButton(
+            icon = YattaIcons.Close,
+            contentDescription = stringResource(R.string.metadata_edit_close_desc),
+            onClick = dismiss,
+        )
     }
 }
 
@@ -233,6 +256,7 @@ private fun YattaActionSheetPreview() {
                             color = GlassMutedColor,
                         )
                     },
+                    onDismiss = {},
                 )
                 HorizontalDivider(color = GlassBorderColor)
                 SheetAction(
@@ -242,7 +266,12 @@ private fun YattaActionSheetPreview() {
                     onClick = {},
                 )
                 // Title only — unchanged from before the slots existed (ManageLibrariesSheet).
-                SheetHeader(title = "Manage libraries", leading = null, supporting = null)
+                SheetHeader(
+                    title = "Manage libraries",
+                    leading = null,
+                    supporting = null,
+                    onDismiss = {},
+                )
                 HorizontalDivider(color = GlassBorderColor)
                 SheetAction(
                     icon = YattaIcons.Add,
