@@ -27,18 +27,22 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.reader.decode.THUMB_TARGET_PX
 import com.jpishimwe.yatta.ui.designsystem.GlassBorderColor
+import com.jpishimwe.yatta.ui.designsystem.GlassContentColor
 import com.jpishimwe.yatta.ui.designsystem.GlassMutedColor
 import com.jpishimwe.yatta.ui.designsystem.ModalAnchor
+import com.jpishimwe.yatta.ui.designsystem.ObjectSheetArtWidth
+import com.jpishimwe.yatta.ui.designsystem.ObjectSheetHeader
 import com.jpishimwe.yatta.ui.designsystem.SheetAction
 import com.jpishimwe.yatta.ui.designsystem.SheetTray
 import com.jpishimwe.yatta.ui.designsystem.Spacing
-import com.jpishimwe.yatta.ui.designsystem.YattaActionSheet
+import com.jpishimwe.yatta.ui.designsystem.YattaBottomSheet
 import com.jpishimwe.yatta.ui.designsystem.YattaIcons
 import com.jpishimwe.yatta.ui.designsystem.YattaShapes
 import com.jpishimwe.yatta.ui.designsystem.modalAnchor
@@ -53,6 +57,10 @@ private const val COMIC_INFO_ROW_ANCHOR_KEY = "page-actions-comic-info-row"
  * Page-actions bottom sheet opened by long-pressing a page (anchored to the touch point) or the
  * chrome overflow menu (anchored to its button) — see [ModalAnchor]/`Modifier.modalAnchor`
  * (anchored-modals plan, Stage 4 task 14).
+ *
+ * Built directly on [YattaBottomSheet] + [ObjectSheetHeader] (modal-grammar plan Stage 3) — an
+ * object sheet, not a task panel, so it shares `ComicSheet`/`CoverActionsSheet`'s header language
+ * (72 dp art, `headlineSmall` name) rather than `YattaActionSheet`'s plain one.
  *
  * Identity header (task 11): [thumbnailFile] supplies the same small bitmap the page grid already
  * generates via `PageThumbnailStore`, so this costs no extra decode; [seriesVolumeLabel] is already
@@ -90,43 +98,56 @@ fun PageActionsSheet(
     val modalController = requireGlassModalController()
     val actions = pageActions(comicId)
 
-    YattaActionSheet(
-        title =
-            seriesVolumeLabel
-                ?: stringResource(R.string.reader_page_actions_title, pageIndex + 1),
+    YattaBottomSheet(
         onDismiss = onDismiss,
         modifier = modifier,
         anchor = anchor,
-        leading = {
-            PageActionsThumbnail(
-                pageIndex = pageIndex,
-                comicKey = comicKey,
-                thumbnailFile = thumbnailFile,
-            )
-        },
-        supporting = {
-            Text(
-                text =
-                    stringResource(
-                        R.string.reader_page_actions_info_detail,
-                        pageIndex + 1,
-                        pageCount,
-                    ),
-                style = MaterialTheme.typography.bodySmall,
-                color = GlassMutedColor,
-            )
-            val creditLine = listOfNotNull(writer, year?.toString()).joinToString(" · ")
-            if (creditLine.isNotEmpty()) {
-                Text(
-                    text = creditLine,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = GlassMutedColor,
-                )
-            }
-        },
     ) {
         // Closes through the sheet's exit animation — see LocalModalDismissRequest.
         val dismiss = modalDismiss(onDismiss)
+
+        ObjectSheetHeader(
+            art = {
+                PageActionsThumbnail(
+                    pageIndex = pageIndex,
+                    comicKey = comicKey,
+                    thumbnailFile = thumbnailFile,
+                )
+            },
+            name = {
+                Text(
+                    text =
+                        seriesVolumeLabel
+                            ?: stringResource(R.string.reader_page_actions_title, pageIndex + 1),
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = GlassContentColor,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
+            onClose = onDismiss,
+            closeContentDescription = stringResource(R.string.metadata_edit_close_desc),
+            facts = {
+                Text(
+                    text =
+                        stringResource(
+                            R.string.reader_page_actions_info_detail,
+                            pageIndex + 1,
+                            pageCount,
+                        ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = GlassMutedColor,
+                )
+                val creditLine = listOfNotNull(writer, year?.toString()).joinToString(" · ")
+                if (creditLine.isNotEmpty()) {
+                    Text(
+                        text = creditLine,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = GlassMutedColor,
+                    )
+                }
+            },
+        )
 
         val trayActions =
             actions.filter {
@@ -276,7 +297,7 @@ private fun PageActionsThumbnail(
     Box(
         modifier =
             Modifier
-                .width(40.dp)
+                .width(ObjectSheetArtWidth)
                 .aspectRatio(2f / 3f)
                 .clip(YattaShapes.cover)
                 .background(GlassBorderColor),

@@ -6,17 +6,22 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.jpishimwe.yatta.R
+import com.jpishimwe.yatta.ui.designsystem.GlassContentColor
 import com.jpishimwe.yatta.ui.designsystem.ModalAnchor
+import com.jpishimwe.yatta.ui.designsystem.ObjectSheetHeader
 import com.jpishimwe.yatta.ui.designsystem.SheetAction
 import com.jpishimwe.yatta.ui.designsystem.SheetTray
 import com.jpishimwe.yatta.ui.designsystem.Spacing
-import com.jpishimwe.yatta.ui.designsystem.YattaActionSheet
+import com.jpishimwe.yatta.ui.designsystem.YattaBottomSheet
 import com.jpishimwe.yatta.ui.designsystem.YattaIcons
 import com.jpishimwe.yatta.ui.designsystem.YattaPrimaryButton
 import com.jpishimwe.yatta.ui.designsystem.clampSeedFill
@@ -30,8 +35,11 @@ import com.jpishimwe.yatta.ui.designsystem.onSeedColor
  * identity: [title], the [cover] art, and the [detail] lines beneath it. The caller composes the
  * last two because it holds the entity, and a series' details differ from a volume's.
  *
- * Identity is a header rather than an `Info` row: the row it replaces had an empty `onClick` and sat
- * in the action list looking tappable. See [YattaActionSheet].
+ * Built directly on [YattaBottomSheet] + [ObjectSheetHeader] (modal-grammar plan Stage 3) rather
+ * than [YattaActionSheet][com.jpishimwe.yatta.ui.designsystem.YattaActionSheet] — this is an
+ * *object* sheet (opened by long-pressing a series, answering what/how-far/what-can-I-do), not a
+ * task panel, so it shares `ComicSheet`'s header language (seed wash, 72 dp art, `headlineSmall`
+ * name) instead of the plain task-panel one.
  *
  * Follows the same action-layout language `ComicSheet` established: [CoverAction.ReadNext] (the one
  * "go do the main thing" action) is a centered, cover-seeded [YattaPrimaryButton] above everything
@@ -52,17 +60,32 @@ fun CoverActionsSheet(
     detail: (@Composable ColumnScope.() -> Unit)? = null,
     anchor: ModalAnchor? = null,
 ) {
-    YattaActionSheet(
-        title = title,
+    YattaBottomSheet(
         onDismiss = onDismiss,
         modifier = modifier,
-        leading = cover,
-        supporting = detail,
+        seedColor = seedColor,
         anchor = anchor,
     ) {
         // Closes through the sheet's exit animation rather than yanking the caller's state out from
         // under it — see LocalModalDismissRequest.
         val dismiss = modalDismiss(onDismiss)
+
+        ObjectSheetHeader(
+            art = { cover?.invoke() },
+            name = {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = GlassContentColor,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
+            onClose = onDismiss,
+            closeContentDescription = stringResource(R.string.metadata_edit_close_desc),
+            seedColor = seedColor,
+            facts = detail,
+        )
 
         val hasReadActions =
             items.any {

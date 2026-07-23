@@ -33,7 +33,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -50,6 +49,8 @@ import com.jpishimwe.yatta.ui.designsystem.GlassContentColor
 import com.jpishimwe.yatta.ui.designsystem.GlassMutedColor
 import com.jpishimwe.yatta.ui.designsystem.LocalReducedMotion
 import com.jpishimwe.yatta.ui.designsystem.Motion
+import com.jpishimwe.yatta.ui.designsystem.ObjectSheetArtWidth
+import com.jpishimwe.yatta.ui.designsystem.ObjectSheetHeader
 import com.jpishimwe.yatta.ui.designsystem.SheetAction
 import com.jpishimwe.yatta.ui.designsystem.SheetCover
 import com.jpishimwe.yatta.ui.designsystem.SheetIconButton
@@ -313,6 +314,12 @@ private fun showComicInFiles(
     runCatching { context.startActivity(intent) }
 }
 
+/**
+ * Thin adapter over the shared [ObjectSheetHeader] (modal-grammar plan Stage 3): builds this
+ * sheet's eyebrow/facts/hand-offs/edit from [state] and hands them to the one header every
+ * object-sheet-family surface now shares, so a title weight or art size fix here reaches
+ * `CoverActionsSheet`/`PageActionsSheet` for free instead of drifting again.
+ */
 @Composable
 private fun ComicSheetHeader(
     state: ComicSheetUiState.Loaded,
@@ -322,91 +329,67 @@ private fun ComicSheetHeader(
 ) {
     val context = LocalContext.current
     val dismiss = modalDismiss(onDismiss)
-    Box(modifier = Modifier.fillMaxWidth()) {
-        Box(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .height(96.dp)
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(seedColor.copy(alpha = 0.32f), Color.Transparent),
-                        ),
-                    ),
-        )
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(Spacing.lg),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.md),
-        ) {
-            SheetCover(path = state.cwp.comic.coverThumbPath, modifier = Modifier.width(72.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                val facts = comicFactsStrings(comicFacts(state.cwp))
-                // Series name plus volume/issue (task 6) — the only place volume/issue appears at
-                // all when the title is a real custom one, not a "Series — Vol. NN" restatement
-                // ComicDisplayName.label already folds it into.
-                val eyebrow =
-                    listOfNotNull(
-                        state.seriesName?.takeIf { it.isNotBlank() },
-                        facts.volumeLabel,
-                    ).joinToString(" · ").uppercase()
-                if (eyebrow.isNotBlank()) {
-                    Text(
-                        text = eyebrow,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = GlassMutedColor,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                ComicSheetTitleFlip(state = state, onEvent = onEvent)
-                Text(
-                    text = listOfNotNull(facts.format, facts.pageCount).joinToString(" · "),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = GlassMutedColor,
-                )
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
-                if (state.mode == ComicSheetMode.View && state.cwp.comic.format != FORMAT_FOLDER) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                        SheetIconButton(
-                            icon = YattaIcons.Share,
-                            contentDescription = stringResource(R.string.comic_sheet_share),
-                            onClick = {
-                                shareComic(context, state.cwp.comic.fileUri, state.cwp.comic.format)
-                                dismiss()
-                            },
-                        )
-                        SheetIconButton(
-                            icon = YattaIcons.FolderOpen,
-                            contentDescription = stringResource(R.string.comic_sheet_show_in_files),
-                            onClick = {
-                                showComicInFiles(
-                                    context,
-                                    state.cwp.comic.fileUri,
-                                    state.cwp.comic.format,
-                                )
-                                dismiss()
-                            },
-                        )
-                    }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                    if (state.mode == ComicSheetMode.View) {
-                        SheetIconButton(
-                            icon = YattaIcons.Edit,
-                            contentDescription = stringResource(R.string.comic_sheet_edit),
-                            onClick = { onEvent(ComicSheetEvent.EnterEdit) },
-                        )
-                    }
+    val facts = comicFactsStrings(comicFacts(state.cwp))
+    // Series name plus volume/issue (task 6) — the only place volume/issue appears at all when
+    // the title is a real custom one, not a "Series — Vol. NN" restatement ComicDisplayName.label
+    // already folds it into.
+    val eyebrow =
+        listOfNotNull(
+            state.seriesName?.takeIf { it.isNotBlank() },
+            facts.volumeLabel,
+        ).joinToString(" · ").uppercase()
+    val isViewMode = state.mode == ComicSheetMode.View
+    val showHandoffs = isViewMode && state.cwp.comic.format != FORMAT_FOLDER
+
+    ObjectSheetHeader(
+        art = {
+            SheetCover(
+                path = state.cwp.comic.coverThumbPath,
+                modifier = Modifier.width(ObjectSheetArtWidth),
+            )
+        },
+        name = { ComicSheetTitleFlip(state = state, onEvent = onEvent) },
+        onClose = onDismiss,
+        closeContentDescription = stringResource(R.string.metadata_edit_close_desc),
+        seedColor = seedColor,
+        eyebrow = eyebrow.takeIf { it.isNotBlank() },
+        facts = {
+            Text(
+                text = listOfNotNull(facts.format, facts.pageCount).joinToString(" · "),
+                style = MaterialTheme.typography.bodySmall,
+                color = GlassMutedColor,
+            )
+        },
+        handoffs =
+            if (showHandoffs) {
+                {
                     SheetIconButton(
-                        icon = YattaIcons.Close,
-                        contentDescription = stringResource(R.string.metadata_edit_close_desc),
-                        onClick = onDismiss,
+                        icon = YattaIcons.Share,
+                        contentDescription = stringResource(R.string.comic_sheet_share),
+                        onClick = {
+                            shareComic(context, state.cwp.comic.fileUri, state.cwp.comic.format)
+                            dismiss()
+                        },
+                    )
+                    SheetIconButton(
+                        icon = YattaIcons.FolderOpen,
+                        contentDescription = stringResource(R.string.comic_sheet_show_in_files),
+                        onClick = {
+                            showComicInFiles(
+                                context,
+                                state.cwp.comic.fileUri,
+                                state.cwp.comic.format,
+                            )
+                            dismiss()
+                        },
                     )
                 }
-            }
-        }
-    }
+            } else {
+                null
+            },
+        onEdit = if (isViewMode) ({ onEvent(ComicSheetEvent.EnterEdit) }) else null,
+        editContentDescription = stringResource(R.string.comic_sheet_edit),
+    )
 }
 
 /**

@@ -77,7 +77,7 @@ fun YattaDialog(
 
 /**
  * The dialog's title/body/actions, split out so [YattaDialogPreview] can render it directly — like
- * [YattaBottomSheet]'s `SheetHeader`, a dialog registered through [GlassModalController] needs a
+ * [YattaBottomSheet]'s `TaskPanelHeader`, a dialog registered through [GlassModalController] needs a
  * real [GlassModalHost] and can't compose in a `@Preview`.
  */
 @Composable

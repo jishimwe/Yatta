@@ -1,12 +1,10 @@
 package com.jpishimwe.yatta.ui.designsystem
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -21,7 +19,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -171,54 +168,15 @@ private fun YattaActionSheetBody(
                 .then(heightModifier)
                 .padding(bottom = 16.dp),
     ) {
-        SheetHeader(
+        TaskPanelHeader(
             title = title,
+            onDismiss = onDismiss,
+            closeContentDescription = stringResource(R.string.metadata_edit_close_desc),
             leading = leading,
             supporting = supporting,
-            onDismiss = onDismiss,
         )
         HorizontalDivider(color = GlassBorderColor)
         content()
-    }
-}
-
-/**
- * The action sheet's identity block. Split out so [YattaActionSheetPreview] can render it directly —
- * a `ModalBottomSheet` needs a real window and never composes in a `@Preview`.
- *
- * [onDismiss] backs a trailing close (✕) — modal-grammar plan Stage 1: a phone's drag handle stands
- * in for a close affordance, but [AnchoredGlassSheet] deliberately draws neither handle nor scrim, so
- * on the tablet this app is built for a sheet built on [YattaActionSheet] had no visible way to
- * close at all. Routed through [modalDismiss] rather than calling [onDismiss] directly so the row
- * plays the sheet's exit animation instead of cutting straight to removal — see that function's doc.
- */
-@Composable
-private fun SheetHeader(
-    title: String,
-    leading: (@Composable () -> Unit)?,
-    supporting: (@Composable ColumnScope.() -> Unit)?,
-    onDismiss: () -> Unit,
-) {
-    val dismiss = modalDismiss(onDismiss)
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        leading?.invoke()
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                color = GlassContentColor,
-            )
-            supporting?.invoke(this)
-        }
-        SheetIconButton(
-            icon = YattaIcons.Close,
-            contentDescription = stringResource(R.string.metadata_edit_close_desc),
-            onClick = dismiss,
-        )
     }
 }
 
@@ -232,8 +190,10 @@ private fun YattaActionSheetPreview() {
         Surface(color = Color(0xFF1A1B1F)) {
             Column(modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
                 // With art and detail — the cover long-press case.
-                SheetHeader(
+                TaskPanelHeader(
                     title = "Wind Breaker — Vol. 03",
+                    onDismiss = {},
+                    closeContentDescription = "Close",
                     leading = {
                         Box(
                             modifier =
@@ -256,7 +216,6 @@ private fun YattaActionSheetPreview() {
                             color = GlassMutedColor,
                         )
                     },
-                    onDismiss = {},
                 )
                 HorizontalDivider(color = GlassBorderColor)
                 SheetAction(
@@ -266,11 +225,10 @@ private fun YattaActionSheetPreview() {
                     onClick = {},
                 )
                 // Title only — unchanged from before the slots existed (ManageLibrariesSheet).
-                SheetHeader(
+                TaskPanelHeader(
                     title = "Manage libraries",
-                    leading = null,
-                    supporting = null,
                     onDismiss = {},
+                    closeContentDescription = "Close",
                 )
                 HorizontalDivider(color = GlassBorderColor)
                 SheetAction(

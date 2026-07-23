@@ -5,16 +5,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -24,7 +20,7 @@ import com.jpishimwe.yatta.model.ComicFilePath
 import com.jpishimwe.yatta.model.ComicMetadata
 import com.jpishimwe.yatta.model.ComicWithProgress
 import com.jpishimwe.yatta.model.ReadingDirection
-import com.jpishimwe.yatta.ui.designsystem.GlassBorderColor
+import com.jpishimwe.yatta.ui.designsystem.CoverProgress
 import com.jpishimwe.yatta.ui.designsystem.GlassChip
 import com.jpishimwe.yatta.ui.designsystem.GlassContentColor
 import com.jpishimwe.yatta.ui.designsystem.GlassMutedColor
@@ -112,6 +108,11 @@ internal fun ComicSheetCredits(
  * clamped by [com.jpishimwe.yatta.ui.designsystem.clampSeedFill] (shared with the seeded primary
  * button so bar and button read as one accent); it clears WCAG's 3:1 non-text minimum against the
  * track and must never be used as text.
+ *
+ * The bar itself is [CoverProgress] (modal-grammar plan Stage 3 task 11, rule 3: "progress is
+ * `CoverProgress`") — replacing the bespoke `LinearProgressIndicator` this sheet used to draw, the
+ * one modal progress bar not already on it. `CoverProgress` hides itself entirely at 0f rather than
+ * drawing an empty track, so "Not started" now reads as just that line with no bar beneath it.
  */
 @Composable
 internal fun ComicSheetProgressRow(
@@ -132,16 +133,10 @@ internal fun ComicSheetProgressRow(
             style = MaterialTheme.typography.bodySmall,
             color = GlassMutedColor,
         )
-        LinearProgressIndicator(
-            progress = { cwp.progressFraction },
+        CoverProgress(
+            fraction = cwp.progressFraction,
             color = progressColor,
-            trackColor = GlassBorderColor,
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(top = 4.dp)
-                    .height(3.dp)
-                    .clip(RoundedCornerShape(2.dp)),
+            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
         )
     }
 }
