@@ -18,13 +18,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.model.Series
+import com.jpishimwe.yatta.model.seriesFacts
 import com.jpishimwe.yatta.ui.designsystem.GlassContentColor
 import com.jpishimwe.yatta.ui.designsystem.GlassErrorColor
 import com.jpishimwe.yatta.ui.designsystem.GlassMutedColor
@@ -34,6 +34,7 @@ import com.jpishimwe.yatta.ui.designsystem.Spacing
 import com.jpishimwe.yatta.ui.designsystem.YattaActionSheet
 import com.jpishimwe.yatta.ui.designsystem.YattaField
 import com.jpishimwe.yatta.ui.designsystem.YattaTonalButton
+import com.jpishimwe.yatta.ui.designsystem.seriesFactsStrings
 
 /** A ceiling, not a target (task 27) — matches [com.jpishimwe.yatta.ui.comic.ComicSheetContent]'s
  * own 92%. */
@@ -76,20 +77,9 @@ fun MetadataMatchSheetContent(
         },
         supporting = {
             if (localSeries != null) {
-                val countText =
-                    LocalResources.current.getQuantityString(
-                        R.plurals.library_volume_count_badge,
-                        localSeries.comicCount,
-                        localSeries.comicCount,
-                    )
-                val matchedRes =
-                    if (localSeries.matched) {
-                        R.string.series_info_matched
-                    } else {
-                        R.string.series_info_unmatched
-                    }
+                val facts = seriesFactsStrings(seriesFacts(localSeries))
                 Text(
-                    text = "$countText · ${stringResource(matchedRes)}",
+                    text = "${facts.volumeCount} · ${facts.matched}",
                     style = MaterialTheme.typography.bodySmall,
                     color = GlassMutedColor,
                 )

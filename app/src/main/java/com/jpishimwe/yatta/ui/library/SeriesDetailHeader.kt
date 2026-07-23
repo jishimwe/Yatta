@@ -28,7 +28,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -39,6 +38,7 @@ import coil3.compose.AsyncImage
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.model.ComicWithProgress
 import com.jpishimwe.yatta.model.Series
+import com.jpishimwe.yatta.model.seriesFacts
 import com.jpishimwe.yatta.ui.designsystem.CoverProgress
 import com.jpishimwe.yatta.ui.designsystem.HeroBackdrop
 import com.jpishimwe.yatta.ui.designsystem.Spacing
@@ -48,6 +48,7 @@ import com.jpishimwe.yatta.ui.designsystem.YattaShapes
 import com.jpishimwe.yatta.ui.designsystem.clampSeed
 import com.jpishimwe.yatta.ui.designsystem.coverSharedElement
 import com.jpishimwe.yatta.ui.designsystem.rememberHeroHeight
+import com.jpishimwe.yatta.ui.designsystem.seriesFactsStrings
 import com.jpishimwe.yatta.ui.theme.BricolageGrotesque
 import com.jpishimwe.yatta.ui.theme.HankenGrotesk
 
@@ -312,16 +313,15 @@ private fun SeriesHeaderText(
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
-        val count = series?.comicCount ?: 0
+        // Facts read through the same SeriesFacts formatter every other long-press/match surface
+        // uses (modal-grammar plan, finding 3) — this line used to say "N issues", the hero's own
+        // third phrasing of the same volume count the library grid and match sheet already called
+        // "vols"; now all three agree.
+        val facts = series?.let { seriesFactsStrings(seriesFacts(it)) }
         Text(
             text =
-                LocalResources.current
-                    .getQuantityString(R.plurals.series_issue_count, count, count)
-                    .let { issueCount ->
-                        series?.status?.let {
-                            "$issueCount · ${it.replaceFirstChar(Char::uppercase)}"
-                        } ?: issueCount
-                    },
+                facts?.let { f -> f.status?.let { "${f.volumeCount} · $it" } ?: f.volumeCount }
+                    ?: "",
             style =
                 MaterialTheme.typography.bodyMedium.copy(
                     color = Color.White.copy(alpha = 0.75f),
@@ -339,18 +339,13 @@ private fun SeriesHeaderText(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        series?.let {
+        facts?.let {
             // Read-progress fact, not the matched/unmatched sync state (item 1, series-page
             // review) — that plumbing detail moved to a dot indicator on the find-metadata
             // button instead, where the action that would fix it actually lives.
             Spacer(Modifier.height(Spacing.xs))
             Text(
-                text =
-                    stringResource(
-                        R.string.series_info_read_count,
-                        it.completedCount,
-                        it.comicCount,
-                    ),
+                text = it.completedCount,
                 style =
                     MaterialTheme.typography.bodySmall.copy(
                         color = Color.White.copy(alpha = 0.6f),

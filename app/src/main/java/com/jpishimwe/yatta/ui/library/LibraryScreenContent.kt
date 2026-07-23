@@ -48,9 +48,9 @@ import androidx.compose.ui.unit.dp
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.model.ComicWithProgress
 import com.jpishimwe.yatta.model.Library
-import com.jpishimwe.yatta.model.ReadingDirection
 import com.jpishimwe.yatta.model.ScanState
 import com.jpishimwe.yatta.model.Series
+import com.jpishimwe.yatta.model.seriesFacts
 import com.jpishimwe.yatta.ui.designsystem.CoverCard
 import com.jpishimwe.yatta.ui.designsystem.CoverCardMinWidth
 import com.jpishimwe.yatta.ui.designsystem.CoverPaletteCache
@@ -76,6 +76,7 @@ import com.jpishimwe.yatta.ui.designsystem.modalAnchor
 import com.jpishimwe.yatta.ui.designsystem.rememberCoverSeedColor
 import com.jpishimwe.yatta.ui.designsystem.rememberHeroHeight
 import com.jpishimwe.yatta.ui.designsystem.requireGlassModalController
+import com.jpishimwe.yatta.ui.designsystem.seriesFactsStrings
 import com.jpishimwe.yatta.ui.theme.YattaTheme
 
 /**
@@ -511,48 +512,32 @@ private fun LibraryGrid(
 /** The cover-actions sheet's identity-header detail for a library series card. */
 @Composable
 private fun SeriesInfoDetail(series: Series) {
-    val countText =
-        LocalResources.current.getQuantityString(
-            R.plurals.library_volume_count_badge,
-            series.comicCount,
-            series.comicCount,
-        )
+    val facts = seriesFactsStrings(seriesFacts(series))
     Column {
         Text(
-            // "N read", not the readingStatus pill's own word — the pill directly below already
-            // shows Unread/In progress/Completed, so restating it here was the header saying the
-            // same fact twice (task 19, polish-18).
-            text =
-                stringResource(
-                    R.string.cover_actions_completed_count,
-                    series.completedCount,
-                    countText,
-                ),
+            // "N of M read", not the readingStatus pill's own word — the pill directly below
+            // already shows Unread/In progress/Completed, so restating it here was the header
+            // saying the same fact twice (task 19, polish-18).
+            text = "${facts.volumeCount} · ${facts.completedCount}",
             style = MaterialTheme.typography.bodySmall,
             color = GlassMutedColor,
         )
-        val matchedRes =
-            if (series.matched) R.string.series_info_matched else R.string.series_info_unmatched
         Text(
-            text = stringResource(matchedRes),
+            text = facts.matched,
             style = MaterialTheme.typography.bodySmall,
             color = GlassMutedColor,
         )
 
         // Status/direction chips fetched via metadata-fetch (MangaDex) — status capitalized the
-        // same way SeriesDetailHeader's own header line does ("ongoing" -> "Ongoing"); RTL/LTR are
-        // the same literals ComicSheetChips already uses, not string resources.
-        val statusChip = series.status?.replaceFirstChar(Char::uppercase)
-        val directionChip =
-            series.readingDirection?.let { if (it == ReadingDirection.Rtl) "RTL" else "LTR" }
-        if (statusChip != null || directionChip != null) {
+        // same way the series-detail hero's own header line does ("ongoing" -> "Ongoing").
+        if (facts.status != null || facts.direction != null) {
             FlowRow(
                 modifier = Modifier.fillMaxWidth().padding(top = Spacing.xs),
                 horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
                 verticalArrangement = Arrangement.spacedBy(Spacing.sm),
             ) {
-                statusChip?.let { GlassChip(it) }
-                directionChip?.let { GlassChip(it) }
+                facts.status?.let { GlassChip(it) }
+                facts.direction?.let { GlassChip(it) }
             }
         }
 

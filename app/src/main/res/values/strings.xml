@@ -195,7 +195,6 @@
     <string name="cover_actions_read_next">Read next</string>
     <string name="cover_actions_open_series">Open series</string>
     <string name="cover_actions_rescan_series">Rescan this series</string>
-    <string name="cover_actions_completed_count">%2$s · %1$d read</string>
 
     <!-- Series detail: empty series (no comics found under it) -->
     <string name="series_empty_title">No volumes in this series</string>

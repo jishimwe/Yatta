@@ -36,7 +36,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -44,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.model.ComicDisplayName
 import com.jpishimwe.yatta.model.MetadataField
+import com.jpishimwe.yatta.model.comicFacts
 import com.jpishimwe.yatta.ui.designsystem.CoverPaletteCache
 import com.jpishimwe.yatta.ui.designsystem.GlassBorderColor
 import com.jpishimwe.yatta.ui.designsystem.GlassContentColor
@@ -61,6 +61,7 @@ import com.jpishimwe.yatta.ui.designsystem.YattaPrimaryButton
 import com.jpishimwe.yatta.ui.designsystem.YattaShapes
 import com.jpishimwe.yatta.ui.designsystem.YattaTonalButton
 import com.jpishimwe.yatta.ui.designsystem.clampSeedFill
+import com.jpishimwe.yatta.ui.designsystem.comicFactsStrings
 import com.jpishimwe.yatta.ui.designsystem.modalDismiss
 import com.jpishimwe.yatta.ui.designsystem.onSeedColor
 import com.jpishimwe.yatta.ui.designsystem.rememberCoverSeedColor
@@ -339,18 +340,14 @@ private fun ComicSheetHeader(
         ) {
             SheetCover(path = state.cwp.comic.coverThumbPath, modifier = Modifier.width(72.dp))
             Column(modifier = Modifier.weight(1f)) {
+                val facts = comicFactsStrings(comicFacts(state.cwp))
                 // Series name plus volume/issue (task 6) — the only place volume/issue appears at
                 // all when the title is a real custom one, not a "Series — Vol. NN" restatement
                 // ComicDisplayName.label already folds it into.
                 val eyebrow =
                     listOfNotNull(
                         state.seriesName?.takeIf { it.isNotBlank() },
-                        state.cwp.comic.issueNumber?.let {
-                            stringResource(
-                                R.string.metadata_match_entry_volume,
-                                ComicDisplayName.formatIssueNumber(it),
-                            )
-                        },
+                        facts.volumeLabel,
                     ).joinToString(" · ").uppercase()
                 if (eyebrow.isNotBlank()) {
                     Text(
@@ -362,19 +359,8 @@ private fun ComicSheetHeader(
                     )
                 }
                 ComicSheetTitleFlip(state = state, onEvent = onEvent)
-                val pageCount = state.cwp.comic.pageCount
-                val pagesText =
-                    if (pageCount > 0) {
-                        pluralStringResource(
-                            R.plurals.library_page_count_badge,
-                            pageCount,
-                            pageCount,
-                        )
-                    } else {
-                        null
-                    }
                 Text(
-                    text = listOfNotNull(state.cwp.comic.format, pagesText).joinToString(" · "),
+                    text = listOfNotNull(facts.format, facts.pageCount).joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall,
                     color = GlassMutedColor,
                 )
