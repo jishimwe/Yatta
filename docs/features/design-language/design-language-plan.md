@@ -188,6 +188,34 @@ Tokens (`Spacing.kt`) are fine; the fix is **usage** — today spacing is faked 
 ### EmptyState / Scan
 - Centered icon + `headlineSmall` title + `bodyMedium`. Scan = a slim `accent` bar under the masthead.
 
+### Modal grammar — two families, never mixed
+
+Every sheet/panel in the app is one of exactly two families (modal-grammar plan). The unification
+is *not* "make every modal look alike" — the two families deliberately don't. Each has its own
+shared header component in `ui/designsystem/`; a new modal picks whichever family its content is.
+
+**Object sheets** — `ComicSheet`, `SeriesSheet`, `PageActionsSheet`. Opened by long-pressing a
+*thing*; answer *what is this · how far am I · what can I do to it*. Shared header:
+`ObjectSheetHeader` (72 dp art — one size across the family — seed wash, eyebrow / name / facts,
+an optional `CoverProgress` line, a trailing glyph row: hand-offs → edit → close). Contract below
+the header: prose/chips → **one** seeded primary (`YattaPrimaryButton`, cover-tinted per §2's Fill
+role) → one `SheetTray` of labelled in-app verbs → optional quiet glyph cluster for OS hand-offs
+(Share/Save/Copy) → always a ✕.
+
+**Task panels** — `ManageLibrariesSheet`, `MetadataMatchSheetContent`, `MatchDiffSheet`. Opened
+from a control; answer *do this job*. Shared header: `TaskPanelHeader` (sentence-case title, no
+seed wash, an optional 40 dp subject strip when the task is about one object). Contract below the
+header: the work surface (list / field / results / diff) → the panel's own controls carry the
+emphasis (a `YattaTonalButton`, never an imported seeded primary) → **no** `SheetTray` → skeletons
+for loading state, **never a spinner** (`CircularProgressIndicator` is retired here exactly as
+§6's `CoverProgress` entry retires it for cover progress) → always a ✕.
+
+Both headers give every modal a close (✕) — `YattaActionSheet`'s shared `TaskPanelHeader` and each
+object sheet's `ObjectSheetHeader` route it through `modalDismiss` so it plays the sheet's exit
+animation rather than cutting straight to removal. This matters most on the anchored/tablet
+panel, which draws neither a drag handle nor a scrim — without it, that presentation had no visible
+way to close at all.
+
 ---
 
 ## 7. Motion
@@ -254,6 +282,7 @@ a spec.
 | CoverCard | `ui/designsystem/CoverCard.kt` |
 | Progress | `ui/designsystem/ProgressRing.kt` → new `CoverProgress.kt` |
 | Hero | new `ui/designsystem/HeroSpotlight.kt` |
+| Modal grammar | `ui/designsystem/ObjectSheetHeader.kt`, `TaskPanelHeader.kt` — see [[modal-grammar-design]] |
 | Masthead / sections | `ui/library/LibraryScreenContent.kt`, `ui/designsystem/SectionHeader.kt` |
 | Motion | `ui/designsystem/Motion.kt` (reference only) |
 
