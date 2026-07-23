@@ -12,9 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.adaptive.currentWindowSize
 import androidx.compose.runtime.Composable
@@ -33,11 +31,12 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.HazeState
@@ -53,20 +52,14 @@ private const val ANCHORED_COMMIT_FRACTION = 0.65f
 private const val ANCHORED_COLLAPSE_FRACTION = 0.6f
 
 // The two fades the container transform runs on one clock (see [revealFraction]). The container —
-// glass fill, border, shadow — is a plain rounded rect that survives being scaled, so it fades in
-// almost immediately and stays up for the whole morph. The *content* is text: it must never be on
-// screen while the panel is small enough to distort it, so it only starts arriving once the panel
-// is a third of the way open, and on the way out it is gone long before the panel reaches the
-// anchor. Without this split the whole sheet stayed legible all the way down into a cover-sized
-// card — the "shrunk to a card" exit.
+// glass fill, border, shadow — is a plain rounded rect that reads fine at any size, so it fades in
+// almost immediately and stays up for the whole morph, reaching zero exactly as the panel lands on
+// the anchor. The *content* is text: the container crops it rather than squashing it, but a
+// half-cropped paragraph still reads as damage, so it only starts arriving once the panel is a
+// third of the way open and is gone well before the panel reaches the anchor.
 private const val CONTAINER_FADE_END = 0.30f
 private const val CONTENT_FADE_START = 0.35f
 private const val CONTENT_FADE_END = 0.85f
-
-// Ceiling on the content layer's counter-scale (see the content graphicsLayer). 1/scale diverges as
-// the panel collapses; past this point the content is fully faded out anyway, so clamping only
-// bounds the size of a layer nobody can see.
-private const val MAX_CONTENT_COUNTER_SCALE = 4f
 
 /**
  * Rect-typed analogue of [GlassSheet]'s `SheetDismissState`: [currentRect] interpolates between a
@@ -178,11 +171,10 @@ private fun fadeSegment(
  *
  * Position comes from [AnchoredPlacement.solve]; entry, spring-back, and commit all animate
  * [AnchoredRectState.currentRect] with [Motion.spatialRect] between that resting rect and a
- * "collapsed" one. The translate half of that growth is placement-time (a `Modifier.offset {}`),
- * so Haze live-samples the backdrop under the moving panel; only the scale is a top-left-pivoted
- * `graphicsLayer` transform, not a real relayout — the same growth the plan calls for, without
- * re-measuring content every frame. Alpha rides the same scale (no separate fade timeline to keep
- * in sync).
+ * "collapsed" one. **The whole morph happens in the layout phase** — a placement-time
+ * `Modifier.offset {}` for the translate, a measure-time `Modifier.layout {}` for the size — so the
+ * glass panel is genuinely its animated size on every frame and Haze samples the backdrop it is
+ * actually covering. Nothing here is a draw-time transform except the two alphas.
  *
  * No scrim (task 11) — focus comes from the blur [hazeState] is already computing. The invisible
  * tap-catcher below the panel still dismisses on an outside tap, animating the same collapse as a
@@ -213,6 +205,12 @@ internal fun AnchoredGlassSheet(
                 maxWidthPx,
             ).coerceAtLeast(1f)
     val maxHeightPx = windowSize.height * ANCHORED_SHEET_MAX_HEIGHT_FRACTION
+
+    // Integer forms of the two, for the constraints the content is measured against. Rounded once
+    // here rather than per measure pass so the content's constraints are bit-identical every frame —
+    // that identity is what lets Compose skip remeasuring the text while the panel morphs.
+    val contentWidthRounded = contentWidthPx.roundToInt().coerceAtLeast(1)
+    val maxHeightRounded = maxHeightPx.roundToInt().coerceAtLeast(1)
 
     var measuredHeightPx by remember {
         mutableFloatStateOf(maxHeightPx.coerceAtMost(with(density) { 220.dp.toPx() }))
@@ -327,45 +325,49 @@ internal fun AnchoredGlassSheet(
             modifier =
                 Modifier
                     .offset {
-                        // The translate half of the morph is placement-time so Haze re-samples the
-                        // backdrop under the panel every frame of the morph (see EdgeGlassSheet's
-                        // offset comment). The scale half stays in the graphicsLayer below — Haze
-                        // samples an axis-aligned rect at the node's *layout* size, so a draw-time
-                        // scale compresses a fresh sample rather than shrinking the sampling window;
-                        // truly live scaling would need per-frame relayout, which reflows the
-                        // content text (rejected — see the content counter-scale).
+                        // Translate is placement-time so Haze re-samples the backdrop under the
+                        // panel every frame of the morph (see EdgeGlassSheet's offset comment).
                         val rect = if (rectState.isIdle) restingRect else rectState.currentRect
                         IntOffset(rect.left.roundToInt(), rect.top.roundToInt())
-                    }.width(with(density) { contentWidthPx.toDp() })
-                    .heightIn(max = with(density) { maxHeightPx.toDp() })
-                    .onSizeChanged {
-                        measuredHeightPx = it.height.toFloat().coerceAtLeast(1f)
-                        hasMeasuredOnce = true
+                    }.layout { measurable, _ ->
+                        // ...and so is the *size*. This was a draw-time `graphicsLayer` scale, and
+                        // that is what produced the exit's transparency aberration: Haze samples an
+                        // axis-aligned rect at the node's layout size, so a scaled-down node showed
+                        // a full-size blur capture squashed into a fraction of the area — a
+                        // compressed, misaligned ghost of the screen that no longer matched what was
+                        // behind the panel. Sizing the node itself keeps the sampling window honest
+                        // at every frame.
+                        //
+                        // The reason this doesn't reflow text (the objection that kept it a scale):
+                        // the content below pins itself with requiredWidth/requiredHeightIn, so the
+                        // constraints it receives never change and Compose skips remeasuring the
+                        // subtree entirely. Only this one node re-measures per frame; the content is
+                        // measured once at resting size and simply *cropped* by the glass surface's
+                        // own clip as the panel closes in around it.
+                        val rect = if (rectState.isIdle) restingRect else rectState.currentRect
+                        val width = rect.width.roundToInt().coerceAtLeast(1)
+                        val height = rect.height.roundToInt().coerceAtLeast(1)
+                        val placeable = measurable.measure(Constraints.fixed(width, height))
+                        layout(width, height) { placeable.place(0, 0) }
                     }.graphicsLayer {
-                        // The container half of the morph: the glass panel scales between the
-                        // anchor's rect and its resting one (translate is handled by the offset
-                        // above). At rest this is a plain identity transform, so a resting-rect
-                        // change is pure layout.
-                        transformOrigin = TransformOrigin(0f, 0f)
-                        if (rectState.isIdle) {
-                            scaleX = 1f
-                            scaleY = 1f
-                            alpha = 1f
-                        } else {
-                            val current = rectState.currentRect
-                            scaleX = current.width / restingRect.width.coerceAtLeast(1f)
-                            scaleY = current.height / restingRect.height.coerceAtLeast(1f)
-                            alpha =
-                                if (!hasMeasuredOnce) {
-                                    0f
-                                } else {
+                        // All that is left in the draw phase: the container fade. Held at 1 for most
+                        // of the morph — a rounded glass rect reads fine at any size — and reaching
+                        // 0 exactly as the panel arrives on the anchor.
+                        alpha =
+                            when {
+                                rectState.isIdle -> 1f
+                                !hasMeasuredOnce -> 0f
+                                else ->
                                     fadeSegment(
-                                        revealFraction(current, restingRect, collapsedRect),
+                                        revealFraction(
+                                            rectState.currentRect,
+                                            restingRect,
+                                            collapsedRect,
+                                        ),
                                         0f,
                                         CONTAINER_FADE_END,
                                     )
-                                }
-                        }
+                            }
                     }.floatingGlassSurface(hazeState, YattaShapes.dialog)
                     .pointerInput(restingRect, collapsedRect) {
                         var cumulative = Offset.Zero
@@ -410,47 +412,83 @@ internal fun AnchoredGlassSheet(
                 LocalContentColor provides GlassContentColor,
                 LocalModalDismissRequest provides requestDismiss,
             ) {
-                // The content half of the morph. It counter-scales the container's transform, so
-                // the text inside is drawn at its true size for the whole animation and the
-                // shrinking panel *crops* it (the container clips, one layer out) rather than
-                // squashing it — a cover anchor and a wide sheet have nothing like the same aspect
-                // ratio, so scaling content with the container distorted every glyph on the way
-                // out. Its fade also runs ahead of the container's, so the content is gone before
-                // the panel is small enough for the crop to read as damage.
+                // The crop frame. The content is measured at the panel's *resting* size on every
+                // frame — constant constraints, so Compose skips remeasuring the text subtree while
+                // the container animates around it, which is what makes a layout-phase morph
+                // affordable at all. All that changes is the size this node *reports* (the
+                // container's current one) and where the content sits inside it.
+                //
+                // Deliberately not `requiredWidth`/`requiredHeightIn`, which would express the same
+                // constraints in one line: those *centre* content that overflows, so the text drifts
+                // down and left as the panel closes and the paragraph loses its own left margin
+                // mid-word — it reads as damage rather than as occlusion. Pinning the content to the
+                // edges this morph holds still (bottom-left when the placement flipped, top-left
+                // otherwise, centre when there's no anchor) keeps the text stationary on screen and
+                // lets the panel close over it like a shutter.
                 Box(
                     modifier =
-                        Modifier.fillMaxWidth().graphicsLayer {
-                            transformOrigin = TransformOrigin(0f, 0f)
-                            if (rectState.isIdle) {
-                                scaleX = 1f
-                                scaleY = 1f
-                                alpha = 1f
-                            } else {
-                                val current = rectState.currentRect
-                                val containerScaleX =
-                                    (
-                                        current.width / restingRect.width.coerceAtLeast(1f)
-                                    ).coerceAtLeast(0.001f)
-                                val containerScaleY =
-                                    (
-                                        current.height / restingRect.height.coerceAtLeast(1f)
-                                    ).coerceAtLeast(0.001f)
-                                scaleX =
-                                    (1f / containerScaleX).coerceAtMost(MAX_CONTENT_COUNTER_SCALE)
-                                scaleY =
-                                    (1f / containerScaleY).coerceAtMost(MAX_CONTENT_COUNTER_SCALE)
-                                alpha =
-                                    fadeSegment(
-                                        revealFraction(current, restingRect, collapsedRect),
-                                        CONTENT_FADE_START,
-                                        CONTENT_FADE_END,
+                        Modifier
+                            .layout { measurable, constraints ->
+                                val placeable =
+                                    measurable.measure(
+                                        Constraints(
+                                            minWidth = contentWidthRounded,
+                                            maxWidth = contentWidthRounded,
+                                            maxHeight = maxHeightRounded,
+                                        ),
                                     )
-                            }
-                        },
+                                val frameWidth = constraints.maxWidth
+                                val frameHeight = constraints.maxHeight
+                                layout(frameWidth, frameHeight) {
+                                    val x =
+                                        if (placement.centered) {
+                                            (frameWidth - placeable.width) / 2
+                                        } else {
+                                            0
+                                        }
+                                    val y =
+                                        when {
+                                            placement.centered ->
+                                                (frameHeight - placeable.height) / 2
+                                            placement.flippedVertically ->
+                                                frameHeight - placeable.height
+                                            else -> 0
+                                        }
+                                    placeable.place(x, y)
+                                }
+                            }.graphicsLayer {
+                                // Runs ahead of the container's fade, so the content is gone before
+                                // the panel is small enough for the crop to read as damage.
+                                alpha =
+                                    if (rectState.isIdle) {
+                                        1f
+                                    } else {
+                                        fadeSegment(
+                                            revealFraction(
+                                                rectState.currentRect,
+                                                restingRect,
+                                                collapsedRect,
+                                            ),
+                                            CONTENT_FADE_START,
+                                            CONTENT_FADE_END,
+                                        )
+                                    }
+                            },
                 ) {
-                    SheetSeedGradient(seedColor)
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        content()
+                    // Sized by the constraints above, so this is the node whose height the resting
+                    // rect is derived from: the content's own natural (capped) height, never
+                    // whatever size the morph happens to be passing through.
+                    Box(
+                        modifier =
+                            Modifier.fillMaxWidth().onSizeChanged {
+                                measuredHeightPx = it.height.toFloat().coerceAtLeast(1f)
+                                hasMeasuredOnce = true
+                            },
+                    ) {
+                        SheetSeedGradient(seedColor)
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            content()
+                        }
                     }
                 }
             }
