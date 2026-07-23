@@ -157,23 +157,4 @@ class LibraryViewModel
                 }
             }
         }
-
-        fun markSeriesRead(seriesId: Long) {
-            viewModelScope.launch { libraryRepository.markSeriesRead(seriesId) }
-        }
-
-        fun markSeriesUnread(seriesId: Long) {
-            viewModelScope.launch { libraryRepository.markSeriesUnread(seriesId) }
-        }
-
-        /** "Rescan this series" (task 18, polish-18) — there is no per-series scan, only per-root
-         * (`ScanRepository.startScan`'s unique work is keyed on the library, not the series), so
-         * this rescans the whole library the series lives under. Same pattern as
-         * `ComicSheetViewModel.enqueueRescan` after a metadata save. */
-        fun rescanSeries(seriesId: Long) {
-            viewModelScope.launch {
-                val library = libraryRepository.getLibraryForSeries(seriesId) ?: return@launch
-                scanRepository.startScan(library.id, library.rootUri)
-            }
-        }
     }
