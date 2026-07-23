@@ -240,5 +240,10 @@
     <string name="comic_sheet_share">Share</string>
     <string name="comic_sheet_show_in_files">Show in files</string>
     <string name="comic_sheet_load_failed">This comic is no longer in your library</string>
+
+    <!-- Series sheet (modal-grammar plan Stage 5) -->
+    <string name="series_sheet_field_author">Author</string>
+    <string name="series_sheet_field_artist">Artist</string>
+    <string name="series_sheet_load_failed">This series is no longer in your library</string>
 </resources>
 

@@ -8,7 +8,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -41,7 +40,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -50,16 +48,12 @@ import com.jpishimwe.yatta.model.ComicWithProgress
 import com.jpishimwe.yatta.model.Library
 import com.jpishimwe.yatta.model.ScanState
 import com.jpishimwe.yatta.model.Series
-import com.jpishimwe.yatta.model.seriesFacts
 import com.jpishimwe.yatta.ui.designsystem.CoverCard
 import com.jpishimwe.yatta.ui.designsystem.CoverCardMinWidth
 import com.jpishimwe.yatta.ui.designsystem.CoverPaletteCache
 import com.jpishimwe.yatta.ui.designsystem.CoverPrimaryAction
 import com.jpishimwe.yatta.ui.designsystem.CoverTitleStyle
 import com.jpishimwe.yatta.ui.designsystem.EmptyState
-import com.jpishimwe.yatta.ui.designsystem.GlassChip
-import com.jpishimwe.yatta.ui.designsystem.GlassContentColor
-import com.jpishimwe.yatta.ui.designsystem.GlassMutedColor
 import com.jpishimwe.yatta.ui.designsystem.HeroCarousel
 import com.jpishimwe.yatta.ui.designsystem.HeroContent
 import com.jpishimwe.yatta.ui.designsystem.HeroCoverBottomOverflow
@@ -68,15 +62,13 @@ import com.jpishimwe.yatta.ui.designsystem.HeroPage
 import com.jpishimwe.yatta.ui.designsystem.ModalAnchor
 import com.jpishimwe.yatta.ui.designsystem.Motion
 import com.jpishimwe.yatta.ui.designsystem.SectionHeader
-import com.jpishimwe.yatta.ui.designsystem.SheetCover
 import com.jpishimwe.yatta.ui.designsystem.Spacing
 import com.jpishimwe.yatta.ui.designsystem.YattaIcons
 import com.jpishimwe.yatta.ui.designsystem.YattaShapes
 import com.jpishimwe.yatta.ui.designsystem.modalAnchor
-import com.jpishimwe.yatta.ui.designsystem.rememberCoverSeedColor
 import com.jpishimwe.yatta.ui.designsystem.rememberHeroHeight
 import com.jpishimwe.yatta.ui.designsystem.requireGlassModalController
-import com.jpishimwe.yatta.ui.designsystem.seriesFactsStrings
+import com.jpishimwe.yatta.ui.series.SeriesSheet
 import com.jpishimwe.yatta.ui.theme.YattaTheme
 
 /**
@@ -139,11 +131,8 @@ fun LibraryScreenContent(
     onSeeAllRecentlyAdded: () -> Unit,
     modifier: Modifier = Modifier,
     onSeriesRead: (Long) -> Unit = {},
-    onMarkSeriesRead: (Long) -> Unit = {},
-    onMarkSeriesUnread: (Long) -> Unit = {},
     onRemoveLibrary: (Long) -> Unit = {},
     onFindMetadata: (Long) -> Unit = {},
-    onRescanSeries: (Long) -> Unit = {},
     onRescanLibrary: (Library) -> Unit = {},
 ) {
     var searchActive by rememberSaveable { mutableStateOf(false) }
@@ -204,29 +193,18 @@ fun LibraryScreenContent(
                         )
 
                         actionsSheetSeries?.let { series ->
-                            CoverActionsSheet(
-                                title = series.name,
-                                items = seriesCoverActions(series),
-                                onAction = { action ->
-                                    when (action) {
-                                        CoverAction.MarkRead -> onMarkSeriesRead(series.id)
-                                        CoverAction.MarkUnread -> onMarkSeriesUnread(series.id)
-                                        CoverAction.MatchMetadata -> onFindMetadata(series.id)
-                                        CoverAction.ReadNext -> onSeriesRead(series.id)
-                                        CoverAction.OpenSeries -> onSeriesTap(series.id)
-                                        CoverAction.RescanSeries -> onRescanSeries(series.id)
-                                        else -> Unit
-                                    }
-                                },
+                            SeriesSheet(
+                                seriesId = series.id,
                                 onDismiss = { actionsSheetSeries = null },
-                                seedColor =
-                                    rememberCoverSeedColor(
-                                        series.coverThumbPath,
-                                        paletteCache,
-                                    ),
-                                cover = { SheetCover(series.coverThumbPath) },
-                                detail = { SeriesInfoDetail(series) },
                                 anchor = actionsSheetAnchor,
+                                onReadNext = {
+                                    onSeriesRead(series.id)
+                                    actionsSheetSeries = null
+                                },
+                                onMatchMetadata = {
+                                    onFindMetadata(series.id)
+                                    actionsSheetSeries = null
+                                },
                             )
                         }
 
@@ -505,53 +483,6 @@ private fun LibraryGrid(
                     modifier = Modifier.modalAnchor(anchorKey),
                 )
             }
-        }
-    }
-}
-
-/** The cover-actions sheet's identity-header detail for a library series card. */
-@Composable
-private fun SeriesInfoDetail(series: Series) {
-    val facts = seriesFactsStrings(seriesFacts(series))
-    Column {
-        Text(
-            // "N of M read", not the readingStatus pill's own word — the pill directly below
-            // already shows Unread/In progress/Completed, so restating it here was the header
-            // saying the same fact twice (task 19, polish-18).
-            text = "${facts.volumeCount} · ${facts.completedCount}",
-            style = MaterialTheme.typography.bodySmall,
-            color = GlassMutedColor,
-        )
-        Text(
-            text = facts.matched,
-            style = MaterialTheme.typography.bodySmall,
-            color = GlassMutedColor,
-        )
-
-        // Status/direction chips fetched via metadata-fetch (MangaDex) — status capitalized the
-        // same way the series-detail hero's own header line does ("ongoing" -> "Ongoing").
-        if (facts.status != null || facts.direction != null) {
-            FlowRow(
-                modifier = Modifier.fillMaxWidth().padding(top = Spacing.xs),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-                verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-            ) {
-                facts.status?.let { GlassChip(it) }
-                facts.direction?.let { GlassChip(it) }
-            }
-        }
-
-        // Clamped prose — the full-length summary already lives on the series-detail header; this
-        // sheet only needs enough to jog memory before a match/read decision.
-        series.summary?.takeIf { it.isNotBlank() }?.let { summary ->
-            Text(
-                text = summary,
-                style = MaterialTheme.typography.bodySmall,
-                color = GlassContentColor,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth().padding(top = Spacing.xs),
-            )
         }
     }
 }
