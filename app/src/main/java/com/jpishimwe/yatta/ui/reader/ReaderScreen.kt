@@ -24,6 +24,9 @@ fun ReaderScreen(
     comicHash: String? = null,
     startPage: Int? = null,
     viewModel: ReaderViewModel = hiltViewModel(),
+    /** See [ReaderScreenContent]'s parameters of the same name (modal-grammar plan Stage 4). */
+    onOpenSeries: ((seriesId: Long) -> Unit)? = null,
+    onMatchMetadata: ((seriesId: Long) -> Unit)? = null,
 ) {
     LaunchedEffect(input, startPage) {
         viewModel.onEvent(ReaderEvent.Open(input, startPage))
@@ -47,5 +50,7 @@ fun ReaderScreen(
         sharedElementKey = if (comicHash != null) "comic-cover-$comicHash" else null,
         getPageFile = viewModel::pageFileForShare,
         seedColor = clampedColor,
+        onOpenSeries = onOpenSeries,
+        onMatchMetadata = onMatchMetadata,
     )
 }

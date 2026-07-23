@@ -251,6 +251,20 @@ fun YattaNavHost(navController: NavHostController = rememberNavController()) {
                                 coverThumbPath = currentActiveInput.coverPath,
                                 comicHash = currentActiveInput.comicHash,
                                 startPage = currentActiveInput.startPage,
+                                // Leaving the reader for a nav destination, not just dismissing
+                                // the overlay — both close it first so Back afterwards lands on
+                                // the library/series screen underneath, not a re-opened reader
+                                // (modal-grammar plan Stage 4, task 13).
+                                onOpenSeries = { seriesId ->
+                                    activeReaderInput = null
+                                    navController.navigate(Routes.series(seriesId))
+                                },
+                                onMatchMetadata = { seriesId ->
+                                    activeReaderInput = null
+                                    navController.navigate(
+                                        Routes.series(seriesId, openMatch = true),
+                                    )
+                                },
                             )
                         }
                     }

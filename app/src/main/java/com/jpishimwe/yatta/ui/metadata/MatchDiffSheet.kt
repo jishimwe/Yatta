@@ -1,5 +1,6 @@
 package com.jpishimwe.yatta.ui.metadata
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -7,13 +8,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
@@ -22,6 +24,7 @@ import com.jpishimwe.yatta.data.metadata.write.DiffFieldStatus
 import com.jpishimwe.yatta.data.metadata.write.MetadataFieldDiff
 import com.jpishimwe.yatta.model.ComicDisplayName
 import com.jpishimwe.yatta.model.MetadataField
+import com.jpishimwe.yatta.ui.designsystem.GlassBorderColor
 import com.jpishimwe.yatta.ui.designsystem.GlassContentColor
 import com.jpishimwe.yatta.ui.designsystem.GlassMutedColor
 import com.jpishimwe.yatta.ui.designsystem.SheetCover
@@ -65,13 +68,40 @@ fun MatchDiffSheet(
     }
 }
 
+/** Field-shaped skeleton (task 15, rule 5: "a modal never spins") — matches
+ * [com.jpishimwe.yatta.ui.metadata.MetadataSearchResultSkeleton]'s bar recipe, one skeleton row per
+ * [DiffFieldRow] the loaded state will render in its place. */
+private const val DIFF_SKELETON_ROW_COUNT = 4
+
 @Composable
 private fun MatchDiffLoading() {
-    Box(
-        Modifier.fillMaxWidth().height(96.dp).padding(vertical = Spacing.lg),
-        contentAlignment = Alignment.Center,
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.xl, vertical = Spacing.lg),
+        verticalArrangement = Arrangement.spacedBy(Spacing.lg),
     ) {
-        CircularProgressIndicator(modifier = Modifier.height(24.dp))
+        repeat(DIFF_SKELETON_ROW_COUNT) { DiffFieldRowSkeleton() }
+    }
+}
+
+@Composable
+private fun DiffFieldRowSkeleton() {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxWidth(0.25f)
+                    .height(12.dp)
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(GlassBorderColor),
+        )
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxWidth(0.6f)
+                    .height(16.dp)
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(GlassBorderColor),
+        )
     }
 }
 
@@ -113,12 +143,21 @@ private fun DiffFieldRow(diff: MetadataFieldDiff) {
                     diff.incoming,
                     strikeIncoming = false,
                 )
-            DiffFieldStatus.Locked ->
+            DiffFieldStatus.Locked -> {
                 DiffValueChange(
                     diff.current,
                     diff.incoming,
                     strikeIncoming = true,
                 )
+                // Unmistakably read-only (task 16) — the lock glyph beside the label above sat
+                // with no caption of its own, reading as a control whose actual toggle lives on
+                // the match-mode tile behind this sheet, not here.
+                Text(
+                    text = stringResource(R.string.metadata_match_diff_locked_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = GlassMutedColor,
+                )
+            }
             DiffFieldStatus.Unchanged -> DiffSingleValue(diff.current)
             DiffFieldStatus.NotApplicable -> {
                 DiffSingleValue(diff.current)

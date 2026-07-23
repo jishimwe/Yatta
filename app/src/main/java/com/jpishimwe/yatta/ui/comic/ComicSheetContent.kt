@@ -88,6 +88,13 @@ fun ComicSheetContent(
      * no-op the sheet must not offer (task 4, polish-18). Non-null everywhere else: series detail's
      * comic long-press supplies its own navigation. */
     onRead: (() -> Unit)? = null,
+    /** Routes to the comic's own series' "Find metadata" flow (modal-grammar plan Stage 4, task
+     * 13) — receives [ComicSheetUiState.Loaded.cwp]'s `comic.seriesId`. Null omits the tray row
+     * entirely (see [ComicSheetEvent.MatchMetadata]'s doc). */
+    onMatchMetadata: ((seriesId: Long) -> Unit)? = null,
+    /** Opens the comic's own series-detail screen — fixes the reader's dead end. Null omits the
+     * tray row (see [ComicSheetEvent.OpenSeries]'s doc). */
+    onOpenSeries: ((seriesId: Long) -> Unit)? = null,
 ) {
     // Content-sized, not pinned to a fixed fraction: a short comic (little summary, few credits)
     // gets a short sheet. 92% of the available height is a ceiling, not a target — content beyond
@@ -110,6 +117,8 @@ fun ComicSheetContent(
                         onDismiss = onDismiss,
                         paletteCache = paletteCache,
                         onRead = onRead,
+                        onMatchMetadata = onMatchMetadata,
+                        onOpenSeries = onOpenSeries,
                     )
             }
         }
@@ -123,6 +132,8 @@ private fun ComicSheetBody(
     onDismiss: () -> Unit,
     paletteCache: CoverPaletteCache,
     onRead: (() -> Unit)?,
+    onMatchMetadata: ((seriesId: Long) -> Unit)?,
+    onOpenSeries: ((seriesId: Long) -> Unit)?,
 ) {
     val reducedMotion = LocalReducedMotion.current
     val seedColor = rememberCoverSeedColor(state.cwp.comic.coverThumbPath, paletteCache)
@@ -172,6 +183,8 @@ private fun ComicSheetBody(
                     onEvent = onEvent,
                     onDismiss = onDismiss,
                     onRead = onRead,
+                    onMatchMetadata = onMatchMetadata,
+                    onOpenSeries = onOpenSeries,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
@@ -186,6 +199,8 @@ private fun ComicSheetViewBody(
     onEvent: (ComicSheetEvent) -> Unit,
     onDismiss: () -> Unit,
     onRead: (() -> Unit)?,
+    onMatchMetadata: ((seriesId: Long) -> Unit)?,
+    onOpenSeries: ((seriesId: Long) -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val cwp = state.cwp
@@ -194,10 +209,15 @@ private fun ComicSheetViewBody(
     // Closes through the sheet's exit animation — see LocalModalDismissRequest.
     val dismiss = modalDismiss(onDismiss)
 
-    // Read is the caller's navigation to own, not a ViewModel concern — intercepted here rather
-    // than reaching ComicSheetViewModel (see ComicSheetEvent.Read's doc).
+    // Read/MatchMetadata/OpenSeries are the caller's navigation to own, not a ViewModel concern —
+    // intercepted here rather than reaching ComicSheetViewModel (see each event's doc).
     val dispatch: (ComicSheetEvent) -> Unit = { event ->
-        if (event == ComicSheetEvent.Read) onRead?.invoke() else onEvent(event)
+        when (event) {
+            ComicSheetEvent.Read -> onRead?.invoke()
+            ComicSheetEvent.MatchMetadata -> onMatchMetadata?.invoke(cwp.comic.seriesId)
+            ComicSheetEvent.OpenSeries -> onOpenSeries?.invoke(cwp.comic.seriesId)
+            else -> onEvent(event)
+        }
     }
 
     val fill = clampSeedFill(seedColor)
@@ -262,7 +282,11 @@ private fun ComicSheetViewBody(
                     vertical = Spacing.sm,
                 ),
         ) {
-            comicSheetActions(state).forEach { row ->
+            comicSheetActions(
+                state,
+                hasMatchMetadata = onMatchMetadata != null,
+                hasOpenSeries = onOpenSeries != null,
+            ).forEach { row ->
                 SheetAction(
                     icon = row.icon,
                     label = row.label,

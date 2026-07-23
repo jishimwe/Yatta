@@ -30,6 +30,10 @@ fun ComicSheet(
     /** Null from the reader's own "Comic info…" entry point (task 4, polish-18) — see
      * [ComicSheetContent]'s parameter of the same name. */
     onRead: (() -> Unit)? = null,
+    /** See [ComicSheetContent]'s parameter of the same name (modal-grammar plan Stage 4). */
+    onMatchMetadata: ((seriesId: Long) -> Unit)? = null,
+    /** See [ComicSheetContent]'s parameter of the same name. */
+    onOpenSeries: ((seriesId: Long) -> Unit)? = null,
 ) {
     val owner = rememberScopedViewModelStoreOwner(comicId)
     val viewModel =
@@ -61,6 +65,8 @@ fun ComicSheet(
             onDismiss = onDismiss,
             paletteCache = viewModel.paletteCache,
             onRead = onRead,
+            onMatchMetadata = onMatchMetadata,
+            onOpenSeries = onOpenSeries,
         )
     }
 }

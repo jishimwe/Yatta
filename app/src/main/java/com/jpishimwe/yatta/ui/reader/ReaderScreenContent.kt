@@ -75,6 +75,12 @@ fun ReaderScreenContent(
     sharedElementKey: Any? = null,
     getPageFile: suspend (Int) -> File? = { null },
     seedColor: Color = MaterialTheme.colorScheme.primary,
+    /** Threaded down to the "Comic info…" combined comic sheet (modal-grammar plan Stage 4, task
+     * 13) — the reader is otherwise a dead end for both: there is no way from inside it to reach
+     * the match flow that owns the open comic's metadata, or to leave for its series page. Null
+     * defaults keep every existing preview/test working unchanged. */
+    onOpenSeries: ((seriesId: Long) -> Unit)? = null,
+    onMatchMetadata: ((seriesId: Long) -> Unit)? = null,
 ) {
     Box(
         modifier = modifier.fillMaxSize(),
@@ -129,6 +135,8 @@ fun ReaderScreenContent(
                         onBack = onBack,
                         getPageFile = getPageFile,
                         seedColor = seedColor,
+                        onOpenSeries = onOpenSeries,
+                        onMatchMetadata = onMatchMetadata,
                     )
             }
         }
@@ -146,6 +154,8 @@ private fun LoadedReader(
     onBack: () -> Unit,
     getPageFile: suspend (Int) -> File? = { null },
     seedColor: Color,
+    onOpenSeries: ((seriesId: Long) -> Unit)? = null,
+    onMatchMetadata: ((seriesId: Long) -> Unit)? = null,
 ) {
     val reducedMotion = LocalReducedMotion.current
     val scope = rememberCoroutineScope()
@@ -374,6 +384,17 @@ private fun LoadedReader(
                 comicId = comicId,
                 onDismiss = { showComicInfo = false },
                 anchor = comicInfoAnchor,
+                // Both close the sheet before navigating away, same as every other in-tray
+                // dismiss-then-act row (modal-grammar plan Stage 4, task 13) — the reader is
+                // otherwise a dead end for reaching a comic's series or its match flow.
+                onMatchMetadata = { seriesId ->
+                    showComicInfo = false
+                    onMatchMetadata?.invoke(seriesId)
+                },
+                onOpenSeries = { seriesId ->
+                    showComicInfo = false
+                    onOpenSeries?.invoke(seriesId)
+                },
             )
         }
     }

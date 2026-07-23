@@ -129,6 +129,19 @@ sealed interface ComicSheetEvent {
 
     data object Convert : ComicSheetEvent
 
+    /** Routes to the comic's own series' "Find metadata" flow (modal-grammar plan Stage 4, task
+     * 13) — one hop, no new flow. Caller's navigation to own, like [Read]: intercepted by
+     * [ComicSheetContent] as [ComicSheetUiState.Loaded.cwp]'s `comic.seriesId`, never reaching
+     * [ComicSheetViewModel]. Present only where the caller wires `onMatchMetadata` — the sheet has
+     * more than one entry point, and the reader's is the one that needs it most (there is
+     * otherwise no way to reach the match flow that owns a comic's metadata from inside it). */
+    data object MatchMetadata : ComicSheetEvent
+
+    /** Opens the comic's own series-detail screen (modal-grammar plan Stage 4, task 13) — fixes
+     * the reader's dead end, where "Comic info…" used to be the end of the line. Same caller-
+     * navigation shape as [MatchMetadata]/[Read]. */
+    data object OpenSeries : ComicSheetEvent
+
     data object EnterEdit : ComicSheetEvent
 
     data object CancelEdit : ComicSheetEvent

@@ -30,12 +30,12 @@ import com.jpishimwe.yatta.ui.designsystem.GlassContentColor
 import com.jpishimwe.yatta.ui.designsystem.GlassErrorColor
 import com.jpishimwe.yatta.ui.designsystem.GlassMutedColor
 import com.jpishimwe.yatta.ui.designsystem.ModalAnchor
-import com.jpishimwe.yatta.ui.designsystem.SheetAction
 import com.jpishimwe.yatta.ui.designsystem.SheetIconButton
 import com.jpishimwe.yatta.ui.designsystem.Spacing
 import com.jpishimwe.yatta.ui.designsystem.YattaActionSheet
 import com.jpishimwe.yatta.ui.designsystem.YattaIcons
 import com.jpishimwe.yatta.ui.designsystem.YattaTextButton
+import com.jpishimwe.yatta.ui.designsystem.YattaTonalButton
 import com.jpishimwe.yatta.ui.designsystem.modalDismiss
 
 /**
@@ -96,15 +96,25 @@ fun ManageLibrariesSheet(
             }
         }
 
-        SheetAction(
-            icon = YattaIcons.Add,
-            label = stringResource(R.string.manage_libraries_add),
-            enabled = true,
-            onClick = {
-                onAddLibraryRoot()
-                dismiss()
-            },
-        )
+        // A task panel's own control, not an imported seeded primary (modal-grammar plan Stage 4,
+        // task 14) — "Add folder" used to be the faintest row in the list; it's the one thing
+        // this whole panel exists to let you do beyond reviewing what's already there.
+        Row(
+            modifier =
+                Modifier.fillMaxWidth().padding(
+                    horizontal = Spacing.lg,
+                    vertical = Spacing.sm,
+                ),
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            YattaTonalButton(
+                text = stringResource(R.string.manage_libraries_add),
+                onClick = {
+                    onAddLibraryRoot()
+                    dismiss()
+                },
+            )
+        }
     }
 }
 

@@ -93,6 +93,8 @@ class ComicSheetViewModel
             when (event) {
                 // Handled by ComicSheetContent before dispatch reaches here — see the event's doc.
                 ComicSheetEvent.Read -> {}
+                ComicSheetEvent.MatchMetadata -> {}
+                ComicSheetEvent.OpenSeries -> {}
                 ComicSheetEvent.Retry -> retry()
                 ComicSheetEvent.MarkRead -> markRead()
                 ComicSheetEvent.MarkUnread -> markUnread()
