@@ -1,34 +1,23 @@
 package com.jpishimwe.yatta.ui.reader
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import com.jpishimwe.yatta.R
@@ -40,6 +29,7 @@ import com.jpishimwe.yatta.ui.designsystem.ModalAnchor
 import com.jpishimwe.yatta.ui.designsystem.ObjectSheetArtWidth
 import com.jpishimwe.yatta.ui.designsystem.ObjectSheetHeader
 import com.jpishimwe.yatta.ui.designsystem.SheetAction
+import com.jpishimwe.yatta.ui.designsystem.SheetIconButton
 import com.jpishimwe.yatta.ui.designsystem.SheetTray
 import com.jpishimwe.yatta.ui.designsystem.Spacing
 import com.jpishimwe.yatta.ui.designsystem.YattaBottomSheet
@@ -67,14 +57,13 @@ private const val COMIC_INFO_ROW_ANCHOR_KEY = "page-actions-comic-info-row"
  * resolved in `ReaderViewModel.resolveNeighbours`, and [writer]/[year] come from
  * `ComicSource.metadata()` (`ReaderViewModel.loadMetadataSummary`).
  *
- * Actions split the same way `ComicSheet` established: [PageAction.SetAsCover]/[PageAction.ComicInfo]
- * are in-app decisions with no settled glyph, so they stay labelled rows in a [SheetTray]; Share/Save
- * to gallery/Copy image are OS-trained hand-off icons that need no label, so they sit as a quiet,
- * icon-only cluster inside that same tray, below a divider — [PageActionIconButton] deliberately
- * quieter than [com.jpishimwe.yatta.ui.designsystem.SheetIconButton]'s filled+bordered circle, since a
- * receding hand-off action shouldn't compete with the tray's own rows. [onOpenComicInfo] opens the
- * combined comic sheet (D8, unified-modals stage 6), anchored to this row (chained anchoring, task
- * 15), omitted entirely when [comicId] is null (task 14).
+ * Hand-offs sit exactly where the rest of the object-sheet family keeps them (`ComicSheet`): Share /
+ * Save to gallery / Copy image are OS-trained glyphs, so they live in the header's trailing cluster —
+ * left of the close ✕, as [SheetIconButton]s — the family's one home for hand-offs, rather than a
+ * separate divided cluster at the tray's foot. [PageAction.SetAsCover]/[PageAction.ComicInfo] are
+ * in-app decisions with no settled glyph, so they stay labelled rows in a [SheetTray].
+ * [onOpenComicInfo] opens the combined comic sheet (D8, unified-modals stage 6), anchored to this row
+ * (chained anchoring, task 15), omitted entirely when [comicId] is null (task 14).
  */
 @Composable
 fun PageActionsSheet(
@@ -96,7 +85,10 @@ fun PageActionsSheet(
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val modalController = requireGlassModalController()
-    val actions = pageActions(comicId)
+    val trayActions =
+        pageActions(comicId).filter {
+            it.action == PageAction.SetAsCover || it.action == PageAction.ComicInfo
+        }
 
     YattaBottomSheet(
         onDismiss = onDismiss,
@@ -147,18 +139,39 @@ fun PageActionsSheet(
                     )
                 }
             },
+            handoffs = {
+                SheetIconButton(
+                    icon = YattaIcons.Share,
+                    contentDescription = stringResource(R.string.reader_page_actions_share),
+                    onClick = {
+                        scope.launch {
+                            getPageFile(pageIndex)?.let { file -> sharePageFile(context, file) }
+                        }
+                        dismiss()
+                    },
+                )
+                SheetIconButton(
+                    icon = YattaIcons.Download,
+                    contentDescription = stringResource(R.string.reader_page_actions_save_gallery),
+                    onClick = {
+                        scope.launch {
+                            getPageFile(pageIndex)?.let { file -> savePageToGallery(context, file) }
+                        }
+                        dismiss()
+                    },
+                )
+                SheetIconButton(
+                    icon = YattaIcons.Copy,
+                    contentDescription = stringResource(R.string.reader_page_actions_copy_image),
+                    onClick = {
+                        scope.launch {
+                            getPageFile(pageIndex)?.let { file -> copyPageImage(context, file) }
+                        }
+                        dismiss()
+                    },
+                )
+            },
         )
-
-        val trayActions =
-            actions.filter {
-                it.action == PageAction.SetAsCover || it.action == PageAction.ComicInfo
-            }
-        val handoffActions =
-            actions.filter {
-                it.action == PageAction.Share ||
-                    it.action == PageAction.SaveToGallery ||
-                    it.action == PageAction.CopyImage
-            }
 
         SheetTray(
             modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm),
@@ -193,95 +206,7 @@ fun PageActionsSheet(
                     else -> {}
                 }
             }
-
-            if (handoffActions.isNotEmpty()) {
-                HorizontalDivider(color = GlassBorderColor)
-                Row(
-                    modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.xs),
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-                ) {
-                    handoffActions.forEach { item ->
-                        when (item.action) {
-                            PageAction.Share ->
-                                PageActionIconButton(
-                                    icon = YattaIcons.Share,
-                                    contentDescription =
-                                        stringResource(
-                                            R.string.reader_page_actions_share,
-                                        ),
-                                    onClick = {
-                                        scope.launch {
-                                            getPageFile(pageIndex)?.let { file ->
-                                                sharePageFile(context, file)
-                                            }
-                                        }
-                                        dismiss()
-                                    },
-                                )
-                            PageAction.SaveToGallery ->
-                                PageActionIconButton(
-                                    icon = YattaIcons.Download,
-                                    contentDescription =
-                                        stringResource(R.string.reader_page_actions_save_gallery),
-                                    onClick = {
-                                        scope.launch {
-                                            getPageFile(pageIndex)?.let { file ->
-                                                savePageToGallery(context, file)
-                                            }
-                                        }
-                                        dismiss()
-                                    },
-                                )
-                            PageAction.CopyImage ->
-                                PageActionIconButton(
-                                    icon = YattaIcons.Copy,
-                                    contentDescription =
-                                        stringResource(R.string.reader_page_actions_copy_image),
-                                    onClick = {
-                                        scope.launch {
-                                            getPageFile(pageIndex)?.let { file ->
-                                                copyPageImage(context, file)
-                                            }
-                                        }
-                                        dismiss()
-                                    },
-                                )
-                            else -> {}
-                        }
-                    }
-                }
-            }
         }
-    }
-}
-
-/**
- * A muted, borderless icon-only tap target for a hand-off action (Share/Save/Copy) whose glyph is
- * OS-trained enough to need no label — one register quieter than
- * [com.jpishimwe.yatta.ui.designsystem.SheetIconButton]'s filled+bordered circle, since these sit
- * *inside* the tray rather than beside a sheet's identity header. [contentDescription] keeps the
- * action accessible even with the label gone.
- */
-@Composable
-private fun PageActionIconButton(
-    icon: ImageVector,
-    contentDescription: String,
-    onClick: () -> Unit,
-) {
-    Box(
-        modifier =
-            Modifier
-                .size(40.dp)
-                .clip(CircleShape)
-                .clickable(onClick = onClick, role = Role.Button),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            tint = GlassMutedColor,
-            modifier = Modifier.size(20.dp),
-        )
     }
 }
 
