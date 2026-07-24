@@ -26,6 +26,13 @@ data class MetadataWriteItem(
     /** Whole-number volume key matched by `VolumeMatcher`, or a user remap; null if unmatched. */
     val matchedVolume: String? = null,
     val chapterCount: Int? = null,
+    /**
+     * The local chapter number, set only when `VolumeMatcher` matched via the chapter index
+     * (`MatchEntry.matchedByChapter`). When present, write-back keeps this as `Number` instead of
+     * overwriting it with [matchedVolume] — a chapter file's issue number must survive even though
+     * its `Volume` is now known.
+     */
+    val chapterNumber: Float? = null,
     /** User chose "series info only" — Volume/Count are omitted even if [matchedVolume] is set. */
     val applySeriesOnly: Boolean = false,
     /**

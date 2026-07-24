@@ -268,4 +268,48 @@ class MetadataApplierTest {
         assertEquals("Teen", metadata.ageRating)
         assertEquals("en", metadata.languageIso)
     }
+
+    // --- chapterNumber (chapter-aware matching) ---
+
+    /** The core fix: a chapter file's Number must survive write-back, not get bulldozed by Volume. */
+    @Test
+    fun `chapterNumber set writes Volume as the matched volume and Number as the chapter`() {
+        val item = matched.copy(chapterNumber = 1050f)
+
+        val metadata = MetadataApplier.buildComicMetadata(series, item, existing)
+
+        assertEquals(5, metadata.volume)
+        assertEquals(1050f, metadata.issueNumber)
+        assertEquals(8, metadata.count)
+    }
+
+    @Test
+    fun `applySeriesOnly omits Number and Volume even when chapterNumber is set`() {
+        val item = matched.copy(chapterNumber = 1050f, applySeriesOnly = true)
+
+        val metadata = MetadataApplier.buildComicMetadata(series, item, existing)
+
+        assertEquals(3, metadata.volume)
+        assertEquals(3f, metadata.issueNumber)
+        assertEquals(4, metadata.count)
+    }
+
+    @Test
+    fun `a Volume lock shields Number even when chapterNumber is set`() {
+        val item = matched.copy(chapterNumber = 1050f, lockedFields = setOf(MetadataField.Volume))
+
+        val metadata = MetadataApplier.buildComicMetadata(series, item, existing)
+
+        assertEquals(3, metadata.volume)
+        assertEquals(3f, metadata.issueNumber)
+        assertEquals(4, metadata.count)
+    }
+
+    @Test
+    fun `null chapterNumber keeps mirroring the matched volume as before`() {
+        val metadata = MetadataApplier.buildComicMetadata(series, matched, existing)
+
+        assertEquals(5, metadata.volume)
+        assertEquals(5f, metadata.issueNumber)
+    }
 }

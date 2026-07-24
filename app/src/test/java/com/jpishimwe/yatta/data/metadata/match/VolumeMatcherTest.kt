@@ -2,15 +2,19 @@ package com.jpishimwe.yatta.data.metadata.match
 
 import com.jpishimwe.yatta.model.AggregateVolume
 import com.jpishimwe.yatta.model.Comic
+import com.jpishimwe.yatta.model.NumberKind
 import com.jpishimwe.yatta.model.SeriesAggregate
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class VolumeMatcherTest {
     private fun comic(
         id: Long,
         issueNumber: Float?,
+        numberKind: NumberKind? = null,
     ) = Comic(
         id = id,
         seriesId = 1,
@@ -23,6 +27,7 @@ class VolumeMatcherTest {
         seriesName = "Monster",
         issueNumber = issueNumber,
         addedAt = 0,
+        numberKind = numberKind,
     )
 
     private val aggregate =
@@ -132,5 +137,119 @@ class VolumeMatcherTest {
     fun `empty aggregate leaves everything unmatched`() {
         val plan = VolumeMatcher.match(listOf(comic(1, 1.0f)), SeriesAggregate(emptyList()))
         assertNull(plan.entries.single().matchedVolume)
+    }
+
+    // --- Chapter-aware matching (chapter index + NumberKind routing) ---
+
+    private val aggregateWithChapters =
+        SeriesAggregate(
+            volumes =
+                listOf(
+                    AggregateVolume(
+                        "1",
+                        chapterCount = 8,
+                        chapterNumbers = (1..8).map { it.toString() },
+                    ),
+                    AggregateVolume(
+                        "2",
+                        chapterCount = 7,
+                        chapterNumbers = listOf("9", "10", "10.5", "11", "12", "13", "14"),
+                    ),
+                    AggregateVolume(
+                        "3",
+                        chapterCount = 6,
+                        chapterNumbers = (15..20).map { it.toString() },
+                    ),
+                    AggregateVolume(
+                        "none",
+                        chapterCount = 2,
+                        chapterNumbers = listOf("1000", "1001"),
+                    ),
+                ),
+        )
+
+    @Test
+    fun `Chapter-kind comic matches its containing volume via the chapter index`() {
+        val plan =
+            VolumeMatcher.match(
+                listOf(comic(1, 10f, NumberKind.Chapter)),
+                aggregateWithChapters,
+            )
+        val entry = plan.entries.single()
+        assertEquals("2", entry.matchedVolume)
+        assertEquals(7, entry.chapterCount)
+        assertTrue(entry.matchedByChapter)
+    }
+
+    @Test
+    fun `bare number that is not a volume key but is a chapter matches via fallback`() {
+        val plan = VolumeMatcher.match(listOf(comic(1, 10f, null)), aggregateWithChapters)
+        val entry = plan.entries.single()
+        assertEquals("2", entry.matchedVolume)
+        assertTrue(entry.matchedByChapter)
+    }
+
+    @Test
+    fun `Volume-kind comic consults only the volume tree even if the number is also a chapter`() {
+        // "2" is both a real volume key and, in this fixture, a chapter listed under volume "1" —
+        // Volume-kind routing must not let the chapter index override the volume-tree hit.
+        val plan =
+            VolumeMatcher.match(
+                listOf(comic(1, 2f, NumberKind.Volume)),
+                aggregateWithChapters,
+            )
+        val entry = plan.entries.single()
+        assertEquals("2", entry.matchedVolume)
+        assertFalse(entry.matchedByChapter)
+    }
+
+    @Test
+    fun `fractional Chapter number matches via the chapter index`() {
+        val plan =
+            VolumeMatcher.match(
+                listOf(comic(1, 10.5f, NumberKind.Chapter)),
+                aggregateWithChapters,
+            )
+        val entry = plan.entries.single()
+        assertEquals("2", entry.matchedVolume)
+        assertTrue(entry.matchedByChapter)
+    }
+
+    @Test
+    fun `chapter present only in the none bucket is unmatched`() {
+        val plan =
+            VolumeMatcher.match(
+                listOf(comic(1, 1000f, NumberKind.Chapter)),
+                aggregateWithChapters,
+            )
+        val entry = plan.entries.single()
+        assertNull(entry.matchedVolume)
+        assertFalse(entry.matchedByChapter)
+    }
+
+    @Test
+    fun `duplicate chapter number across volumes resolves to the lower real volume`() {
+        // Listed out of order deliberately — the matcher must sort by volume key itself rather
+        // than relying on list order to make putIfAbsent pick the lower volume.
+        val duplicateChapterAggregate =
+            SeriesAggregate(
+                volumes =
+                    listOf(
+                        AggregateVolume("2", chapterCount = 5, chapterNumbers = listOf("5", "6")),
+                        AggregateVolume(
+                            "1",
+                            chapterCount = 5,
+                            chapterNumbers = listOf("1", "2", "3", "4", "5"),
+                        ),
+                    ),
+            )
+
+        val plan =
+            VolumeMatcher.match(
+                listOf(comic(1, 5f, NumberKind.Chapter)),
+                duplicateChapterAggregate,
+            )
+
+        assertEquals("1", plan.entries.single().matchedVolume)
     }
 }

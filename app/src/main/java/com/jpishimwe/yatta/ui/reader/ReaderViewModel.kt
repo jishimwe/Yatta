@@ -4,6 +4,7 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jpishimwe.yatta.R
+import com.jpishimwe.yatta.data.AppSettingsStore
 import com.jpishimwe.yatta.data.ComicSettings
 import com.jpishimwe.yatta.data.ComicSettingsStore
 import com.jpishimwe.yatta.data.LibraryRepository
@@ -57,6 +58,7 @@ class ReaderViewModel
         private val thumbnailStore: PageThumbnailStore,
         private val spreadCompositor: SpreadCompositor,
         private val settingsStore: ComicSettingsStore,
+        private val appSettingsStore: AppSettingsStore,
         private val libraryRepository: LibraryRepository,
         private val coverExtractor: CoverThumbnailExtractor,
         val paletteCache: CoverPaletteCache,
@@ -165,6 +167,8 @@ class ReaderViewModel
 
                 val saved = settingsStore.load(comicId)
                 val initialPage = startPage ?: saved?.page ?: 0
+                val defaultDirection =
+                    saved?.direction ?: appSettingsStore.settings.first().defaultReadingDirection
 
                 _uiState.value =
                     ReaderUiState.Loaded(
@@ -175,7 +179,7 @@ class ReaderViewModel
                         // A mode that merely rode along with saved page progress stays unpinned, so
                         // the window-width spread⇄single default still applies (Pillar A / D2a).
                         readingModeUserPinned = saved?.readingModePinned ?: false,
-                        direction = saved?.direction ?: ReadingDirection.Ltr,
+                        direction = defaultDirection,
                         fitMode = saved?.fitMode ?: FitMode.Screen,
                         comicKey = comicId,
                     )

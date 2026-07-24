@@ -6,7 +6,7 @@ import androidx.compose.ui.res.vectorResource
 import com.jpishimwe.yatta.R
 
 /**
- * The single place the app names an icon. Backed by 27 [Phosphor](https://phosphoricons.com)
+ * The single place the app names an icon. Backed by 28 [Phosphor](https://phosphoricons.com)
  * icons vendored as VectorDrawables (`res/drawable/ph_*.xml`), pinned from
  * [phosphor-icons/core](https://github.com/phosphor-icons/core) at commit
  * `2b75f3ad12b420c9504ef05df8d2564a28f8500e`, MIT-licensed (`licenses/phosphor-icons-MIT.txt`).
@@ -121,4 +121,8 @@ object YattaIcons {
     /** "Open series" / disclosure — a plain forward chevron, not [ArrowBack] reversed. */
     val CaretRight: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ph_caret_right)
+
+    /** The library top-bar settings entry point (polish-19). */
+    val Gear: ImageVector
+        @Composable get() = ImageVector.vectorResource(R.drawable.ph_gear)
 }

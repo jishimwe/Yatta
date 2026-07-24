@@ -69,6 +69,7 @@ import com.jpishimwe.yatta.ui.designsystem.modalAnchor
 import com.jpishimwe.yatta.ui.designsystem.rememberHeroHeight
 import com.jpishimwe.yatta.ui.designsystem.requireGlassModalController
 import com.jpishimwe.yatta.ui.series.SeriesSheet
+import com.jpishimwe.yatta.ui.settings.SettingsSheet
 import com.jpishimwe.yatta.ui.theme.YattaTheme
 
 /**
@@ -140,6 +141,8 @@ fun LibraryScreenContent(
     var actionsSheetAnchor by remember { mutableStateOf<ModalAnchor?>(null) }
     var manageLibrariesOpen by rememberSaveable { mutableStateOf(false) }
     var manageLibrariesAnchor by remember { mutableStateOf<ModalAnchor?>(null) }
+    var settingsOpen by rememberSaveable { mutableStateOf(false) }
+    var settingsAnchor by remember { mutableStateOf<ModalAnchor?>(null) }
 
     Box(modifier = modifier.fillMaxSize()) {
         // Keyed on the state's class, not the state itself, so a Loaded->Loaded refresh (a new
@@ -261,7 +264,18 @@ fun LibraryScreenContent(
                             manageLibrariesOpen = true
                         }
                     },
+                onOpenSettings = { anchor ->
+                    settingsAnchor = anchor
+                    settingsOpen = true
+                },
                 modifier = Modifier.align(Alignment.TopStart),
+            )
+        }
+
+        if (settingsOpen) {
+            SettingsSheet(
+                onDismiss = { settingsOpen = false },
+                anchor = settingsAnchor,
             )
         }
     }

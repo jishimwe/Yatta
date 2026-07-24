@@ -46,3 +46,15 @@ val MIGRATION_3_4 =
             db.execSQL("ALTER TABLE series ADD COLUMN fetched_json TEXT")
         }
     }
+
+/**
+ * Adds `number_kind`, `year`, and `edition` columns to `comics` for canonical medium-aware local naming.
+ */
+val MIGRATION_4_5 =
+    object : Migration(4, 5) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE comics ADD COLUMN number_kind TEXT")
+            db.execSQL("ALTER TABLE comics ADD COLUMN year INTEGER")
+            db.execSQL("ALTER TABLE comics ADD COLUMN edition TEXT")
+        }
+    }

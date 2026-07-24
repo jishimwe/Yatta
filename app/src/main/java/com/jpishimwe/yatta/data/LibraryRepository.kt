@@ -145,7 +145,9 @@ class LibraryRepository
             name: String,
             readingDirection: String?,
         ): Long {
-            val nameKey = name.trim().lowercase()
+            val nameKey =
+                com.jpishimwe.yatta.data.metadata.TextNormalizer
+                    .fold(name)
             return seriesDao.upsertSeries(libraryId, nameKey, name, readingDirection)
         }
 
@@ -159,6 +161,9 @@ class LibraryRepository
             seriesName: String?,
             issueNumber: Float?,
             contentSignature: Long,
+            numberKind: String? = null,
+            year: Int? = null,
+            edition: String? = null,
         ): Long {
             val now = System.currentTimeMillis()
             return comicDao.upsertComic(
@@ -174,6 +179,9 @@ class LibraryRepository
                     contentSignature = contentSignature,
                     addedAt = now,
                     updatedAt = now,
+                    numberKind = numberKind,
+                    year = year,
+                    edition = edition,
                 ),
             )
         }
@@ -258,7 +266,9 @@ class LibraryRepository
              * unlike `locked_fields`: "what the last fetch returned" means the *last* one. */
             fetchedJson: String,
         ): Long {
-            val nameKey = canonicalName.trim().lowercase()
+            val nameKey =
+                com.jpishimwe.yatta.data.metadata.TextNormalizer
+                    .fold(canonicalName)
             val current = seriesDao.getById(seriesId) ?: return seriesId
             // Converge EVERY comic under this series on the canonical name — including entries the
             // user skipped in the match review. Their files weren't rewritten, so the next scan
@@ -335,6 +345,15 @@ class LibraryRepository
                 seriesName = seriesName,
                 issueNumber = issueNumber,
                 addedAt = addedAt,
+                numberKind =
+                    numberKind?.let {
+                        runCatching {
+                            com.jpishimwe.yatta.model.NumberKind
+                                .valueOf(it)
+                        }.getOrNull()
+                    },
+                year = year,
+                edition = edition,
             )
 
         private fun ComicWithProgressData.toDomain(): ComicWithProgress {
@@ -351,6 +370,15 @@ class LibraryRepository
                     seriesName = seriesName,
                     issueNumber = issueNumber,
                     addedAt = addedAt,
+                    numberKind =
+                        numberKind?.let {
+                            runCatching {
+                                com.jpishimwe.yatta.model.NumberKind
+                                    .valueOf(it)
+                            }.getOrNull()
+                        },
+                    year = year,
+                    edition = edition,
                 )
             val page = progressPage
             val mode = progressMode

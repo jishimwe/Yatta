@@ -41,4 +41,7 @@ data class ComicEntity(
      * auto-fetch overlay (D3, unified-modals) — policy, not file content, so it lives here rather
      * than in `ComicInfo.xml`. Empty string = nothing locked. */
     @ColumnInfo(name = "locked_fields", defaultValue = "") val lockedFields: String = "",
+    @ColumnInfo(name = "number_kind") val numberKind: String? = null,
+    @ColumnInfo(name = "year") val year: Int? = null,
+    @ColumnInfo(name = "edition") val edition: String? = null,
 )

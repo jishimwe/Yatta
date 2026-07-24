@@ -4,10 +4,12 @@ import android.net.Uri
 import androidx.compose.ui.unit.IntSize
 import app.cash.turbine.test
 import com.jpishimwe.yatta.R
+import com.jpishimwe.yatta.data.AppSettingsStore
 import com.jpishimwe.yatta.data.ComicSettings
 import com.jpishimwe.yatta.data.ComicSettingsStore
 import com.jpishimwe.yatta.data.LibraryRepository
 import com.jpishimwe.yatta.data.scan.CoverThumbnailExtractor
+import com.jpishimwe.yatta.model.AppSettings
 import com.jpishimwe.yatta.model.Comic
 import com.jpishimwe.yatta.model.ComicWithProgress
 import com.jpishimwe.yatta.model.FitMode
@@ -58,6 +60,7 @@ class ReaderViewModelTest {
     private val dispatcher = UnconfinedTestDispatcher()
     private val factory = mockk<ComicSourceFactory>()
     private val settingsStore = mockk<ComicSettingsStore>(relaxed = true)
+    private val appSettingsStore = mockk<AppSettingsStore>(relaxed = true)
     private val libraryRepository = mockk<LibraryRepository>(relaxed = true)
     private val coverExtractor = mockk<CoverThumbnailExtractor>(relaxed = true)
     private val paletteCache = mockk<CoverPaletteCache>(relaxed = true)
@@ -86,6 +89,8 @@ class ReaderViewModelTest {
             )
         // Default: no saved settings (first open)
         coEvery { settingsStore.load(any()) } returns null
+        // Default: app-wide reading direction default (LTR, matching AppSettings' own default)
+        every { appSettingsStore.settings } returns flowOf(AppSettings())
         // Default: comic not in DB → no neighbours (defensive path)
         coEvery { libraryRepository.getComicByUri(any()) } returns null
     }
@@ -102,6 +107,7 @@ class ReaderViewModelTest {
             thumbnailStore,
             spreadCompositor,
             settingsStore,
+            appSettingsStore,
             libraryRepository,
             coverExtractor,
             paletteCache,
@@ -377,6 +383,45 @@ class ReaderViewModelTest {
                 assertEquals(ReadingMode.Spread, loaded.readingMode)
                 assertEquals(ReadingDirection.Rtl, loaded.direction)
                 assertEquals(FitMode.Height, loaded.fitMode)
+            }
+        }
+
+    @Test
+    fun `open falls back to the app default direction when no comic setting is saved`() =
+        runTest(dispatcher) {
+            every { appSettingsStore.settings } returns
+                flowOf(AppSettings(defaultReadingDirection = ReadingDirection.Rtl))
+            coEvery { factory.open(input) } returns fakeSource(pages = 10)
+            val vm = viewModel()
+
+            vm.uiState.test {
+                assertEquals(ReaderUiState.Loading(), awaitItem())
+                vm.onEvent(ReaderEvent.Open(input))
+                val loaded = assertInstanceOf(ReaderUiState.Loaded::class.java, awaitItem())
+                assertEquals(ReadingDirection.Rtl, loaded.direction)
+            }
+        }
+
+    @Test
+    fun `open prefers a saved comic direction over the app-wide default`() =
+        runTest(dispatcher) {
+            every { appSettingsStore.settings } returns
+                flowOf(AppSettings(defaultReadingDirection = ReadingDirection.Rtl))
+            coEvery { settingsStore.load(any()) } returns
+                ComicSettings(
+                    page = 0,
+                    readingMode = ReadingMode.Single,
+                    direction = ReadingDirection.Ltr,
+                    fitMode = FitMode.Screen,
+                )
+            coEvery { factory.open(input) } returns fakeSource(pages = 10)
+            val vm = viewModel()
+
+            vm.uiState.test {
+                assertEquals(ReaderUiState.Loading(), awaitItem())
+                vm.onEvent(ReaderEvent.Open(input))
+                val loaded = assertInstanceOf(ReaderUiState.Loaded::class.java, awaitItem())
+                assertEquals(ReadingDirection.Ltr, loaded.direction)
             }
         }
 

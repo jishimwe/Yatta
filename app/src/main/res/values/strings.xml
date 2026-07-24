@@ -245,5 +245,18 @@
     <string name="series_sheet_field_author">Author</string>
     <string name="series_sheet_field_artist">Artist</string>
     <string name="series_sheet_load_failed">This series is no longer in your library</string>
+
+    <!-- Settings sheet (polish-19) -->
+    <string name="settings_icon_desc">Settings</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_section_storage">Storage</string>
+    <string name="settings_section_reading">Reading</string>
+    <string name="settings_section_appearance">Appearance</string>
+    <string name="settings_storage_cache_label">Page &amp; cover cache</string>
+    <string name="settings_storage_calculating">Calculating…</string>
+    <string name="settings_storage_clear">Clear</string>
+    <string name="settings_reduce_motion_label">Reduce motion</string>
+    <string name="settings_reduce_motion_on">On · always reduced</string>
+    <string name="settings_reduce_motion_off">Following system</string>
 </resources>
 

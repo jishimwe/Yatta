@@ -574,10 +574,73 @@ A running list of refinements deliberately deferred to a dedicated **polishing p
 
 ---
 
+## 13. Google Play publication & release readiness
+
+*(Analysis 2026-07-24. This is the **public Play Store track** Phase 6 deliberately deferred — "if you later decide to publish … the Play Store track slots in here as added scope." Phase 6 shipped the *personal* signed-release pipeline ([[ship-to-device-design]], [[ci-release-design]]); this section is the gap between that and a confident public 1.0. Nothing here is a code phase yet — it's the launch-readiness checklist.)*
+
+**Verdict: feasible, no architectural blockers — but not yet release-*complete*.** The riskiest-looking trait (a local comic reader that touches MangaDex) is actually low-risk because of *how* it's built. The remaining work is (A) packaging + Play Console paperwork and (B) a short list of "official app" quality blockers. Realistic gap to a confident public launch: ~1–2 focused sessions of engineering plus the platform's own testing runway.
+
+### 13.1 Why the policy risk is low (de-riskers already in place)
+
+- **SAF-only storage** — `ACTION_OPEN_DOCUMENT_TREE` + persisted URI grants (`SafPermissions.kt`), **no** `MANAGE_EXTERNAL_STORAGE` / `READ_EXTERNAL_STORAGE`. The single biggest de-risker: All-Files-Access is the most common comic/file-app rejection and a manual-review trigger. Yatta sidesteps it entirely.
+- **One permission: `INTERNET`** (normal, non-dangerous). No sensitive-permission disclosure forms.
+- **MangaDex is metadata + cover thumbnails only** — search + aggregate, no chapter/page download. This is the sharp line between Yatta and the aggregator apps Google *has* removed (Tachiyomi-style piracy-source downloaders): Yatta reads the user's own files.
+- **No accounts, analytics, or ad SDK** — the data-safety declaration is near-trivial.
+- **No GPL contamination** — RAR4 is pure-Java junrar (no native libunrar); the rest is Apache-2.0/permissive.
+- **`targetSdk 36`** clears Play's target-API bar with headroom.
+
+### 13.2 Packaging & Play Console requirements ⬜
+
+| Item | State | Note |
+|---|---|---|
+| **AAB build** (`bundleRelease`) | ⬜ CI builds a signed APK only | Play requires an App Bundle for new apps; the signing gate already handles `:app:bundleRelease` |
+| **Play App Signing** | ⬜ | Google holds the app signing key; the current release keystore becomes the **upload key** |
+| **Privacy policy URL** | ⬜ none exists | Required (INTERNET + title queries leave the device). Light content: sends chosen titles to MangaDex, fetches covers, no personal data |
+| **Data safety form** | ⬜ | Declare the MangaDex round-trip; no personal/identifier collection |
+| **Content rating (IARC)** | ⬜ | Answer honestly: renders *user-provided local files*, ships no content itself (like a gallery/ebook reader) |
+| **Store listing assets** | 🔶 icon exists | Still need feature graphic, **phone + 7"/10" tablet screenshots**, short/full descriptions |
+| **Developer account** | ⬜ $25 one-time | **If a personal account created post-Nov-2023: 20 opted-in testers running a closed test for 14 continuous days before production access** — the dominant *timeline* gate |
+| **64-bit / native libs** | ✅ effectively | No bundled `.so` from the app (junrar pure-Java; PDF via platform `PdfRenderer`) — confirm the PDF path ships no native decoder |
+
+### 13.3 Pre-launch quality blockers ⬜ (ranked by consequence)
+
+The difference between "works on my Tab S11" and "safe in front of strangers on hardware you've never seen." Most-consequential first:
+
+1. **Crash visibility.** ⬜ No `UncaughtExceptionHandler`, no crash log/reporter. Play exposes untested device diversity; today you'd be blind to every field crash. Fix first — a crash ring-buffer + a viewer row also closes Phase 6's last open bullet (§Phase 6, "crash/ANR visibility").
+2. **Backup/restore, and lossy reinstall.** ⬜ SAF grants + Room DB don't survive a reinstall (or a lost keystore) — "updated the app and my library vanished" is a 1-star generator. At minimum handle it gracefully; ideally ship the [[library-power-plan]] backup slice.
+3. **Settings screen.** ⬜ `ui/settings/` still doesn't exist (already a §12 backlog item). An official app with zero settings reads as unfinished, and it's the home for the next two items + reading defaults + theme + Manage Libraries.
+4. **Open-source license/attribution screen.** ⬜ Bundles junrar, Commons Compress, Coil, telephoto, Haze, Retrofit/OkHttp, and vendored Phosphor icons — attribution is expected/advisable, and belongs in that settings screen.
+5. **Signed + shrunk device pass.** ⬜ The R8 keep rules for the LZMA2-CB7 and in-app-convert paths are only *compile-time* verified — a shrunk-build crash on a real CB7 is exactly what slips through. Also: **no baseline profile appears committed** (no `baselineProfiles/` in the tree), so a "fidelity/speed" product currently ships slower first-run/scroll than it should. Run the full format matrix (CBZ/CBR/CB7/CBT/folder/PDF) on a signed build and commit the profile — see [[ship-to-device-design]]'s "Remaining manual steps."
+6. **The fresh unverified-UI wave.** ⬜ The 2026-07-18 device day cleared the big debt, but everything since (modal grammar, comic-sheet actions, sheet-action-language rollout, live-glass-motion) is flagged *not device-verified*, with an open **tablet close-affordance bug** on the action sheets. One device pass burns it down; don't let waves re-accumulate.
+
+Non-blocking but bar-lowering: no visual-regression tests (Roborazzi) for a ~4k-line design system whose value *is* visual (§10 already calls for these); single locale (English); instrumented/migration tests are ~4 schema-hops stale with no GMD in CI.
+
+### 13.4 Market positioning at launch
+
+The strongest part of the story, unchanged from the §2 thesis: **local + beautiful + tablet-first on Android is an open lane** — nobody combines all three.
+
+- **Yatta already owns a column nobody else has:** subsampled fidelity + modern tablet design + *lossless `ComicInfo.xml` write-back with per-field locks* (alone in the field).
+- **But the power-user rows are empty** — and that's where the Android competition is strong: page filters (5b, the headline differentiator bet, still untouched), per-series reader settings (5c/5d), backup/restore, app lock/incognito, volume-key paging, bookmarks. On a feature-checklist basis a power user finds Yatta *beautiful but thin* today.
+- **Positioning:** launch as *"the most beautiful local comic reader for your tablet"* — lean into fidelity, design, and metadata integrity. Do **not** market it as the most *powerful* reader; the first reviews will ask for filters/backup/per-series settings, and that's the honest 1.1–1.3 roadmap.
+- **Monetization is undecided** — no ads, IAP, or paid tier anywhere. Fine for a reputation/portfolio v1; a decision to make before any commercial framing.
+- **Trust-as-a-feature** (§2's ComicRack lesson): the CI/release/docs discipline is a genuine differentiator in a graveyard category — keep the cadence visible.
+
+### 13.5 Recommended launch sequencing
+
+Don't hold for feature-completeness (a moving target); hold for the 13.3 blockers, and use the platform's own testing gate as the runway:
+
+1. **Now → closed test.** Ship to the 20-tester/14-day closed track as-is — it's good enough to put in front of testers, and it starts the production-access clock.
+2. **During that window, burn down 13.3:** crash handler + log viewer → settings skeleton (carries theme / reading defaults / Manage Libraries / **licenses**) → backup-or-graceful-reinstall → one device day (signed+shrunk format matrix, commit the baseline profile, clear the 07-19 → 07-24 UI wave + the tablet close-affordance bug). Run the 13.2 packaging/paperwork in parallel.
+3. **Then promote to production** as the "beautiful local reader" 1.0, with 5b page-filters signposted as the flagship 1.1.
+
+**Bottom line:** release-*quality* in its niche now; release-*complete* as an official public app once crash visibility, a settings/licenses surface, backup resilience, and a signed-build device pass are done — ~1–2 focused sessions, not a phase.
+
+---
+
 ### Open choices for you to lock in
 - ~~**Now-reading hero treatment** (Phase 3.5): cinematic zoomed-cover with passive parallax and *no* title (recommended — see [[design-language-plan]]) vs. keeping a titled card. Locking this also decides whether the series-detail header adopts the same cinematic, title-off-the-art pattern.~~ ✅ **Resolved (Phase 3.5):** shipped the cinematic, title-off-the-art treatment — `HeroCarousel` on home and the matching `HeroBackdrop` on series detail. See [[library-redesign-design]].
 - **Scope of v1**: pure-local reader at Phase 6 (recommended) vs. pulling Phase 7 connectivity (OPDS/Kavita/Komga) into the first usable build.
 - **S Pen**: include the optional annotation/region-select feature in Phase 5, or skip it for a leaner v1.
 - **Brand & name**: "Folio" is a placeholder; identity work can run in parallel with Phase 0 (only matters if you ever publish — irrelevant for a personal install).
 
-*(Engineering recommendations above are defaults; these can shift without changing the backbone. Business model / Play Store strategy only re-enter the picture if you later decide to publish beyond your own device.)*
+*(Engineering recommendations above are defaults; these can shift without changing the backbone. Business model / Play Store strategy are worked through in §13 — the public-Play track that re-enters once you decide to publish beyond your own device.)*

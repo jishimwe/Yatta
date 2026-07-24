@@ -4,6 +4,8 @@ object ComicDisplayName {
     fun label(
         comic: Comic,
         seriesName: String?,
+        originalLanguage: String? = null,
+        readingDirection: ReadingDirection? = null,
     ): String {
         val rawTitle = comic.title
         val cleanedTitle = if (rawTitle != null) stripExtension(rawTitle) else null
@@ -13,15 +15,38 @@ object ComicDisplayName {
             return cleanedTitle
         }
 
-        val issueNum = comic.issueNumber
-        if (sName != null && issueNum != null) {
-            val formattedIssue = formatIssueNumber(issueNum)
-            return "$sName — Vol. $formattedIssue"
+        val parsed =
+            ParsedComicName(
+                series = sName ?: "",
+                number = comic.issueNumber,
+                numberKind = comic.numberKind ?: NumberKind.Unknown,
+                year = comic.year,
+                edition = comic.edition,
+            )
+
+        val medium =
+            MediumDetector.detect(
+                originalLanguage = originalLanguage,
+                readingDirection = readingDirection,
+                parsedName = parsed,
+            )
+
+        if (sName != null && comic.issueNumber != null) {
+            val formattedUnit =
+                ComicNameFormatter
+                    .canonical(
+                        parsed.copy(series = ""),
+                        medium,
+                    ).trim()
+            return "$sName — $formattedUnit"
         }
 
-        return sName ?: cleanedTitle ?: (issueNum?.let { "Vol. ${formatIssueNumber(it)}" })
+        val canonical = ComicNameFormatter.canonical(parsed, medium)
+        return sName ?: cleanedTitle ?: (if (canonical.isNotBlank()) canonical else null)
             ?: "Issue ?"
     }
+
+    fun formatIssueNumber(issueNum: Float): String = ComicNameFormatter.formatNumber(issueNum, 2)
 
     private fun stripExtension(title: String): String {
         val dotIndex = title.lastIndexOf('.')
@@ -39,10 +64,8 @@ object ComicDisplayName {
         title: String,
         seriesName: String?,
     ): Boolean {
-        // Strip common filename extensions
         var cleaned = stripExtension(title).trim()
 
-        // Strip any parentheses and brackets
         cleaned = cleaned.replace(Regex("""\([^\)]*\)"""), " ")
         cleaned = cleaned.replace(Regex("""\[[^\]]*\]"""), " ")
 
@@ -56,10 +79,8 @@ object ComicDisplayName {
             }
         }
 
-        // Remove common symbols / punctuation
         cleaned = cleaned.replace(Regex("""[-–—,_:.#\(\)\[\]/\\#]"""), " ")
 
-        // Remove common volume keywords (word boundary or space-delimited to avoid matching parts of words)
         val keywords =
             listOf("volume", "vol", "tome", "chapter", "ch", "issue", "book", "part", "v")
         var temp = cleaned.lowercase()
@@ -73,49 +94,5 @@ object ComicDisplayName {
         val remainingNoWhitespace = temp.replace(Regex("\\s+"), "")
         return remainingNoWhitespace.isEmpty() ||
             remainingNoWhitespace.matches(Regex("""\d+(?:\.\d+)?"""))
-    }
-
-    fun formatIssueNumber(issueNum: Float): String {
-        val intPart = issueNum.toInt()
-        val fracPart = issueNum - intPart
-        val intStr =
-            if (intPart >= 0) {
-                intPart.toString().padStart(2, '0')
-            } else {
-                "-" + (-intPart).toString().padStart(2, '0')
-            }
-        if (fracPart == 0f) {
-            return intStr
-        }
-        val s = issueNum.toString()
-        val cleanS =
-            if (s.contains('.')) {
-                var temp = s
-                while (temp.endsWith('0')) {
-                    temp = temp.dropLast(1)
-                }
-                if (temp.endsWith('.')) temp.dropLast(1) else temp
-            } else {
-                s
-            }
-
-        val dotIndex = cleanS.indexOf('.')
-        if (dotIndex == -1) {
-            val parsedIntPart = cleanS.toInt()
-            return if (parsedIntPart >= 0) {
-                parsedIntPart.toString().padStart(2, '0')
-            } else {
-                "-" + (-parsedIntPart).toString().padStart(2, '0')
-            }
-        }
-        val parsedIntPart = cleanS.substring(0, dotIndex).toInt()
-        val parsedFracPart = cleanS.substring(dotIndex)
-        val parsedIntStr =
-            if (parsedIntPart >= 0) {
-                parsedIntPart.toString().padStart(2, '0')
-            } else {
-                "-" + (-parsedIntPart).toString().padStart(2, '0')
-            }
-        return parsedIntStr + parsedFracPart
     }
 }

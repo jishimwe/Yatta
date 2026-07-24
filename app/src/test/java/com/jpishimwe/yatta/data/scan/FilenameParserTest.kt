@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
 class FilenameParserTest {
-    private val parser = FilenameParser()
+    private val parser = FilenameParser(ComicNameParser())
 
     private fun parse(filename: String) = parser.parse(filename)
 

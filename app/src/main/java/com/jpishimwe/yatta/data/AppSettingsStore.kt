@@ -1,0 +1,72 @@
+package com.jpishimwe.yatta.data
+
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.stringPreferencesKey
+import com.jpishimwe.yatta.model.AppSettings
+import com.jpishimwe.yatta.model.ReadingDirection
+import com.jpishimwe.yatta.model.TitleLanguage
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import java.io.IOException
+import javax.inject.Inject
+import javax.inject.Singleton
+
+private val KEY_DEFAULT_READING_DIRECTION = stringPreferencesKey("default_reading_direction")
+private val KEY_REDUCE_MOTION = booleanPreferencesKey("reduce_motion")
+private val KEY_TITLE_LANGUAGE = stringPreferencesKey("title_language")
+private val KEY_SERIES_RENORMALIZED = booleanPreferencesKey("series_renormalized")
+
+/**
+ * App-wide preferences (Preferences DataStore, `app_settings`) — distinct from
+ * [ComicSettingsStore], which is per-comic reading state.
+ */
+@Singleton
+class AppSettingsStore
+    @Inject
+    constructor(
+        private val dataStore: DataStore<Preferences>,
+    ) {
+        val settings: Flow<AppSettings> =
+            dataStore.data
+                .catch { error ->
+                    if (error is IOException) emit(emptyPreferences()) else throw error
+                }.map { prefs ->
+                    AppSettings(
+                        defaultReadingDirection =
+                            prefs[KEY_DEFAULT_READING_DIRECTION]
+                                ?.let { runCatching { ReadingDirection.valueOf(it) }.getOrNull() }
+                                ?: ReadingDirection.Ltr,
+                        reduceMotion = prefs[KEY_REDUCE_MOTION] ?: false,
+                        titleLanguage =
+                            prefs[KEY_TITLE_LANGUAGE]
+                                ?.let { runCatching { TitleLanguage.valueOf(it) }.getOrNull() }
+                                ?: TitleLanguage.English,
+                        seriesRenormalized = prefs[KEY_SERIES_RENORMALIZED] ?: false,
+                    )
+                }
+
+        suspend fun setDefaultReadingDirection(direction: ReadingDirection) {
+            dataStore.edit { it[KEY_DEFAULT_READING_DIRECTION] = direction.name }
+        }
+
+        suspend fun setReduceMotion(enabled: Boolean) {
+            dataStore.edit { it[KEY_REDUCE_MOTION] = enabled }
+        }
+
+        suspend fun setTitleLanguage(language: TitleLanguage) {
+            dataStore.edit { it[KEY_TITLE_LANGUAGE] = language.name }
+        }
+
+        suspend fun setSeriesRenormalized(renormalized: Boolean) {
+            dataStore.edit { it[KEY_SERIES_RENORMALIZED] = renormalized }
+        }
+
+        suspend fun isSeriesRenormalized(): Boolean =
+            dataStore.data.map { it[KEY_SERIES_RENORMALIZED] ?: false }.first()
+    }

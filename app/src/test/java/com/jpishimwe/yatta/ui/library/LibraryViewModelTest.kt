@@ -67,8 +67,11 @@ class LibraryViewModelTest {
         Dispatchers.resetMain()
     }
 
+    private val seriesRenormalizer =
+        mockk<com.jpishimwe.yatta.data.SeriesRenormalizer>(relaxed = true)
+
     private fun viewModel() =
-        LibraryViewModel(libraryRepository, scanRepository, CoverPaletteCache())
+        LibraryViewModel(libraryRepository, scanRepository, seriesRenormalizer, CoverPaletteCache())
 
     /**
      * With UnconfinedTestDispatcher, WhileSubscribed upstream runs synchronously when turbine

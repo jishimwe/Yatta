@@ -20,20 +20,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.ui.designsystem.FloatingGlassPanel
+import com.jpishimwe.yatta.ui.designsystem.GlassMutedColor
 import com.jpishimwe.yatta.ui.designsystem.Spacing
 import com.jpishimwe.yatta.ui.designsystem.YattaPrimaryButton
 import dev.chrisbanes.haze.HazeState
 
 /**
  * Match mode's control surface, floating over the covers it is about.
- *
- * Glass rather than the container material, and correctly so: [[unified-controls-plan]]'s rule is
- * that glass is chrome *over live art*, which is exactly what this is — the grid of covers being
- * matched is right behind it. (The search sheet next door is container, because a modal over a scrim
- * is the other half of that same rule.)
- *
- * Replaces `MetadataMatchReviewContent`'s full-screen list: everything here is what the grid behind
- * it cannot say for itself — the total, the batch decision, and the commit.
  */
 @Composable
 fun MatchModeBar(
@@ -92,6 +85,15 @@ private fun MatchModeControls(
         )
     }
 
+    if (!review.isCountSane && review.providerCount > 0) {
+        Text(
+            text =
+                "Volume mismatch: local ${review.localCount} vs provider ${review.providerCount}",
+            style = MaterialTheme.typography.bodySmall,
+            color = GlassMutedColor,
+        )
+    }
+
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -127,8 +129,6 @@ private fun MatchModeControls(
                     ),
                 style = MaterialTheme.typography.bodyMedium,
             )
-            // Unmatched only matters when volume data is actually being written: with series-info
-            // only, every issue gets the same series fields whether or not it found a volume.
             if (review.unmatchedCount > 0 && !review.seriesOnly) {
                 Text(
                     text =

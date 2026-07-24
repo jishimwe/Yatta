@@ -1,6 +1,7 @@
 package com.jpishimwe.yatta.ui.metadata
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -18,11 +20,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.jpishimwe.yatta.data.metadata.match.ConfidenceBucket
+import com.jpishimwe.yatta.data.metadata.match.ScoredResult
 import com.jpishimwe.yatta.model.SeriesMetadata
 import com.jpishimwe.yatta.ui.designsystem.GlassBorderColor
 import com.jpishimwe.yatta.ui.designsystem.GlassContentColor
@@ -32,21 +37,34 @@ import com.jpishimwe.yatta.ui.designsystem.YattaIcons
 import com.jpishimwe.yatta.ui.designsystem.YattaShapes
 
 /**
- * A search-result row: MangaDex cover thumbnail (loaded over the network via Coil's
- * `coil-network-okhttp` fetcher) plus title/year/author/status/demographic and a summary snippet —
- * enough to disambiguate same-named series before committing to a match.
+ * A search-result row with optional confidence score badge and "Best match" preselection chip.
  */
 @Composable
 fun MetadataSearchResultCard(
     result: SeriesMetadata,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    scoredResult: ScoredResult? = null,
+    isPreselected: Boolean = false,
 ) {
+    val borderModifier =
+        if (isPreselected) {
+            Modifier.border(
+                width = 2.dp,
+                color = MaterialTheme.colorScheme.primary,
+                shape = YattaShapes.cover,
+            )
+        } else {
+            Modifier
+        }
+
     Row(
         modifier =
             modifier
                 .fillMaxWidth()
                 .clip(YattaShapes.cover)
+                .then(borderModifier)
+                .padding(if (isPreselected) Spacing.xs else 0.dp)
                 .clickable(onClick = onClick),
         horizontalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
@@ -77,13 +95,59 @@ fun MetadataSearchResultCard(
         }
 
         Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = result.title,
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = GlassContentColor,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+            ) {
+                Text(
+                    text = result.title,
+                    style =
+                        MaterialTheme.typography.titleMedium.copy(
+                            fontWeight = FontWeight.SemiBold,
+                        ),
+                    color = GlassContentColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+
+                if (isPreselected) {
+                    Text(
+                        text = "Best match",
+                        style =
+                            MaterialTheme.typography.labelSmall.copy(
+                                fontWeight = FontWeight.Bold,
+                            ),
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        modifier =
+                            Modifier
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(MaterialTheme.colorScheme.primary)
+                                .padding(horizontal = 6.dp, vertical = 2.dp),
+                    )
+                }
+
+                if (scoredResult != null) {
+                    val (badgeBg, badgeText) =
+                        when (scoredResult.confidence) {
+                            ConfidenceBucket.High -> Color(0x334CAF50) to Color(0xFF81C784)
+                            ConfidenceBucket.Medium -> Color(0x33FFC107) to Color(0xFFFFD54F)
+                            ConfidenceBucket.Low -> Color(0x339E9E9E) to Color(0xFFB0BEC5)
+                        }
+
+                    Text(
+                        text = "${(scoredResult.score * 100).toInt()}%",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = badgeText,
+                        modifier =
+                            Modifier
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(badgeBg)
+                                .padding(horizontal = 6.dp, vertical = 2.dp),
+                    )
+                }
+            }
+
             Text(
                 text = metadataResultSubtitle(result),
                 style = MaterialTheme.typography.bodySmall,
@@ -107,8 +171,6 @@ private fun metadataResultSubtitle(result: SeriesMetadata): String =
     listOfNotNull(result.year?.toString(), result.author, result.status, result.demographic)
         .joinToString(" · ")
 
-/** [MetadataSearchResultCard]-shaped placeholder for the search's loading state (task 25,
- * polish-18) — replaces the bare spinner [[design-language-plan]] §6 retired. */
 @Composable
 fun MetadataSearchResultSkeleton(modifier: Modifier = Modifier) {
     Row(

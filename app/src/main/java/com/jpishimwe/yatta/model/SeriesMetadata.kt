@@ -22,4 +22,6 @@ data class SeriesMetadata(
     val summary: String?,
     val genres: List<String> = emptyList(),
     val readingDirection: ReadingDirection? = null,
+    val titles: TitleSet? = null,
+    val originalLanguage: String? = null,
 )

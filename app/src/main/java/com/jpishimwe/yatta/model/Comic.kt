@@ -12,4 +12,7 @@ data class Comic(
     val seriesName: String?,
     val issueNumber: Float?,
     val addedAt: Long,
+    val numberKind: NumberKind? = null,
+    val year: Int? = null,
+    val edition: String? = null,
 )

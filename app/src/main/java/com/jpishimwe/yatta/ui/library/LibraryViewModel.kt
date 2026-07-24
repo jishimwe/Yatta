@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jpishimwe.yatta.data.LibraryRepository
 import com.jpishimwe.yatta.data.ScanRepository
+import com.jpishimwe.yatta.data.SeriesRenormalizer
 import com.jpishimwe.yatta.model.ComicWithProgress
 import com.jpishimwe.yatta.model.Library
 import com.jpishimwe.yatta.model.LibraryStats
@@ -45,9 +46,7 @@ sealed interface LibraryUiState {
     ) : LibraryUiState
 }
 
-/** Combines one [ScanState] per root into a single banner: running if any root is scanning, done/
- * total summed across roots, and the first non-null error (roots scan independently, so at most
- * one is likely to be showing at once in practice). */
+/** Combines one [ScanState] per root into a single banner. */
 fun aggregateScanState(states: List<ScanState>): ScanState =
     ScanState(
         running = states.any { it.running },
@@ -63,6 +62,7 @@ class LibraryViewModel
     constructor(
         private val libraryRepository: LibraryRepository,
         private val scanRepository: ScanRepository,
+        private val seriesRenormalizer: SeriesRenormalizer,
         val paletteCache: CoverPaletteCache,
     ) : ViewModel() {
         private val searchQuery = MutableStateFlow("")
@@ -70,15 +70,18 @@ class LibraryViewModel
         private val _openComic = MutableSharedFlow<ComicWithProgress>(extraBufferCapacity = 1)
         val openComic: SharedFlow<ComicWithProgress> = _openComic.asSharedFlow()
 
+        init {
+            viewModelScope.launch {
+                seriesRenormalizer.renormalizeIfNeeded()
+            }
+        }
+
         val uiState: StateFlow<LibraryUiState> =
             libraryRepository
                 .getLibraries()
                 .flatMapLatest { libraries ->
                     if (libraries.isEmpty()) return@flatMapLatest flowOf(LibraryUiState.Empty)
 
-                    // Broken out with an explicit type: nesting this combine(...) inline in the
-                    // 5-argument combine below defeats Kotlin's inference (the compiler can't
-                    // solve the outer call's T5 and this call's own R simultaneously).
                     val libraryStatsFlow: Flow<Map<Long, LibraryStats>> =
                         combine(
                             libraries.map { lib ->
@@ -138,8 +141,6 @@ class LibraryViewModel
             }
         }
 
-        /** Per-root rescan from the Manage Libraries sheet (task 22, polish-18) — [onStartScan]
-         * rescans every root; this is the same call scoped to one. */
         fun rescanLibrary(library: Library) {
             viewModelScope.launch { scanRepository.startScan(library.id, library.rootUri) }
         }

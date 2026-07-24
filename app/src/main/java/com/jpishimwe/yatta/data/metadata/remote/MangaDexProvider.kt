@@ -4,26 +4,30 @@ import com.jpishimwe.yatta.data.metadata.MetadataProvider
 import com.jpishimwe.yatta.data.metadata.remote.dto.MangaAttributesDto
 import com.jpishimwe.yatta.data.metadata.remote.dto.MangaDto
 import com.jpishimwe.yatta.model.AggregateVolume
+import com.jpishimwe.yatta.model.LocalizedTitle
 import com.jpishimwe.yatta.model.ReadingDirection
 import com.jpishimwe.yatta.model.SeriesAggregate
 import com.jpishimwe.yatta.model.SeriesMetadata
+import com.jpishimwe.yatta.model.TitleLanguage
+import com.jpishimwe.yatta.model.TitleSet
 import javax.inject.Inject
 import javax.inject.Singleton
 
 private const val TAG_GROUP_GENRE = "genre"
 
-/**
- * Picks the title a user is most likely to recognize. MangaDex's canonical `title` is the
- * original-language romanization (e.g. "Shingeki no Kyojin"); the English title ("Attack on Titan")
- * usually lives in `altTitles`. Prefer an explicit English title, then the canonical romanization,
- * then anything at all — so results are identifiable instead of showing romaji or foreign script.
- */
-private fun MangaAttributesDto.bestDisplayTitle(): String =
-    title["en"]
-        ?: altTitles.firstNotNullOfOrNull { it["en"] }
-        ?: title["ja-ro"]
-        ?: title.values.firstOrNull()
-        ?: ""
+private fun MangaAttributesDto.toTitleSet(): TitleSet {
+    val canonical = title.values.firstOrNull() ?: ""
+    val allTitles = mutableListOf<LocalizedTitle>()
+    title.forEach { (lang, value) ->
+        allTitles.add(LocalizedTitle(lang, value))
+    }
+    altTitles.forEach { altMap ->
+        altMap.forEach { (lang, value) ->
+            allTitles.add(LocalizedTitle(lang, value))
+        }
+    }
+    return TitleSet(canonical = canonical, all = allTitles)
+}
 
 /** Built client-side from the `cover_art` relationship — MangaDex serves no absolute cover URL. */
 fun mangaDexCoverUrl(
@@ -54,6 +58,7 @@ class MangaDexProvider
                             AggregateVolume(
                                 volume = v.volume,
                                 chapterCount = v.chapters.size.takeIf { it > 0 } ?: v.count,
+                                chapterNumbers = v.chapters.keys.toList(),
                             )
                         },
                 )
@@ -69,9 +74,15 @@ class MangaDexProvider
                 attributes.tags
                     .filter { it.attributes.group == TAG_GROUP_GENRE }
                     .mapNotNull { it.attributes.name["en"] }
+            val titleSet = attributes.toTitleSet()
+            val resolvedTitle =
+                titleSet.preferred(
+                    TitleLanguage.English,
+                    attributes.originalLanguage,
+                )
             return SeriesMetadata(
                 id = id,
-                title = attributes.bestDisplayTitle(),
+                title = resolvedTitle,
                 coverUrl = coverUrl,
                 year = attributes.year,
                 author = author,
@@ -81,16 +92,14 @@ class MangaDexProvider
                 summary =
                     attributes.description["en"] ?: attributes.description.values.firstOrNull(),
                 genres = genres,
-                // MangaDex has no explicit reading-direction field; Japanese-original manga is RTL,
-                // everything else (manhwa/manhua, usually LTR or vertical) defaults to LTR.
                 readingDirection =
-                    if (attributes.originalLanguage ==
-                        "ja"
-                    ) {
+                    if (attributes.originalLanguage == "ja") {
                         ReadingDirection.Rtl
                     } else {
                         ReadingDirection.Ltr
                     },
+                titles = titleSet,
+                originalLanguage = attributes.originalLanguage,
             )
         }
     }

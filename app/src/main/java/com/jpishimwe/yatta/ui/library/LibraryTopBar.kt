@@ -46,8 +46,8 @@ import com.jpishimwe.yatta.ui.designsystem.requireGlassModalController
 /**
  * The library's top chrome. Two mutually-exclusive states share one [AnimatedContent] slot so they
  * cross-fade through the app's [Motion.effects] curve instead of hard-cutting:
- * - **resting** — a labelled glass search pill plus manage/rescan glass circles and the accent Add
- *   FAB (the one primary action stays accent; glass is for neutral chrome);
+ * - **resting** — a labelled glass search pill plus manage/rescan/settings glass circles and the
+ *   accent Add FAB (the one primary action stays accent; glass is for neutral chrome);
  * - **active** — a full-width [FloatingGlassSearchField] with live match count and a clear (×).
  *
  * State (`searchActive`, the query) is owned by the caller; this stays state-light apart from the
@@ -66,6 +66,7 @@ fun LibraryTopBar(
     onRescan: () -> Unit,
     onAddLibraryRoot: () -> Unit,
     onManageLibraries: ((ModalAnchor?) -> Unit)?,
+    onOpenSettings: (ModalAnchor?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val focusRequester = remember { FocusRequester() }
@@ -113,6 +114,7 @@ fun LibraryTopBar(
                 onManageLibraries = onManageLibraries,
                 onRescan = onRescan,
                 onAddLibraryRoot = onAddLibraryRoot,
+                onOpenSettings = onOpenSettings,
             )
         }
     }
@@ -125,10 +127,12 @@ private fun RestingCluster(
     onManageLibraries: ((ModalAnchor?) -> Unit)?,
     onRescan: () -> Unit,
     onAddLibraryRoot: () -> Unit,
+    onOpenSettings: (ModalAnchor?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val modalController = requireGlassModalController()
     val manageLibrariesAnchorKey = "manage-libraries-button"
+    val settingsAnchorKey = "settings-button"
 
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -165,6 +169,16 @@ private fun RestingCluster(
             Icon(
                 imageVector = YattaIcons.Refresh,
                 contentDescription = stringResource(R.string.library_rescan_desc),
+                modifier = Modifier.size(20.dp),
+            )
+        }
+        FloatingGlassCircle(
+            onClick = { onOpenSettings(modalController.anchorFor(settingsAnchorKey)) },
+            modifier = Modifier.modalAnchor(settingsAnchorKey),
+        ) {
+            Icon(
+                imageVector = YattaIcons.Gear,
+                contentDescription = stringResource(R.string.settings_icon_desc),
                 modifier = Modifier.size(20.dp),
             )
         }

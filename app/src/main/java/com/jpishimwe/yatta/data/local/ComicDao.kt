@@ -20,6 +20,9 @@ data class ComicWithProgressData(
     @ColumnInfo(name = "title") val title: String?,
     @ColumnInfo(name = "series_name") val seriesName: String?,
     @ColumnInfo(name = "issue_number") val issueNumber: Float?,
+    @ColumnInfo(name = "number_kind") val numberKind: String? = null,
+    @ColumnInfo(name = "year") val year: Int? = null,
+    @ColumnInfo(name = "edition") val edition: String? = null,
     @ColumnInfo(name = "added_at") val addedAt: Long,
     @ColumnInfo(name = "rp_page") val progressPage: Int?,
     @ColumnInfo(name = "rp_mode") val progressMode: String?,
@@ -90,7 +93,8 @@ interface ComicDao {
     @Query(
         """
         SELECT c.id, c.series_id, c.file_uri, c.comic_hash, c.format, c.page_count,
-               c.cover_thumb_path, c.title, c.series_name, c.issue_number, c.added_at,
+               c.cover_thumb_path, c.title, c.series_name, c.issue_number,
+               c.number_kind, c.year, c.edition, c.added_at,
                rp.page AS rp_page, rp.reading_mode AS rp_mode, rp.direction AS rp_dir,
                rp.fit_mode AS rp_fit, rp.completed AS rp_completed, rp.last_read_at AS rp_last_read
         FROM comics c
@@ -104,7 +108,8 @@ interface ComicDao {
     @Query(
         """
         SELECT c.id, c.series_id, c.file_uri, c.comic_hash, c.format, c.page_count,
-               c.cover_thumb_path, c.title, c.series_name, c.issue_number, c.added_at,
+               c.cover_thumb_path, c.title, c.series_name, c.issue_number,
+               c.number_kind, c.year, c.edition, c.added_at,
                rp.page AS rp_page, rp.reading_mode AS rp_mode, rp.direction AS rp_dir,
                rp.fit_mode AS rp_fit, rp.completed AS rp_completed, rp.last_read_at AS rp_last_read
         FROM comics c
@@ -134,6 +139,9 @@ interface ComicDao {
     @Query("SELECT id, locked_fields FROM comics WHERE series_id = :seriesId")
     suspend fun getLockedFieldsForSeries(seriesId: Long): List<ComicLockedFieldsRow>
 
+    @Query("SELECT COUNT(*) FROM comics WHERE series_id = :seriesId")
+    suspend fun countForSeries(seriesId: Long): Int
+
     @Query("SELECT * FROM comics WHERE series_id = :seriesId ORDER BY issue_number ASC, title ASC")
     fun getComicsForSeries(seriesId: Long): Flow<List<ComicEntity>>
 
@@ -151,7 +159,8 @@ interface ComicDao {
     @Query(
         """
         SELECT c.id, c.series_id, c.file_uri, c.comic_hash, c.format, c.page_count,
-               c.cover_thumb_path, c.title, c.series_name, c.issue_number, c.added_at,
+               c.cover_thumb_path, c.title, c.series_name, c.issue_number,
+               c.number_kind, c.year, c.edition, c.added_at,
                rp.page AS rp_page, rp.reading_mode AS rp_mode, rp.direction AS rp_dir,
                rp.fit_mode AS rp_fit, rp.completed AS rp_completed, rp.last_read_at AS rp_last_read
         FROM comics c
@@ -165,7 +174,8 @@ interface ComicDao {
     @Query(
         """
         SELECT c.id, c.series_id, c.file_uri, c.comic_hash, c.format, c.page_count,
-               c.cover_thumb_path, c.title, c.series_name, c.issue_number, c.added_at,
+               c.cover_thumb_path, c.title, c.series_name, c.issue_number,
+               c.number_kind, c.year, c.edition, c.added_at,
                rp.page AS rp_page, rp.reading_mode AS rp_mode, rp.direction AS rp_dir,
                rp.fit_mode AS rp_fit, rp.completed AS rp_completed, rp.last_read_at AS rp_last_read
         FROM comics c

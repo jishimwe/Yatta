@@ -45,6 +45,12 @@ interface SeriesDao {
     @Query("SELECT * FROM series WHERE id = :id LIMIT 1")
     suspend fun getById(id: Long): SeriesEntity?
 
+    @Query("SELECT * FROM series")
+    suspend fun getAll(): List<SeriesEntity>
+
+    @Query("DELETE FROM series WHERE id = :id")
+    suspend fun deleteById(id: Long)
+
     @Query(
         """
         SELECT s.id, s.library_id, s.name, s.name_key, s.reading_direction, s.cover_comic_id,

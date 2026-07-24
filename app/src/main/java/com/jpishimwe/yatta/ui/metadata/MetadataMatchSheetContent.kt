@@ -183,8 +183,12 @@ private fun MetadataSearchBody(
                     modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
                 ) {
                     items(state.results, key = { it.id }) { result ->
+                        val scored = state.scoredResults.firstOrNull { it.metadata.id == result.id }
+                        val isPreselected = state.preselectedId == result.id
                         MetadataSearchResultCard(
                             result = result,
+                            scoredResult = scored,
+                            isPreselected = isPreselected,
                             onClick = { onEvent(MetadataMatchEvent.ResultSelected(result)) },
                         )
                     }

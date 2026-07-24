@@ -10,6 +10,7 @@ import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.data.LibraryRepository
+import com.jpishimwe.yatta.data.metadata.TextNormalizer
 import com.jpishimwe.yatta.di.IoDispatcher
 import com.jpishimwe.yatta.model.ComicMetadata
 import com.jpishimwe.yatta.reader.ComicInput
@@ -40,7 +41,8 @@ class LibraryScanWorker
         private val comicSourceFactory: ComicSourceFactory,
         private val coverExtractor: CoverThumbnailExtractor,
         private val filenameParser: FilenameParser,
-        @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
+        private val comicNameParser: ComicNameParser,
+        @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     ) : CoroutineWorker(context, params) {
         companion object {
             const val KEY_LIBRARY_ID = "library_id"
@@ -58,6 +60,9 @@ class LibraryScanWorker
             val seriesName: String,
             val issueNumber: Float?,
             val format: String,
+            val numberKind: String? = null,
+            val year: Int? = null,
+            val edition: String? = null,
         )
 
         override suspend fun doWork(): Result =
@@ -114,8 +119,8 @@ class LibraryScanWorker
                 )
 
                 // ── Phase 3: group → upsert series → upsert comics ───────────────────
-                // Key: trimmed-lowercase series name
-                val groups = scanned.groupBy { it.seriesName.trim().lowercase() }
+                // Key: folded series name
+                val groups = scanned.groupBy { TextNormalizer.fold(it.seriesName) }
                 // (seriesId → list of (comicId, ScannedComic)) for cover extraction
                 val comicsBySeriesId = mutableMapOf<Long, MutableList<Pair<Long, ScannedComic>>>()
 
@@ -144,6 +149,9 @@ class LibraryScanWorker
                                     seriesName = info.seriesName,
                                     issueNumber = info.issueNumber,
                                     contentSignature = info.candidate.contentSignature,
+                                    numberKind = info.numberKind,
+                                    year = info.year,
+                                    edition = info.edition,
                                 )
                             }.getOrElse { e ->
                                 Log.w(
@@ -221,6 +229,9 @@ class LibraryScanWorker
                     seriesName = sName,
                     issueNumber = existing.issueNumber,
                     format = existing.format,
+                    numberKind = existing.numberKind?.name,
+                    year = existing.year,
+                    edition = existing.edition,
                 )
             }
 
@@ -239,9 +250,9 @@ class LibraryScanWorker
             val metadata: ComicMetadata? = runCatching { source.metadata() }.getOrNull()
             runCatching { source.close() }
 
-            val (parsedSeries, parsedIssue) = filenameParser.parse(displayName)
-            val seriesName = metadata?.series?.takeIf { it.isNotBlank() } ?: parsedSeries
-            val issueNumber = metadata?.issueNumber ?: parsedIssue
+            val parsedName = comicNameParser.parse(displayName)
+            val seriesName = metadata?.series?.takeIf { it.isNotBlank() } ?: parsedName.series
+            val issueNumber = metadata?.issueNumber ?: parsedName.number
 
             return ScannedComic(
                 candidate = candidate,
@@ -251,6 +262,9 @@ class LibraryScanWorker
                 seriesName = seriesName,
                 issueNumber = issueNumber,
                 format = formatOf(displayName, candidate.isFolder),
+                numberKind = parsedName.numberKind.name,
+                year = parsedName.year,
+                edition = parsedName.edition,
             )
         }
 
@@ -317,7 +331,6 @@ class LibraryScanWorker
                     it.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
                 val mimeCol =
                     it.getColumnIndex(DocumentsContract.Document.COLUMN_MIME_TYPE)
-                // COLUMN_SIZE is optional — some providers omit it; fall back to 0.
                 val sizeCol =
                     it.getColumnIndex(DocumentsContract.Document.COLUMN_SIZE)
                 if (idCol < 0 || nameCol < 0 || mimeCol < 0) {

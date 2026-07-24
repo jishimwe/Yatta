@@ -9,6 +9,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /** Captured (trimmed) real MangaDex response shapes — see Approach §1 of the metadata-fetch plan. */
@@ -162,8 +163,10 @@ class MangaDexProviderTest {
             assertEquals(2, aggregate.volumes.size)
             val volumeOne = aggregate.volumes.first { it.volume == "1" }
             assertEquals(1, volumeOne.chapterCount)
+            assertEquals(listOf("1"), volumeOne.chapterNumbers)
             val none = aggregate.volumes.first { it.volume == "none" }
             assertEquals(1, none.chapterCount)
+            assertEquals(listOf("1000"), none.chapterNumbers)
         }
 
     @Test
@@ -180,6 +183,7 @@ class MangaDexProviderTest {
             val aggregate = provider.aggregate("id-empty").getOrThrow()
 
             assertEquals(0, aggregate.volumes.size)
+            assertTrue(aggregate.volumes.all { it.chapterNumbers.isEmpty() })
         }
 
     @Test

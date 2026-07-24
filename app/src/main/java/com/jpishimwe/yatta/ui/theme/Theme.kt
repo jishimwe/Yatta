@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalContext
 import com.jpishimwe.yatta.ui.designsystem.LocalReducedMotion
+import com.jpishimwe.yatta.ui.designsystem.effectiveReducedMotion
 import com.jpishimwe.yatta.ui.designsystem.rememberIsReducedMotion
 
 /**
@@ -19,7 +20,7 @@ import com.jpishimwe.yatta.ui.designsystem.rememberIsReducedMotion
  * - Brand color scheme (light/dark) or dynamic Material You on Android 12+
  * - System-driven high-contrast override when the system contrast level is ≥ 0.5 (API 34+, always true here)
  * - Bricolage Grotesque display face + tuned body scale
- * - LocalReducedMotion driven by the system animator duration scale
+ * - LocalReducedMotion driven by the system animator duration scale, OR'd with an app-level override
  * - A root [Surface], so the canvas and `LocalContentColor` are never inherited from nothing
  * Note: MotionScheme.expressive() is internal in material3 1.4.0; using plain spring fallbacks from Motion.kt.
  */
@@ -29,6 +30,9 @@ fun YattaTheme(
     // brand dark scheme actually applies instead of wallpaper colors. A light variant is deferred.
     darkTheme: Boolean = true,
     dynamicColor: Boolean = false,
+    /** The settings-sheet "Reduce motion" toggle (polish-19). Null (the default) leaves the system
+     * read untouched — see [effectiveReducedMotion] for the OR semantics. */
+    reduceMotionOverride: Boolean? = null,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
@@ -45,7 +49,7 @@ fun YattaTheme(
             else -> LightColorScheme
         }
 
-    val reducedMotion = rememberIsReducedMotion()
+    val reducedMotion = effectiveReducedMotion(rememberIsReducedMotion(), reduceMotionOverride)
 
     CompositionLocalProvider(LocalReducedMotion provides reducedMotion) {
         MaterialTheme(

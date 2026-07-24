@@ -106,6 +106,8 @@ class MetadataMatchViewModelTest {
         Dispatchers.resetMain()
     }
 
+    private val appSettingsStore = mockk<com.jpishimwe.yatta.data.AppSettingsStore>(relaxed = true)
+
     private fun viewModel() =
         MetadataMatchViewModel(
             seriesId = 10L,
@@ -113,6 +115,7 @@ class MetadataMatchViewModelTest {
             metadataProvider = metadataProvider,
             metadataWriteRepository = metadataWriteRepository,
             comicDetailLoader = comicDetailLoader,
+            appSettingsStore = appSettingsStore,
         )
 
     @Test

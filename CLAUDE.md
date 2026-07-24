@@ -328,7 +328,15 @@ Before marking any work complete:
   skeletons, a "no match" exit, and an identity header off the *local* series — see
   [[polish-18-modal-content-design]]; **device-verified 2026-07-19** against real library data,
   catching and fixing one real layout bug (`YattaSlidingPillToggle`'s internal `fillMaxWidth()`
-  starving a `Row`-sibling text column — fixed by stacking instead of siding).
+  starving a `Row`-sibling text column — fixed by stacking instead of siding), Settings Surface
+  (polish-19 — the §12 backlog's first settings screen: `AppSettingsStore` (Preferences DataStore)
+  behind a constructor-injected `AppSettings` model; theme-root `YattaApp()` extracted from
+  `MainActivity` feeding a `reduceMotionOverride` into `YattaTheme` via pure `effectiveReducedMotion`
+  (system OR app override); a gear entry point in the library top bar opening a `GlassSheet`
+  `SettingsSheet`/`SettingsSheetContent` with three groups — Storage (cache size readout + Clear),
+  Reading (default LTR/RTL direction consumed by `ReaderViewModel`'s per-comic fallback), Appearance
+  (reduce motion toggle) — see [[polish-19-settings-design]]; **never device-verified**, no emulator
+  in the implementing session).
 - **Next**: Phase 4 remainder — Pillar B (list-detail scaffold; refresh its plan first, it's written
   against the old nav model), Pillar C (keyboard navigation), Pillar D remainder (max-content-width,
   re-assert immersion). Task 0 + Pillar A (window-width spreads, resize survival) already shipped —

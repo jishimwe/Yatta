@@ -28,3 +28,15 @@ fun rememberIsReducedMotion(): Boolean {
         }
     }
 }
+
+/**
+ * Combines the system "remove animations" read with the app's own Settings toggle. Additive only
+ * (`system || override`): the app can add reduction on top of the system but never force motion
+ * back on when the system has suppressed it. A null [override] (no app preference loaded yet, or
+ * the user never touched the toggle) passes [system] through unchanged. Pure so the OR semantics
+ * are unit-testable without a Compose runtime.
+ */
+fun effectiveReducedMotion(
+    system: Boolean,
+    override: Boolean?,
+): Boolean = system || (override ?: false)
