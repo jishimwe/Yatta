@@ -162,4 +162,39 @@ class CbzMetadataWriterTest {
 
             file.delete()
         }
+
+    /**
+     * NOT EXECUTED in this session (no device/emulator available) — compiled-only via
+     * `compileDebugAndroidTestKotlin`, consistent with the other gaps already noted in this file.
+     *
+     * The bug this guards: a scanlation repack that is really RAR but named `.cbz` used to be
+     * stored as `Comic.format = "CBZ"`, so write-back trusted that string, opened a Commons
+     * Compress `ZipFile` over RAR bytes, and crashed with a raw `ZipException`. `CbzMetadataWriter`
+     * now sniffs the leading bytes itself before opening a `ZipFile`, independent of whatever
+     * `format` Room handed it, and returns [MetadataWriteResult.UnsupportedFormat] instead.
+     */
+    @Test
+    fun writeMetadata_rarBytesNamedCbz_isUnsupportedAndLeavesOriginalUntouched() =
+        runTest {
+            val file = File(context.cacheDir, "test_rar_mislabelled.cbz")
+            // "Rar!" + RAR4 tail (0x1A, 0x07, 0x00) — enough for archiveFormatFromMagic to say Rar,
+            // not a real archive body; the writer must never get far enough to care.
+            file.writeBytes(byteArrayOf(0x52, 0x61, 0x72, 0x21, 0x1A, 0x07, 0x00, 0x00))
+            val originalBytes = file.readBytes()
+            val uri = Uri.fromFile(file)
+
+            val result =
+                writer.writeMetadata(
+                    uri = uri,
+                    // Room stored "CBZ" here (the pre-fix extension-based scan label) — the writer's
+                    // own magic-byte guard must override it rather than trusting the string.
+                    format = "CBZ",
+                    metadata = ComicMetadata(pageCount = 0),
+                )
+
+            assertTrue(result is MetadataWriteResult.UnsupportedFormat)
+            assertArrayEquals(originalBytes, file.readBytes())
+
+            file.delete()
+        }
 }

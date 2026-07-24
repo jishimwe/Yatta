@@ -7,6 +7,8 @@ import android.util.Log
 import com.jpishimwe.yatta.data.scan.ArchiveWriteBack
 import com.jpishimwe.yatta.di.IoDispatcher
 import com.jpishimwe.yatta.model.ComicMetadata
+import com.jpishimwe.yatta.reader.ArchiveFormat
+import com.jpishimwe.yatta.reader.archiveFormatFromMagic
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
@@ -22,6 +24,9 @@ import javax.inject.Singleton
 private const val TAG = "CbzMetadataWriter"
 private const val COMIC_INFO_NAME = "ComicInfo.xml"
 private const val FORMAT_CBZ = "CBZ"
+
+/** Enough leading bytes to confirm the ZIP "PK" signature — mirrors `ComicSourceFactory`. */
+private const val MAGIC_BYTE_COUNT = 8
 
 /**
  * Rewrites a CBZ's `ComicInfo.xml` losslessly: every other entry is copied byte-for-byte via
@@ -46,6 +51,21 @@ class CbzMetadataWriter
                 if (format !=
                     FORMAT_CBZ
                 ) {
+                    return@withContext MetadataWriteResult.UnsupportedFormat(format)
+                }
+
+                // Belt-and-suspenders: `format` came from Room and may be stale/wrong (e.g. a RAR/7z
+                // scanlation repack mislabelled `.cbz`, stored as "CBZ" before scan-time magic
+                // detection existed). Confirm the bytes are really ZIP before opening a `ZipFile` —
+                // Commons Compress throws a raw `ZipException` on a non-ZIP, which would otherwise
+                // crash this worker instead of surfacing a clean unsupported result.
+                val header =
+                    runCatching {
+                        context.contentResolver.openInputStream(uri)?.use {
+                            it.readNBytes(MAGIC_BYTE_COUNT)
+                        }
+                    }.getOrNull()
+                if (archiveFormatFromMagic(header) != ArchiveFormat.Zip) {
                     return@withContext MetadataWriteResult.UnsupportedFormat(format)
                 }
 

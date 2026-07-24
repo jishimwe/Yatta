@@ -221,6 +221,9 @@ class LibraryScanWorker
                 val sName =
                     existing.seriesName?.takeIf { it.isNotBlank() }
                         ?: filenameParser.parse(displayName).first
+                // Re-derive from magic bytes (not `existing.format`) so a row mislabelled before this
+                // fix self-heals on the next rescan — its content signature is unchanged, but an 8-byte
+                // re-read is cheap and the true container may differ from what was stored.
                 return ScannedComic(
                     candidate = candidate,
                     comicHash = existing.comicHash,
@@ -228,7 +231,7 @@ class LibraryScanWorker
                     title = existing.title,
                     seriesName = sName,
                     issueNumber = existing.issueNumber,
-                    format = existing.format,
+                    format = resolveFormat(candidate),
                     numberKind = existing.numberKind?.name,
                     year = existing.year,
                     edition = existing.edition,
@@ -261,7 +264,7 @@ class LibraryScanWorker
                 title = metadata?.title,
                 seriesName = seriesName,
                 issueNumber = issueNumber,
-                format = formatOf(displayName, candidate.isFolder),
+                format = resolveFormat(candidate),
                 numberKind = parsedName.numberKind.name,
                 year = parsedName.year,
                 edition = parsedName.edition,
@@ -415,6 +418,17 @@ class LibraryScanWorker
 
         private fun isArchiveFilename(name: String): Boolean =
             name.substringAfterLast('.', "").lowercase() in ARCHIVE_EXTENSIONS
+
+        /**
+         * The true `Comic.format` for [candidate]: magic-byte sniff for archives (a `.cbz` is often
+         * really a RAR/7z scanlation repack), extension as fallback (also the sole source for TAR,
+         * which has no reliable leading magic). Folders always map to `"FOLDER"`.
+         */
+        private fun resolveFormat(candidate: ComicCandidate): String {
+            if (candidate.isFolder) return formatOf(candidate.displayName, isFolder = true)
+            return sniffArchiveFormat(applicationContext, candidate.uri)
+                ?: formatOf(candidate.displayName, isFolder = false)
+        }
 
         private fun formatOf(
             name: String,
