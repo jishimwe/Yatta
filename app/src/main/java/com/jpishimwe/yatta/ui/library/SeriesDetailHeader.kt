@@ -101,10 +101,12 @@ internal fun SeriesHeader(
                 .height(heroHeight),
     ) {
         val isCompact = maxWidth < SeriesHeroCompactMaxWidth
-        // Spacing.lg bottom clearance below the cover, matching the home hero's cover — the
-        // pager foreground in HeroCarousel is padded Spacing.lg on every side, so its cover
-        // never runs flush to the band's edge either.
-        val coverWidth = (heroHeight - topInset - Spacing.lg) * (2f / 3f)
+        // Spacing.lg clearance above and below the cover, matching the home hero's cover — the
+        // pager foreground in HeroCarousel is padded Spacing.lg on every side (atop the status-bar
+        // inset both heroes already share), so its cover is inset Spacing.lg top and bottom.
+        // Subtracting a single Spacing.lg here left this cover a full Spacing.lg taller — and, at a
+        // fixed 2:3, wider — than the library hero's, the size mismatch this now removes.
+        val coverWidth = (heroHeight - topInset - Spacing.lg * 2) * (2f / 3f)
         // Computed here, not inside the Column below: BoxWithConstraintsScope.maxWidth needs
         // an unambiguous implicit receiver, and nesting under ColumnScope's own receiver
         // requires an explicit qualifier.
@@ -183,7 +185,7 @@ internal fun SeriesHeader(
                         coverPath = coverPath,
                         seriesName = series?.name,
                         sharedElementKey = sharedElementKey,
-                        sizeModifier = Modifier.fillMaxHeight().padding(bottom = Spacing.lg),
+                        sizeModifier = Modifier.fillMaxHeight().padding(vertical = Spacing.lg),
                         topInset = topInset,
                     )
 
