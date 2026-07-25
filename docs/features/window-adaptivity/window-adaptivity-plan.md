@@ -303,24 +303,43 @@ it's reached.
 
 ### Pillar C — Keyboard navigation (DeX / Book Cover Keyboard)
 
-- Add a focusable root in the reader (`Modifier.focusRequester(...).focusable().onPreviewKeyEvent { … }`
-  on the `LoadedReader` `Box`), requesting focus on load so keys are captured without a tap. Map
-  `KeyEventType.KeyDown`:
-  - **Next page:** `DirectionRight`, `PageDown`, `Spacebar` (LTR); RTL swaps Right/Left so the
-    *reading-forward* key is always "next" — same RTL rule the over-pull already uses.
-  - **Previous page:** `DirectionLeft`, `PageUp` (LTR; RTL-swapped).
-  - **First / last:** `Home` / `End`.
-  - **Webtoon / continuous scroll:** `DirectionDown` / `DirectionUp` page-step the lazy list; space
-    advances a viewport.
-  - **Exit:** `Escape` → `onBack`. (Optional: `+`/`-` zoom, `M` cycle mode — flag, low priority.)
-- All actions route through the **existing** seek/scroll plumbing — the same `onSeekTo(contentPage)` /
-  `pagerState.scrollToPage` / `lazyListState.scrollToItem` the `PageSelector` uses — so paged, spread,
-  webtoon, and continuous-horizontal all respond consistently, in content-page space.
-- A pure `keyToReaderAction(key, type, direction): ReaderKeyAction?` mapper keeps the RTL/keycode
-  logic unit-testable away from the composable.
-- **Library grid focus (best-effort).** Make the cover cards `focusable()` so a hardware keyboard can
-  arrow through the `LazyVerticalGrid` and Enter opens the focused series/comic. This mostly falls out
-  of Compose focus traversal; scope is "works with a keyboard," not a bespoke focus design.
+**Tight brief — this is a mechanical, testable feature; no design ceremony.**
+
+**Core (pure, unit-tested).** `keyToReaderAction(key: Key, type: KeyEventType, direction: ReadingDirection): ReaderKeyAction?`
+in `ui/reader/`. Returns an **intent**, not a page number — `Next` · `Previous` · `First` · `Last` ·
+`ScrollForward` · `ScrollBackward` · `Exit`. Only acts on `KeyEventType.KeyDown`; RTL swaps the arrow
+keys so the reading-forward key is always `Next` (same rule the over-pull uses). Map:
+- `Next` ← DirectionRight, PageDown, Spacebar (LTR; Right/Left swap under RTL)
+- `Previous` ← DirectionLeft, PageUp (LTR; swap under RTL)
+- `First` / `Last` ← Home / End
+- `ScrollForward` / `ScrollBackward` ← DirectionDown / DirectionUp
+- `Exit` ← Escape
+
+Unit tests: each key, both directions, the RTL swap, unmapped key → `null`. This is the whole
+plannable core — the rest is wiring.
+
+**Wiring — the one thing the code doesn't hand you.** There is **no hoisted seek** at `LoadedReader`.
+Each pager (`SinglePager` / `SpreadPager` / `WebtoonReader` / `ContinuousHorizontalReader`) owns its own
+`pagerState` / `lazyListState` and wires `PageSelector.onSeekTo` **locally**. So the key handler must
+live *inside each pager* (where the state is), not on the outer `LoadedReader` `Box`. Per pager: add
+`Modifier.focusRequester(...).focusable().onPreviewKeyEvent { … }`, request focus on load, run the event
+through `keyToReaderAction`, and apply the intent to that pager's own state using the same call its
+`PageSelector` already uses:
+- paged (Single/Spread): `Next`/`Previous` → `pagerState.scrollToPage(current ± 1)`; `First`/`Last` →
+  page 0 / last; `ScrollForward/Backward` behave as Next/Previous.
+- webtoon/continuous: `ScrollForward`/`Next` → advance ~one viewport (`lazyListState.animateScrollBy`);
+  `First`/`Last` → `scrollToItem`.
+- `Exit` → `gestureState.commitExit()` (the same recede as button/gesture back).
+
+Optional: extract a `Modifier.readerKeyboard(direction, readingMode, onAction)` if the per-pager
+repetition grates. Not required.
+
+**Library grid (best-effort, separate).** Cover cards `.focusable()` so a keyboard can arrow the
+`LazyVerticalGrid` and Enter opens the focused item. Mostly falls out of Compose focus traversal; scope
+is "works with a keyboard," not a bespoke focus design. Drop it if it fights the existing click handling.
+
+**Device-only unknown.** Whether DeX / the Book Cover Keyboard actually deliver these `KeyEvent`s to the
+focused Compose node — the mapper is unit-proven, but the wiring needs a real keyboard on the Tab S11.
 
 ### Pillar D — Resize survival + wide-window tuning
 
@@ -341,10 +360,13 @@ it's reached.
 - **Wide-window columns — already shipped.** `LibraryGrid` (and the series-detail / recently-added
   grids) already derive their column count from width via `GridCells.Adaptive(minSize = CoverCardMinWidth)`
   (`LibraryScreenContent.kt:369`, Cover Layout Revisit), so an external DeX monitor already gains
-  columns as the window widens. **What remains here is max content width**: cap / center the hero and
-  the single-column editorial rails so an ultra-wide window doesn't stretch the now-reading hero past a
-  tasteful measure. (The `Adaptive` grid itself is fine unbounded — it just adds columns; the hero and
-  editorial surfaces are the ones that over-stretch.)
+  columns as the window widens.
+- **Max content width — not planned; build-and-eyeball.** Ultra-wide (DeX external monitor) can stretch
+  the hero + single-column editorial rails. The fix is a `widthIn(max = …)` / centering cap, but the
+  *number* is a taste call no doc can set — add a cap, look at it on the tablet, nudge it. **No spec
+  here on purpose:** the Pillar B episode proved that desk-planning a look-and-feel bet just burns
+  effort a five-second glance at the running app would settle. (`Adaptive` grid stays unbounded — only
+  the hero and editorial surfaces over-stretch.)
 
 ### Data / control-flow summary
 
@@ -445,18 +467,20 @@ below are kept only as a record of what was attempted.*
    destination for the detail in `MEDIUM`/`COMPACT`) only if they don't. Confirm
    `NavigableListDetailPaneScaffold` predictive back + pane back. Manual on device.
 
-**Phase 4-C — Keyboard navigation**
-7. Pure `keyToReaderAction(key, type, direction)` mapper + unit tests (arrows/space/page/home/end,
-   RTL swap). `assembleDebug`.
-8. Wire `onPreviewKeyEvent` + `FocusRequester` into `LoadedReader`; route actions through the existing
-   seek/scroll plumbing across all four modes; `Escape` → back. Make cover cards `focusable()` +
-   Enter-to-open in the grid. Manual with the Book Cover Keyboard / DeX. `assembleDebug`.
+**Phase 4-C — Keyboard navigation** *(tight brief — see §Pillar C)*
+7. Pure `keyToReaderAction(key, type, direction): ReaderKeyAction?` returning an **intent**
+   (Next/Previous/First/Last/ScrollForward/ScrollBackward/Exit) + unit tests (each key, both directions,
+   RTL swap, unmapped → null). `assembleDebug`.
+8. Add `focusRequester + focusable + onPreviewKeyEvent` **inside each pager** (not `LoadedReader` — there
+   is no hoisted seek), applying the intent to that pager's own `pagerState`/`lazyListState` via its
+   existing local seek; `Exit` → `gestureState.commitExit()`. Cover cards `.focusable()` + Enter-to-open
+   in the grid (best-effort). Manual with the Book Cover Keyboard / DeX. `assembleDebug`.
 
-**Phase 4-D — Resize survival, wide tuning, quality**
-9. Re-assert `ImmersiveReaderEffect` on window change (key the effect on view/window identity).
-   Max content width / center the hero + editorial rails. (`configChanges` landed in Task 0;
-   width-derived grid columns already shipped via `GridCells.Adaptive` — see Pillar D.) Manual: rotate /
-   split-screen / DeX drag-resize / external monitor — no recreate flash, no leaked bars, columns scale.
+**Phase 4-D — Resize survival, quality**
+9. Re-assert `ImmersiveReaderEffect` on window change (key the effect on view/window identity) — no
+   system bar leaks after a multi-window enter/exit. Manual: rotate / split-screen / DeX drag-resize —
+   no recreate flash, no leaked bars. (Max content width is **build-and-eyeball, not spec'd** — see
+   Pillar D; grid columns already `GridCells.Adaptive`; `configChanges` landed in Task 0.)
 10. `ktlintFormat` / `ktlintCheck` clean; `test` green; full Tab S11 matrix pass (Verification); write
     `window-adaptivity-design.md`; flip the main plan's Phase 3.5 → ✅ and Phase 4 → 🔜/✅ markers.
 
