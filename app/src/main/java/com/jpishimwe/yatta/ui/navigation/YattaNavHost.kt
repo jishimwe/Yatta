@@ -26,7 +26,7 @@ import com.jpishimwe.yatta.ui.designsystem.GlassModalHost
 import com.jpishimwe.yatta.ui.designsystem.LocalAnimatedVisibilityScope
 import com.jpishimwe.yatta.ui.designsystem.LocalSharedTransitionScope
 import com.jpishimwe.yatta.ui.designsystem.YattaTransitions
-import com.jpishimwe.yatta.ui.library.LibraryScreen
+import com.jpishimwe.yatta.ui.library.LibraryPaneScaffold
 import com.jpishimwe.yatta.ui.library.RecentlyAddedScreen
 import com.jpishimwe.yatta.ui.library.SeriesDetailScreen
 import com.jpishimwe.yatta.ui.library.SeriesPageGridScreen
@@ -127,10 +127,13 @@ fun YattaNavHost(navController: NavHostController = rememberNavController()) {
                 ) {
                     composable(Routes.LIBRARY) {
                         CompositionLocalProvider(LocalAnimatedVisibilityScope provides this) {
-                            LibraryScreen(
-                                onSeriesTap = { seriesId ->
-                                    navController.navigate(Routes.series(seriesId))
-                                },
+                            // Pillar B (window-adaptivity): hosts the library grid (list pane) and
+                            // series detail (detail pane) side by side in expanded windows. The
+                            // scaffold owns series selection internally; onComicTap/onComicGridTap
+                            // still set activeReaderInput / navigate the standalone PAGES route
+                            // exactly as they did when LibraryScreen was called directly here — the
+                            // reader overlay is orthogonal to the scaffold (D5).
+                            LibraryPaneScaffold(
                                 onComicTap = { cwp ->
                                     val input = cwp.toComicInput()
                                     activeReaderInput =
@@ -139,6 +142,11 @@ fun YattaNavHost(navController: NavHostController = rememberNavController()) {
                                             coverPath = cwp.comic.coverThumbPath,
                                             comicHash = cwp.comic.comicHash,
                                         )
+                                },
+                                onComicGridTap = { cwp ->
+                                    navController.navigate(
+                                        Routes.pages(cwp.comic.seriesId, cwp.comic.id),
+                                    )
                                 },
                                 onSeeAllRecentlyAdded = {
                                     navController.navigate(Routes.RECENTLY_ADDED)
