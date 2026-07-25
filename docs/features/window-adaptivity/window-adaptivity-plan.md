@@ -36,10 +36,20 @@ spec), and §10 (the Tab S11 device matrix QA bar). The Phase 4 bullets themselv
 > pick (Room `v2 → v3`). No design doc has been written for this slice yet. Pillars C/D-remainder are
 > unaffected and still apply as written.
 >
-> **Status note (2026-07-24):** **Pillar B has been refreshed** against the current `activeReaderInput`
-> overlay nav model — the reader is an `AnimatedContent` overlay sibling of the `NavHost` (not a route),
+> **Status note (2026-07-24):** Pillar B was refreshed against the current `activeReaderInput` overlay
+> nav model — the reader is an `AnimatedContent` overlay sibling of the `NavHost` (not a route),
 > `SeriesDetailScreen` already takes `seriesId` directly, and `RECENTLY_ADDED`/`SERIES(openMatch)`/`PAGES`
-> are now reconciled. The section is ready to build.
+> reconciled.
+>
+> **Status note (2026-07-25) — Pillar B (list-detail scaffold) is REJECTED.** It was built
+> (`LibraryPaneScaffold` on `NavigableListDetailPaneScaffold`, commit `18b4135`), device-tested on the
+> Tab S11, and **reverted** the same day (`ea79a33`). `ListDetailPaneScaffold` gives the list pane a
+> fixed ~360 dp rail and assumes it's a *list-shaped* thing; the library home is a full editorial layout
+> (hero + "Recently added" rail + adaptive grid), so it was guillotined into a narrow column while the
+> detail pane sat empty until a tap — a pattern mismatch, not a tunable breakpoint. **Decision: no
+> two-pane for the library.** Series detail stays a pushed route; wide / DeX windows are filled by the
+> already-adaptive grid columns + a larger hero + Pillar D's max-content-width cap. See §Pillar B and
+> D4 below. Pillars C / D-remainder are unaffected.
 
 ## Context
 
@@ -71,7 +81,9 @@ Adaptivity is *partly* there already, and the gaps are specific:
    pops it (`YattaNavHost.kt:62-105`). On an expanded tablet window this wastes the width that §4
    Principle 3 / §5 call to fill with a `ListDetailPaneScaffold` (library list pane + series detail
    pane, side-by-side). Phase 2's design doc flagged this exact conversion as Phase 4 work
-   ([[library-design]]; plan line 332).
+   ([[library-design]]; plan line 332). **(→ attempted and rejected 2026-07-25 — the scaffold crams
+   the editorial library into a narrow column; see §Pillar B / D4. The pushed route stays; wide
+   windows are filled by the grid/hero/max-width instead.)**
 
 4. **No keyboard or volume-key navigation.** Grepping the source finds zero `onKeyEvent` /
    `onPreviewKeyEvent` / volume-keycode handling. §7 lists *"volume-key paging, keyboard shortcuts
@@ -114,11 +126,13 @@ called out in Decisions and Open questions below.
 - **Respect manual mode.** A "user-pinned reading mode" flag so an explicit selection from the reader
   chrome is **not** stomped by the window-driven default. Pin lasts for the open comic; closing/opening
   resets to the window default. (Per-series mode persistence stays Phase 5 settings.)
-- **List-detail library/series.** Convert the `library` + `library/series` destinations into one
-  `ListDetailPaneScaffold` host: in `EXPANDED` windows the library grid (list pane) and series detail
-  (detail pane) sit side-by-side; in `MEDIUM`/`COMPACT` it collapses to the current single-pane
-  navigation feel. Predictive-back and pane back-navigation handled via the scaffold navigator. The
-  cover→reader shared-element transition keeps working from **both** panes.
+- **List-detail library/series — ❌ REJECTED 2026-07-25 (built, device-tested, reverted).** The plan
+  was to convert the `library` + `library/series` destinations into one `ListDetailPaneScaffold` host
+  (library grid = list pane, series detail = detail pane, side-by-side in `EXPANDED`). On device this
+  crammed the editorial library (hero + rails + adaptive grid) into a ~360 dp column with a dead empty
+  detail pane — `ListDetailPaneScaffold` assumes a list-shaped list pane, which the library home isn't.
+  **Dropped:** series detail stays a pushed route; wide windows are filled by the adaptive grid + hero
+  + Pillar D max-content-width instead. See §Pillar B / D4 for the full autopsy.
 - **Keyboard navigation (DeX / Book Cover Keyboard).** Reader paging via the standard keys —
   arrows, space, Page Up/Down, Home/End — RTL-aware (reading-forward key = "next"), mapped onto the
   existing seek/scroll plumbing; webtoon/continuous scroll with up/down; Esc/Back exits. Best-effort
@@ -193,7 +207,22 @@ it's reached.
   spread→single uses `leadPageForSlot(currentSlot)` (both already exist and are covered by
   `SpreadLayoutTest` from [[reader-immersion-design]]). No new layout math.
 
-### Pillar B — List-detail library/series
+### Pillar B — List-detail library/series — ❌ REJECTED 2026-07-25
+
+> **❌ REJECTED 2026-07-25.** Built (`LibraryPaneScaffold`, commit `18b4135`), device-tested on the Tab
+> S11, reverted the same day (`ea79a33`). **Why:** `ListDetailPaneScaffold` gives the list pane a fixed
+> ~360 dp rail and hands the rest to the detail pane — it assumes the list pane is a genuinely
+> list-shaped thing (an inbox, a settings list). The library home is *not* a list: it's a hero cover +
+> "Recently added" rail + an adaptive N-column series grid. The scaffold crammed all of that into one
+> narrow column and left the detail pane a dead empty two-thirds until a series was tapped. That's a
+> pattern mismatch, not a breakpoint you can tune. **Superseding decision (D4):** the library keeps
+> series detail as a **pushed route** (as it is today); wide / split-screen / DeX windows are filled by
+> the already-adaptive grid columns (`GridCells.Adaptive`), a larger hero, and the max-content-width cap
+> tracked in Pillar D — not by a second pane.
+>
+> The design below is **kept as a record of what was tried** so nobody re-attempts the naive "library
+> grid = list pane" scaffold. Its `activeReaderInput` overlay nav-model description is still accurate
+> and useful for Pillars C/D.
 
 > **Refreshed 2026-07-24** against the current `activeReaderInput` overlay nav model. The original
 > draft assumed the reader was a `NavHost` route and that only `library` + `library/series`
@@ -325,6 +354,7 @@ ReaderUiState.Loaded.readingModeUserPinned ───────┼─▶ resolv
 ReaderUiState.Loaded.readingMode ─────────────────┘        └─▶ SetReadingMode(auto) only if differs & !pinned
                                                            (content page preserved via leadPageForSlot/slotIndexForPage)
 
+[Pillar B — ❌ REJECTED 2026-07-25, see §Pillar B. Kept as a record of what was tried:]
 LibraryPaneScaffold @ LIBRARY (NavigableListDetailPaneScaffold + navigator<Long>)   (Pillar B)
    ├─ List pane:   LibraryScreen         → onSeriesTap = navigator.navigateTo(Detail, seriesId)
    ├─ Detail pane: SeriesDetailScreen(seriesId = navigator.contentKey)
@@ -348,9 +378,9 @@ flagged in Open questions.
 | D2 | Manual mode override | `readingModeUserPinned` flag; window default applies only when unpinned; resets per (re)open | Keep blind override; persist mode per-comic/series now | Respect the user's explicit choice; per-series persistence is Phase 5 settings, not adaptivity. |
 | D2a | Saved per-comic mode vs window default | On (re)open a **persisted** `readingMode` counts as pinned (window default never overrides it); `SetReadingMode(auto = true)` neither sets the pin **nor persists** | Let the window default override the saved mode on open; persist auto-switches like manual ones | A persisted mode is a prior explicit choice (D2's own rationale); auto-switches must not pollute the per-comic `ComicSettingsStore` (`ReaderViewModel.kt:166-175`, `:304-309`). |
 | D3 | Content page across resize | Preserve **content page**, convert slot↔page via existing `leadPageForSlot`/`slotIndexForPage` | Reset to page 0; preserve raw pager index | Resizing must not lose the reader's place; the helpers already exist and are tested. |
-| D4 | Library/series large-screen layout | One **`ListDetailPaneScaffold`** host + `rememberListDetailPaneScaffoldNavigator<Long>` | Keep two NavHost routes; hand-rolled `BoxWithConstraints` two-pane | Canonical M3 pattern (§4/§5), already on the classpath, gives pane logic + predictive back free. |
+| D4 | Library/series large-screen layout | ~~`ListDetailPaneScaffold` host~~ → **REVERSED 2026-07-25: no library two-pane; series detail stays a pushed route** | The scaffold (built + reverted); hand-rolled `BoxWithConstraints` two-pane | On device the scaffold crammed the editorial library (hero + rails + adaptive grid) into a ~360 dp list-pane column with a dead empty detail pane — `ListDetailPaneScaffold` assumes a *list-shaped* list pane, which this home screen isn't. Wide windows filled by adaptive grid + hero + max-width (Pillar D) instead. |
 | D5 | Reader placement | Reader stays the **`activeReaderInput` `AnimatedContent` overlay** above the scaffold (it's no longer a route) | Make the reader a third/extra pane; revert it to a NavHost route | Reader is true-fullscreen immersive (Phase 3.5) and must own the whole window; the overlay already sits above the still-composed browse screen. |
-| D6 | Shared-element wiring | Hand-off is `<scaffold destination scope> → <reader-overlay scope>` under the one top-level `SharedTransitionLayout`; verify the detail-pane cover's bounds survive pane clipping; EXPANDED-only hybrid fallback if not | Drop the shared transition from the detail pane | The reader is an overlay sibling of the NavHost, so per-pane scope no longer conflicts; only pane clipping/animation of the source bounds is at risk, and the still-composed scaffold keeps the source measurable. |
+| D6 | Shared-element wiring | **MOOT (D4 reversed 2026-07-25 — no detail pane).** ~~Hand-off is `<scaffold destination scope> → <reader-overlay scope>`; verify the detail-pane cover's bounds survive pane clipping~~ | — | With no library two-pane there is no detail-pane cover to hand off; the cover→reader flight is unchanged from today's single-pane behaviour. |
 | D7 | Keyboard mechanism | Compose `onPreviewKeyEvent` + `FocusRequester` in the reader; pure `keyToReaderAction` mapper | Activity `dispatchKeyEvent` | Compose-local, testable, no Activity coupling; standard keys cover DeX + Book Cover Keyboard. |
 | D8 | Volume-key paging | **Deferred** (opt-in Phase 5 setting) | Include now | Needs an Activity keycode intercept outside Compose and conflicts with media volume; keep Phase 4 in the Compose key path. |
 | D9 | Config-change handling | Add `android:configChanges` to `MainActivity` (no recreate; Compose relayouts); **sequenced first (Task 0)** | Default recreate + `rememberSaveable`; leave it in Pillar D order | Smooth DeX drag-resize, no reader reload flash, preserves pager/telephoto/immersive state; we use no resource qualifiers that need recreation. Landing it first makes Pillar A's live-resize behaviour observable. |
@@ -395,7 +425,11 @@ A (smallest, highest payoff), then B (largest — navigation), then C, then D + 
    `leadPageForSlot`/`slotIndexForPage`. Manual: resize/split-screen mid-read holds the page and the
    right mode. `assembleDebug`.
 
-**Phase 4-B — List-detail library/series** *(refreshed 2026-07-24 for the `activeReaderInput` overlay nav model)*
+**Phase 4-B — List-detail library/series — ❌ REJECTED 2026-07-25 (all tasks dropped)**
+*Built as `18b4135`, device-tested on the Tab S11, reverted as `ea79a33` — the scaffold crammed the
+editorial library into a ~360 dp column with an empty detail pane (see §Pillar B / D4). Series detail
+stays a pushed route; wide windows handled by the adaptive grid + hero + Pillar D max-width. Tasks 4–6
+below are kept only as a record of what was attempted.*
 4. ~~Parameterize `SeriesDetailScreen(seriesId)`~~ — **already done** (it takes `seriesId: Long`
    directly; the detail pane and the standalone `SERIES` route share the one composable). No work.
 5. Add a `LibraryPaneScaffold` host at the **`LIBRARY`** destination (`NavigableListDetailPaneScaffold`
@@ -444,13 +478,11 @@ No `libs.versions.toml` change, no new manifest permission.
 
 Non-blocking (defaults chosen above), but worth your confirmation on review:
 
-1. **Two-pane scope vs. risk (D4/D6).** The refreshed Pillar B keeps the `SERIES` route alive
-   (recently-added + the `openMatch` deep-link need it), so series detail is already both a NavHost
-   destination *and* a scaffold detail pane — the **hybrid** (two-pane only in `EXPANDED`,
-   `MEDIUM`/`COMPACT` routes to the `SERIES` destination) is therefore nearly free and is the natural
-   fallback if the detail-pane cover→reader flight fights the pane's clipping. Default: drive the
-   scaffold navigator for all size classes; fall back to EXPANDED-only if the shared-element source
-   bounds don't survive.
+1. **Two-pane scope vs. risk (D4/D6).** **Resolved 2026-07-25 — rejected.** The scaffold was built and
+   device-tested; it crammed the editorial library into a ~360 dp column with a dead empty detail pane
+   (pattern mismatch — see §Pillar B / D4). No two-pane for the library; series detail stays a pushed
+   route, and wide windows are filled by the adaptive grid + hero + Pillar D's max-content-width cap.
+   (The hybrid was never worth landing once the clean version proved the premise wrong.)
 2. **Spread breakpoint.** Auto-spread at `EXPANDED` (≈≥840 dp). Want it more aggressive (spread as soon
    as the window is landscape-ish and ≥ ~720 dp) or more conservative? Tunable; `EXPANDED` is the safe
    "two pages are actually readable" default.
