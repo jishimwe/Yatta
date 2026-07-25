@@ -95,8 +95,6 @@
     <string name="library_search_empty_title">No series found</string>
     <string name="library_search_empty_subtitle">Try a different search</string>
     <string name="library_rescan_empty_subtitle">Scan your library to find comics</string>
-    <string name="library_detail_pane_empty_title">No series selected</string>
-    <string name="library_detail_pane_empty_subtitle">Tap a series in your library to see its volumes here</string>
 
     <!-- Series Detail Screen -->
     <string name="series_volume_format">Vol. %1$d</string>
