@@ -47,6 +47,7 @@ internal fun SinglePager(
     val pagerState =
         rememberPagerState(initialPage = state.currentPage, pageCount = { state.pageCount })
     val scope = rememberCoroutineScope()
+    val gestureState = LocalReaderGestureState.current
 
     LaunchedEffect(pagerState) {
         snapshotFlow { pagerState.settledPage }
@@ -58,7 +59,15 @@ internal fun SinglePager(
         derivedStateOf { pagerState.settledPage == pagerState.pageCount - 1 }
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .readerKeyboard(
+                    direction = state.direction,
+                    gridExpanded = gridExpanded,
+                ) { action -> handlePagedKeyAction(action, pagerState, scope, gestureState) },
+    ) {
         BoundaryOverpull(
             previousNeighbour = state.previous,
             nextNeighbour = state.next,
@@ -126,6 +135,7 @@ internal fun SpreadPager(
             pageCount = { layout.size },
         )
     val scope = rememberCoroutineScope()
+    val gestureState = LocalReaderGestureState.current
 
     LaunchedEffect(spreadLayout) {
         if (spreadLayout != null) {
@@ -151,7 +161,15 @@ internal fun SpreadPager(
         derivedStateOf { layout.leadPageForSlot(pagerState.currentPage) }
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .readerKeyboard(
+                    direction = state.direction,
+                    gridExpanded = gridExpanded,
+                ) { action -> handlePagedKeyAction(action, pagerState, scope, gestureState) },
+    ) {
         BoundaryOverpull(
             previousNeighbour = state.previous,
             nextNeighbour = state.next,
@@ -213,6 +231,7 @@ internal fun WebtoonReader(
     val screenHeight = LocalConfiguration.current.screenHeightDp.dp
     val lazyListState = rememberLazyListState(initialFirstVisibleItemIndex = state.currentPage)
     val scope = rememberCoroutineScope()
+    val gestureState = LocalReaderGestureState.current
 
     // Emit PageChanged for the selector and boundary condition
     LaunchedEffect(lazyListState) {
@@ -235,7 +254,20 @@ internal fun WebtoonReader(
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .readerKeyboard(direction = state.direction) { action ->
+                    handleWebtoonKeyAction(
+                        action,
+                        lazyListState,
+                        state.pageCount,
+                        scope,
+                        gestureState,
+                    )
+                },
+    ) {
         BoundaryOverpull(
             previousNeighbour = state.previous,
             nextNeighbour = state.next,
@@ -316,8 +348,25 @@ internal fun ContinuousHorizontalReader(
     }
 
     val scope = rememberCoroutineScope()
+    val gestureState = LocalReaderGestureState.current
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .readerKeyboard(
+                    direction = state.direction,
+                    gridExpanded = gridExpanded,
+                ) { action ->
+                    handleContinuousHorizontalKeyAction(
+                        action,
+                        lazyListState,
+                        state.pageCount,
+                        scope,
+                        gestureState,
+                    )
+                },
+    ) {
         BoundaryOverpull(
             previousNeighbour = state.previous,
             nextNeighbour = state.next,
