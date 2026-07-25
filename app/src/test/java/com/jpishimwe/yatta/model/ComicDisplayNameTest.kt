@@ -119,4 +119,22 @@ class ComicDisplayNameTest {
             )
         assertEquals("Air Gear — Vol. 01", ComicDisplayName.label(comic, "Air Gear"))
     }
+
+    @Test
+    fun `series name containing parenthetical content still matches the title prefix`() {
+        // ComicNameParser only strips leading/trailing tag groups, so a mid-string qualifier like
+        // "(The Perfect Edition)" stays folded into the parsed series name. isRestatement used to
+        // compare that raw (unstripped) series name against a title whose own parens had already
+        // been stripped, so the prefix could never match and the whole raw filename leaked through.
+        val comic =
+            createComic(
+                "20th Century Boys (The Perfect Edition) v01 (2018) (c2c) (Trite).cbr",
+                "20th Century Boys (The Perfect Edition)",
+                1f,
+            )
+        assertEquals(
+            "20th Century Boys (The Perfect Edition) — Vol. 01",
+            ComicDisplayName.label(comic, "20th Century Boys (The Perfect Edition)"),
+        )
+    }
 }

@@ -60,14 +60,23 @@ object ComicDisplayName {
         return title
     }
 
+    private val PAREN_CONTENT = Regex("""\([^\)]*\)""")
+    private val BRACKET_CONTENT = Regex("""\[[^\]]*\]""")
+
     /**
      * A raw title is a "restatement" (safe to replace with the clean canonical label) if, once
      * series name / tag noise / marker words are stripped, nothing but a bare number is left.
      *
-     * Two shapes this used to miss, both real filenames: a chapter-range fused directly to digits
-     * (`c001-004`, no space — only `v` had fused-digit handling) and a bare decorative qualifier
+     * Three shapes this used to miss, all real filenames: a chapter-range fused directly to digits
+     * (`c001-004`, no space — only `v` had fused-digit handling); a bare decorative qualifier
      * outside any `()`/`[]` wrapper (`Air Gear Omnibus v01...` — "Omnibus" wasn't a stripped
-     * keyword). Both left the entire raw filename visible in the UI instead of a clean label.
+     * keyword); and a series name that itself contains parenthetical content (`20th Century Boys
+     * (The Perfect Edition)` — `ComicNameParser` only strips leading/trailing tag groups, so a
+     * mid-string qualifier like this stays folded into the series name). The third one used to be
+     * silently unfixable: `cleaned` had its own parens stripped before the series-name match ran,
+     * but `seriesName` was compared raw, so a series name containing `(...)` could never match what
+     * was left in `cleaned` — the prefix-strip quietly no-opped and the entire raw title leaked
+     * through. All three left the raw filename visible in the UI instead of a clean label.
      */
     private fun isRestatement(
         title: String,
@@ -75,15 +84,19 @@ object ComicDisplayName {
     ): Boolean {
         var cleaned = stripExtension(title).trim()
 
-        cleaned = cleaned.replace(Regex("""\([^\)]*\)"""), " ")
-        cleaned = cleaned.replace(Regex("""\[[^\]]*\]"""), " ")
+        cleaned = PAREN_CONTENT.replace(cleaned, " ")
+        cleaned = BRACKET_CONTENT.replace(cleaned, " ")
 
         if (seriesName != null) {
-            val seriesLower = seriesName.trim().lowercase()
+            val seriesLower =
+                BRACKET_CONTENT
+                    .replace(PAREN_CONTENT.replace(seriesName.trim(), " "), " ")
+                    .trim()
+                    .lowercase()
             val titleLower = cleaned.lowercase().trim()
-            if (titleLower.startsWith(seriesLower)) {
+            if (seriesLower.isNotEmpty() && titleLower.startsWith(seriesLower)) {
                 cleaned = cleaned.substring(titleLower.indexOf(seriesLower) + seriesLower.length)
-            } else if (titleLower.endsWith(seriesLower)) {
+            } else if (seriesLower.isNotEmpty() && titleLower.endsWith(seriesLower)) {
                 cleaned = cleaned.substring(0, cleaned.length - seriesLower.length)
             }
         }
