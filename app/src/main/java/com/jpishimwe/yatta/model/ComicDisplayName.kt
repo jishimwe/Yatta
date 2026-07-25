@@ -60,6 +60,15 @@ object ComicDisplayName {
         return title
     }
 
+    /**
+     * A raw title is a "restatement" (safe to replace with the clean canonical label) if, once
+     * series name / tag noise / marker words are stripped, nothing but a bare number is left.
+     *
+     * Two shapes this used to miss, both real filenames: a chapter-range fused directly to digits
+     * (`c001-004`, no space — only `v` had fused-digit handling) and a bare decorative qualifier
+     * outside any `()`/`[]` wrapper (`Air Gear Omnibus v01...` — "Omnibus" wasn't a stripped
+     * keyword). Both left the entire raw filename visible in the UI instead of a clean label.
+     */
     private fun isRestatement(
         title: String,
         seriesName: String?,
@@ -79,6 +88,11 @@ object ComicDisplayName {
             }
         }
 
+        // Bare edition/omnibus qualifiers ("Omnibus", "Deluxe Edition") outside any ()/[] wrapper
+        // are decoration, not distinguishing content — same list EditionDetector uses to decide
+        // whether a release is a repackaged edition.
+        cleaned = OMNIBUS_QUALIFIER_PATTERN.replace(cleaned, " ")
+
         cleaned = cleaned.replace(Regex("""[-–—,_:.#\(\)\[\]/\\#]"""), " ")
 
         val keywords =
@@ -86,9 +100,11 @@ object ComicDisplayName {
         var temp = cleaned.lowercase()
         for (kw in keywords) {
             temp = temp.replace(Regex("\\b$kw\\b"), "")
-            if (kw == "v") {
-                temp = temp.replace(Regex("\\bv(?=\\d)"), "")
-            }
+        }
+        // Bare marker letters fused directly to a number (v01, c001, t01) — the same shapes
+        // ComicNameParser recognizes as volume/chapter/tome prefixes.
+        for (letter in listOf("v", "c", "t")) {
+            temp = temp.replace(Regex("\\b$letter(?=\\d)"), "")
         }
 
         val remainingNoWhitespace = temp.replace(Regex("\\s+"), "")

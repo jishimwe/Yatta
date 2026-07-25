@@ -97,4 +97,26 @@ class ComicDisplayNameTest {
         val comic = createComic("Batman Vol. 1 - The Joker's Revenge.cbz", "Batman", 1f)
         assertEquals("Batman Vol. 1 - The Joker's Revenge", ComicDisplayName.label(comic, "Batman"))
     }
+
+    @Test
+    fun `title with bare fused chapter range and parenthesized volume is a restatement`() {
+        val comic =
+            createComic(
+                "Claymore - c001-004 (v01) [Digital] [VIZ Media].cbz",
+                "Claymore",
+                1f,
+            )
+        assertEquals("Claymore — Vol. 01", ComicDisplayName.label(comic, "Claymore"))
+    }
+
+    @Test
+    fun `title with bare omnibus qualifier outside tags is a restatement`() {
+        val comic =
+            createComic(
+                "Air Gear Omnibus v01 (2016) (Digital) (3-in-1) (Shadowcat-Empire) (ED).cbz",
+                "Air Gear",
+                1f,
+            )
+        assertEquals("Air Gear — Vol. 01", ComicDisplayName.label(comic, "Air Gear"))
+    }
 }
