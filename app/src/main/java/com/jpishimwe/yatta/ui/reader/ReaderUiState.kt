@@ -32,6 +32,15 @@ sealed interface ReaderUiState {
         val readingModeUserPinned: Boolean = false,
         val direction: ReadingDirection = ReadingDirection.Ltr,
         val fitMode: FitMode = FitMode.Screen,
+        /**
+         * Sticky latch: true once the last page has been reached in *any* session for this comic,
+         * false until then. Cleared only by an explicit Mark unread (`LibraryRepository`) — never by
+         * paging backward. This must never be derived downward from the current page (e.g.
+         * `currentPage >= pageCount - 1`); that expression answers "am I on the last page right now,"
+         * not "have I finished this comic," and re-deriving it on every page turn silently wipes
+         * completion the moment the reader steps back off the final page.
+         */
+        val completed: Boolean = false,
         val chromeVisible: Boolean = true,
         /** UI descriptor for the previous volume in series order; null at a series boundary. */
         val previous: NeighbourComic? = null,

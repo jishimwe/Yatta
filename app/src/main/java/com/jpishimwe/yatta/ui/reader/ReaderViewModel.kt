@@ -181,6 +181,9 @@ class ReaderViewModel
                         readingModeUserPinned = saved?.readingModePinned ?: false,
                         direction = defaultDirection,
                         fitMode = saved?.fitMode ?: FitMode.Screen,
+                        // Sticky latch seeded from the persisted row (see Loaded.completed's KDoc) —
+                        // never re-derived from currentPage here or anywhere else.
+                        completed = saved?.completed ?: false,
                         comicKey = comicId,
                     )
 
@@ -320,7 +323,16 @@ class ReaderViewModel
 
         private fun onPageChanged(index: Int) {
             _uiState.update { state ->
-                if (state is ReaderUiState.Loaded) state.copy(currentPage = index) else state
+                if (state is ReaderUiState.Loaded) {
+                    // Latch on the way up only — once true, completed must never flip back to
+                    // false from a page turn (see Loaded.completed's KDoc).
+                    state.copy(
+                        currentPage = index,
+                        completed = state.completed || index >= state.pageCount - 1,
+                    )
+                } else {
+                    state
+                }
             }
             val current = _uiState.value as? ReaderUiState.Loaded ?: return
             source?.let { prefetcher.warmAround(it, index, current.pageCount) }
@@ -384,7 +396,10 @@ class ReaderViewModel
                         readingMode = state.readingMode,
                         direction = state.direction,
                         fitMode = state.fitMode,
-                        completed = state.currentPage >= state.pageCount - 1,
+                        // OR, not derive: a page turn may only ever *add* completion, never remove it
+                        // (see Loaded.completed's KDoc) — state.completed already carries the latch
+                        // from onPageChanged; the right-hand side just covers the same-tick case.
+                        completed = state.completed || state.currentPage >= state.pageCount - 1,
                         readingModePinned = state.readingModeUserPinned,
                     ),
                 )
@@ -420,7 +435,10 @@ class ReaderViewModel
                                 readingMode = finalState.readingMode,
                                 direction = finalState.direction,
                                 fitMode = finalState.fitMode,
-                                completed = finalState.currentPage >= finalState.pageCount - 1,
+                                // Same latched OR as persistSettings() — see its comment.
+                                completed =
+                                    finalState.completed ||
+                                        finalState.currentPage >= finalState.pageCount - 1,
                                 readingModePinned = finalState.readingModeUserPinned,
                             ),
                         )

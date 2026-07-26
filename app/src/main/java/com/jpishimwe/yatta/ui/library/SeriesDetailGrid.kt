@@ -32,6 +32,8 @@ import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.model.ComicDisplayName
 import com.jpishimwe.yatta.model.ComicWithProgress
 import com.jpishimwe.yatta.ui.comic.ComicSheet
+import com.jpishimwe.yatta.ui.comic.ComicSheetReadState
+import com.jpishimwe.yatta.ui.comic.comicSheetReadState
 import com.jpishimwe.yatta.ui.designsystem.CoverCard
 import com.jpishimwe.yatta.ui.designsystem.CoverCardMinWidth
 import com.jpishimwe.yatta.ui.designsystem.CoverPaletteCache
@@ -66,6 +68,10 @@ internal fun SeriesDetailGrid(
     modifier: Modifier = Modifier,
     match: MatchMode? = null,
     onComicGridTap: (ComicWithProgress) -> Unit = {},
+    /** "Read again" from the comic sheet (task 2, completed-latch fix) — opens at page 0 rather
+     * than [onComicTap]'s resume-at-saved-page behaviour. Only reachable when
+     * [comicSheetReadState] resolves to [ComicSheetReadState.ReadAgain]. */
+    onReadAgain: (ComicWithProgress) -> Unit = {},
     onRescanLibrary: () -> Unit = {},
     matchBarInset: Dp = 0.dp,
 ) {
@@ -194,8 +200,16 @@ internal fun SeriesDetailGrid(
             comicId = cwp.comic.id,
             onDismiss = { actionsSheetComic = null },
             anchor = actionsSheetAnchor,
+            // A completed comic's saved page is the last page (natural completion, or
+            // LibraryRepository.markComicRead) — "Read again" must restart at page 0 rather than
+            // reopen on the final page, so it routes to a dedicated callback instead of onComicTap's
+            // resume-at-saved-page behaviour (task 2, completed-latch fix).
             onRead = {
-                onComicTap(cwp)
+                if (comicSheetReadState(cwp) is ComicSheetReadState.ReadAgain) {
+                    onReadAgain(cwp)
+                } else {
+                    onComicTap(cwp)
+                }
                 actionsSheetComic = null
             },
         )

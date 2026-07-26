@@ -27,6 +27,8 @@ fun SeriesDetailScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SeriesDetailViewModel = hiltViewModel(),
+    /** See [SeriesDetailGrid]'s parameter of the same name (task 2, completed-latch fix). */
+    onReadAgain: (ComicWithProgress) -> Unit = {},
     /** Opens already in the "Find metadata" flow — the library grid's "Match metadata…" row hoists
      * its trigger through nav rather than this screen's own FAB (task 16, polish-18). */
     startWithMatch: Boolean = false,
@@ -48,6 +50,7 @@ fun SeriesDetailScreen(
         uiState = uiState,
         onComicTap = onComicTap,
         onComicGridTap = onComicGridTap,
+        onReadAgain = onReadAgain,
         onBack = onBack,
         paletteCache = viewModel.paletteCache,
         match = match,

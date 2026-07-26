@@ -118,6 +118,8 @@ fun SeriesDetailScreenContent(
     modifier: Modifier = Modifier,
     match: MatchMode? = null,
     onComicGridTap: (ComicWithProgress) -> Unit = {},
+    /** See [SeriesDetailGrid]'s parameter of the same name (task 2, completed-latch fix). */
+    onReadAgain: (ComicWithProgress) -> Unit = {},
     onFindMetadata: ((ModalAnchor?) -> Unit)? = null,
     onRescanLibrary: () -> Unit = {},
 ) {
@@ -159,6 +161,7 @@ fun SeriesDetailScreenContent(
                         gridState = gridState,
                         match = match,
                         onComicGridTap = onComicGridTap,
+                        onReadAgain = onReadAgain,
                         onRescanLibrary = onRescanLibrary,
                         // The panel's height is dynamic (loading/error/edition-notice states all
                         // differ), so the grid can't reserve a fixed guess for it — it has to be

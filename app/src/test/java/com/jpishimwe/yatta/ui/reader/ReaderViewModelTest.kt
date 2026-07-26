@@ -791,6 +791,90 @@ class ReaderViewModelTest {
             assertNull(vm.thumbnailFile(2))
         }
 
+    // -------------------------------------------------------------------------
+    // completed is a sticky latch, not a derived-per-page value (data-integrity fix)
+    // -------------------------------------------------------------------------
+
+    @Test
+    fun `reopening a completed comic and paging backward still persists completed`() =
+        runTest(dispatcher) {
+            coEvery { settingsStore.load(any()) } returns
+                ComicSettings(
+                    page = 9,
+                    readingMode = ReadingMode.Single,
+                    direction = ReadingDirection.Ltr,
+                    fitMode = FitMode.Screen,
+                    completed = true,
+                )
+            coEvery { factory.open(input) } returns fakeSource(pages = 10)
+            val vm = viewModel()
+            vm.onEvent(ReaderEvent.Open(input))
+
+            val loaded = assertInstanceOf(ReaderUiState.Loaded::class.java, vm.uiState.value)
+            assertTrue(loaded.completed)
+
+            // Swipe back one page — this used to silently wipe completion.
+            vm.onEvent(ReaderEvent.PageChanged(8))
+
+            val after = assertInstanceOf(ReaderUiState.Loaded::class.java, vm.uiState.value)
+            assertTrue(after.completed)
+            coVerify { settingsStore.save(any(), match { it.page == 8 && it.completed }) }
+        }
+
+    @Test
+    fun `reaching the last page latches completed and it survives a backward page turn`() =
+        runTest(dispatcher) {
+            coEvery { factory.open(input) } returns fakeSource(pages = 5)
+            val vm = viewModel()
+            vm.onEvent(ReaderEvent.Open(input))
+
+            // Reach the last page (index 4 of 5).
+            vm.onEvent(ReaderEvent.PageChanged(4))
+            val atEnd = assertInstanceOf(ReaderUiState.Loaded::class.java, vm.uiState.value)
+            assertTrue(atEnd.completed)
+            coVerify { settingsStore.save(any(), match { it.page == 4 && it.completed }) }
+
+            // Page back — completed must stay latched true.
+            vm.onEvent(ReaderEvent.PageChanged(2))
+            val afterBack = assertInstanceOf(ReaderUiState.Loaded::class.java, vm.uiState.value)
+            assertTrue(afterBack.completed)
+            coVerify { settingsStore.save(any(), match { it.page == 2 && it.completed }) }
+        }
+
+    @Test
+    fun `a comic that never reaches the end persists completed false`() =
+        runTest(dispatcher) {
+            coEvery { factory.open(input) } returns fakeSource(pages = 10)
+            val vm = viewModel()
+            vm.onEvent(ReaderEvent.Open(input))
+
+            vm.onEvent(ReaderEvent.PageChanged(5))
+
+            val loaded = assertInstanceOf(ReaderUiState.Loaded::class.java, vm.uiState.value)
+            assertFalse(loaded.completed)
+            coVerify { settingsStore.save(any(), match { it.page == 5 && !it.completed }) }
+        }
+
+    @Test
+    fun `open with saved completed false on a partially-read comic is preserved`() =
+        runTest(dispatcher) {
+            coEvery { settingsStore.load(any()) } returns
+                ComicSettings(
+                    page = 3,
+                    readingMode = ReadingMode.Single,
+                    direction = ReadingDirection.Ltr,
+                    fitMode = FitMode.Screen,
+                    completed = false,
+                )
+            coEvery { factory.open(input) } returns fakeSource(pages = 10)
+            val vm = viewModel()
+            vm.onEvent(ReaderEvent.Open(input))
+
+            val loaded = assertInstanceOf(ReaderUiState.Loaded::class.java, vm.uiState.value)
+            // No accidental latch on open — the page (3) is nowhere near the end (10).
+            assertFalse(loaded.completed)
+        }
+
     @Test
     fun `open computes spread layout with wide pages standing alone`() =
         runTest(dispatcher) {

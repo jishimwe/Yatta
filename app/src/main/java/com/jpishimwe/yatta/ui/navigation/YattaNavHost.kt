@@ -196,6 +196,19 @@ fun YattaNavHost(navController: NavHostController = rememberNavController()) {
                                         Routes.pages(cwp.comic.seriesId, cwp.comic.id),
                                     )
                                 },
+                                // "Read again" (task 2, completed-latch fix): a completed comic's
+                                // saved page is the last page, so this must open at page 0 rather
+                                // than the plain onComicTap resume-at-saved-page path above.
+                                onReadAgain = { cwp ->
+                                    val input = cwp.toComicInput()
+                                    activeReaderInput =
+                                        ActiveReaderInput(
+                                            input = input,
+                                            coverPath = cwp.comic.coverThumbPath,
+                                            comicHash = cwp.comic.comicHash,
+                                            startPage = 0,
+                                        )
+                                },
                                 onBack = { navController.popBackStack() },
                             )
                         }
