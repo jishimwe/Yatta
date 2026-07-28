@@ -6,6 +6,7 @@ import com.jpishimwe.yatta.data.LibraryRepository
 import com.jpishimwe.yatta.data.ScanRepository
 import com.jpishimwe.yatta.data.SeriesRenormalizer
 import com.jpishimwe.yatta.model.ComicWithProgress
+import com.jpishimwe.yatta.model.HeroSubjects
 import com.jpishimwe.yatta.model.Library
 import com.jpishimwe.yatta.model.LibraryStats
 import com.jpishimwe.yatta.model.ScanState
@@ -41,6 +42,8 @@ sealed interface LibraryUiState {
         val searchQuery: String = "",
         val continueReading: List<ComicWithProgress> = emptyList(),
         val recentlyAdded: List<ComicWithProgress> = emptyList(),
+        /** The marquee's pages, metadata already decoded — see [selectHeroSubjects]. */
+        val heroSubjects: HeroSubjects? = null,
         /** Per-root facts for the Manage Libraries sheet (task 20) — keyed by [Library.id]. */
         val libraryStats: Map<Long, LibraryStats> = emptyMap(),
     ) : LibraryUiState
@@ -104,6 +107,19 @@ class LibraryViewModel
                         libraryRepository.getAllRecentlyAdded(limit = 200),
                         libraryStatsFlow,
                     ) { series, scanState, continueReading, recentlyAdded, libraryStats ->
+                        // `fetched_json` is decoded for the handful of series the hero actually
+                        // shows, never per row: adding the column to the four list queries would
+                        // deserialize JSON for every series on every emission.
+                        val heroSubjects =
+                            selectHeroSubjects(continueReading, recentlyAdded, series)
+                                ?.let { subjects ->
+                                    subjects.withMetadata(
+                                        subjects.seriesIds().associateWith {
+                                            libraryRepository.getFetchedMetadata(it)
+                                        },
+                                    )
+                                }
+
                         LibraryUiState.Loaded(
                             libraries = libraries,
                             series = series,
@@ -111,6 +127,7 @@ class LibraryViewModel
                             searchQuery = searchQuery.value,
                             continueReading = continueReading,
                             recentlyAdded = recentlyAdded,
+                            heroSubjects = heroSubjects,
                             libraryStats = libraryStats,
                         )
                     }

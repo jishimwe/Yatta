@@ -117,6 +117,18 @@
     <string name="hero_cta_resume">Resume</string>
     <string name="hero_cta_open">Open</string>
 
+    <string name="hero_info_desc">About this title</string>
+
+    <!-- Hero Numeral Kind Abbreviations -->
+    <string name="hero_kind_volume">VOL</string>
+    <string name="hero_kind_chapter">CH</string>
+    <string name="hero_kind_issue">#</string>
+    <string name="hero_kind_tome">TOME</string>
+    <string name="hero_kind_book">BOOK</string>
+    <string name="hero_kind_part">PT</string>
+    <!-- Neutral qualifier: the number is parsed, its kind isn't claimed. -->
+    <string name="hero_kind_number">#</string>
+
     <!-- Worker Errors -->
     <string name="error_missing_comic_uri">Missing comic URI</string>
     <string name="error_cannot_read_archive">Cannot read archive</string>

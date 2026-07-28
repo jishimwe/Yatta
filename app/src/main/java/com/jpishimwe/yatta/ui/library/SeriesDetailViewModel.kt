@@ -7,6 +7,7 @@ import com.jpishimwe.yatta.data.LibraryRepository
 import com.jpishimwe.yatta.data.MetadataWriteRepository
 import com.jpishimwe.yatta.data.ScanRepository
 import com.jpishimwe.yatta.model.ComicWithProgress
+import com.jpishimwe.yatta.model.HeroSubject
 import com.jpishimwe.yatta.model.MetadataWriteState
 import com.jpishimwe.yatta.model.Series
 import com.jpishimwe.yatta.ui.designsystem.CoverPaletteCache
@@ -24,6 +25,8 @@ sealed interface SeriesDetailUiState {
     data class Loaded(
         val series: Series?,
         val comics: List<ComicWithProgress>,
+        /** The marquee's subject — the series, its read target, and its decoded metadata. */
+        val heroSubject: HeroSubject.Collection? = null,
         /** Non-null only while a metadata write-back is running or has just failed. */
         val writeState: MetadataWriteState? = null,
     ) : SeriesDetailUiState
@@ -54,9 +57,18 @@ class SeriesDetailViewModel
                 libraryRepository.getComicsForSeries(seriesId),
                 metadataWriteRepository.writeState(seriesId),
             ) { series, comics, writeState ->
+                val heroSubject =
+                    series?.let {
+                        HeroSubject.Collection(
+                            series = it,
+                            next = selectReadTarget(comics),
+                            metadata = libraryRepository.getFetchedMetadata(it.id),
+                        )
+                    }
                 SeriesDetailUiState.Loaded(
                     series = series,
                     comics = comics,
+                    heroSubject = heroSubject,
                     writeState =
                         writeState.takeIf { it.running || it.error != null || it.failed > 0 },
                 )

@@ -16,7 +16,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.serialization.json.Json
 
 /**
  * Backs the series sheet (modal-grammar plan Stage 5) — the series' long-overdue promotion to a
@@ -67,13 +66,7 @@ class SeriesSheetViewModel
             }
 
         private suspend fun loadFetchedMetadata(seriesId: Long): SeriesMetadata? =
-            runCatching { libraryRepository.getFetchedJson(seriesId) }
-                .getOrNull()
-                ?.let { json ->
-                    runCatching {
-                        Json.decodeFromString(SeriesMetadata.serializer(), json)
-                    }.getOrNull()
-                }
+            libraryRepository.getFetchedMetadata(seriesId)
 
         fun onEvent(event: SeriesSheetEvent) {
             when (event) {

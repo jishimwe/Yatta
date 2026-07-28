@@ -221,6 +221,19 @@ class LibraryScanWorker
                 val sName =
                     existing.seriesName?.takeIf { it.isNotBlank() }
                         ?: filenameParser.parse(displayName).first
+                // Rows scanned before `number_kind` existed were migrated in with it null, and this
+                // fast path used to carry that null forward verbatim — so no amount of rescanning
+                // ever populated it, and a library scanned before the column landed stayed 100 %
+                // null (observed on device: 329 of 329). Re-derive it from the filename when it's
+                // missing: the parse is pure string work, so it costs the fast path nothing, and it
+                // un-breaks everything that routes on the kind (the hero's numeral, VolumeMatcher's
+                // volume-vs-chapter buckets, ComicNameFormatter's digit padding). Only backfilled
+                // when absent — a kind already stored may have come from richer evidence than the
+                // filename. `year`/`edition` share the same migration gap and are deliberately left
+                // alone here: nothing observed depends on them and re-deriving is not free of risk.
+                val healedNumberKind =
+                    existing.numberKind?.name
+                        ?: comicNameParser.parse(displayName).numberKind.name
                 // Re-derive from magic bytes (not `existing.format`) so a row mislabelled before this
                 // fix self-heals on the next rescan — its content signature is unchanged, but an 8-byte
                 // re-read is cheap and the true container may differ from what was stored.
@@ -232,7 +245,7 @@ class LibraryScanWorker
                     seriesName = sName,
                     issueNumber = existing.issueNumber,
                     format = resolveFormat(candidate),
-                    numberKind = existing.numberKind?.name,
+                    numberKind = healedNumberKind,
                     year = existing.year,
                     edition = existing.edition,
                 )

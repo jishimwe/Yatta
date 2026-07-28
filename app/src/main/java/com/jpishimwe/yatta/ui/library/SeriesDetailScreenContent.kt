@@ -2,8 +2,6 @@ package com.jpishimwe.yatta.ui.library
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -12,8 +10,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,14 +18,12 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,9 +31,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -49,17 +40,21 @@ import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.model.ComicWithProgress
 import com.jpishimwe.yatta.ui.designsystem.CoverPaletteCache
 import com.jpishimwe.yatta.ui.designsystem.FloatingGlassCircle
-import com.jpishimwe.yatta.ui.designsystem.LocalReducedMotion
+import com.jpishimwe.yatta.ui.designsystem.HeroGround
+import com.jpishimwe.yatta.ui.designsystem.HeroGroundOverhang
 import com.jpishimwe.yatta.ui.designsystem.ModalAnchor
 import com.jpishimwe.yatta.ui.designsystem.Motion
 import com.jpishimwe.yatta.ui.designsystem.Spacing
+import com.jpishimwe.yatta.ui.designsystem.YattaHero
 import com.jpishimwe.yatta.ui.designsystem.YattaIcons
 import com.jpishimwe.yatta.ui.designsystem.YattaShapes
 import com.jpishimwe.yatta.ui.designsystem.modalAnchor
+import com.jpishimwe.yatta.ui.designsystem.rememberCoverSeedColor
 import com.jpishimwe.yatta.ui.designsystem.rememberHeroHeight
 import com.jpishimwe.yatta.ui.designsystem.requireGlassModalController
 import com.jpishimwe.yatta.ui.metadata.MatchMode
 import com.jpishimwe.yatta.ui.metadata.MatchModeBar
+import com.jpishimwe.yatta.ui.series.SeriesSheet
 import com.jpishimwe.yatta.ui.theme.YattaTheme
 import dev.chrisbanes.haze.rememberHazeState
 
@@ -75,8 +70,8 @@ import dev.chrisbanes.haze.rememberHazeState
  * version did (`compareBy { it.comic.issueNumber }`), but Kotlin's nullable `compareBy` puts
  * nulls *first*, the opposite of the DAO's `NULLS LAST`, so an unnumbered volume could jump
  * ahead of a numbered one. Every caller must pass a repository/DAO-ordered list; see the
- * `selectReadTarget` call sites (`LibraryViewModel.onSeriesRead`, `SeriesDetailGrid`'s
- * `selectFeaturedComic`) for the two that currently exist, both already DAO-ordered.
+ * `selectReadTarget` call sites (`LibraryViewModel.onSeriesRead`, `SeriesDetailViewModel`'s hero
+ * subject) for the two that currently exist, both already DAO-ordered.
  */
 fun selectReadTarget(comics: List<ComicWithProgress>): ComicWithProgress? {
     if (comics.isEmpty()) return null
@@ -99,15 +94,6 @@ fun selectReadTarget(comics: List<ComicWithProgress>): ComicWithProgress? {
     // 3. First tome
     return comics.firstOrNull()
 }
-
-/**
- * Selects the featured comic for the series header — delegates entirely to [selectReadTarget]:
- * the most-recently-read in-progress tome, else the first unread tome in [comics]' own (series)
- * order, else the first tome. Returns null for an empty list. See [selectReadTarget]'s KDoc for
- * the ordering contract this relies on.
- */
-fun selectFeaturedComic(comics: List<ComicWithProgress>): ComicWithProgress? =
-    selectReadTarget(comics)
 
 @Composable
 fun SeriesDetailScreenContent(
@@ -132,12 +118,25 @@ fun SeriesDetailScreenContent(
     val gridState = rememberLazyGridState()
     val loadedSeries = (uiState as? SeriesDetailUiState.Loaded)?.series
 
+    // The hero's info glyph always opens the *series* sheet — the subject on this screen is a
+    // Collection by construction, so there is no comic case to branch on.
+    var seriesSheetOpen by remember { mutableStateOf(false) }
+    var seriesSheetAnchor by remember { mutableStateOf<ModalAnchor?>(null) }
+
     // In match mode, back exits the mode rather than the series — same semantics as the × button
     // below, but for system/predictive back, which would otherwise pop the nav route and silently
     // discard the in-progress match.
     BackHandler(enabled = review != null) { match?.onExit?.invoke() }
 
     Box(modifier = modifier.fillMaxSize()) {
+        val heroSubject = (uiState as? SeriesDetailUiState.Loaded)?.heroSubject
+        val heroHeight = rememberHeroHeight()
+        val seedColor =
+            rememberCoverSeedColor(
+                coverPath = heroSubject?.coverPath,
+                paletteCache = paletteCache,
+            )
+
         // Keyed on the state's class, not the state itself, so a Loaded->Loaded refresh (a new
         // data-class instance on every write-state tick) never restarts this transition — only an
         // actual Loading/Loaded crossing does. Mirrors the library's own crossfade
@@ -156,7 +155,6 @@ fun SeriesDetailScreenContent(
                     SeriesDetailGrid(
                         state = currentState,
                         hazeState = hazeState,
-                        paletteCache = paletteCache,
                         onComicTap = onComicTap,
                         gridState = gridState,
                         match = match,
@@ -168,44 +166,61 @@ fun SeriesDetailScreenContent(
                         // measured. The extra Spacing.lg is breathing room above the panel,
                         // matching the gap its own .padding(Spacing.lg) already leaves below it.
                         matchBarInset = if (review != null) matchBarHeight + Spacing.lg else 0.dp,
+                        // Clears the ground's overhang too, not just the hero — see the library's
+                        // identical call for what happens when it doesn't.
+                        topPadding = heroHeight + HeroGroundOverhang,
                     )
             }
         }
 
-        // Unlike the home hero (which is pinned), the series hero scrolls away with the grid —
-        // once it has, scrolled-under covers slide beneath the status-bar icons with nothing to
-        // hold contrast, since the hero's own top scrim (HeroBackdrop) leaves with it. Fades in
-        // only past a small scroll threshold so it never doubles up with that scrim while the
-        // hero is still fully visible.
-        val reducedMotion = LocalReducedMotion.current
-        val scrimThresholdPx = with(density) { Spacing.lg.toPx() }
-        val scrimVisible by
-            remember(gridState) {
-                derivedStateOf {
-                    gridState.firstVisibleItemIndex > 0 ||
-                        gridState.firstVisibleItemScrollOffset > scrimThresholdPx
-                }
-            }
-        val scrimAlpha by
-            animateFloatAsState(
-                targetValue = if (scrimVisible) 1f else 0f,
-                animationSpec = if (reducedMotion) snap() else Motion.effects,
-                label = "seriesStatusBarScrim",
-            )
-        val statusBarInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-        Box(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .height(statusBarInset + Spacing.xl)
-                    .align(Alignment.TopCenter)
-                    .graphicsLayer(alpha = scrimAlpha)
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(Color.Black.copy(alpha = 0.55f), Color.Transparent),
-                        ),
-                    ),
+        // The page's ground: hoisted out of the hero so the art reaches the true screen edges without
+        // a full-span grid item clawing back the grid's own contentPadding (what the deleted
+        // `gridHorizontalBleed` existed to do), but drawn *above* the grid — the hero is pinned and
+        // the covers scroll under it, so a ground beneath the grid would be replaced by whatever row
+        // happens to be passing. See [HeroGround].
+        HeroGround(
+            coverPath = heroSubject?.coverPath,
+            seedColor = seedColor,
+            heroHeight = heroHeight,
+            modifier = Modifier.align(Alignment.TopCenter),
         )
+
+        if (heroSubject != null) {
+            YattaHero(
+                subject = heroSubject,
+                seedColor = seedColor,
+                onPrimaryClick = { heroSubject.next?.let(onComicTap) },
+                onInfoClick = { anchor ->
+                    seriesSheetAnchor = anchor
+                    seriesSheetOpen = true
+                },
+                // Series detail is the one place this series' cover is on screen, so it claims the
+                // key and receives the morph from the library card that opened it (motion-grounding
+                // §1) — the library's own hero can't, since the grid behind it shows the same series.
+                sharedElementKey = heroSubject.sharedElementKey,
+                // Match mode's primary would open the reader on top of the in-progress match session
+                // and silently discard it (item 6, series-page review). The name, cover and facts
+                // stay; only the one destructive affordance goes.
+                primaryEnabled = review == null,
+                modifier = Modifier.align(Alignment.TopCenter).height(heroHeight),
+            )
+        }
+
+        if (seriesSheetOpen && heroSubject != null) {
+            SeriesSheet(
+                seriesId = heroSubject.series.id,
+                onDismiss = { seriesSheetOpen = false },
+                anchor = seriesSheetAnchor,
+                onReadNext = {
+                    heroSubject.next?.let(onComicTap)
+                    seriesSheetOpen = false
+                },
+                onMatchMetadata = {
+                    onFindMetadata?.invoke(seriesSheetAnchor)
+                    seriesSheetOpen = false
+                },
+            )
+        }
 
         // In match mode, back leaves the mode rather than the series — the covers underneath are
         // the thing being matched, so leaving the screen would throw the match away by surprise.

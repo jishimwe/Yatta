@@ -20,13 +20,23 @@ import com.jpishimwe.yatta.model.ReadingDirection
 import com.jpishimwe.yatta.model.ReadingMode
 import com.jpishimwe.yatta.model.ReadingStatus
 import com.jpishimwe.yatta.model.Series
+import com.jpishimwe.yatta.model.SeriesMetadata
 import com.jpishimwe.yatta.model.toLockedFields
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.serialization.json.Json
 import javax.inject.Inject
 import javax.inject.Singleton
+
+/**
+ * `series.fetched_json` is a blob this app wrote, possibly at a different version than the one
+ * reading it — [Json.ignoreUnknownKeys] so a column written by a newer build (one more metadata
+ * field) degrades to the fields this build knows, instead of failing the whole decode and silently
+ * showing an unmatched series. Matches `NetworkModule`'s own configuration.
+ */
+private val fetchedJsonCodec = Json { ignoreUnknownKeys = true }
 
 @Singleton
 class LibraryRepository
@@ -139,6 +149,18 @@ class LibraryRepository
          * happened (D4). The combined comic sheet deserializes this for reset-to-fetched. */
         suspend fun getFetchedJson(seriesId: Long): String? =
             seriesDao.getById(seriesId)?.fetchedJson
+
+        /**
+         * The single deserialization path for `series.fetched_json` — the sheets and both heroes go
+         * through here rather than each decoding the column themselves.
+         */
+        suspend fun getFetchedMetadata(seriesId: Long): SeriesMetadata? =
+            runCatching { getFetchedJson(seriesId) }
+                .getOrNull()
+                ?.let { json ->
+                    runCatching { fetchedJsonCodec.decodeFromString<SeriesMetadata>(json) }
+                        .getOrNull()
+                }
 
         suspend fun upsertSeries(
             libraryId: Long,

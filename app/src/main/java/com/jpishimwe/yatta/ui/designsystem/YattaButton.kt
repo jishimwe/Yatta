@@ -25,7 +25,7 @@ import com.jpishimwe.yatta.ui.theme.YattaTheme
  * [FloatingGlassCircle]/[FloatingGlassPill] so a button sitting near the floating chrome reads as
  * the same family rather than as a stock Material control (Material's own default is 40dp).
  */
-private val ButtonHeight = 44.dp
+internal val YattaButtonHeight = 44.dp
 private val ButtonPadding = PaddingValues(horizontal = 24.dp, vertical = 0.dp)
 
 /**
@@ -59,7 +59,7 @@ fun YattaPrimaryButton(
                 contentColor = contentColor,
             ),
         contentPadding = ButtonPadding,
-        modifier = modifier.heightIn(min = ButtonHeight),
+        modifier = modifier.heightIn(min = YattaButtonHeight),
     ) {
         Text(
             text = text,
@@ -92,7 +92,7 @@ fun YattaTonalButton(
                 contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
             ),
         contentPadding = ButtonPadding,
-        modifier = modifier.heightIn(min = ButtonHeight),
+        modifier = modifier.heightIn(min = YattaButtonHeight),
     ) {
         Text(text = text, style = MaterialTheme.typography.labelLarge)
     }
@@ -115,7 +115,7 @@ fun YattaTextButton(
         enabled = enabled,
         shape = YattaShapes.button,
         colors = ButtonDefaults.textButtonColors(contentColor = contentColor),
-        modifier = modifier.heightIn(min = ButtonHeight),
+        modifier = modifier.heightIn(min = YattaButtonHeight),
     ) {
         Text(text = text, style = MaterialTheme.typography.labelLarge)
     }

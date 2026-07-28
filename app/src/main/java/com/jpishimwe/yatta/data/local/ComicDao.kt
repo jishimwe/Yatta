@@ -205,6 +205,19 @@ interface ComicDao {
                     issueNumber = entity.issueNumber ?: existing.issueNumber,
                     contentSignature = entity.contentSignature,
                     updatedAt = entity.updatedAt,
+                    // These three were absent from the update branch, so they could only ever be
+                    // written by the insert above — a comic already in the library never received a
+                    // number kind, year or edition again, no matter how many times it was rescanned.
+                    // Rows that predate the columns therefore stayed null permanently (observed on
+                    // device: 329 of 329 with a null number_kind), which silently degraded everything
+                    // that routes on the kind: the hero's numeral, VolumeMatcher's volume-vs-chapter
+                    // buckets, ComicNameFormatter's digit padding.
+                    //
+                    // `?:` rather than a straight overwrite, matching the fields above: a scan that
+                    // couldn't determine a value must not erase one that is already stored.
+                    numberKind = entity.numberKind ?: existing.numberKind,
+                    year = entity.year ?: existing.year,
+                    edition = entity.edition ?: existing.edition,
                 ),
             )
             existing.id

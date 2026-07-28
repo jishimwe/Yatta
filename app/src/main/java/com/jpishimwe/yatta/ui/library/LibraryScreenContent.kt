@@ -1,6 +1,7 @@
 package com.jpishimwe.yatta.ui.library
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -31,6 +32,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -45,9 +47,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.model.ComicWithProgress
+import com.jpishimwe.yatta.model.HeroKind
+import com.jpishimwe.yatta.model.HeroSubject
+import com.jpishimwe.yatta.model.HeroSubjects
 import com.jpishimwe.yatta.model.Library
 import com.jpishimwe.yatta.model.ScanState
 import com.jpishimwe.yatta.model.Series
+import com.jpishimwe.yatta.ui.comic.ComicSheet
 import com.jpishimwe.yatta.ui.designsystem.CoverCard
 import com.jpishimwe.yatta.ui.designsystem.CoverCardMinWidth
 import com.jpishimwe.yatta.ui.designsystem.CoverPaletteCache
@@ -55,10 +61,8 @@ import com.jpishimwe.yatta.ui.designsystem.CoverPrimaryAction
 import com.jpishimwe.yatta.ui.designsystem.CoverTitleStyle
 import com.jpishimwe.yatta.ui.designsystem.EmptyState
 import com.jpishimwe.yatta.ui.designsystem.HeroCarousel
-import com.jpishimwe.yatta.ui.designsystem.HeroContent
-import com.jpishimwe.yatta.ui.designsystem.HeroCoverBottomOverflow
-import com.jpishimwe.yatta.ui.designsystem.HeroKind
-import com.jpishimwe.yatta.ui.designsystem.HeroPage
+import com.jpishimwe.yatta.ui.designsystem.HeroGround
+import com.jpishimwe.yatta.ui.designsystem.HeroGroundOverhang
 import com.jpishimwe.yatta.ui.designsystem.ModalAnchor
 import com.jpishimwe.yatta.ui.designsystem.Motion
 import com.jpishimwe.yatta.ui.designsystem.SectionHeader
@@ -66,6 +70,7 @@ import com.jpishimwe.yatta.ui.designsystem.Spacing
 import com.jpishimwe.yatta.ui.designsystem.YattaIcons
 import com.jpishimwe.yatta.ui.designsystem.YattaShapes
 import com.jpishimwe.yatta.ui.designsystem.modalAnchor
+import com.jpishimwe.yatta.ui.designsystem.rememberCoverSeedColor
 import com.jpishimwe.yatta.ui.designsystem.rememberHeroHeight
 import com.jpishimwe.yatta.ui.designsystem.requireGlassModalController
 import com.jpishimwe.yatta.ui.series.SeriesSheet
@@ -85,34 +90,44 @@ fun selectRecentlyAddedSeries(
 }
 
 /**
- * Selects carousel content from the three library lists using the fallback chain:
+ * Selects hero subjects from the three library lists using the fallback chain:
  * in-progress tomes → recently-added-deduped-to-series → full series list → null.
+ *
+ * Metadata is *not* a parameter: `fetched_json` has to be read from Room, which a pure selector
+ * can't do, so the ViewModel layers it on afterwards via [HeroSubjects.withMetadata] — one pass of
+ * this chain per emission instead of one before the decode and one after.
  */
-fun selectHeroContent(
+fun selectHeroSubjects(
     continueReading: List<ComicWithProgress>,
     recentlyAdded: List<ComicWithProgress>,
     series: List<Series>,
-): HeroContent? {
+): HeroSubjects? {
     if (continueReading.isNotEmpty()) {
-        return HeroContent(
-            pages = continueReading.map { HeroPage.Tome(it) },
+        return HeroSubjects(
+            subjects = continueReading.map { HeroSubject.Tome(it) },
             kind = HeroKind.ContinueReading,
         )
     }
 
-    recentlyAdded.map { it.comic.seriesId }.distinct()
-    series.associateBy { it.id }
     val recentSeries = selectRecentlyAddedSeries(recentlyAdded, series)
     if (recentSeries.isNotEmpty()) {
-        return HeroContent(
-            pages = recentSeries.map { HeroPage.SeriesPage(it) },
+        // The just-added volume of each series, taken straight from the recency-ordered list the
+        // rung was built from — free, and it's the right target twice over: it's what the primary
+        // button should open, and it's the numeral the marquee ghosts behind the name. Without it
+        // a Collection hero has no numeral at all, which is the whole hook of the marquee.
+        val newestBySeries = recentlyAdded.associateBy { it.comic.seriesId }
+        return HeroSubjects(
+            subjects = recentSeries.map { HeroSubject.Collection(it, newestBySeries[it.id]) },
             kind = HeroKind.RecentlyAdded,
         )
     }
 
     if (series.isNotEmpty()) {
-        return HeroContent(
-            pages = series.map { HeroPage.SeriesPage(it) },
+        // Reachable only when the library has series but no comics at all (a scan that found
+        // folders and nothing else), so there is no volume to nominate and no numeral to show —
+        // the primary action opens the series page.
+        return HeroSubjects(
+            subjects = series.map { HeroSubject.Collection(it, next = null) },
             kind = HeroKind.Library,
         )
     }
@@ -138,6 +153,7 @@ fun LibraryScreenContent(
 ) {
     var searchActive by rememberSaveable { mutableStateOf(false) }
     var actionsSheetSeries by remember { mutableStateOf<Series?>(null) }
+    var actionsSheetComic by remember { mutableStateOf<ComicWithProgress?>(null) }
     var actionsSheetAnchor by remember { mutableStateOf<ModalAnchor?>(null) }
     var manageLibrariesOpen by rememberSaveable { mutableStateOf(false) }
     var manageLibrariesAnchor by remember { mutableStateOf<ModalAnchor?>(null) }
@@ -170,18 +186,20 @@ fun LibraryScreenContent(
                     }
 
                 is LibraryUiState.Loaded -> {
-                    val heroContent =
-                        selectHeroContent(
-                            currentState.continueReading,
-                            currentState.recentlyAdded,
-                            currentState.series,
-                        )
+                    val heroSubjects = currentState.heroSubjects
                     val heroHeight = rememberHeroHeight()
+                    var heroPageIndex by remember { mutableIntStateOf(0) }
+                    val currentSubject = heroSubjects?.subjects?.getOrNull(heroPageIndex)
+                    val seedColor =
+                        rememberCoverSeedColor(
+                            coverPath = currentSubject?.coverPath,
+                            paletteCache = paletteCache,
+                        )
 
                     Box(Modifier.fillMaxSize()) {
                         LibraryGrid(
                             uiState = currentState,
-                            heroContent = heroContent,
+                            heroSubjects = heroSubjects,
                             paletteCache = paletteCache,
                             onSeriesTap = onSeriesTap,
                             onComicTap = onComicTap,
@@ -191,7 +209,12 @@ fun LibraryScreenContent(
                                 actionsSheetAnchor = anchor
                             },
                             onSeeAllRecentlyAdded = onSeeAllRecentlyAdded,
-                            topPadding = heroHeight + HeroCoverBottomOverflow,
+                            // Clears the *ground*, not just the hero: the ground draws above the
+                            // grid and runs HeroGroundOverhang past the hero's base, so a grid that
+                            // only cleared heroHeight had its first item's top 120 dp painted over —
+                            // on device that hid the recently-added rail's section header and the
+                            // top half of its cover cards, which read as cropped art on a smear.
+                            topPadding = heroHeight + HeroGroundOverhang,
                             modifier = Modifier.fillMaxSize(),
                         )
 
@@ -211,16 +234,61 @@ fun LibraryScreenContent(
                             )
                         }
 
-                        if (heroContent != null) {
+                        actionsSheetComic?.let { cwp ->
+                            ComicSheet(
+                                comicId = cwp.comic.id,
+                                onDismiss = { actionsSheetComic = null },
+                                anchor = actionsSheetAnchor,
+                                onRead = {
+                                    onComicTap(cwp)
+                                    actionsSheetComic = null
+                                },
+                            )
+                        }
+
+                        // The ground is a sibling *above* the grid, immediately beneath the hero it
+                        // grounds — see HeroGround's own KDoc for why it can't live under the grid.
+                        // It crossfades between pages while the pager slides: two different covers
+                        // can't share one blurred layer, and a hard swap under a sliding foreground
+                        // reads as a flicker rather than a change of subject.
+                        Crossfade(
+                            targetState = currentSubject?.coverPath,
+                            animationSpec = Motion.effects,
+                            label = "heroGroundCrossfade",
+                            modifier = Modifier.align(Alignment.TopCenter),
+                        ) { coverPath ->
+                            HeroGround(
+                                coverPath = coverPath,
+                                seedColor = seedColor,
+                                heroHeight = heroHeight,
+                            )
+                        }
+
+                        if (heroSubjects != null) {
                             HeroCarousel(
-                                heroContent = heroContent,
-                                paletteCache = paletteCache,
-                                onComicTap = onComicTap,
-                                onSeriesTap = onSeriesTap,
+                                heroSubjects = heroSubjects,
+                                seedColor = seedColor,
+                                heroHeight = heroHeight,
+                                // A tome opens the reader; a series opens its page, where the
+                                // marquee reappears as that series' own hero.
+                                onPrimaryClick = { subject ->
+                                    when (subject) {
+                                        is HeroSubject.Tome -> onComicTap(subject.comic)
+                                        is HeroSubject.Collection -> onSeriesTap(subject.series.id)
+                                    }
+                                },
+                                onInfoClick = { subject, anchor ->
+                                    actionsSheetAnchor = anchor
+                                    when (subject) {
+                                        is HeroSubject.Tome -> actionsSheetComic = subject.comic
+                                        is HeroSubject.Collection ->
+                                            actionsSheetSeries = subject.series
+                                    }
+                                },
+                                onPageChanged = { page -> heroPageIndex = page },
                                 modifier =
                                     Modifier
                                         .fillMaxWidth()
-                                        .height(heroHeight)
                                         .align(Alignment.TopStart),
                             )
                         }
@@ -353,7 +421,7 @@ private fun ScanBanner(scanState: ScanState) {
 @Composable
 private fun LibraryGrid(
     uiState: LibraryUiState.Loaded,
-    heroContent: HeroContent?,
+    heroSubjects: HeroSubjects?,
     paletteCache: CoverPaletteCache,
     onSeriesTap: (Long) -> Unit,
     onComicTap: (ComicWithProgress) -> Unit,
@@ -388,7 +456,9 @@ private fun LibraryGrid(
         }
 
         val recentSeries = selectRecentlyAddedSeries(uiState.recentlyAdded, uiState.series).take(15)
-        if (uiState.recentlyAdded.isNotEmpty() && heroContent?.kind != HeroKind.RecentlyAdded) {
+        if (uiState.recentlyAdded.isNotEmpty() &&
+            heroSubjects?.kind != HeroKind.RecentlyAdded
+        ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Surface(
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .35f),

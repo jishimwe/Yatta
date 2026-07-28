@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
@@ -36,7 +35,6 @@ import com.jpishimwe.yatta.ui.comic.ComicSheetReadState
 import com.jpishimwe.yatta.ui.comic.comicSheetReadState
 import com.jpishimwe.yatta.ui.designsystem.CoverCard
 import com.jpishimwe.yatta.ui.designsystem.CoverCardMinWidth
-import com.jpishimwe.yatta.ui.designsystem.CoverPaletteCache
 import com.jpishimwe.yatta.ui.designsystem.CoverPrimaryAction
 import com.jpishimwe.yatta.ui.designsystem.EmptyState
 import com.jpishimwe.yatta.ui.designsystem.ModalAnchor
@@ -44,7 +42,6 @@ import com.jpishimwe.yatta.ui.designsystem.Spacing
 import com.jpishimwe.yatta.ui.designsystem.YattaIcons
 import com.jpishimwe.yatta.ui.designsystem.YattaTonalButton
 import com.jpishimwe.yatta.ui.designsystem.modalAnchor
-import com.jpishimwe.yatta.ui.designsystem.rememberCoverSeedColor
 import com.jpishimwe.yatta.ui.designsystem.requireGlassModalController
 import com.jpishimwe.yatta.ui.metadata.MatchDiffSheet
 import com.jpishimwe.yatta.ui.metadata.MatchMode
@@ -53,16 +50,16 @@ import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
 
 /**
- * The series' volumes, under its hero.
+ * The series' volumes, scrolling *behind* its hero.
  *
- * The header is an item rather than a sibling above the grid so the two scroll as one surface — the
- * covers are the content, and the hero is just the first of them.
+ * The hero is no longer a full-span first item: it's a pinned sibling this grid clears with
+ * [topPadding], matching the library. That's what let `gridHorizontalBleed` go — an item had to claw
+ * back the grid's own `contentPadding` to reach the screen edges; a sibling never had it applied.
  */
 @Composable
 internal fun SeriesDetailGrid(
     state: SeriesDetailUiState.Loaded,
     hazeState: HazeState,
-    paletteCache: CoverPaletteCache,
     onComicTap: (ComicWithProgress) -> Unit,
     gridState: LazyGridState,
     modifier: Modifier = Modifier,
@@ -74,15 +71,10 @@ internal fun SeriesDetailGrid(
     onReadAgain: (ComicWithProgress) -> Unit = {},
     onRescanLibrary: () -> Unit = {},
     matchBarInset: Dp = 0.dp,
+    topPadding: Dp = 0.dp,
 ) {
     val series = state.series
     val comics = state.comics
-    val featured = selectFeaturedComic(comics)
-    val seedColor =
-        rememberCoverSeedColor(
-            coverPath = featured?.comic?.coverThumbPath ?: series?.coverThumbPath,
-            paletteCache = paletteCache,
-        )
     val modalController = requireGlassModalController()
     var actionsSheetComic by remember { mutableStateOf<ComicWithProgress?>(null) }
     var actionsSheetAnchor by remember { mutableStateOf<ModalAnchor?>(null) }
@@ -100,6 +92,7 @@ internal fun SeriesDetailGrid(
             PaddingValues(
                 start = Spacing.lg,
                 end = Spacing.lg,
+                top = topPadding,
                 bottom =
                     WindowInsets.navigationBars
                         .asPaddingValues()
@@ -108,19 +101,6 @@ internal fun SeriesDetailGrid(
         horizontalArrangement = Arrangement.spacedBy(Spacing.lg),
         verticalArrangement = Arrangement.spacedBy(Spacing.xl),
     ) {
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            SeriesHeader(
-                series = series,
-                featured = featured,
-                seedColor = seedColor,
-                onComicTap = onComicTap,
-                topInset =
-                    WindowInsets.statusBars
-                        .asPaddingValues()
-                        .calculateTopPadding(),
-                matchActive = review != null,
-            )
-        }
         state.writeState?.let { writeState ->
             item(span = { GridItemSpan(maxLineSpan) }) {
                 MetadataWriteBanner(writeState)

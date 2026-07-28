@@ -3,12 +3,18 @@ package com.jpishimwe.yatta.ui.library
 import app.cash.turbine.test
 import com.jpishimwe.yatta.data.LibraryRepository
 import com.jpishimwe.yatta.data.ScanRepository
+import com.jpishimwe.yatta.model.Comic
 import com.jpishimwe.yatta.model.ComicWithProgress
+import com.jpishimwe.yatta.model.HeroKind
+import com.jpishimwe.yatta.model.HeroNumeral
+import com.jpishimwe.yatta.model.HeroSubject
 import com.jpishimwe.yatta.model.Library
 import com.jpishimwe.yatta.model.LibraryStats
+import com.jpishimwe.yatta.model.NumberKind
 import com.jpishimwe.yatta.model.ReadingStatus
 import com.jpishimwe.yatta.model.ScanState
 import com.jpishimwe.yatta.model.Series
+import com.jpishimwe.yatta.model.SeriesMetadata
 import com.jpishimwe.yatta.ui.designsystem.CoverPaletteCache
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -60,6 +66,7 @@ class LibraryViewModelTest {
         // A relaxed mock's Flow<T> return never emits, which would hang combine() forever
         // waiting on this ingredient — every test needs a real (if empty) value here.
         every { libraryRepository.getLibraryStats(any()) } returns flowOf(LibraryStats(0, 0))
+        coEvery { libraryRepository.getFetchedMetadata(any()) } returns null
     }
 
     @AfterEach
@@ -234,4 +241,103 @@ class LibraryViewModelTest {
                 assertEquals(0, filtered.series.size)
             }
         }
+
+    private fun fetchedMetadata(author: String) =
+        SeriesMetadata(
+            id = "mdx-1",
+            title = "Batman",
+            coverUrl = null,
+            year = 2020,
+            author = author,
+            artist = null,
+            status = null,
+            demographic = null,
+            summary = null,
+        )
+
+    @Test
+    fun `heroSubjects decodes fetched metadata per subject, matched to its own series`() =
+        runTest(dispatcher) {
+            val seriesB = fakeSeries.copy(id = 20L, name = "Superman")
+            every { libraryRepository.getLibraries() } returns flowOf(listOf(fakeLibrary))
+            every { libraryRepository.getAllSeries() } returns flowOf(listOf(fakeSeries, seriesB))
+            every { scanRepository.scanState(1L) } returns flowOf(ScanState(running = false))
+            coEvery { libraryRepository.getFetchedMetadata(10L) } returns
+                fetchedMetadata("Bob Kane")
+            coEvery { libraryRepository.getFetchedMetadata(20L) } returns null
+
+            viewModel().uiState.test {
+                val loaded =
+                    assertInstanceOf(LibraryUiState.Loaded::class.java, awaitNonLoading(this))
+                val subjects = loaded.heroSubjects!!.subjects
+                assertEquals("Batman", subjects[0].title)
+                assertEquals("Bob Kane", subjects[0].metadata?.author)
+                assertEquals("Superman", subjects[1].title)
+                assertNull(subjects[1].metadata)
+            }
+        }
+
+    @Test
+    fun `heroSubjects decodes metadata for hero subjects only, never per row`() =
+        runTest(dispatcher) {
+            // The whole reason `fetched_json` isn't on the four list queries: a library of many
+            // series must cost only as many decodes as the hero has pages.
+            val many = (1L..40L).map { fakeSeries.copy(id = it, name = "Series $it") }
+            val inProgress = listOf(cwp(1L, seriesId = 7L))
+            every { libraryRepository.getLibraries() } returns flowOf(listOf(fakeLibrary))
+            every { libraryRepository.getAllSeries() } returns flowOf(many)
+            every { libraryRepository.getAllContinueReading(any()) } returns flowOf(inProgress)
+            every { scanRepository.scanState(1L) } returns flowOf(ScanState(running = false))
+
+            viewModel().uiState.test {
+                assertInstanceOf(LibraryUiState.Loaded::class.java, awaitNonLoading(this))
+            }
+            coVerify(exactly = 1) { libraryRepository.getFetchedMetadata(7L) }
+            coVerify(exactly = 0) { libraryRepository.getFetchedMetadata(40L) }
+        }
+
+    @Test
+    fun `a recently-added hero page nominates the just-added volume as its target`() =
+        runTest(dispatcher) {
+            // Without a target a Collection page has no numeral to ghost and no volume to open —
+            // the marquee's whole hook. The rung takes it from the list it was built from.
+            val newest = cwp(99L, seriesId = 10L, issueNumber = 11f)
+            every { libraryRepository.getLibraries() } returns flowOf(listOf(fakeLibrary))
+            every { libraryRepository.getAllSeries() } returns flowOf(listOf(fakeSeries))
+            every { libraryRepository.getAllRecentlyAdded(any()) } returns flowOf(listOf(newest))
+            every { scanRepository.scanState(1L) } returns flowOf(ScanState(running = false))
+
+            viewModel().uiState.test {
+                val loaded =
+                    assertInstanceOf(LibraryUiState.Loaded::class.java, awaitNonLoading(this))
+                val subjects = loaded.heroSubjects!!
+                assertEquals(HeroKind.RecentlyAdded, subjects.kind)
+                val page = subjects.subjects.single() as HeroSubject.Collection
+                assertEquals(99L, page.next?.comic?.id)
+                assertEquals(HeroNumeral(NumberKind.Volume, 11f), page.numeral)
+            }
+        }
+
+    private fun cwp(
+        id: Long,
+        seriesId: Long = 10L,
+        issueNumber: Float? = null,
+    ) = ComicWithProgress(
+        comic =
+            Comic(
+                id = id,
+                seriesId = seriesId,
+                fileUri = "",
+                comicHash = "hash$id",
+                format = "CBZ",
+                pageCount = 100,
+                coverThumbPath = null,
+                title = null,
+                seriesName = "Batman",
+                issueNumber = issueNumber,
+                numberKind = issueNumber?.let { NumberKind.Volume },
+                addedAt = 0L,
+            ),
+        progress = null,
+    )
 }
