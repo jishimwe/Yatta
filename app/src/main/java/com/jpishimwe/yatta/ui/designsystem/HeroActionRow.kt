@@ -60,7 +60,7 @@ fun HeroActionRow(
     ) {
         if (primaryEnabled) {
             YattaPrimaryButton(
-                text = stringResource(heroPrimaryLabel(subject)),
+                text = heroPrimaryLabel(subject),
                 onClick = onPrimaryClick,
                 containerColor = fill,
                 contentColor = onFill,
@@ -100,9 +100,20 @@ fun HeroActionRow(
  * Resume / Start / Open — which of the three depends on whether there is a volume to open and
  * whether it has been started, never on which kind of subject this is. A series whose next volume is
  * half-read says "Resume" exactly like a tome does.
+ *
+ * Resume carries the page it would resume *to*, which is where the hero's progress readout lives. It
+ * used to live in a separate seam under the fact line, and on device that seam read as an underline
+ * on the fact rather than as a gauge of its own — same x, near-identical width, 8 dp apart. The
+ * button is the honest home for it: it is the thing the number is about.
  */
-private fun heroPrimaryLabel(subject: HeroSubject): Int {
-    val target = subject.target ?: return R.string.hero_cta_open
-    val started = (target.progress?.page ?: 0) > 0 && target.progress?.completed != true
-    return if (started) R.string.hero_cta_resume else R.string.series_featured_start
+@Composable
+private fun heroPrimaryLabel(subject: HeroSubject): String {
+    val target = subject.target ?: return stringResource(R.string.hero_cta_open)
+    val page = target.progress?.page ?: 0
+    val started = page > 0 && target.progress?.completed != true
+    return if (started) {
+        stringResource(R.string.hero_cta_resume_page, page + 1)
+    } else {
+        stringResource(R.string.series_featured_start)
+    }
 }

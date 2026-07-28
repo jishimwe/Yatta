@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,6 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
@@ -63,32 +65,49 @@ private val FactLineMinContentHeight = 150.dp
 /** The name may claim at most this much of the hero's height — the rest belongs to the base line. */
 private const val TITLE_HEIGHT_SHARE = 0.5f
 
-/** Fixed, so the gauge doesn't grow with the column and start reading as a rule under the text. */
-private val ProgressSeamWidth = 180.dp
-
 /**
  * The ghost numeral's digit size, as a share of the hero's content height.
  *
- * Derived from the *frame* rather than from the title, because the numeral is anchored to the frame:
- * it sits in the hero's top-right corner, which is the one region that is empty at every title length.
- * That placement is the third attempt. Ghosting it behind the title's first letter hid it (1-3 glyphs
- * is what a volume number is, and a `1` behind an `A` is a bare stem); anchoring it to the text
- * column's trailing edge collided with the line-ends of a long title and pushed it against the screen
- * edge. Anchored to the frame it cannot collide with either, and it balances the cover's mass.
+ * Derived from the frame's height rather than from the title, because the numeral is ground: it must
+ * not resize every time a name gains a line.
  *
- * 0.26 leaves the numeral's box clear of a full three-line title once [HeroTopChromeClearance] is
- * taken off the top: title (<= 50% of content height) plus fact line, seam and action row is ~65% of
- * the frame, bottom-anchored, so what's left above it is the clearance plus the numeral and no more.
+ * It is anchored to the **leading** edge of the name's column — the x where the cover ends — which is
+ * the fourth placement and the one the design exploration specified all along. The three before it
+ * each failed for a different reason, and it is worth keeping them straight: behind the title's first
+ * letter it was hidden (a `1` behind an `A` is a bare stem); anchored to the column's *trailing* edge
+ * it collided with the line-ends of a long title and got shoved flush against the screen edge; parked
+ * in the frame's top-right corner it could not collide with anything, but bought that safety by
+ * abandoning the middle of the hero, leaving a ~520 x 360 dp void between the cover and itself.
+ *
+ * A leading anchor has a fixed x, so nothing can push it or clip it — the failure mode of attempt
+ * two — while it fills the void of attempt three and puts the title back across its base, which is
+ * the whole composition.
+ *
+ * 0.70, not the 0.26 the first device pass left behind. 0.26 was sized to leave the numeral's box
+ * *clear* of the title, and clearance is the one thing this element must not have: the marquee's
+ * premise is a ghost the name crosses, and a numeral that never touches the name is a corner tag with
+ * a hole beside it. Measured on the Tab S11, 0.26 put the numeral's cap at 1.6x the title's where the
+ * design is 5.5x, and left ~42 % of the hero holding nothing but blurred backdrop.
+ *
+ * 0.70 is the smallest share that restores contact. The numeral's box starts at
+ * [HeroTopChromeClearance] below the frame's top and runs 78 % of the type size (its line height), so
+ * it reaches roughly where a bottom-anchored one-line title begins — the same grazing overlap the
+ * exploration had. Bigger is legible too; this is the floor, not a ceiling.
  */
-private const val NUMERAL_HEIGHT_SHARE = 0.26f
+private const val NUMERAL_HEIGHT_SHARE = 0.70f
 
 /**
  * How far the numeral drops from the frame's top edge to clear the screen's own floating chrome.
  *
  * Both screens park a row of 44 dp glass circles in that strip — the library's search/manage/rescan/
  * settings cluster and Add FAB, series detail's back and find-metadata buttons — and the hero content
- * box starts at the same status-bar inset they do, so a `TopEnd` numeral lands underneath them. One
- * button height is exactly the overlap, because the chrome and this frame share their top edge.
+ * box starts at the same status-bar inset they do. One button height is exactly the overlap, because
+ * the chrome and this frame share their top edge.
+ *
+ * Still needed now that the numeral is leading-anchored rather than parked in the top-right corner: a
+ * wide numeral (three digits, or a long `CHAPTER`-class qualifier) reaches far enough right to pass
+ * under the library's cluster, and the ghost is faint enough that chrome sitting on it reads as dirt
+ * rather than as depth.
  */
 private val HeroTopChromeClearance = YattaButtonHeight
 
@@ -160,21 +179,6 @@ fun YattaHero(
                     .statusBarsPadding()
                     .padding(horizontal = gutter, vertical = Spacing.lg),
         ) {
-            // Drawn first, so it is ground rather than content. `.value.sp` deliberately reads the
-            // content height as a raw number: this glyph is decorative and semantically cleared, and
-            // growing it with the user's font scale is the one thing that could make it collide with
-            // the title it is placed to avoid.
-            subject.numeral?.takeIf { contentHeight >= NumeralMinContentHeight }?.let { numeral ->
-                HeroNumeral(
-                    numeral = numeral,
-                    digitSize = (contentHeight.value * NUMERAL_HEIGHT_SHARE).sp,
-                    modifier =
-                        Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(top = HeroTopChromeClearance),
-                )
-            }
-
             HeroMarquee(
                 subject = subject,
                 seedColor = seedColor,
@@ -188,6 +192,11 @@ fun YattaHero(
                 gutter = gutter,
                 paused = touched,
                 primaryEnabled = primaryEnabled,
+                // `.value.sp` deliberately reads the content height as a raw number: this glyph is
+                // decorative and semantically cleared, and growing it with the user's font scale is
+                // the one thing that could drive it off the frame.
+                numeralDigitSize = (contentHeight.value * NUMERAL_HEIGHT_SHARE).sp,
+                showNumeral = contentHeight >= NumeralMinContentHeight,
                 onPrimaryClick = onPrimaryClick,
                 onInfoClick = { onInfoClick(modalController.anchorFor(anchorKey)) },
             )
@@ -209,6 +218,8 @@ private fun HeroMarquee(
     gutter: Dp,
     paused: Boolean,
     primaryEnabled: Boolean,
+    numeralDigitSize: TextUnit,
+    showNumeral: Boolean,
     onPrimaryClick: () -> Unit,
     onInfoClick: () -> Unit,
 ) {
@@ -230,6 +241,25 @@ private fun HeroMarquee(
             // sitting on the marquee's base line, with the ghost numeral rising behind the name.
             contentAlignment = Alignment.BottomStart,
         ) {
+            // Declared first, so it is ground the name is drawn over rather than a sibling beside it.
+            //
+            // `wrapContentWidth(unbounded = true)` because this column's width is the *name's* budget,
+            // not the numeral's: constrained to it, a three-digit chapter number at this size would
+            // ellipsize, and an ellipsized numeral is worse than none. Unbounded it measures at its
+            // natural width and bleeds right — off the frame if it must, which is what a marquee
+            // numeral is supposed to do.
+            subject.numeral?.takeIf { showNumeral }?.let { numeral ->
+                HeroNumeral(
+                    numeral = numeral,
+                    digitSize = numeralDigitSize,
+                    modifier =
+                        Modifier
+                            .align(Alignment.TopStart)
+                            .padding(top = HeroTopChromeClearance)
+                            .wrapContentWidth(align = Alignment.Start, unbounded = true),
+                )
+            }
+
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 HeroPosterTitle(
                     title = subject.title,
@@ -243,19 +273,11 @@ private fun HeroMarquee(
                     HeroFactLineView(facts = facts, paused = paused)
                 }
 
-                // The progress seam, not a second fact row: mid-read is the state the hero exists to
-                // show, and a bar says it at a glance without competing for the one rotating slot.
-                // Seed-tinted ink over the dimmed ground, clamped for contrast. Draws nothing at 0.
-                //
-                // Short, and inset from the fact line above it: at half the column width it started
-                // at the same x and ran past the text, which read as an underline on the fact rather
-                // than as a gauge of its own.
-                CoverProgress(
-                    fraction = subject.target?.progressFraction ?: 0f,
-                    color = remember(seedColor) { clampSeed(seedColor) },
-                    modifier = Modifier.padding(top = Spacing.xs).width(ProgressSeamWidth),
-                )
-
+                // No progress seam here. It sat between the fact line and this row, and on device it
+                // read as an *underline on the fact* rather than as a gauge — same starting x, near
+                // enough the same width, 8 dp of air between them. Inset and shortened it was still
+                // a rule under a line of text. The page it was reporting now rides on the primary
+                // button, which is the thing that number is actually about.
                 HeroActionRow(
                     subject = subject,
                     seedColor = seedColor,

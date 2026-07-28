@@ -37,14 +37,18 @@ private const val LOCKUP_GAP = 0.06f
 /**
  * Digits: faint enough to be ground, not text. The qualifier carries the meaning, so it sits higher.
  *
- * Deliberately heavier than the design exploration's `.14` / `.34`. Those figures were picked against
- * a flat mockup; the real ground is a blurred cover under a 40 % black dim and a seed glow, where 14 %
- * white is not perceptible at all — the first device pass showed no numeral whatsoever on any hero.
- * These hold the same *relationship* (the qualifier roughly twice the digits' presence) at a level
- * that actually survives the backdrop it sits on.
+ * Heavier than the design exploration's `.14` / `.34`, because the real ground is a blurred cover
+ * under a 40 % black dim and a seed glow, where 14 % white is not perceptible at all — the first
+ * device pass showed no numeral whatsoever on any hero. Lighter than the `.30` / `.58` that pass then
+ * settled on, because those were chosen for a numeral a quarter of this one's size: opacity and area
+ * trade against each other, and holding both at once turns the ghost into a solid slab that outshouts
+ * the name it is supposed to sit behind.
+ *
+ * The relationship is what matters and is preserved — the qualifier roughly twice the digits'
+ * presence, so `VOL` reads as a label on a number rather than as part of it.
  */
-private const val DIGIT_ALPHA = 0.30f
-private const val ABBREVIATION_ALPHA = 0.58f
+private const val DIGIT_ALPHA = 0.18f
+private const val ABBREVIATION_ALPHA = 0.40f
 
 /**
  * The ghosted number the marquee's title crosses — `VOL 11`, `CH 42`, `#7`.

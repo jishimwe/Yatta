@@ -115,6 +115,7 @@
     <string name="hero_eyebrow_library">YOUR LIBRARY</string>
     <string name="comic_untitled_fallback">Untitled</string>
     <string name="hero_cta_resume">Resume</string>
+    <string name="hero_cta_resume_page">Resume · p. %1$d</string>
     <string name="hero_cta_open">Open</string>
 
     <string name="hero_info_desc">About this title</string>
