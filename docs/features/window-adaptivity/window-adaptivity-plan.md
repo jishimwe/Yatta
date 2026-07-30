@@ -61,6 +61,13 @@ spec), and §10 (the Tab S11 device matrix QA bar). The Phase 4 bullets themselv
 > max-content-width (Task 9a) and a corrected immersion re-assert design (Task 9) — the original hook
 > ("key on view/window identity") can never fire now that Task 0's `configChanges` keeps that identity
 > stable across a resize. None of Pillar A/B changed; nothing here is built yet except the 07-25 core.
+>
+> **Status note (2026-07-30) — Tasks 8a–8c/9/9a built.** All five gaps/pieces the same-day coherence
+> pass above found are now implemented: focus arbitration + webtoon grid truth + the exit re-entry
+> latch (Tasks 8a–8c, `36a5e9a`), the immersion re-assert (Task 9, `bfee0ef`), and the max-content-width
+> cap (Task 9a, `8a72d56`). `assembleDebug` / `test` / `ktlintCheck` all clean. **None of it is
+> device-verified** — no emulator, external keyboard, or DeX monitor in the implementing session — so
+> the manual matrix in §Verification is still fully outstanding for this slice. Pillars A/B unchanged.
 
 ## Context
 
@@ -544,13 +551,14 @@ A (smallest, highest payoff), then B (largest — navigation), then C, then D + 
 > **Progress (2026-07-15, updated 2026-07-30):** **Phase 4-0 and Phase 4-A are implemented** (Tasks
 > 0–3) — code + unit tests green (`assembleDebug` / `testDebugUnitTest` / `ktlintCheck` clean);
 > device-verified 2026-07-18. **Pillar B was built and rejected 2026-07-25** (see §Pillar B / D4) —
-> series detail stays a pushed route. **Pillar C's core shipped 2026-07-25 (`6430fe5`)** — the mapper,
-> per-pager wiring, and library-grid finding are done; a coherence pass on 2026-07-30 found three
-> focus-arbitration gaps (Tasks 8a–8c) and confirmed it's **not yet device-verified**. **Pillar D's**
-> wide-column task is **already shipped** (grid is `GridCells.Adaptive(minSize = CoverCardMinWidth)`
-> everywhere via the Cover Layout Revisit); the same 2026-07-30 pass fully spec'd the remaining
-> max-content-width cap (Task 9a) and corrected the immersion re-assert hook, which the original draft
-> got wrong for a post-Task-0 world (Task 9). Neither is built yet.
+> series detail stays a pushed route. **Pillar C is now fully implemented** — the core shipped
+> 2026-07-25 (`6430fe5`); the three focus-arbitration gaps a 2026-07-30 coherence pass found are fixed
+> as of the same day (Tasks 8a–8c, `36a5e9a`) — `assembleDebug` / `test` / `ktlintCheck` all green.
+> **Pillar D is now fully implemented** — the wide-column task was already shipped (grid is
+> `GridCells.Adaptive(minSize = CoverCardMinWidth)` everywhere via the Cover Layout Revisit); the
+> immersion re-assert (Task 9, `bfee0ef`) and the max-content-width cap (Task 9a, `8a72d56`) both
+> landed 2026-07-30. **None of Tasks 8a–8c/9/9a is device-verified — no emulator or external
+> keyboard/DeX monitor in the implementing session for any of them.**
 
 **Phase 4-0 — Resize-survival foundation (lands first)** ✅ *done 2026-07-15*
 0. Add `android:configChanges=screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden|keyboard|density|uiMode`
@@ -603,12 +611,12 @@ below are kept only as a record of what was attempted.*
    wired into all four pagers in `ui/reader/SinglePager.kt`; `Exit` → `commitExit()`. Library grid
    needed no change (`CoverCard`'s `combinedClickable` already delegates a `FocusableNode` and handles
    Enter/Space/DirectionCenter). **Not device-verified.**
-8a. **Focus arbitration (D13).** In `ReaderKeyboard.kt`, replace the `gridExpanded` guard with
+8a. ✅ *done 2026-07-30 (`36a5e9a`).* **Focus arbitration (D13).** In `ReaderKeyboard.kt`, replace the `gridExpanded` guard with
     `keysEnabled = !gridExpanded && LocalGlassModalController.current?.isModalOpen != true`:
     `.focusable(enabled = keysEnabled)`, `LaunchedEffect(keysEnabled) { if (keysEnabled) focusRequester.requestFocus() }`,
     and an early `false` from `onPreviewKeyEvent` when the gate is closed. Keep the parameter named
     `gridExpanded` so no pager signature changes. `assembleDebug`.
-8b. **Webtoon grid truth (G3) + grid keyboard.** Thread `gridExpanded` / `onGridExpandedChange` into
+8b. ✅ *done 2026-07-30 (`36a5e9a`).* **Webtoon grid truth (G3) + grid keyboard.** Thread `gridExpanded` / `onGridExpandedChange` into
     `WebtoonReader` exactly like the other three pagers and pass them to its `PageSelector`, so
     `LoadedReader` owns one grid-open truth for all four modes. **This also fixes a pre-existing,
     keyboard-unrelated bug**: the 3-second chrome auto-hide (`ReaderScreenContent.kt:184`) currently
@@ -617,20 +625,20 @@ below are kept only as a record of what was attempted.*
     `Escape → onCollapse()`; `false` for everything else) and apply it to `PageThumbnailGrid`'s
     `modifier` **at the `PageSelector` call site** (`PageSelector.kt:78-91`), not inside
     `PageThumbnailGrid` — that composable is shared with `SeriesPageGridScreen`. `assembleDebug`.
-8c. **Exit re-entry latch.** Add a `private var exiting` guard to `ReaderGestureState.commitExit()`
+8c. ✅ *done 2026-07-30 (`36a5e9a`).* **Exit re-entry latch.** Add a `private var exiting` guard to `ReaderGestureState.commitExit()`
     (`ReaderGestureState.kt:111`) so held-Escape auto-repeat can't run two `exitProgress` animations
     against each other. Never reset: the state is `remember(isPagedMode)`-scoped to `LoadedReader`,
     `commitExit()` always ends in `onDismiss()`, and the overlay is disposed on exit. Manual verification
     (hold Escape, watch for a clean single recede). `assembleDebug`.
 
 **Phase 4-D — Resize survival, wide-window polish, quality**
-9. **Re-assert immersion (D16).** In `ui/reader/ImmersiveReaderEffect.kt`: keep the `DisposableEffect(Unit)`
+9. ✅ *done 2026-07-30 (`bfee0ef`).* **Re-assert immersion (D16).** In `ui/reader/ImmersiveReaderEffect.kt`: keep the `DisposableEffect(Unit)`
    for the cutout-mode attribute and its restore; move `systemBarsBehavior` into the visibility effect;
    re-key that effect to `LaunchedEffect(controller, chromeVisible, currentWindowSize())`. Do **not**
    re-assert the window attribute (a `window.attributes =` write per resize frame forces a relayout,
    and the `LayoutParams` survive without a recreate). Manual: rotate / split-screen enter-exit / DeX
    drag-resize — no recreate flash, no leaked bars. `assembleDebug`.
-9a. **Max content width (D10).** Add `val MaxContentWidth = 1800.dp` to `ui/designsystem/Spacing.kt`
+9a. ✅ *done 2026-07-30 (`8a72d56`).* **Max content width (D10).** Add `val MaxContentWidth = 1800.dp` to `ui/designsystem/Spacing.kt`
     with the Tab S11 Ultra 1691 dp rationale in its KDoc. Apply `widthIn(max = MaxContentWidth)` at
     exactly two call sites — `LibraryScreenContent.kt:289-292` (`HeroCarousel`, drop the redundant
     `fillMaxWidth()`) and `SeriesDetailScreenContent.kt:205` (`YattaHero`, `TopCenter` → `TopStart`).
