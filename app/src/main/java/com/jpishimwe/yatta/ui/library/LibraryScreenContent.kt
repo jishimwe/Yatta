@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -63,6 +64,7 @@ import com.jpishimwe.yatta.ui.designsystem.EmptyState
 import com.jpishimwe.yatta.ui.designsystem.HeroCarousel
 import com.jpishimwe.yatta.ui.designsystem.HeroGround
 import com.jpishimwe.yatta.ui.designsystem.HeroGroundOverhang
+import com.jpishimwe.yatta.ui.designsystem.MaxContentWidth
 import com.jpishimwe.yatta.ui.designsystem.ModalAnchor
 import com.jpishimwe.yatta.ui.designsystem.Motion
 import com.jpishimwe.yatta.ui.designsystem.SectionHeader
@@ -288,7 +290,7 @@ fun LibraryScreenContent(
                                 onPageChanged = { page -> heroPageIndex = page },
                                 modifier =
                                     Modifier
-                                        .fillMaxWidth()
+                                        .widthIn(max = MaxContentWidth)
                                         .align(Alignment.TopStart),
                             )
                         }

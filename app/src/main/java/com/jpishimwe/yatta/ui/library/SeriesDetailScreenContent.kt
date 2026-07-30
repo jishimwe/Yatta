@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
@@ -42,6 +43,7 @@ import com.jpishimwe.yatta.ui.designsystem.CoverPaletteCache
 import com.jpishimwe.yatta.ui.designsystem.FloatingGlassCircle
 import com.jpishimwe.yatta.ui.designsystem.HeroGround
 import com.jpishimwe.yatta.ui.designsystem.HeroGroundOverhang
+import com.jpishimwe.yatta.ui.designsystem.MaxContentWidth
 import com.jpishimwe.yatta.ui.designsystem.ModalAnchor
 import com.jpishimwe.yatta.ui.designsystem.Motion
 import com.jpishimwe.yatta.ui.designsystem.Spacing
@@ -202,7 +204,11 @@ fun SeriesDetailScreenContent(
                 // and silently discard it (item 6, series-page review). The name, cover and facts
                 // stay; only the one destructive affordance goes.
                 primaryEnabled = review == null,
-                modifier = Modifier.align(Alignment.TopCenter).height(heroHeight),
+                modifier =
+                    Modifier
+                        .align(Alignment.TopStart)
+                        .widthIn(max = MaxContentWidth)
+                        .height(heroHeight),
             )
         }
 
