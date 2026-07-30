@@ -50,6 +50,17 @@ spec), and §10 (the Tab S11 device matrix QA bar). The Phase 4 bullets themselv
 > two-pane for the library.** Series detail stays a pushed route; wide / DeX windows are filled by the
 > already-adaptive grid columns + a larger hero + Pillar D's max-content-width cap. See §Pillar B and
 > D4 below. Pillars C / D-remainder are unaffected.
+>
+> **Status note (2026-07-25, discovered 2026-07-30) — Pillar C's core shipped.** Commit `6430fe5`
+> ("keyboard paging for DeX / hardware keyboards") landed Tasks 7–8 in full the same day Pillar B was
+> reverted; this doc's Progress note was never updated to reflect it. A 2026-07-30 coherence pass
+> re-verified §Pillar C and §Pillar D-remainder against the current source (Pillar C's line references
+> had drifted; two Pillar A claims were also found stale — see the corrections inline), found three
+> focus-arbitration gaps in the shipped keyboard wiring (Tasks 8a–8c) and one auto-repeat bug (8c), and
+> fully spec'd the previously-unplanned pieces of Pillar D-remainder: a concrete `1800.dp`
+> max-content-width (Task 9a) and a corrected immersion re-assert design (Task 9) — the original hook
+> ("key on view/window identity") can never fire now that Task 0's `configChanges` keeps that identity
+> stable across a resize. None of Pillar A/B changed; nothing here is built yet except the 07-25 core.
 
 ## Context
 
@@ -85,11 +96,11 @@ Adaptivity is *partly* there already, and the gaps are specific:
    the editorial library into a narrow column; see §Pillar B / D4. The pushed route stays; wide
    windows are filled by the grid/hero/max-width instead.)**
 
-4. **No keyboard or volume-key navigation.** Grepping the source finds zero `onKeyEvent` /
-   `onPreviewKeyEvent` / volume-keycode handling. §7 lists *"volume-key paging, keyboard shortcuts
-   (DeX / Book Cover Keyboard)"* and the Phase 4 bullet calls to *"wire up keyboard shortcuts for
-   paging and navigation."* On DeX and with the Book Cover Keyboard the reader should page with the
-   arrow keys without reaching for the screen.
+4. **No keyboard or volume-key navigation.** ~~Grepping the source finds zero `onKeyEvent` /
+   `onPreviewKeyEvent` / volume-keycode handling.~~ **Shipped 2026-07-25 (`6430fe5`)** — see §Pillar C.
+   §7 lists *"volume-key paging, keyboard shortcuts (DeX / Book Cover Keyboard)"* and the Phase 4
+   bullet calls to *"wire up keyboard shortcuts for paging and navigation."* On DeX and with the Book
+   Cover Keyboard the reader should page with the arrow keys without reaching for the screen.
 
 5. **The activity recreates on every resize.** `MainActivity` calls `enableEdgeToEdge()` only
    (`MainActivity.kt:13-21`) and the manifest declares **no** `android:configChanges`
@@ -100,7 +111,7 @@ Adaptivity is *partly* there already, and the gaps are specific:
    this phase ([[reader-immersion-plan]] Verification item 7).
 
 What's already correct and should be **reused, not rebuilt**: `LibraryGrid` columns are already
-width-derived — `GridCells.Adaptive(minSize = CoverCardMinWidth)` (`LibraryScreenContent.kt:369`,
+width-derived — `GridCells.Adaptive(minSize = CoverCardMinWidth)` (`LibraryScreenContent.kt:437`,
 via the Cover Layout Revisit), so they scale with window width for free; `HeroCarousel` has an
 `isExpanded` flag; the three `androidx.compose.material3.adaptive` artifacts — `adaptive`,
 `adaptive-layout`, **`adaptive-navigation`** — are already on the classpath
@@ -183,10 +194,10 @@ it's reached.
   `currentWindowAdaptiveInfo().windowSizeClass.windowWidthSizeClass == EXPANDED` ⇒ the
   *responsive default* is `Spread`, otherwise `Single`. (`EXPANDED` ≈ ≥840 dp wide — the M3 breakpoint
   at which two pages are actually readable.) Webtoon / continuous-horizontal are left alone, as today.
-- **A pure decision function** `resolveReadingMode(width: WindowWidthSizeClass, current: ReadingMode,
-  userPinned: Boolean): ReadingMode` (in `domain/` or alongside the reader): returns `current` when
-  `userPinned` or when `current` is a continuous mode; otherwise maps width → `Spread`/`Single`. Pure
-  ⇒ unit-tested (expanded/medium/compact × pinned/unpinned × each starting mode).
+- **A pure decision function**, shipped as `resolveReadingMode(width: WindowWidthSizeClass, isLandscape: Boolean, current: ReadingMode,
+  userPinned: Boolean): ReadingMode` (4-arg — the original draft here omitted `isLandscape`; correcting
+  the record): returns `current` when `userPinned` or when `current` is a continuous mode; otherwise
+  maps width/orientation → `Spread`/`Single`. Pure ⇒ unit-tested (expanded/medium/compact × pinned/unpinned × each starting mode).
 - **Pin flag + persisted-mode reconciliation (D2 / D2a).** Add `readingModeUserPinned: Boolean` to
   `ReaderUiState.Loaded` (default `false`). The reconciliation has three rules:
   - **Manual** `ReaderEvent.SetReadingMode` from the chrome sets the pin `true` **and** persists (the
@@ -202,10 +213,11 @@ it's reached.
     pollutes the per-comic `ComicSettingsStore` value. (Add the `auto` flag to `ReaderEvent.SetReadingMode`,
     default `false`; `setReadingMode(mode, auto)` skips `persistSettings()` and the pin-set when `auto`.)
 - **Content-page preservation across the switch.** When width flips spread↔single mid-read, the page
-  index space changes (slot index vs content page). Convert through the existing helpers so the reader
-  stays on the same content page: single→spread uses `slotIndexForPage(currentContentPage)`,
-  spread→single uses `leadPageForSlot(currentSlot)` (both already exist and are covered by
-  `SpreadLayoutTest` from [[reader-immersion-design]]). No new layout math.
+  index space changes (slot index vs content page). **As shipped, this is not the
+  `slotIndexForPage`/`leadPageForSlot` conversion originally drafted here** — each pager simply
+  re-initializes its own `pagerState`/`lazyListState` from `ReaderUiState.Loaded.currentPage` on the
+  width-driven mode switch, which lands on the same content page without needing the slot-index
+  helpers at all. Correcting the record; no further work implied.
 
 ### Pillar B — List-detail library/series — ❌ REJECTED 2026-07-25
 
@@ -303,70 +315,171 @@ it's reached.
 
 ### Pillar C — Keyboard navigation (DeX / Book Cover Keyboard)
 
-**Tight brief — this is a mechanical, testable feature; no design ceremony.**
+> **✅ Core shipped 2026-07-25 (`6430fe5`).** Tasks 7 and 8 as originally written are done: the pure
+> mapper, the per-pager wiring, and the library-grid finding ("no change needed"). What follows is the
+> as-built record plus three focus-arbitration gaps a re-read of the shipped code found (Tasks 8a–8c).
+> **Never run with a real keyboard** — no external keyboard in the implementing session.
 
-**Core (pure, unit-tested).** `keyToReaderAction(key: Key, type: KeyEventType, direction: ReadingDirection): ReaderKeyAction?`
-in `ui/reader/`. Returns an **intent**, not a page number — `Next` · `Previous` · `First` · `Last` ·
-`ScrollForward` · `ScrollBackward` · `Exit`. Only acts on `KeyEventType.KeyDown`; RTL swaps the arrow
-keys so the reading-forward key is always `Next` (same rule the over-pull uses). Map:
-- `Next` ← DirectionRight, PageDown, Spacebar (LTR; Right/Left swap under RTL)
-- `Previous` ← DirectionLeft, PageUp (LTR; swap under RTL)
-- `First` / `Last` ← Home / End
-- `ScrollForward` / `ScrollBackward` ← DirectionDown / DirectionUp
-- `Exit` ← Escape
+**Core (shipped, pure, unit-tested).** `keyToReaderAction(key: Key, type: KeyEventType, direction: ReadingDirection): ReaderKeyAction?`
+in `ui/reader/ReaderKeyAction.kt`. Returns an intent, never a page number — `Next` · `Previous` ·
+`First` · `Last` · `ScrollForward` · `ScrollBackward` · `Exit`. `KeyDown` only, so one physical press
+can't fire twice; an unmapped key returns null and stays unconsumed. RTL swaps **only the two arrow
+keys** — Page Up/Down and Space are book-style "turn the page", direction-agnostic; Up/Down have no
+reading direction to swap against. `ReaderKeyActionTest` covers every key in both directions, the RTL
+swap, `KeyUp`, and unmapped keys.
 
-Unit tests: each key, both directions, the RTL swap, unmapped key → `null`. This is the whole
-plannable core — the rest is wiring.
+**Wiring (shipped).** `ui/reader/ReaderKeyboard.kt` — split out of `SinglePager.kt` (already 411 lines,
+over the 300 cap) — holds `Modifier.readerKeyboard(direction, gridExpanded, onAction)` plus three
+appliers: `handlePagedKeyAction` (pagerState slot index), `handleWebtoonKeyAction` (one viewport per
+step via `animateScrollBy` — panels tile continuously, there is no page-sized item), and
+`handleContinuousHorizontalKeyAction` (one item per step; each item *is* a full-width page). Each of
+the four pagers puts `readerKeyboard` on its root `Box` and applies the intent through the same call
+its own `PageSelector.onSeekTo` already uses. `Exit` → `LocalReaderGestureState.current.commitExit()`
+— the same recede as button/gesture back.
 
-**Wiring — the one thing the code doesn't hand you.** There is **no hoisted seek** at `LoadedReader`.
-Each pager (`SinglePager` / `SpreadPager` / `WebtoonReader` / `ContinuousHorizontalReader`) owns its own
-`pagerState` / `lazyListState` and wires `PageSelector.onSeekTo` **locally**. So the key handler must
-live *inside each pager* (where the state is), not on the outer `LoadedReader` `Box`. Per pager: add
-`Modifier.focusRequester(...).focusable().onPreviewKeyEvent { … }`, request focus on load, run the event
-through `keyToReaderAction`, and apply the intent to that pager's own state using the same call its
-`PageSelector` already uses:
-- paged (Single/Spread): `Next`/`Previous` → `pagerState.scrollToPage(current ± 1)`; `First`/`Last` →
-  page 0 / last; `ScrollForward/Backward` behave as Next/Previous.
-- webtoon/continuous: `ScrollForward`/`Next` → advance ~one viewport (`lazyListState.animateScrollBy`);
-  `First`/`Last` → `scrollToItem`.
-- `Exit` → `gestureState.commitExit()` (the same recede as button/gesture back).
+**Library grid (shipped as a no-op, deliberately).** `CoverCard`'s existing `combinedClickable`
+delegates a `FocusableNode` and treats Enter / Space / DirectionCenter as a click; unhandled arrows and
+Tab fall through to `AndroidComposeView`'s default focus search. Verified against the vendored Compose
+Foundation 1.10.6 sources. No `.focusable()` was added and none is needed.
 
-Optional: extract a `Modifier.readerKeyboard(direction, readingMode, onAction)` if the per-pager
-repetition grates. Not required.
+**Three gaps the shipped wiring leaves (Task 8a–8c).** All three come from one root cause: the pager
+**takes** focus but never **gives it back**, and its `onPreviewKeyEvent` is an *ancestor* of the reader
+chrome inside the same `Box` — and Compose dispatches preview key events root-down, so the pager sees
+every key before any focused descendant does.
 
-**Library grid (best-effort, separate).** Cover cards `.focusable()` so a keyboard can arrow the
-`LazyVerticalGrid` and Enter opens the focused item. Mostly falls out of Compose focus traversal; scope
-is "works with a keyboard," not a bespoke focus design. Drop it if it fights the existing click handling.
+- **G1 — the pager swallows keys the chrome needs.** `PageSelector` (and its expanded
+  `PageThumbnailGrid`) is a child of the same `Box` that carries `readerKeyboard`. `LaunchedEffect(gridExpanded)`
+  stops *re-requesting* focus while the grid is open, but nothing moves focus off the pager, so the
+  pager keeps consuming arrows and the thumbnail grid can never be traversed. Escape while the grid is
+  open exits the whole reader instead of collapsing it.
+- **G2 — focus is never reclaimed.** Tap a `YattaField` in an open sheet and focus leaves the pager;
+  when the sheet closes, `LaunchedEffect(gridExpanded)` doesn't re-run, so keyboard paging is silently
+  dead for the rest of the session. Sheets render in `GlassModalHost`'s sibling subtree, *outside* the
+  reader overlay, so the pager also swallows Escape out from under an open `PageActionsSheet`/`ComicSheet`.
+- **G3 — webtoon never reports its grid.** `WebtoonReader` is the one pager that doesn't take
+  `gridExpanded`/`onGridExpandedChange`, so its `PageSelector` falls back to its own internal
+  `rememberSaveable` expanded flag and `LoadedReader.gridExpanded` never learns the grid is open. Two
+  consequences, one of them a **pre-existing bug unrelated to keyboards**: the 3-second chrome
+  auto-hide (`ReaderScreenContent.kt:184`) fires while a webtoon reader is browsing thumbnails and
+  takes the whole expanded grid with it. (`PageTracker`'s `GridButton` is rendered in both the
+  horizontal and vertical branches, so webtoon genuinely can expand.)
 
-**Device-only unknown.** Whether DeX / the Book Cover Keyboard actually deliver these `KeyEvent`s to the
-focused Compose node — the mapper is unit-proven, but the wiring needs a real keyboard on the Tab S11.
+**The fix (one gate, computed inside `readerKeyboard`).** Replace the `gridExpanded` parameter's role
+with a single `keysEnabled = !gridExpanded && !modalOpen`, where `modalOpen` is read *inside*
+`readerKeyboard` from `LocalGlassModalController.current?.isModalOpen == true` — the nullable local, not
+`requireGlassModalController()`, so previews outside `GlassModalHost` still work and **no pager
+signature changes**. Then:
+
+- `.focusable(enabled = keysEnabled)` — declarative, and ordering-safe: deactivating a focused
+  `FocusTargetNode` makes Compose drop focus by itself, so nothing has to race the grid's own request.
+- `LaunchedEffect(keysEnabled) { if (keysEnabled) focusRequester.requestFocus() }` — unchanged shape,
+  new key. This is what fixes G2: closing a sheet flips the gate back and reclaims focus.
+- `onPreviewKeyEvent { if (!keysEnabled) false else … }` — fully transparent while chrome owns the keys.
+
+Then the expanded thumbnail grid claims the keys the pager just released: `PageSelector` passes a new
+`Modifier.pageGridKeyboard(onCollapse)` (also in `ReaderKeyboard.kt`) to `PageThumbnailGrid` — request
+focus on composition, handle `Escape → onCollapse()`, return `false` for everything else so arrows fall
+through to the grid's native focus traversal and Enter fires a cell's `clickable`. The modifier goes on
+the **call site** in `PageSelector`, not inside `PageThumbnailGrid`, which is shared with
+`SeriesPageGridScreen`.
+
+**Escape precedence** then falls out of the gate, and mirrors the back precedence `LoadedReader` already
+establishes (`BackHandler(enabled = gridExpanded)` → `PredictiveBackHandler(enabled = !gridExpanded && pageActionsIndex == null)`):
+modal open ⇒ the pager is transparent and Escape does nothing (D15); grid expanded ⇒ collapse;
+otherwise ⇒ `commitExit()`.
+
+**Auto-repeat.** Holding an arrow now produces repeated `KeyDown`s — desirable for paging (concurrent
+`scrollToPage` calls contend on the scroll `MutatorMutex`, later ones win, net effect is continuous
+paging). It is **not** desirable for `Exit`: two `commitExit()` coroutines animate `exitProgress`
+against each other for the ~300 ms recede. Add a re-entry latch to `ReaderGestureState.commitExit()`.
+Safe to never reset it: the state is `remember(isPagedMode)`-scoped to `LoadedReader`, `commitExit()`
+always ends in `onDismiss()`, and the overlay is disposed on exit, so the next open gets a fresh
+instance.
+
+**Known, accepted.** Tab moves focus from the pager to `ReaderTopBar`'s buttons (siblings, not
+descendants of `readerKeyboard`), after which arrows traverse chrome instead of paging until the user
+Tabs back. Standard focus behaviour; not worth engineering around.
+
+**Device-only unknown (unchanged).** Whether DeX / the Book Cover Keyboard actually deliver these
+`KeyEvent`s to the focused Compose node. The mapper is unit-proven; the wiring needs a real keyboard on
+the Tab S11.
 
 ### Pillar D — Resize survival + wide-window tuning
 
-- **`android:configChanges` on `MainActivity`** (`AndroidManifest.xml:43-51`): **sequenced first as
-  Task 0** (see Tasks) so Pillar A's live-resize verification is observable — listed here with Pillar D
-  for topical grouping, but built before Pillar A.
-  Value: `screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden|keyboard|density|uiMode`.
-  In a pure-Compose single-activity app this is the recommended path: the activity is **not** recreated
-  on resize; Compose recomposes from the updated `LocalConfiguration` / `currentWindowAdaptiveInfo`,
-  so DeX drag-resize is smooth and the reader keeps its pager/telephoto/immersive state with no reload
-  flash. We use no `-land` / `-sw*` resource qualifiers (everything is Compose dp logic), so nothing
-  depends on recreation. (Alternative — default recreate + `rememberSaveable` — rejected for the
-  drag-resize flash; see Decisions.)
-- **Re-assert immersion on window change.** `ImmersiveReaderEffect` (Phase 3.5) keys off
-  `chromeVisible`; ensure it also re-applies hide/show when the window/insets controller changes after
-  a multi-window enter/exit, so no system bar leaks visible after a resize. (Keying the
-  `DisposableEffect`/`LaunchedEffect` on the view/window identity covers this.)
-- **Wide-window columns — already shipped.** `LibraryGrid` (and the series-detail / recently-added
-  grids) already derive their column count from width via `GridCells.Adaptive(minSize = CoverCardMinWidth)`
-  (`LibraryScreenContent.kt:369`, Cover Layout Revisit), so an external DeX monitor already gains
-  columns as the window widens.
-- **Max content width — not planned; build-and-eyeball.** Ultra-wide (DeX external monitor) can stretch
-  the hero + single-column editorial rails. The fix is a `widthIn(max = …)` / centering cap, but the
-  *number* is a taste call no doc can set — add a cap, look at it on the tablet, nudge it. **No spec
-  here on purpose:** the Pillar B episode proved that desk-planning a look-and-feel bet just burns
-  effort a five-second glance at the running app would settle. (`Adaptive` grid stays unbounded — only
-  the hero and editorial surfaces over-stretch.)
+- **`android:configChanges` on `MainActivity`** — ✅ shipped as Task 0 (`AndroidManifest.xml:48`),
+  device-verified 2026-07-18.
+- **Wide-window columns — ✅ already shipped.** Four grids share `GridCells.Adaptive(minSize = CoverCardMinWidth)`:
+  `LibraryScreenContent.kt:437`, `SeriesDetailGrid.kt:89`, `RecentlyAddedScreen.kt:90` (and the reader's
+  own `PageThumbnailGrid.kt:89` at 80 dp). Nothing to do here.
+- **Re-assert immersion on window change — the original hook is wrong and must be replaced.**
+  `ImmersiveReaderEffect` (`ui/reader/ImmersiveReaderEffect.kt`) is a `DisposableEffect(Unit)` for the
+  cutout mode + bar behaviour plus a `LaunchedEffect(chromeVisible)` for hide/show. **The original
+  advice below this bullet — "key the effect on view/window identity" — cannot work now that Task 0 has
+  landed**: with `configChanges` the Activity is never recreated, so `LocalView.current`, the `Activity`,
+  its `Window`, and the derived `WindowInsetsControllerCompat` all keep their identity across a
+  multi-window enter/exit. Those keys can never fire. This is a purely *in-process* re-assert.
+
+  The only in-process signal that a resize transition happened is the **window's size**. Use
+  `currentWindowSize()` (`androidx.compose.material3.adaptive`) — already imported and used two files
+  away in `ReaderScreenContent.kt:215` for Pillar A, and proven to update without a recreate by Pillar
+  A's 2026-07-18 device pass. Shape (Task 9):
+  - Keep the `DisposableEffect(Unit)` for the `LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS` window attribute
+    and its restore-on-dispose. Do **not** re-assert that on resize — `window.attributes =` forces a
+    relayout, and the `LayoutParams` survive a resize intact precisely because there's no recreate.
+  - Move `controller.systemBarsBehavior = BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE` **out** of the
+    `DisposableEffect` and into the re-assert effect — leaving multi-window can reset the behaviour as
+    well as the visibility.
+  - Re-key: `LaunchedEffect(controller, chromeVisible, currentWindowSize()) { behaviour; if (chromeVisible) show else hide }`.
+
+  Cost of the coarse key: the effect restarts on every DeX drag-resize frame — three field writes, and
+  `WindowInsetsControllerCompat.hide()/show()` short-circuits when the requested visibility is
+  unchanged. Acceptable; do not add a debounce. Not unit-testable (needs a real `Window`); verification
+  is manual (D16).
+- **Max content width — spec'd, not eyeballed.** `widthIn(max = MaxContentWidth)`, with
+  `val MaxContentWidth = 1800.dp` as a documented top-level val in `ui/designsystem/Spacing.kt` (the
+  layout-geometry token home; same shape as `CoverCardMinWidth` / `HeroGroundOverhang`).
+
+  **Why 1800.** The Tab S11 Ultra is 1848 × 2960 px at density 1.75 ⇒ **1056 × 1691 dp** (measured,
+  [[hero-marquee-plan]]; the same figure `rememberHeroHeight`'s KDoc quotes). Its full-screen landscape
+  window is therefore ~1691 dp wide. 1800 is the smallest round number strictly above that, which makes
+  the cap a **provable no-op in every configuration of the device the hero was actually tuned on** —
+  portrait, landscape, and every split-screen fraction of both — so it cannot regress a device-approved
+  look. It engages only on an external DeX display wider than the tablet itself, which is exactly the
+  surface no design pass has ever seen. If DeX turns out to report ≤1691 dp (it can run the external
+  display at its own density), the cap is simply inert — that's the intended failure mode, not a bug.
+  Tune the constant on device; the value is a `val` in one place.
+
+  **What actually over-stretches, and why it's only the hero.** `YattaHero` is a `BoxWithConstraints`
+  that derives everything from `maxWidth`: `coverWidth` is height-bound (`min(contentHeight * aspect, …)`,
+  and `contentHeight` is capped by `rememberHeroHeight()`'s 520 dp ceiling), so the cover doesn't grow —
+  but `titleWidth = contentWidth - coverWidth - gutter` grows without bound, and `HeroPosterTitle` picks
+  *the largest ladder rung that fits it*. At 2560 dp a short title renders at the top rung on one line
+  with the ghost numeral marooned in a void. That is the whole defect.
+
+  **Exactly where (D10):**
+  - `ui/library/LibraryScreenContent.kt:289-292` — `HeroCarousel`'s `modifier`:
+    `Modifier.fillMaxWidth().align(Alignment.TopStart)` → `Modifier.widthIn(max = MaxContentWidth).align(Alignment.TopStart)`.
+    Drop the `fillMaxWidth()`; `HeroCarousel`'s own root already does `modifier.fillMaxWidth().height(heroHeight)`,
+    and applying it after the cap fills to 1800 rather than to the window.
+  - `ui/library/SeriesDetailScreenContent.kt:205` — `YattaHero`'s `modifier`:
+    `Modifier.align(Alignment.TopCenter).height(heroHeight)` → `Modifier.align(Alignment.TopStart).widthIn(max = MaxContentWidth).height(heroHeight)`.
+    `TopStart`, not `TopCenter`: the grid below is **not** capped, so its first column starts at the
+    leading edge; a centred hero would float its cover in mid-window while the grid's covers start at
+    the far edge. (`Alignment.TopStart` is layout-direction-aware, so an RTL *locale* still does the
+    right thing — unrelated to `ReadingDirection`.) The two heroes currently differ only because
+    `fillMaxWidth()` made the alignment moot; capping makes it matter, so unify on `TopStart`.
+
+  **Explicitly not capped:**
+  - `HeroGround` (both call sites) stays full-bleed. It is the page's *ground* and its own KDoc's whole
+    argument is that it reaches the true screen edges; a capped backdrop with bare canvas beside it is
+    the bug, not the fix. (The in-flight `HeroGroundOverhang`/`AUTO_ADVANCE_MS` tuning tweaks are
+    width-neutral and don't change this.)
+  - The four `GridCells.Adaptive` grids stay unbounded (D10). More covers on a wider monitor is the
+    correct behaviour, and leaving them uncapped is what lets the hero stay `TopStart`-aligned with no
+    seam.
+  - The "Recently added" rail (`LibraryScreenContent.kt:462-515`). It's a `LazyRow` inside a
+    `maxLineSpan` item: a wider window shows *more* cards, it does not stretch anything. Its tinted
+    `Surface` is a background, and a wider background holding more covers is right.
 
 ### Data / control-flow summary
 
@@ -384,9 +497,17 @@ LibraryPaneScaffold @ LIBRARY (NavigableListDetailPaneScaffold + navigator<Long>
                                           (reader = AnimatedContent overlay sibling of NavHost, NOT a route)
 RECENTLY_ADDED · SERIES(openMatch) · PAGES stay full-screen NavHost routes above the scaffold
 
-onPreviewKeyEvent → keyToReaderAction(key,type,dir) → onSeekTo / scrollToPage / scrollToItem  (Pillar C)
+onPreviewKeyEvent ──gate: !gridExpanded && !LocalGlassModalController.isModalOpen  (Pillar C)
+   └─▶ keyToReaderAction(key, type, direction) → handlePaged / handleWebtoon / handleContinuousHorizontal
+                                                  (per-pager pagerState / lazyListState; Exit → commitExit)
+   └─▶ gate false: pager transparent + non-focusable → expanded grid or open sheet owns the keys
 
-AndroidManifest configChanges → no recreate → LocalConfiguration recomposition → relayout  (Pillar D)
+AndroidManifest configChanges → NO recreate → view/window identity is STABLE  (Pillar D)
+   └─▶ currentWindowSize() is the only in-process resize signal
+        └─▶ LaunchedEffect(controller, chromeVisible, windowSize) → re-assert behaviour + hide/show
+
+MaxContentWidth = 1800.dp → widthIn(max) on HeroCarousel + YattaHero only  (Pillar D)
+   (HeroGround full-bleed; GridCells.Adaptive uncapped)
 ```
 
 ## Decisions
@@ -403,12 +524,16 @@ flagged in Open questions.
 | D4 | Library/series large-screen layout | ~~`ListDetailPaneScaffold` host~~ → **REVERSED 2026-07-25: no library two-pane; series detail stays a pushed route** | The scaffold (built + reverted); hand-rolled `BoxWithConstraints` two-pane | On device the scaffold crammed the editorial library (hero + rails + adaptive grid) into a ~360 dp list-pane column with a dead empty detail pane — `ListDetailPaneScaffold` assumes a *list-shaped* list pane, which this home screen isn't. Wide windows filled by adaptive grid + hero + max-width (Pillar D) instead. |
 | D5 | Reader placement | Reader stays the **`activeReaderInput` `AnimatedContent` overlay** above the scaffold (it's no longer a route) | Make the reader a third/extra pane; revert it to a NavHost route | Reader is true-fullscreen immersive (Phase 3.5) and must own the whole window; the overlay already sits above the still-composed browse screen. |
 | D6 | Shared-element wiring | **MOOT (D4 reversed 2026-07-25 — no detail pane).** ~~Hand-off is `<scaffold destination scope> → <reader-overlay scope>`; verify the detail-pane cover's bounds survive pane clipping~~ | — | With no library two-pane there is no detail-pane cover to hand off; the cover→reader flight is unchanged from today's single-pane behaviour. |
-| D7 | Keyboard mechanism | Compose `onPreviewKeyEvent` + `FocusRequester` in the reader; pure `keyToReaderAction` mapper | Activity `dispatchKeyEvent` | Compose-local, testable, no Activity coupling; standard keys cover DeX + Book Cover Keyboard. |
+| D7 | Keyboard mechanism | **Shipped `6430fe5`.** Pure `keyToReaderAction` + `Modifier.readerKeyboard` (`FocusRequester` + `focusable` + `onPreviewKeyEvent`) on **each pager's** root Box | Activity `dispatchKeyEvent`; one hoisted handler on `LoadedReader` with pagers registering appliers into `ReaderGestureState` | Compose-local, testable, no Activity coupling. The hoisted variant is arguably the nicer architecture (and would fix the Tab-to-chrome wrinkle for free) but is a refactor of shipped, working code — declined per "no drive-by refactors". |
 | D8 | Volume-key paging | **Deferred** (opt-in Phase 5 setting) | Include now | Needs an Activity keycode intercept outside Compose and conflicts with media volume; keep Phase 4 in the Compose key path. |
 | D9 | Config-change handling | Add `android:configChanges` to `MainActivity` (no recreate; Compose relayouts); **sequenced first (Task 0)** | Default recreate + `rememberSaveable`; leave it in Pillar D order | Smooth DeX drag-resize, no reader reload flash, preserves pager/telephoto/immersive state; we use no resource qualifiers that need recreation. Landing it first makes Pillar A's live-resize behaviour observable. |
-| D10 | Wide / external-monitor columns | Width-derived column count (adaptive min-cell or width buckets) + max content width | Keep fixed `EXPANDED -> 5` | External DeX monitor wastes width at 5; ultra-wide must not stretch the hero. |
+| D10 | Wide / external-monitor columns | Width-derived columns (✅ shipped, `GridCells.Adaptive`) **uncapped**; a separate `MaxContentWidth = 1800.dp` cap on the hero only | Cap the grid too; keep fixed `EXPANDED -> 5` | More covers on a wider monitor is right; capping the grid would also force the hero to centre and break leading-edge alignment. 1800 dp is the smallest round number above the Tab S11 Ultra's own 1691 dp landscape width — a provable no-op on the tuned device, engages only on a wider external monitor. |
 | D11 | Phone / foldable | **Excluded** (keep sane single-pane/single-page `COMPACT` branch only) | Build phone polish + hinge layouts now | Plan defers them; the size-class structure makes adding them cheap later on hardware we'd actually own. |
 | D12 | New dependencies | **None** | Add a window/keyboard helper lib | `material3-adaptive` (incl. `adaptive-navigation`), `WindowSizeClass`, and Compose key/focus APIs are all already present. |
+| D13 | Keyboard focus arbitration | One gate `keysEnabled = !gridExpanded && !modalOpen`, read from `LocalGlassModalController` **inside** `readerKeyboard`; `focusable(enabled = …)` for the release, `LaunchedEffect(keysEnabled)` for the reclaim | `focusManager.clearFocus(force = true)`; leaving the shipped `gridExpanded`-only guard; `requireGlassModalController()` at each pager | The shipped guard stops *re-requesting* focus but never *releases* it, so the pager keeps swallowing arrows and Escape (G1/G2). Deactivating the focus target is ordering-safe against the grid's own request; the nullable local keeps previews and pager signatures untouched. `clearFocus` stays the contingency if the device pass shows focus sticking. |
+| D14 | Escape precedence | Falls out of D13's gate: modal ⇒ pager transparent (no-op); grid ⇒ collapse via `pageGridKeyboard`; else ⇒ `commitExit()` | A global Escape handler on `GlassModalHost` calling `controller.dismissTopmost()` | Mirrors the back precedence `LoadedReader` already implements. **`dismissTopmost()` is the trap to avoid**: it pops the stack entry without running the caller's `onDismiss`, so the owning state (`showComicInfo`, `pageActionsIndex`) stays set and the sheet re-pushes on the next recomposition. |
+| D15 | Escape-closes-a-sheet | **Out of scope.** Escape is inert while a modal is open | Wire Escape into `GlassSheet`/`AnchoredGlassSheet` beside their `PredictiveBackHandler(enabled = isTopmost)` | Doing it correctly means giving the sheet shell a focus target, which contends with autofocusing `YattaField`s in the search/match sheets. Sheets already close by scrim tap, back, and their own rows. Cheap to add later *in the shells*, using the same `requestDismiss` the predictive-back handler calls — never `dismissTopmost()` (D14). |
+| D16 | Immersion re-assert key | `currentWindowSize()` (with `chromeVisible` and the controller) | View/window identity — **the plan's original prescription**; `ComponentActivity.addOnMultiWindowModeChangedListener`; observing the `systemBars` inset | Task 0's `configChanges` means the Activity — and therefore the view, window and insets controller — is never recreated, so identity keys can never fire. The multi-window listener misses divider drags and DeX windowed⇄maximized; the inset observer would fight a legitimate transient swipe-reveal. |
 
 ## Tasks
 
@@ -416,14 +541,16 @@ Compilable layers; `assembleDebug` after each, `ktlintCheck` + `test` clean at e
 per [[process]]. Task 0 (the `configChanges` one-liner) lands first so live resize is observable; then
 A (smallest, highest payoff), then B (largest — navigation), then C, then D + quality.
 
-> **Progress (2026-07-15, updated 2026-07-24):** **Phase 4-0 and Phase 4-A are implemented** (Tasks
+> **Progress (2026-07-15, updated 2026-07-30):** **Phase 4-0 and Phase 4-A are implemented** (Tasks
 > 0–3) — code + unit tests green (`assembleDebug` / `testDebugUnitTest` / `ktlintCheck` clean);
-> device-verified 2026-07-18. Pillars B/C/D not started. **Pillar B has since been refreshed
-> (2026-07-24)** for the current nav model — the reader is an `AnimatedContent` overlay driven by
-> `activeReaderInput` (not a NavHost route), and `RECENTLY_ADDED` / `SERIES(openMatch)` / `PAGES` are
-> now reconciled in the rewritten section. **Pillar D's** wide-column task is **already shipped** (grid
-> is `GridCells.Adaptive(minSize = CoverCardMinWidth)` everywhere via the Cover Layout Revisit) — only
-> max-content-width polish + re-assert-immersion remain.
+> device-verified 2026-07-18. **Pillar B was built and rejected 2026-07-25** (see §Pillar B / D4) —
+> series detail stays a pushed route. **Pillar C's core shipped 2026-07-25 (`6430fe5`)** — the mapper,
+> per-pager wiring, and library-grid finding are done; a coherence pass on 2026-07-30 found three
+> focus-arbitration gaps (Tasks 8a–8c) and confirmed it's **not yet device-verified**. **Pillar D's**
+> wide-column task is **already shipped** (grid is `GridCells.Adaptive(minSize = CoverCardMinWidth)`
+> everywhere via the Cover Layout Revisit); the same 2026-07-30 pass fully spec'd the remaining
+> max-content-width cap (Task 9a) and corrected the immersion re-assert hook, which the original draft
+> got wrong for a post-Task-0 world (Task 9). Neither is built yet.
 
 **Phase 4-0 — Resize-survival foundation (lands first)** ✅ *done 2026-07-15*
 0. Add `android:configChanges=screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden|keyboard|density|uiMode`
@@ -467,22 +594,53 @@ below are kept only as a record of what was attempted.*
    destination for the detail in `MEDIUM`/`COMPACT`) only if they don't. Confirm
    `NavigableListDetailPaneScaffold` predictive back + pane back. Manual on device.
 
-**Phase 4-C — Keyboard navigation** *(tight brief — see §Pillar C)*
-7. Pure `keyToReaderAction(key, type, direction): ReaderKeyAction?` returning an **intent**
-   (Next/Previous/First/Last/ScrollForward/ScrollBackward/Exit) + unit tests (each key, both directions,
-   RTL swap, unmapped → null). `assembleDebug`.
-8. Add `focusRequester + focusable + onPreviewKeyEvent` **inside each pager** (not `LoadedReader` — there
-   is no hoisted seek), applying the intent to that pager's own `pagerState`/`lazyListState` via its
-   existing local seek; `Exit` → `gestureState.commitExit()`. Cover cards `.focusable()` + Enter-to-open
-   in the grid (best-effort). Manual with the Book Cover Keyboard / DeX. `assembleDebug`.
+**Phase 4-C — Keyboard navigation** *(see §Pillar C for the full as-built record)*
+7. ✅ *done 2026-07-25 (`6430fe5`).* Pure `keyToReaderAction(key, type, direction): ReaderKeyAction?`
+   in `ui/reader/ReaderKeyAction.kt` + `ReaderKeyActionTest` (every key, both directions, RTL swap,
+   `KeyUp` no-op, unmapped → null).
+8. ✅ *done 2026-07-25 (`6430fe5`).* `Modifier.readerKeyboard` + `handlePagedKeyAction` /
+   `handleWebtoonKeyAction` / `handleContinuousHorizontalKeyAction` in `ui/reader/ReaderKeyboard.kt`,
+   wired into all four pagers in `ui/reader/SinglePager.kt`; `Exit` → `commitExit()`. Library grid
+   needed no change (`CoverCard`'s `combinedClickable` already delegates a `FocusableNode` and handles
+   Enter/Space/DirectionCenter). **Not device-verified.**
+8a. **Focus arbitration (D13).** In `ReaderKeyboard.kt`, replace the `gridExpanded` guard with
+    `keysEnabled = !gridExpanded && LocalGlassModalController.current?.isModalOpen != true`:
+    `.focusable(enabled = keysEnabled)`, `LaunchedEffect(keysEnabled) { if (keysEnabled) focusRequester.requestFocus() }`,
+    and an early `false` from `onPreviewKeyEvent` when the gate is closed. Keep the parameter named
+    `gridExpanded` so no pager signature changes. `assembleDebug`.
+8b. **Webtoon grid truth (G3) + grid keyboard.** Thread `gridExpanded` / `onGridExpandedChange` into
+    `WebtoonReader` exactly like the other three pagers and pass them to its `PageSelector`, so
+    `LoadedReader` owns one grid-open truth for all four modes. **This also fixes a pre-existing,
+    keyboard-unrelated bug**: the 3-second chrome auto-hide (`ReaderScreenContent.kt:184`) currently
+    fires while a webtoon reader is browsing thumbnails and takes the expanded grid with it. Then add
+    `Modifier.pageGridKeyboard(onCollapse)` in `ReaderKeyboard.kt` (request focus on composition;
+    `Escape → onCollapse()`; `false` for everything else) and apply it to `PageThumbnailGrid`'s
+    `modifier` **at the `PageSelector` call site** (`PageSelector.kt:78-91`), not inside
+    `PageThumbnailGrid` — that composable is shared with `SeriesPageGridScreen`. `assembleDebug`.
+8c. **Exit re-entry latch.** Add a `private var exiting` guard to `ReaderGestureState.commitExit()`
+    (`ReaderGestureState.kt:111`) so held-Escape auto-repeat can't run two `exitProgress` animations
+    against each other. Never reset: the state is `remember(isPagedMode)`-scoped to `LoadedReader`,
+    `commitExit()` always ends in `onDismiss()`, and the overlay is disposed on exit. Manual verification
+    (hold Escape, watch for a clean single recede). `assembleDebug`.
 
-**Phase 4-D — Resize survival, quality**
-9. Re-assert `ImmersiveReaderEffect` on window change (key the effect on view/window identity) — no
-   system bar leaks after a multi-window enter/exit. Manual: rotate / split-screen / DeX drag-resize —
-   no recreate flash, no leaked bars. (Max content width is **build-and-eyeball, not spec'd** — see
-   Pillar D; grid columns already `GridCells.Adaptive`; `configChanges` landed in Task 0.)
+**Phase 4-D — Resize survival, wide-window polish, quality**
+9. **Re-assert immersion (D16).** In `ui/reader/ImmersiveReaderEffect.kt`: keep the `DisposableEffect(Unit)`
+   for the cutout-mode attribute and its restore; move `systemBarsBehavior` into the visibility effect;
+   re-key that effect to `LaunchedEffect(controller, chromeVisible, currentWindowSize())`. Do **not**
+   re-assert the window attribute (a `window.attributes =` write per resize frame forces a relayout,
+   and the `LayoutParams` survive without a recreate). Manual: rotate / split-screen enter-exit / DeX
+   drag-resize — no recreate flash, no leaked bars. `assembleDebug`.
+9a. **Max content width (D10).** Add `val MaxContentWidth = 1800.dp` to `ui/designsystem/Spacing.kt`
+    with the Tab S11 Ultra 1691 dp rationale in its KDoc. Apply `widthIn(max = MaxContentWidth)` at
+    exactly two call sites — `LibraryScreenContent.kt:289-292` (`HeroCarousel`, drop the redundant
+    `fillMaxWidth()`) and `SeriesDetailScreenContent.kt:205` (`YattaHero`, `TopCenter` → `TopStart`).
+    Leave `HeroGround`, the four `GridCells.Adaptive` grids, and the "Recently added" rail uncapped.
+    `assembleDebug`; then look at it on the DeX monitor and nudge the one constant.
 10. `ktlintFormat` / `ktlintCheck` clean; `test` green; full Tab S11 matrix pass (Verification); write
-    `window-adaptivity-design.md`; flip the main plan's Phase 3.5 → ✅ and Phase 4 → 🔜/✅ markers.
+    `window-adaptivity-design.md` covering Task 0 + Pillars A/C/D and the Pillar B autopsy; flip the
+    main plan's Phase 3.5 → ✅ and Phase 4 → ✅ markers. Optional cleanup, not required to close the
+    phase: `SinglePager.kt` (411 lines) and `LibraryScreenContent.kt` (623 lines) are both over the
+    300-line file cap.
 
 ## Dependencies
 
@@ -521,10 +679,12 @@ Non-blocking (defaults chosen above), but worth your confirmation on review:
 - `.\gradlew.bat assembleDebug` after each task; `.\gradlew.bat ktlintCheck` and `.\gradlew.bat test`
   clean at each pillar boundary.
 - **Unit:** `resolveReadingMode` (all width × pin × mode combinations); content-page preservation
-  mapping (extend `SpreadLayoutTest`); `keyToReaderAction` (each key, RTL swap); `ReaderViewModel` —
-  manual `SetReadingMode` sets the pin **and persists**; a (re)open/`OpenAdjacent` with a saved mode is
-  pinned (window default no-ops); an unsaved-mode open is unpinned and takes the window default; an
-  `auto = true` switch neither pins nor persists.
+  mapping (extend `SpreadLayoutTest`); `keyToReaderAction` (each key, RTL swap) — ✅ green,
+  `ReaderKeyActionTest`, 7 cases; `ReaderViewModel` — manual `SetReadingMode` sets the pin **and
+  persists**; a (re)open/`OpenAdjacent` with a saved mode is pinned (window default no-ops); an
+  unsaved-mode open is unpinned and takes the window default; an `auto = true` switch neither pins nor
+  persists. No new pure surface is added by Tasks 8a–8c or 9/9a — focus arbitration, the immersion
+  re-assert, and the width cap are all Compose/window-level and verified on device only.
 - **Manual (Tab S11 — the §10 matrix):**
   1. **Rotate** mid-read (portrait ⇄ landscape, full-screen): single ⇄ spread follows the window, the
      **same content page** stays on screen, no reload flash, immersive bars stay correct.
@@ -533,11 +693,21 @@ Non-blocking (defaults chosen above), but worth your confirmation on review:
      with no recreate flash.
   3. **DeX on an external monitor:** library grid expands to more columns; a free-form reader window
      drag-resizes smoothly (no flash); the Book Cover Keyboard / external keyboard pages with
-     arrows/space/Page keys and Home/End jumps to first/last; Esc exits.
-  4. **List-detail:** in a wide window, tapping a series fills the detail pane beside the grid (no
-     full-screen push); narrow window collapses to single-pane with working back/predictive-back; the
-     cover→reader shared-element transition fires from **both** the grid and the detail pane.
-  5. **RTL (manga):** keyboard reading-forward key maps to "next"; spread/RTL paging unaffected.
+     arrows / Space / Page Up / Page Down and Home/End jumps to first/last; Esc exits. **Then the
+     arbitration cases (D13/D14):** with the thumbnail grid open, arrows move *within the grid*, Enter
+     opens the focused page, Esc collapses the grid (and does **not** exit the reader); repeat in
+     **webtoon**, where the grid must also survive the 3-second chrome auto-hide (G3/8b); with a
+     `PageActionsSheet` or `ComicSheet` open, arrows and Esc do nothing to the pager underneath; after
+     closing that sheet, arrow paging works again without reopening the comic; hold Esc down — one
+     clean recede, no stutter (8c).
+  4. **Max content width (D10/9a):** on the DeX monitor the hero's poster title stops climbing the
+     ladder and the marquee holds its Tab-S11 proportions, while the grid below keeps gaining columns;
+     the hero's leading edge still lines up with the grid's first column (no centred-hero seam);
+     `HeroGround` still bleeds to both true screen edges. On the tablet itself — portrait, landscape,
+     and both split-screen fractions — the hero is **pixel-identical to before the cap** (that's the
+     1800 dp choice being a no-op; if anything moved, the number is wrong).
+  5. **RTL (manga):** keyboard reading-forward key maps to "next" (Left under RTL); Page Up/Down and
+     Space stay direction-agnostic; spread/RTL paging unaffected.
   6. **No regressions** from Phase 3.5: over-pull between volumes, the expandable page selector, and
-     true-immersive bars all still work across each configuration above (no leaked visible bars after a
-     multi-window enter/exit).
+     true-immersive bars all still work across each configuration above — specifically, **no system bar
+     leaks visible after a multi-window enter/exit or a DeX drag-resize (D16)**, in either chrome state.
