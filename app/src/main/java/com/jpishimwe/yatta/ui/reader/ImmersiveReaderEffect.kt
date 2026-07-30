@@ -2,6 +2,7 @@ package com.jpishimwe.yatta.ui.reader
 
 import android.app.Activity
 import android.view.WindowManager
+import androidx.compose.material3.adaptive.currentWindowSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -20,6 +21,13 @@ import androidx.core.view.WindowInsetsControllerCompat
  *
  * On dispose (leaving the reader), system bars are always restored.
  * Window access uses [LocalView] + nearest Activity — no window handles leak into the ViewModel.
+ *
+ * [MainActivity] declares `android:configChanges` (window-adaptivity Task 0), so the Activity/View/
+ * Window never recreate across a rotation, split-screen enter/exit, or DeX drag-resize — meaning
+ * this composable never leaves and re-enters composition on a resize, and the one-shot
+ * [DisposableEffect] below never re-runs. [currentWindowSize] is therefore the only in-process
+ * signal that a resize transition happened at all, so the bar-behaviour + visibility re-assert is
+ * re-keyed on it (Task 9 / D16) rather than on view/window identity, which can no longer change.
  */
 @Composable
 fun ImmersiveReaderEffect(chromeVisible: Boolean) {
@@ -31,14 +39,14 @@ fun ImmersiveReaderEffect(chromeVisible: Boolean) {
             WindowCompat.getInsetsController(window, view)
         }
 
+    // Cutout-mode window attribute only — LayoutParams survive a non-recreating resize intact, so
+    // there's nothing to re-assert here on every drag-resize frame.
     DisposableEffect(Unit) {
         val savedCutoutMode = window.attributes.layoutInDisplayCutoutMode
         val attrs = window.attributes
         attrs.layoutInDisplayCutoutMode =
             WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
         window.attributes = attrs
-        controller.systemBarsBehavior =
-            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
 
         onDispose {
             controller.show(WindowInsetsCompat.Type.systemBars())
@@ -48,7 +56,12 @@ fun ImmersiveReaderEffect(chromeVisible: Boolean) {
         }
     }
 
-    LaunchedEffect(chromeVisible) {
+    // Bar behaviour + visibility re-assert. Keyed on the window's own size, not identity, so a
+    // multi-window enter/exit or DeX drag-resize re-applies both instead of leaking a visible bar.
+    val windowSize = currentWindowSize()
+    LaunchedEffect(controller, chromeVisible, windowSize) {
+        controller.systemBarsBehavior =
+            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         if (chromeVisible) {
             controller.show(WindowInsetsCompat.Type.systemBars())
         } else {
