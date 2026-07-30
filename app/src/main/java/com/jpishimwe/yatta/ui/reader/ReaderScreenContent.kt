@@ -324,6 +324,8 @@ private fun LoadedReader(
                             loadPage = loadPage,
                             thumbnailFile = thumbnailFile,
                             hazeState = hazeState,
+                            gridExpanded = gridExpanded,
+                            onGridExpandedChange = { gridExpanded = it },
                             seedColor = seedColor,
                         )
                     ReadingMode.ContinuousHorizontal ->

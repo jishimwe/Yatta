@@ -52,6 +52,17 @@ class ReaderGestureState(
     var gridProgress by mutableFloatStateOf(0f)
         private set
 
+    /**
+     * Guards [commitExit] against re-entry. Holding a key (Escape, auto-repeating `KeyDown`s) fires
+     * [commitExit] on every repeat; without this latch each call starts its own `exitProgress`
+     * animation and they fight over the same float. Never reset: `commitExit` always ends by
+     * calling [onDismiss], after which [LoadedReader] disposes the whole reader overlay — the next
+     * open creates a fresh [ReaderGestureState] (`remember(isPagedMode)`-scoped). Plain `Boolean` is
+     * safe here: every caller reaches [commitExit] via a `rememberCoroutineScope()` launch, which is
+     * confined to the main thread, so there's no cross-thread race to guard against.
+     */
+    private var exiting = false
+
     /** Non-null while the page-actions sheet is open; contains the index of the long-pressed page. */
     val pageActionsIndex: MutableState<Int?> = mutableStateOf(null)
 
@@ -109,6 +120,8 @@ class ReaderGestureState(
      * already near 1 — a real predictive-back gesture that drove it there via [seekExit].
      */
     suspend fun commitExit() {
+        if (exiting) return
+        exiting = true
         animate(exitProgress, 1f, animationSpec = Motion.spatial) { v, _ ->
             exitProgress = v
         }

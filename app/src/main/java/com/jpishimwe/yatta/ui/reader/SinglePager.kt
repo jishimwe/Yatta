@@ -226,6 +226,8 @@ internal fun WebtoonReader(
     loadPage: suspend (Int) -> PageResult,
     thumbnailFile: suspend (Int) -> File?,
     hazeState: HazeState,
+    gridExpanded: Boolean = false,
+    onGridExpandedChange: (Boolean) -> Unit = {},
     seedColor: Color = Color.White,
 ) {
     val screenHeight = LocalConfiguration.current.screenHeightDp.dp
@@ -258,7 +260,10 @@ internal fun WebtoonReader(
         modifier =
             Modifier
                 .fillMaxSize()
-                .readerKeyboard(direction = state.direction) { action ->
+                .readerKeyboard(
+                    direction = state.direction,
+                    gridExpanded = gridExpanded,
+                ) { action ->
                     handleWebtoonKeyAction(
                         action,
                         lazyListState,
@@ -300,6 +305,8 @@ internal fun WebtoonReader(
             chromeVisible = state.chromeVisible,
             hazeState = hazeState,
             modifier = Modifier.fillMaxSize(),
+            expanded = gridExpanded,
+            onExpandedChange = onGridExpandedChange,
             comicKey = state.comicKey,
             readingMode = state.readingMode,
             direction = state.direction,

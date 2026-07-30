@@ -10,10 +10,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import com.jpishimwe.yatta.model.ReadingDirection
+import com.jpishimwe.yatta.ui.designsystem.LocalGlassModalController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -24,9 +27,11 @@ import kotlinx.coroutines.launch
 
 /**
  * Grabs keyboard focus for a pager's root node and turns hardware key events into
- * [ReaderKeyAction]s via [onAction]. Focus is (re)claimed whenever [gridExpanded] is false,
- * including on first composition, so the expandable thumbnail grid isn't fought for focus while
- * it's open.
+ * [ReaderKeyAction]s via [onAction]. Focus is released — not just stopped from being
+ * re-requested — whenever [gridExpanded] is true or a [LocalGlassModalController] modal is open,
+ * so the expandable thumbnail grid and any open sheet can claim the keys the pager would otherwise
+ * keep swallowing (D13). The nullable local (not `requireGlassModalController()`) keeps this
+ * working in previews and anywhere outside `GlassModalHost`.
  */
 @Composable
 internal fun Modifier.readerKeyboard(
@@ -35,19 +40,45 @@ internal fun Modifier.readerKeyboard(
     onAction: (ReaderKeyAction) -> Unit,
 ): Modifier {
     val focusRequester = remember { FocusRequester() }
-    LaunchedEffect(gridExpanded) {
-        if (!gridExpanded) focusRequester.requestFocus()
+    val keysEnabled = !gridExpanded && LocalGlassModalController.current?.isModalOpen != true
+    LaunchedEffect(keysEnabled) {
+        if (keysEnabled) focusRequester.requestFocus()
     }
     return this
         .focusRequester(focusRequester)
-        .focusable()
+        .focusable(enabled = keysEnabled)
         .onPreviewKeyEvent { event ->
+            if (!keysEnabled) return@onPreviewKeyEvent false
             val action = keyToReaderAction(event.key, event.type, direction)
             if (action == null) {
                 false
             } else {
                 onAction(action)
                 true
+            }
+        }
+}
+
+/**
+ * Claims keyboard focus for the expanded page-thumbnail grid once [readerKeyboard]'s `keysEnabled`
+ * gate has released it. `Escape` collapses the grid via [onCollapse]; every other key is left
+ * unhandled so arrows/Enter fall through to the grid's own native focus traversal and each cell's
+ * `clickable`. Applied at the [PageSelector] call site only — not inside `PageThumbnailGrid`
+ * itself, which is shared with `SeriesPageGridScreen` and must not get this behaviour.
+ */
+@Composable
+internal fun Modifier.pageGridKeyboard(onCollapse: () -> Unit): Modifier {
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focusRequester.requestFocus() }
+    return this
+        .focusRequester(focusRequester)
+        .focusable()
+        .onPreviewKeyEvent { event ->
+            if (event.key == Key.Escape && event.type == KeyEventType.KeyDown) {
+                onCollapse()
+                true
+            } else {
+                false
             }
         }
 }
