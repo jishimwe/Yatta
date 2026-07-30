@@ -29,7 +29,7 @@ import com.jpishimwe.yatta.model.HeroSubjects
 import kotlinx.coroutines.delay
 
 /** How long a hero page holds before the pager advances itself. */
-private const val AUTO_ADVANCE_MS = 5500L
+private const val AUTO_ADVANCE_MS = 7000L
 
 /**
  * The library's pager around [YattaHero]. The only thing it adds to a single hero is more than one
