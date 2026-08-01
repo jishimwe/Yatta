@@ -94,6 +94,10 @@ All dependencies are managed via the Gradle version catalog: `gradle/libs.versio
 | Coroutines Test          | 1.10.2  | org.jetbrains.kotlinx | `runTest`, test dispatchers                        |
 | AndroidX JUnit / Espresso| 1.3.0 / 3.7.0 | androidx.test | Instrumented tests only                             |
 | Compose UI Test JUnit4   | BOM     | androidx.compose.ui | `createAndroidComposeRule`                          |
+| AndroidX Test Runner     | 1.7.0   | androidx.test        | Base for `HiltTestRunner : AndroidJUnitRunner`, set as `testInstrumentationRunner` |
+| AndroidX Test Orchestrator | 1.6.1 | androidx.test        | `androidTestUtil` only; paired with `testOptions.execution = "ANDROIDX_TEST_ORCHESTRATOR"` and `clearPackageData` for per-test process isolation |
+| Hilt Android Testing     | reuses `hilt = "2.59"` | com.google.dagger | `@HiltAndroidTest` / `@UninstallModules` in instrumented suites; needs `kspAndroidTest(libs.hilt.android.compiler)` too |
+| WorkManager Testing      | reuses `work = "2.11.2"` | androidx.work   | `TestListenableWorkerBuilder` — the only supported way to exercise a Worker under `HiltTestApplication`, see `HiltTestRunner`'s KDoc |
 
 ### Code Quality
 
@@ -236,3 +240,4 @@ dependencies {
 | Compose compiler errors | Using the old compiler dependency | Apply the `kotlin-compose` plugin instead |
 | `Extension of type 'TestExtension' does not exist` applying `androidx.baselineprofile` | Plugin version < 1.5.0-alpha01 with AGP 9 | Use `1.5.0-alpha06`+ (see Baseline Profile note above) |
 | R8 `Missing class com.github.luben.zstd.ZstdInputStream` / `org.slf4j.impl.StaticLoggerBinder` on `assembleRelease` | commons-compress references its optional Zstandard codec and an SLF4J binding, neither of which is on the classpath | `-dontwarn` both in `app/proguard-rules.pro` (already added — see [[ship-to-device-design]]) |
+| `Unresolved reference: apiLevel` configuring `testOptions.managedDevices` | `ManagedVirtualDevice.apiLevel` was removed in AGP 9's managed-device DSL | Use `sdkVersion` instead — confirmed by reading `gradle-api-9.0.1-sources.jar`; most managed-device tutorials predate this and still show `apiLevel` |

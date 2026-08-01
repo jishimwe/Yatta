@@ -58,7 +58,13 @@ android {
         versionCode = 6
         versionName = "1.0.5"
 
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // HiltTestRunner swaps in HiltTestApplication so @HiltAndroidTest suites can inject —
+        // see the KDoc on HiltTestRunner for the WorkManager trap this runner does NOT solve.
+        testInstrumentationRunner = "com.jpishimwe.yatta.HiltTestRunner"
+        // Orchestrator (below) runs each test in its own process; clearPackageData wipes app
+        // storage between them too, so Room DBs / DataStore files from one test can't leak
+        // into the next.
+        testInstrumentationRunnerArguments["clearPackageData"] = "true"
     }
 
     signingConfigs {
@@ -98,6 +104,53 @@ android {
         unitTests.isReturnDefaultValues = true
         unitTests.all {
             it.useJUnitPlatform()
+        }
+
+        // Each instrumented test gets its own process + cleared app state (paired with
+        // clearPackageData above) — without this, Room DBs and DataStore files bleed between
+        // tests that share a process, which is exactly what the Hilt end-to-end suites
+        // (Layer 4) depend on being clean.
+        execution = "ANDROIDX_TEST_ORCHESTRATOR"
+
+        // Gradle Managed Devices — CI/local emulators Gradle provisions, boots, and tears down
+        // itself, so "no device attached" is no longer an excuse not to run the instrumented
+        // suites. Tablet-shaped profiles because Yatta is tablet-first.
+        managedDevices {
+            localDevices {
+                create("pixelTabletApi34") {
+                    // Primary profile: matches minSdk 34, so this is the floor the app must
+                    // actually run on, not just compile against.
+                    device = "Pixel Tablet"
+                    // Deprecated `apiLevel` was removed in AGP 9's managed-device DSL in favour
+                    // of `sdkVersion` (confirmed by reading gradle-api-9.0.1-sources.jar —
+                    // ManagedVirtualDevice exposes device/sdkVersion/systemImageSource/
+                    // require64Bit/pageAlignment). Most tutorials predate this and still show
+                    // apiLevel, which no longer compiles.
+                    sdkVersion = 34
+                    // "aosp-atd" = Automated Test Device: a headless-optimised system image
+                    // built for CI, boots faster and skips UI chrome the GMD run never needs.
+                    systemImageSource = "aosp-atd"
+                    require64Bit = true
+                }
+                create("pixelTabletApi36") {
+                    // Secondary profile: top of the supported range (targetSdk 36). Exercises
+                    // the same journeys against the newest platform behaviour.
+                    device = "Pixel Tablet"
+                    sdkVersion = 36
+                    // No confirmed aosp-atd image at API 36 as of this writing; falls back to
+                    // the standard (non-ATD) aosp image, which is slower to boot but available.
+                    systemImageSource = "aosp"
+                    require64Bit = true
+                }
+            }
+            groups {
+                // Single target for `tabletsGroupDebugAndroidTest` — runs both profiles in one
+                // command, e.g. from CI's nightly instrumented workflow.
+                create("tablets") {
+                    targetDevices.add(allDevices["pixelTabletApi34"])
+                    targetDevices.add(allDevices["pixelTabletApi36"])
+                }
+            }
         }
     }
 }
@@ -184,10 +237,20 @@ dependencies {
 
     // Instrumented tests
     androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.room.testing)
     androidTestImplementation(libs.kotlinx.coroutines.test)
+    // Hilt in instrumented tests — HiltTestRunner + @HiltAndroidTest + this test-scoped compiler
+    androidTestImplementation(libs.hilt.android.testing)
+    kspAndroidTest(libs.hilt.android.compiler)
+    // TestListenableWorkerBuilder — see HiltTestRunner's KDoc for why WorkManager's singleton
+    // can't be used directly under HiltTestApplication
+    androidTestImplementation(libs.androidx.work.testing)
+    // Runs each instrumented test in its own process with cleared app state (paired with
+    // execution = "ANDROIDX_TEST_ORCHESTRATOR" and clearPackageData above)
+    androidTestUtil(libs.androidx.test.orchestrator)
 
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
