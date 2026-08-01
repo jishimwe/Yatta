@@ -98,6 +98,11 @@ All dependencies are managed via the Gradle version catalog: `gradle/libs.versio
 | AndroidX Test Orchestrator | 1.6.1 | androidx.test        | `androidTestUtil` only; paired with `testOptions.execution = "ANDROIDX_TEST_ORCHESTRATOR"` and `clearPackageData` for per-test process isolation |
 | Hilt Android Testing     | reuses `hilt = "2.59"` | com.google.dagger | `@HiltAndroidTest` / `@UninstallModules` in instrumented suites; needs `kspAndroidTest(libs.hilt.android.compiler)` too |
 | WorkManager Testing      | reuses `work = "2.11.2"` | androidx.work   | `TestListenableWorkerBuilder` — the only supported way to exercise a Worker under `HiltTestApplication`, see `HiltTestRunner`'s KDoc |
+| Robolectric              | 4.16.1  | org.robolectric      | JVM screenshot testing (test-layer plan Layer 0b/5). 4.16 adds SDK 36 support and **requires JDK 21** — see the JDK 21 note below |
+| Roborazzi                | 1.70.0  | io.github.takahirom.roborazzi | Plugin (`[plugins]`) + `roborazzi`, `roborazzi-compose`, `roborazzi-junit-rule`, `roborazzi-compose-preview-scanner-support`; supports AGP 9 as of PR #782 (merged 2026-01-07) |
+| ComposablePreviewScanner | 0.9.1   | io.github.sergio-sastre.ComposablePreviewScanner | `android` artifact; backs `roborazzi { generateComposePreviewRobolectricTests { ... } }` |
+| JUnit 4                  | 4.13.2  | junit                | Robolectric/Roborazzi tests are `@RunWith(RobolectricTestRunner::class)` (JUnit 4), not JUnit 5 |
+| JUnit 5 Vintage Engine   | reuses `junit5 = "5.11.4"` | org.junit.vintage | Lets the JUnit 4 Robolectric tests run under the same `unitTests.all { it.useJUnitPlatform() }` as the rest of the suite |
 
 ### Code Quality
 
@@ -221,6 +226,36 @@ dependencies {
 - **Migrations**: write explicit `Migration(from, to)` objects. **Never** use
   `fallbackToDestructiveMigration()` — it wipes user library data.
 
+### Robolectric / Roborazzi
+- **JDK 21 required.** Robolectric 4.16 needs JDK 21 to target SDK 36; this machine's default
+  `JAVA_HOME` was JDK 24, which builds/runs fine for everything else but should not be assumed for
+  Robolectric work — point `JAVA_HOME` at a JDK 21 (Android Studio ships one at
+  `<studio>/jbr`) before running Robolectric/Roborazzi tasks locally. CI is already temurin 21.
+- **`generateComposePreviewRobolectricTests` silently produces zero tests if your `@Preview`s are
+  `private`** (the norm in this codebase — all 46 of them are). Its `includePrivatePreviews`
+  defaults to `false`; there is no warning, no failure, just an empty run. Confirmed empirically
+  2026-08-01 (test-layer plan Layer 0b spike): with the plan-specified config
+  (`enable = true; packages = [...]`), `recordRoborazzi` recorded 0 generator-produced goldens.
+- **The generated preview tests hardcode `@Config(sdk = [33])`**, which is below this project's
+  `minSdk = 34`. Robolectric refuses to parse the test APK at all —
+  `PackageParser$PackageParserException: Requires newer sdk version #34 (current version is #33)`
+  — so with `includePrivatePreviews = true` forced on for diagnosis, all 40 discovered preview
+  tests failed the same way, 100%. The documented escape hatch,
+  `generateComposePreviewRobolectricTests { robolectricConfig.put("sdk", "34") }`, is itself broken
+  in Roborazzi 1.70.0: it templates a scalar (`@Config(sdk = 34)`) where `@Config.sdk` needs an
+  `IntArray` (`@Config(sdk = [34])`), which fails to compile. No working override was found in this
+  release — Layer 5 will need to resolve this (patch the generated source post-hoc, or find another
+  override channel) before the auto-generated preview sweep is usable.
+- `unitTests.isIncludeAndroidResources = true` is required for Robolectric — without it,
+  resource-touching code fails to resolve under `testDebugUnitTest`.
+- Roborazzi's own startup check recommends
+  `it.systemProperties["robolectric.pixelCopyRenderMode"] = "hardware"` in `unitTests.all { }` for
+  image fidelity (Robolectric 4.12.2+).
+- Haze's `RenderEffect`-based blur does **not** render under Robolectric Native Graphics: a
+  `FloatingGlassPanel` over a striped backdrop recorded as a flat, opaque, unblurred fill with no
+  exception — confirmed by eye on the recorded PNG, not inferred from a lack of errors. Goldens
+  involving glass chrome will catch layout/type/spacing/colour regressions but not blur regressions.
+
 ## Adding / Updating Dependencies
 
 1. Search the web for the latest stable version.
@@ -241,3 +276,6 @@ dependencies {
 | `Extension of type 'TestExtension' does not exist` applying `androidx.baselineprofile` | Plugin version < 1.5.0-alpha01 with AGP 9 | Use `1.5.0-alpha06`+ (see Baseline Profile note above) |
 | R8 `Missing class com.github.luben.zstd.ZstdInputStream` / `org.slf4j.impl.StaticLoggerBinder` on `assembleRelease` | commons-compress references its optional Zstandard codec and an SLF4J binding, neither of which is on the classpath | `-dontwarn` both in `app/proguard-rules.pro` (already added — see [[ship-to-device-design]]) |
 | `Unresolved reference: apiLevel` configuring `testOptions.managedDevices` | `ManagedVirtualDevice.apiLevel` was removed in AGP 9's managed-device DSL | Use `sdkVersion` instead — confirmed by reading `gradle-api-9.0.1-sources.jar`; most managed-device tutorials predate this and still show `apiLevel` |
+| `recordRoborazzi` records 0 goldens from `generateComposePreviewRobolectricTests` with no error | Every `@Preview` in this codebase is `private fun`; `includePrivatePreviews` defaults to `false` | Not yet resolved — see the Robolectric / Roborazzi gotchas above before relying on the auto-generated sweep |
+| `PackageParser$PackageParserException: Requires newer sdk version #34 (current version is #33)` running a generator-produced preview test | The generated test hardcodes `@Config(sdk = [33])`, below this project's `minSdk = 34` | Not yet resolved — the intended `robolectricConfig.put("sdk", "34")` override is itself broken in Roborazzi 1.70.0 (emits a scalar where an `IntArray` is required); see the gotchas above |
+| `Cannot access 'val RowColumnParentData?.weight: Float': it is internal in file` calling `.weight()` inside a `ColumnScope`/`RowScope` | An explicit `import androidx.compose.foundation.layout.weight` shadows the member extension with an internal top-level symbol of the same name | Delete the import — `weight()` resolves via the `ColumnScope`/`RowScope` receiver, no import needed |

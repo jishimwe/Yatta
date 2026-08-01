@@ -6,6 +6,7 @@ plugins {
     alias(libs.plugins.hilt)
     alias(libs.plugins.ktlint)
     alias(libs.plugins.androidx.baselineprofile)
+    alias(libs.plugins.roborazzi)
 }
 
 ksp {
@@ -102,8 +103,14 @@ android {
     @Suppress("UnstableApiUsage")
     testOptions {
         unitTests.isReturnDefaultValues = true
+        // Required by Robolectric — without it, resource-touching code (string/drawable
+        // resolution, AndroidManifest-driven theme lookups) fails to resolve under testDebugUnitTest.
+        unitTests.isIncludeAndroidResources = true
         unitTests.all {
             it.useJUnitPlatform()
+            // Roborazzi's own startup check recommends this for Robolectric 4.12.2+: without it,
+            // captured images can lose fidelity (a blank/garbled PixelCopy read-back).
+            it.systemProperties["robolectric.pixelCopyRenderMode"] = "hardware"
         }
 
         // Each instrumented test gets its own process + cleared app state (paired with
@@ -166,6 +173,18 @@ android {
         getByName("androidTest") {
             assets.srcDirs(files("$projectDir/schemas"))
         }
+    }
+}
+
+// Roborazzi's preview-scanner integration: turns every @Preview under ui/ into a Robolectric
+// screenshot test with zero per-screen authoring — Layer 5 of the test-layer plan. Layer 0b only
+// wires this up and runs the spike (`recordRoborazzi`) to measure output size / Haze blur support /
+// Coil determinism before any golden is curated and committed.
+roborazzi {
+    @Suppress("OPT_IN_USAGE")
+    generateComposePreviewRobolectricTests {
+        enable = true
+        packages = listOf("com.jpishimwe.yatta.ui")
     }
 }
 
@@ -248,6 +267,20 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.turbine)
     testImplementation(libs.mockk)
+
+    // Robolectric + Roborazzi — JVM screenshot testing (test-layer plan, Layer 0b/5). These are
+    // JUnit 4 (@RunWith(RobolectricTestRunner::class)); the vintage engine below lets them run
+    // under the same useJUnitPlatform() as the rest of the JUnit 5 suite.
+    testImplementation(libs.junit)
+    testRuntimeOnly(libs.junit5.vintage.engine)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(libs.roborazzi.junit.rule)
+    testImplementation(libs.roborazzi.compose.preview.scanner.support)
+    testImplementation(libs.composable.preview.scanner.android)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
 
     // Instrumented tests
     androidTestImplementation(libs.androidx.junit)

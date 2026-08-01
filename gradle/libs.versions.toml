@@ -76,6 +76,13 @@ turbine = "1.2.1"
 mockk = "1.14.9"
 coroutinesTest = "1.10.2"
 
+# Robolectric + Roborazzi — JVM screenshot testing (Layer 0b/5 of the test-layer plan). Robolectric
+# 4.16 adds SDK 36 support and requires JDK 21 to target it. Roborazzi 1.70.0 (2026-07-20) supports
+# AGP 9 as of its PR #782 (migrated to HasUnitTest/CommonExtension, merged 2026-01-07).
+robolectric = "4.16.1"
+roborazzi = "1.70.0"
+composablePreviewScanner = "0.9.1"
+
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 
@@ -181,6 +188,16 @@ androidx-test-orchestrator = { group = "androidx.test", name = "orchestrator", v
 hilt-android-testing = { group = "com.google.dagger", name = "hilt-android-testing", version.ref = "hilt" }
 androidx-work-testing = { group = "androidx.work", name = "work-testing", version.ref = "work" }
 
+# Robolectric + Roborazzi — JVM screenshot testing, runs as JUnit 4 under the JUnit 5 platform via
+# the vintage engine (unitTests.all { it.useJUnitPlatform() } already set in app/build.gradle.kts)
+robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "robolectric" }
+roborazzi = { group = "io.github.takahirom.roborazzi", name = "roborazzi", version.ref = "roborazzi" }
+roborazzi-compose = { group = "io.github.takahirom.roborazzi", name = "roborazzi-compose", version.ref = "roborazzi" }
+roborazzi-junit-rule = { group = "io.github.takahirom.roborazzi", name = "roborazzi-junit-rule", version.ref = "roborazzi" }
+roborazzi-compose-preview-scanner-support = { group = "io.github.takahirom.roborazzi", name = "roborazzi-compose-preview-scanner-support", version.ref = "roborazzi" }
+composable-preview-scanner-android = { group = "io.github.sergio-sastre.ComposablePreviewScanner", name = "android", version.ref = "composablePreviewScanner" }
+junit5-vintage-engine = { group = "org.junit.vintage", name = "junit-vintage-engine", version.ref = "junit5" }
+
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 android-test = { id = "com.android.test", version.ref = "agp" }
@@ -190,3 +207,4 @@ ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
 ktlint = { id = "org.jlleitschuh.gradle.ktlint", version.ref = "ktlint" }
 androidx-baselineprofile = { id = "androidx.baselineprofile", version.ref = "baselineProfile" }
+roborazzi = { id = "io.github.takahirom.roborazzi", version.ref = "roborazzi" }
