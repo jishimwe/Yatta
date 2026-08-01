@@ -40,8 +40,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import coil3.compose.AsyncImage
 import com.jpishimwe.yatta.model.ReadingMode
+import com.jpishimwe.yatta.reader.PageError
 import com.jpishimwe.yatta.reader.PageResult
 import com.jpishimwe.yatta.ui.comic.ComicSheet
+import com.jpishimwe.yatta.ui.designsystem.GlassModalHost
 import com.jpishimwe.yatta.ui.designsystem.LocalReducedMotion
 import com.jpishimwe.yatta.ui.designsystem.ModalAnchor
 import com.jpishimwe.yatta.ui.designsystem.Motion
@@ -448,13 +450,28 @@ private fun ReaderScreenContentLoadingPreview() {
 @Composable
 private fun ReaderScreenContentLoadedPreview() {
     YattaTheme {
-        ReaderScreenContent(
-            state = fakeReaderStateLoaded(),
-            onEvent = {},
-            loadPage = { error("preview stub") },
-            loadSpread = { _, _ -> error("preview stub") },
-            thumbnailFile = { null },
-            onBack = {},
-        )
+        // ReaderScreenContent reaches requireGlassModalController() during composition (the page
+        // dock's modalAnchor, ComicSheet), so the preview must mirror the real composition root
+        // (YattaNavHost) by wrapping in GlassModalHost — otherwise it throws instead of rendering.
+        GlassModalHost {
+            ReaderScreenContent(
+                state = fakeReaderStateLoaded(),
+                onEvent = {},
+                // Unlike an IDE preview's single-shot render, Roborazzi's capture rule actually
+                // drives ReaderPage's produceState to completion (waitForIdle), so this IS called
+                // — matching production's own no-source fallback (ReaderViewModel.loadPage)
+                // instead of throwing renders a real, deterministic PageErrorTile rather than
+                // crashing the capture.
+                loadPage = { index -> PageResult.Failed(index, PageError.MissingEntry) },
+                loadSpread = {
+                    leftIndex,
+                    _,
+                    ->
+                    PageResult.Failed(leftIndex, PageError.MissingEntry)
+                },
+                thumbnailFile = { null },
+                onBack = {},
+            )
+        }
     }
 }

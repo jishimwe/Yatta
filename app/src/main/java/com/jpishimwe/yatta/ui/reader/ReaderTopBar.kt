@@ -36,6 +36,7 @@ import com.jpishimwe.yatta.model.ReadingDirection
 import com.jpishimwe.yatta.model.ReadingMode
 import com.jpishimwe.yatta.ui.designsystem.FloatingGlassCircle
 import com.jpishimwe.yatta.ui.designsystem.FloatingGlassPill
+import com.jpishimwe.yatta.ui.designsystem.GlassModalHost
 import com.jpishimwe.yatta.ui.designsystem.LocalReducedMotion
 import com.jpishimwe.yatta.ui.designsystem.Motion
 import com.jpishimwe.yatta.ui.designsystem.YattaIcons
@@ -276,11 +277,16 @@ internal fun readerFitModeName(fit: FitMode): String =
 @Composable
 private fun ReaderTopBarPreview() {
     YattaTheme {
-        ReaderTopBar(
-            state = fakeReaderStateLoaded(),
-            hazeState = remember { HazeState() },
-            onBack = {},
-            onEvent = {},
-        )
+        // ReaderTopBar reaches requireGlassModalController() during composition (its overflow
+        // menu's modalAnchor), so the preview must mirror the real composition root
+        // (YattaNavHost) by wrapping in GlassModalHost — otherwise it throws instead of rendering.
+        GlassModalHost {
+            ReaderTopBar(
+                state = fakeReaderStateLoaded(),
+                hazeState = remember { HazeState() },
+                onBack = {},
+                onEvent = {},
+            )
+        }
     }
 }

@@ -61,6 +61,7 @@ import com.jpishimwe.yatta.ui.designsystem.CoverPaletteCache
 import com.jpishimwe.yatta.ui.designsystem.CoverPrimaryAction
 import com.jpishimwe.yatta.ui.designsystem.CoverTitleStyle
 import com.jpishimwe.yatta.ui.designsystem.EmptyState
+import com.jpishimwe.yatta.ui.designsystem.GlassModalHost
 import com.jpishimwe.yatta.ui.designsystem.HeroCarousel
 import com.jpishimwe.yatta.ui.designsystem.HeroGround
 import com.jpishimwe.yatta.ui.designsystem.HeroGroundOverhang
@@ -594,16 +595,21 @@ private fun LibraryScreenContentLoadingPreview() {
 @Composable
 private fun LibraryScreenContentEmptyPreview() {
     YattaTheme {
-        LibraryScreenContent(
-            uiState = LibraryUiState.Empty,
-            paletteCache = CoverPaletteCache(),
-            onSeriesTap = {},
-            onComicTap = {},
-            onAddLibraryRoot = {},
-            onRescan = {},
-            onSearchQueryChanged = {},
-            onSeeAllRecentlyAdded = {},
-        )
+        // LibraryScreenContent reaches requireGlassModalController() (CoverCard's modalAnchor,
+        // ComicSheet) during composition, so the preview must mirror the real composition root
+        // (YattaNavHost) by wrapping in GlassModalHost — otherwise it throws instead of rendering.
+        GlassModalHost {
+            LibraryScreenContent(
+                uiState = LibraryUiState.Empty,
+                paletteCache = CoverPaletteCache(),
+                onSeriesTap = {},
+                onComicTap = {},
+                onAddLibraryRoot = {},
+                onRescan = {},
+                onSearchQueryChanged = {},
+                onSeeAllRecentlyAdded = {},
+            )
+        }
     }
 }
 
@@ -611,15 +617,18 @@ private fun LibraryScreenContentEmptyPreview() {
 @Composable
 private fun LibraryScreenContentLoadedPreview() {
     YattaTheme {
-        LibraryScreenContent(
-            uiState = fakeLibraryUiStateLoaded(),
-            paletteCache = CoverPaletteCache(),
-            onSeriesTap = {},
-            onComicTap = {},
-            onAddLibraryRoot = {},
-            onRescan = {},
-            onSearchQueryChanged = {},
-            onSeeAllRecentlyAdded = {},
-        )
+        // See LibraryScreenContentEmptyPreview above for why GlassModalHost is required here.
+        GlassModalHost {
+            LibraryScreenContent(
+                uiState = fakeLibraryUiStateLoaded(),
+                paletteCache = CoverPaletteCache(),
+                onSeriesTap = {},
+                onComicTap = {},
+                onAddLibraryRoot = {},
+                onRescan = {},
+                onSearchQueryChanged = {},
+                onSeeAllRecentlyAdded = {},
+            )
+        }
     }
 }

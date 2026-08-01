@@ -41,6 +41,7 @@ import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.model.ComicWithProgress
 import com.jpishimwe.yatta.ui.designsystem.CoverPaletteCache
 import com.jpishimwe.yatta.ui.designsystem.FloatingGlassCircle
+import com.jpishimwe.yatta.ui.designsystem.GlassModalHost
 import com.jpishimwe.yatta.ui.designsystem.HeroGround
 import com.jpishimwe.yatta.ui.designsystem.HeroGroundOverhang
 import com.jpishimwe.yatta.ui.designsystem.MaxContentWidth
@@ -330,12 +331,18 @@ private fun SeriesDetailSkeleton() {
 @Composable
 private fun SeriesDetailScreenContentLoadingPreview() {
     YattaTheme {
-        SeriesDetailScreenContent(
-            uiState = SeriesDetailUiState.Loading,
-            onComicTap = {},
-            onBack = {},
-            paletteCache = CoverPaletteCache(),
-        )
+        // SeriesDetailScreenContent reaches requireGlassModalController() during composition
+        // (modalAnchor on the header/covers), so the preview must mirror the real composition
+        // root (YattaNavHost) by wrapping in GlassModalHost — otherwise it throws instead of
+        // rendering.
+        GlassModalHost {
+            SeriesDetailScreenContent(
+                uiState = SeriesDetailUiState.Loading,
+                onComicTap = {},
+                onBack = {},
+                paletteCache = CoverPaletteCache(),
+            )
+        }
     }
 }
 
@@ -343,12 +350,15 @@ private fun SeriesDetailScreenContentLoadingPreview() {
 @Composable
 private fun SeriesDetailScreenContentLoadedPreview() {
     YattaTheme {
-        SeriesDetailScreenContent(
-            uiState = fakeSeriesDetailUiStateLoaded(),
-            onComicTap = {},
-            onBack = {},
-            paletteCache = CoverPaletteCache(),
-        )
+        // See SeriesDetailScreenContentLoadingPreview above for why GlassModalHost is required.
+        GlassModalHost {
+            SeriesDetailScreenContent(
+                uiState = fakeSeriesDetailUiStateLoaded(),
+                onComicTap = {},
+                onBack = {},
+                paletteCache = CoverPaletteCache(),
+            )
+        }
     }
 }
 
@@ -361,21 +371,24 @@ private fun SeriesDetailScreenContentLoadedPreview() {
 @Composable
 private fun SeriesDetailScreenContentCompactInProgressPreview() {
     YattaTheme {
-        SeriesDetailScreenContent(
-            uiState =
-                SeriesDetailUiState.Loaded(
-                    series = fakeSeries(0),
-                    comics =
-                        listOf(
-                            fakeComicWithReadState(0, page = 40),
-                            fakeComicWithProgress(1),
-                            fakeComicWithProgress(2),
-                        ),
-                ),
-            onComicTap = {},
-            onBack = {},
-            paletteCache = CoverPaletteCache(),
-        )
+        // See SeriesDetailScreenContentLoadingPreview above for why GlassModalHost is required.
+        GlassModalHost {
+            SeriesDetailScreenContent(
+                uiState =
+                    SeriesDetailUiState.Loaded(
+                        series = fakeSeries(0),
+                        comics =
+                            listOf(
+                                fakeComicWithReadState(0, page = 40),
+                                fakeComicWithProgress(1),
+                                fakeComicWithProgress(2),
+                            ),
+                    ),
+                onComicTap = {},
+                onBack = {},
+                paletteCache = CoverPaletteCache(),
+            )
+        }
     }
 }
 
@@ -389,20 +402,23 @@ private fun SeriesDetailScreenContentCompactInProgressPreview() {
 @Composable
 private fun SeriesDetailScreenContentMixedReadStatesPreview() {
     YattaTheme {
-        SeriesDetailScreenContent(
-            uiState =
-                SeriesDetailUiState.Loaded(
-                    series = fakeSeries(0),
-                    comics =
-                        listOf(
-                            fakeComicWithProgress(0),
-                            fakeComicWithReadState(1, page = 40),
-                            fakeComicWithReadState(2, page = 119, completed = true),
-                        ),
-                ),
-            onComicTap = {},
-            onBack = {},
-            paletteCache = CoverPaletteCache(),
-        )
+        // See SeriesDetailScreenContentLoadingPreview above for why GlassModalHost is required.
+        GlassModalHost {
+            SeriesDetailScreenContent(
+                uiState =
+                    SeriesDetailUiState.Loaded(
+                        series = fakeSeries(0),
+                        comics =
+                            listOf(
+                                fakeComicWithProgress(0),
+                                fakeComicWithReadState(1, page = 40),
+                                fakeComicWithReadState(2, page = 119, completed = true),
+                            ),
+                    ),
+                onComicTap = {},
+                onBack = {},
+                paletteCache = CoverPaletteCache(),
+            )
+        }
     }
 }
