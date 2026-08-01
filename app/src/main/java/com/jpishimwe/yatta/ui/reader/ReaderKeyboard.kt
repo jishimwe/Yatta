@@ -7,6 +7,7 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -69,7 +70,15 @@ internal fun Modifier.readerKeyboard(
 @Composable
 internal fun Modifier.pageGridKeyboard(onCollapse: () -> Unit): Modifier {
     val focusRequester = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focusRequester.requestFocus() }
+    LaunchedEffect(Unit) {
+        // The pager's `readerKeyboard` disables its own focusable in this same recomposition
+        // (gridExpanded flips true), which synchronously clears its focus. That clear can land
+        // after this request fires, wiping it out and leaving nothing focused (found via
+        // on-device testing: opening the grid dropped focus entirely — no Escape-to-collapse, no
+        // arrow traversal). Waiting a frame guarantees this request is the last word.
+        withFrameNanos {}
+        focusRequester.requestFocus()
+    }
     return this
         .focusRequester(focusRequester)
         .focusable()
