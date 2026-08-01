@@ -232,20 +232,53 @@ dependencies {
   Robolectric work — point `JAVA_HOME` at a JDK 21 (Android Studio ships one at
   `<studio>/jbr`) before running Robolectric/Roborazzi tasks locally. CI is already temurin 21.
 - **`generateComposePreviewRobolectricTests` silently produces zero tests if your `@Preview`s are
-  `private`** (the norm in this codebase — all 46 of them are). Its `includePrivatePreviews`
+  `private`** (the norm in this codebase — all 41 of them are). Its `includePrivatePreviews`
   defaults to `false`; there is no warning, no failure, just an empty run. Confirmed empirically
   2026-08-01 (test-layer plan Layer 0b spike): with the plan-specified config
   (`enable = true; packages = [...]`), `recordRoborazzi` recorded 0 generator-produced goldens.
+  **Fix**: set `includePrivatePreviews = true` inside `generateComposePreviewRobolectricTests { }`
+  — discovers all 40 (of 41; one `@Preview` lives outside `packages`).
 - **The generated preview tests hardcode `@Config(sdk = [33])`**, which is below this project's
   `minSdk = 34`. Robolectric refuses to parse the test APK at all —
   `PackageParser$PackageParserException: Requires newer sdk version #34 (current version is #33)`
-  — so with `includePrivatePreviews = true` forced on for diagnosis, all 40 discovered preview
-  tests failed the same way, 100%. The documented escape hatch,
-  `generateComposePreviewRobolectricTests { robolectricConfig.put("sdk", "34") }`, is itself broken
-  in Roborazzi 1.70.0: it templates a scalar (`@Config(sdk = 34)`) where `@Config.sdk` needs an
-  `IntArray` (`@Config(sdk = [34])`), which fails to compile. No working override was found in this
-  release — Layer 5 will need to resolve this (patch the generated source post-hoc, or find another
-  override channel) before the auto-generated preview sweep is usable.
+  — so with `includePrivatePreviews = true` on, every discovered preview test failed the same way,
+  100%. **Fix, confirmed 2026-08-01**: `robolectricConfig.put("sdk", "[34]")` — the *bracket-string*
+  form, not `"34"`. The naive `"34"` (no brackets) really does template a scalar
+  (`@Config(sdk = 34)`) where `@Config.sdk` needs an `IntArray`, which fails to compile — but the
+  fix isn't a guess: decompiling `GenerateComposePreviewRobolectricTestsExtension.class` out of the
+  resolved `roborazzi-gradle-plugin-1.70.0.jar` (no `-sources.jar` is published; read via `javap -v`
+  on the extracted `.class`, since Kotlin `invokedynamic` string-concat recipes don't show up as
+  plain ASCII strings) shows the plugin's *own* default is
+  `robolectricConfig.convention(mapOf("sdk" to "[33]"))` — i.e. Roborazzi already ships the
+  bracket-string workaround for its own default; a caller override just needs to mirror that
+  format. The codegen does a literal `"$key = $value"` substitution (confirmed from the same
+  bytecode: the `StringConcatFactory` recipe for the per-entry line is ` = `, and the
+  wrapping recipe is `@Config()`), so whatever string you pass becomes the annotation body
+  verbatim — `"[34]"` is valid Kotlin annotation-array syntax, `"34"` is not.
+- **`recordRoborazzi` (real capture) and plain `test` (regular `testDebugUnitTest`) disagree on
+  pass/fail for the same generated test class**, confirmed 2026-08-01. Once the two fixes above are
+  in place, `recordRoborazzi` — which forces an actual composition + capture — surfaces 8 of the 40
+  previews (`LibraryScreenContentEmptyPreview`/`LoadedPreview`, all four
+  `SeriesDetailScreenContent*Preview`s, `ReaderScreenContentLoadedPreview`,
+  `ReaderTopBarPreview`) failing with `IllegalStateException: No GlassModalController in scope —
+  GlassModalHost must wrap the app content` — a real, pre-existing gap: those composables call
+  `requireGlassModalController()` during composition (not lazily inside a click handler), and their
+  bare `@Preview`s don't wrap themselves in `GlassModalHost` the way the real app's composition root
+  does. This is a Layer 3 concern (`setYattaContent`'s `GlassModalHost { content() }` wrapper), not
+  an SDK-config problem. Plain `./gradlew test` does **not** fail on these: outside explicit
+  record/verify mode Roborazzi's capture path is best-effort/non-fatal, so `testDebugUnitTest`
+  reports all 40 generated tests passing (579 total, 0 failed) even though the same class's
+  `recordRoborazzi` run reports 8 failures. Don't take a green `./gradlew test` as proof the preview
+  sweep is healthy — only `recordRoborazzi`/`verifyRoborazzi` actually exercise it.
+- **Coil has no `LocalAsyncImagePreviewHandler` configured** (test-layer plan Layer 5d, still open).
+  Recorded goldens of cover-bearing previews (`CoverCard`, `YattaHero*`) show Coil's default error
+  drawable — a light open-book glyph on the covers' dark placeholder background — not blank space
+  and not real cover art. Looks visually consistent across previews (same glyph every time), but is
+  still unverified for determinism across machines/CI without a preview handler.
+- **Golden footprint at one qualifier is small.** The 2026-08-01 spike recorded 33 PNGs (32
+  previews + the pre-existing `GlassSurfaceSmokeTest`) at **330 KB total** — well inside the ~40 MB
+  budget Layer 5 sets, though this is the un-curated single-qualifier sweep, not the curated
+  multi-qualifier subset (Layer 5c) which will cost more.
 - `unitTests.isIncludeAndroidResources = true` is required for Robolectric — without it,
   resource-touching code fails to resolve under `testDebugUnitTest`.
 - Roborazzi's own startup check recommends
@@ -276,6 +309,6 @@ dependencies {
 | `Extension of type 'TestExtension' does not exist` applying `androidx.baselineprofile` | Plugin version < 1.5.0-alpha01 with AGP 9 | Use `1.5.0-alpha06`+ (see Baseline Profile note above) |
 | R8 `Missing class com.github.luben.zstd.ZstdInputStream` / `org.slf4j.impl.StaticLoggerBinder` on `assembleRelease` | commons-compress references its optional Zstandard codec and an SLF4J binding, neither of which is on the classpath | `-dontwarn` both in `app/proguard-rules.pro` (already added — see [[ship-to-device-design]]) |
 | `Unresolved reference: apiLevel` configuring `testOptions.managedDevices` | `ManagedVirtualDevice.apiLevel` was removed in AGP 9's managed-device DSL | Use `sdkVersion` instead — confirmed by reading `gradle-api-9.0.1-sources.jar`; most managed-device tutorials predate this and still show `apiLevel` |
-| `recordRoborazzi` records 0 goldens from `generateComposePreviewRobolectricTests` with no error | Every `@Preview` in this codebase is `private fun`; `includePrivatePreviews` defaults to `false` | Not yet resolved — see the Robolectric / Roborazzi gotchas above before relying on the auto-generated sweep |
-| `PackageParser$PackageParserException: Requires newer sdk version #34 (current version is #33)` running a generator-produced preview test | The generated test hardcodes `@Config(sdk = [33])`, below this project's `minSdk = 34` | Not yet resolved — the intended `robolectricConfig.put("sdk", "34")` override is itself broken in Roborazzi 1.70.0 (emits a scalar where an `IntArray` is required); see the gotchas above |
+| `recordRoborazzi` records 0 goldens from `generateComposePreviewRobolectricTests` with no error | Every `@Preview` in this codebase is `private fun`; `includePrivatePreviews` defaults to `false` | Set `includePrivatePreviews = true` in the `generateComposePreviewRobolectricTests { }` block |
+| `PackageParser$PackageParserException: Requires newer sdk version #34 (current version is #33)` running a generator-produced preview test | The generated test hardcodes `@Config(sdk = [33])`, below this project's `minSdk = 34` | `robolectricConfig.put("sdk", "[34]")` — bracket-string form; a bare `"34"` templates an `Int` scalar where `@Config.sdk` needs an `IntArray` and fails to compile. See the gotchas above for how this was confirmed by decompiling the plugin jar |
 | `Cannot access 'val RowColumnParentData?.weight: Float': it is internal in file` calling `.weight()` inside a `ColumnScope`/`RowScope` | An explicit `import androidx.compose.foundation.layout.weight` shadows the member extension with an internal top-level symbol of the same name | Delete the import — `weight()` resolves via the `ColumnScope`/`RowScope` receiver, no import needed |

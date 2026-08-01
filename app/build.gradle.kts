@@ -185,6 +185,17 @@ roborazzi {
     generateComposePreviewRobolectricTests {
         enable = true
         packages = listOf("com.jpishimwe.yatta.ui")
+        // All 41 @Preview functions under ui/ are private (style-guide convention); the scanner
+        // silently generates zero tests without this — no production visibility change needed.
+        includePrivatePreviews = true
+        // The generated tests hardcode `@Config(sdk = [33])` by default (confirmed by decompiling
+        // GenerateComposePreviewRobolectricTestsExtension.class: its own convention is
+        // `robolectricConfig.convention(mapOf("sdk" to "[33]"))`), which is below this project's
+        // minSdk 34 and fails every test at runtime with a PackageParserException. The value is
+        // string-interpolated verbatim into `@Config(sdk = $value)`, so the bracket form is
+        // required — a bare "34" emits an Int scalar where Kotlin needs an IntArray and fails to
+        // compile. Mirroring the plugin's own default format with 34 in place of 33 fixes both.
+        robolectricConfig.put("sdk", "[34]")
     }
 }
 
