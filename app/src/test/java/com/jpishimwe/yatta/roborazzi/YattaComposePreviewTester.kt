@@ -1,5 +1,6 @@
 package com.jpishimwe.yatta.roborazzi
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalInspectionMode
 import coil3.ColorImage
@@ -29,6 +30,30 @@ val YattaPreviewAsyncImageHandler: AsyncImagePreviewHandler =
     AsyncImagePreviewHandler { _ -> ColorImage(color = YATTA_PREVIEW_COVER_COLOR) }
 
 /**
+ * The Coil-determinism piece shared by the generated preview sweep ([YattaComposePreviewTester],
+ * below) and the hand-written `*GoldenTest.kt` screen goldens under `roborazzi/` (test-layer-plan.md
+ * Task 1) — extracted here so the two call sites can't drift apart, per that task's explicit
+ * "extract the shared piece rather than duplicating it."
+ *
+ * Forces [LocalInspectionMode] to `true` alongside [LocalAsyncImagePreviewHandler]. This is
+ * load-bearing, not cosmetic: Coil3's `AsyncImage` only consults
+ * [LocalAsyncImagePreviewHandler] when `LocalInspectionMode.current` is true
+ * (`coil3.compose.internal.previewHandler()`) — confirmed by reading Coil's source, then
+ * confirmed empirically by temporarily giving a preview fixture a real `coverThumbPath` and
+ * observing the golden was byte-identical with and without the handler installed until this was
+ * added.
+ */
+@OptIn(ExperimentalCoilApi::class)
+@Composable
+fun YattaDeterministicPreviewContent(content: @Composable () -> Unit) {
+    CompositionLocalProvider(
+        LocalInspectionMode provides true,
+        LocalAsyncImagePreviewHandler provides YattaPreviewAsyncImageHandler,
+        content = content,
+    )
+}
+
+/**
  * Wires [YattaPreviewAsyncImageHandler] into every generated `@Preview` Robolectric test.
  *
  * This is Roborazzi's designed extension point for exactly this problem: a custom
@@ -42,20 +67,13 @@ val YattaPreviewAsyncImageHandler: AsyncImagePreviewHandler =
  *
  * Delegates scanning, activity lifecycle and file naming entirely to Roborazzi's own
  * [AndroidComposePreviewTester] — the only thing overridden is the [AndroidComposePreviewTester
- * .Capturer], which wraps the previewed content in [CompositionLocalProvider] immediately before
- * capture instead of calling `parameter.preview()` directly.
- *
- * Also forces [LocalInspectionMode] to `true`. This turned out to be load-bearing, not cosmetic:
- * Coil3's `AsyncImage` only consults [LocalAsyncImagePreviewHandler] when
- * `LocalInspectionMode.current` is true (`coil3.compose.internal.previewHandler()`) — confirmed by
- * reading Coil's source, then confirmed empirically here by temporarily giving a preview fixture a
- * real `coverThumbPath` and observing the golden was byte-identical with and without the handler
- * installed until this was added. Roborazzi's own preview-scanner support deliberately leaves
- * `LocalInspectionMode` at its Compose default of `false` ("to maintain higher fidelity" per its own
- * KDoc), but Android Studio's actual `@Preview` renderer always sets it `true` — so forcing it here
- * makes captured goldens match what a developer would actually see in the preview pane, which is the
- * whole point of this test layer. Nothing else in this codebase currently branches on
- * [LocalInspectionMode], so this has no other effect.
+ * .Capturer], which wraps the previewed content in [YattaDeterministicPreviewContent] immediately
+ * before capture instead of calling `parameter.preview()` directly. See that function's KDoc for
+ * why forcing [LocalInspectionMode] is load-bearing rather than cosmetic — Roborazzi's own
+ * preview-scanner support deliberately leaves it at Compose's default of `false` ("to maintain
+ * higher fidelity" per its own KDoc), but Android Studio's actual `@Preview` renderer always sets
+ * it `true`, so forcing it here makes captured goldens match what a developer would actually see
+ * in the preview pane — the whole point of this test layer.
  */
 @OptIn(ExperimentalRoborazziApi::class, ExperimentalCoilApi::class)
 class YattaComposePreviewTester :
@@ -67,10 +85,7 @@ class YattaComposePreviewTester :
                     roborazziOptions = parameter.roborazziOptions,
                     roborazziComposeOptions = parameter.roborazziComposeOptions,
                 ) {
-                    CompositionLocalProvider(
-                        LocalInspectionMode provides true,
-                        LocalAsyncImagePreviewHandler provides YattaPreviewAsyncImageHandler,
-                    ) {
+                    YattaDeterministicPreviewContent {
                         parameter.preview()
                     }
                 }

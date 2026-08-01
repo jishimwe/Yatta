@@ -1,10 +1,10 @@
 ---
 type: plan
 feature: test-layer
-status: planned
+status: in-progress
 tags:
   - type/plan
-  - status/planned
+  - status/in-progress
   - feature/test-layer
 ---
 
@@ -198,25 +198,82 @@ fun ComposeContentTestRule.setYattaContent(
 
 ### 5. Roborazzi visual regression (JVM)
 
-**46 `@Preview`s across 24 files already exist.** `generateComposePreviewRobolectricTests` turns them
-into goldens with zero per-screen authoring — the highest-leverage item in this plan. Two risks here
-are bigger than the feature itself and must be decided up front:
+**Status: implemented, corrected against reality below.** **46 `@Preview`s across 24 files already
+exist.** `generateComposePreviewRobolectricTests` turns them into goldens with zero per-screen
+authoring — the highest-leverage item in this plan, and it works: `includePrivatePreviews = true`
+(the sweep only reaches previews via `@Preview` visibility, and most of this codebase's are
+`private`) paired with `robolectricConfig.put("sdk", "[34]")` — the **bracket-string** form. The
+plugin's own convention default is `robolectricConfig.convention(mapOf("sdk" to "[33]"))`, below
+this project's `minSdk 34`, and the value is substituted **verbatim** into `@Config(sdk = $value)`,
+so a bare `"34"` compiles to an `Int` scalar where Kotlin needs an `IntArray` and fails outright —
+the bracket form is required, not cosmetic.
 
-**Cross-OS determinism → CI is canonical.** Robolectric renders through per-OS native binaries.
-Goldens recorded on this Windows machine and verified on `ubuntu-latest` are very likely to differ en
-masse, which would make the gate useless on day one. **Decision: goldens are recorded in CI and only
-in CI.** A `record-goldens.yml` on `workflow_dispatch` runs `recordRoborazzi` on `ubuntu-latest` and
-commits the PNGs; `verify.yml` then verifies on the same runner OS, so the cross-OS failure class
-never arises. Locally, `compareRoborazzi` is for eyeballing only — never commit a locally recorded
-golden. Set a small `changeThreshold` for anti-aliasing noise.
+**The corrected finding — the sweep covers atoms and state variants well, but screens uselessly.**
+Every screen-level golden the sweep records comes out **320×470** — Compose preview's wrap-content
+default, not any real device. For a tablet-first app this regression-tests almost nothing:
+`LibraryScreenContentLoadedPreview` at 320×470 is visibly cut off mid-cover-card. The design-system
+atoms (`SheetCover` 40×60, `SectionHeader` 320×80) need no such correction — they're meant to be
+intrinsically sized — and previews that already declare explicit `widthDp`/`heightDp`
+(`SeriesDetailScreenContentCompactInProgressPreview` → 411×891) size correctly, proving the
+mechanism itself was never the problem. **This is the plan's biggest correction**: Task 1 of the
+test-layer work added hand-written goldens under
+`app/src/test/java/com/jpishimwe/yatta/roborazzi/*GoldenTest.kt`, independent of the generated sweep,
+pinning `LibraryScreenContent`/`SeriesDetailScreenContent`/
+`ReaderScreenContent`/`RecentlyAddedScreenContent`/`ComicSheetContent`/`SettingsSheetContent` at real
+device qualifiers via `@Config(qualifiers = ...)` built on Roborazzi's own
+`com.github.takahirom.roborazzi.RobolectricDeviceQualifiers` (`PixelTablet`/`Pixel6`, plus a
+hand-derived tablet-portrait rotation of `PixelTablet` — `@Config` is an annotation, so a portrait
+qualifier can't be *computed* from the landscape one at runtime, only hand-typed from it). Hand-written
+tests aren't subject to the sweep's `robolectricConfig` codegen quirk above, so they carry a plain
+`@Config(sdk = [34])` directly.
 
-**Repo bloat → an explicit budget.** `.git` is **16 MB today**. 46 previews at device resolution across
-three size classes is plausibly 100 MB+ of PNG — a 7× repo blowup, permanently, in history. So: the
-auto-generated sweep records at **one** qualifier; multi-qualifier goldens (phone / tablet-landscape /
-DeX-width via `RobolectricDeviceQualifiers`) are restricted to a **curated ~6-screen adaptive subset**,
-which still closes §10's "across size classes" clause and gives [[window-adaptivity-plan]] the
-regression net it entirely lacks; apply `RoborazziOptions.RecordOptions(resizeScale = 0.5)`; and
-**measure total golden bytes after the first record, curating down if it exceeds ~40 MB.**
+**Haze's `RenderEffect` blur does not render under Robolectric.** Confirmed by eye on the recorded
+`GlassSurfaceSmokeTest` golden (Layer 0's unknown #1): a flat tint, no backdrop sampling — Robolectric
+Native Graphics accepts the `RenderEffect` call without throwing but doesn't composite it. Goldens
+still catch layout, type, spacing and colour regressions, which is the majority of what this test
+layer is for. **Accepted, not worked around** — no test-only fake was added, per the plan's own
+instruction not to let a test concern leak into production code.
+
+**Coil's `LocalAsyncImagePreviewHandler` silently no-ops without `LocalInspectionMode`.** Coil3's
+`AsyncImage` only consults the preview handler when `LocalInspectionMode.current == true`
+(`coil3.compose.internal.previewHandler()`) — confirmed by reading Coil's source, then confirmed
+empirically by giving a preview fixture a real `coverThumbPath` and observing the golden was
+byte-identical with and without the handler installed until `LocalInspectionMode` was also forced.
+This is genuinely load-bearing, not a formality: without it, the 19+ `AsyncImage` call sites hit the
+real singleton `ImageLoader`, which is nondeterministic across machines and, when it inevitably fails
+to resolve a local `content://` cover URI under Robolectric, falls back to a drawable that reads as
+"real" rather than "synthetic." The wrapping composable (`YattaDeterministicPreviewContent`) is
+shared between the generated sweep's custom `ComposePreviewTester` and the hand-written goldens'
+`setYattaGoldenContent` harness, so the two paths can't drift apart.
+
+**`./gradlew test` stays green even when previews fail to render.** Roborazzi's capture is non-fatal
+outside record/verify mode — a broken preview shows up as a normal test pass in `testDebugUnitTest`,
+silently. This is *why* the CI gate has to be `verifyRoborazzi` specifically, not just "tests pass";
+`test`/`testDebugUnitTest` cannot stand in for it.
+
+**Cross-OS determinism → CI is canonical, and this now has a proven track record.** Robolectric
+renders through per-OS native binaries. Goldens recorded on this Windows machine and verified on
+`ubuntu-latest` are very likely to differ en masse, which would make the gate useless on day one.
+**Decision: goldens are recorded in CI and only in CI.** `record-goldens.yml` on `workflow_dispatch`
+runs `recordRoborazzi` on `ubuntu-latest` and commits the PNGs, including the `contents: write`
+elevation this needs over every other workflow's `contents: read` default; `verify.yml` then verifies
+on the same runner OS, so the cross-OS failure class never arises. This has now actually run
+end-to-end, not just been designed: the initial 41 goldens were recorded this way and committed by
+the workflow itself. Locally, `compareRoborazzi`/scoped `recordRoborazzi --tests ...` runs are for
+eyeballing only — never commit a locally recorded golden.
+
+**Repo bloat → the budget concern was overblown; the constraint it drove is relaxed.** The plan
+originally worried `.git` (16 MB at the time) could blow up 7× and restricted the auto-generated sweep
+to **one** qualifier, pushing multi-qualifier coverage into a small curated subset with a mandatory
+`resizeScale`. The actual measurement: **41 goldens, 438 KB, after the full sweep + one hand-written
+smoke test.** PNG compresses this design system's flat colour fields and sharp typography extremely
+well — a full device-resolution capture (2560×1600 at the tablet-landscape qualifier) still lands
+well under 100 KB per image. Task 1's 19 additional hand-written screen goldens at real device
+qualifiers measured ~1.2 MB locally (not committed — see the CI-canonical rule above), for a
+projected total near **1.7 MB for 60 goldens** — nowhere near the original ~40 MB ceiling. No
+`resizeScale` was needed anywhere. Stated plainly: the single-qualifier restriction on the sweep was
+unnecessary caution, and multi-qualifier coverage should be judged on regression value, not on a repo
+size budget.
 
 ### 6. CI wiring
 
@@ -227,12 +284,25 @@ quietly reversing it.
 
 ## Tasks
 
-**Layer 0 — infra**
+**Layer 0 — infra — done**
 
-0a. Version-catalog entries + `app/build.gradle.kts` block above; resolve the four unknowns.
-0b. Confirm `ktlintCheck`, `assembleDebug`, and the existing 341 `testDebugUnitTest` stay green.
+0a. Version-catalog entries + `app/build.gradle.kts` block above; resolve the four unknowns. ✅ All
+    four resolved — see the "5. Roborazzi visual regression" section above for the SDK-config and
+    Haze-blur findings; JDK 21 confirmed as the required local Gradle JVM (Android Studio's bundled
+    JBR, not the machine default); orchestrator × GMD and `pageAlignment` remain untested until Layer
+    4's instrumented suites actually run.
+0b. Confirm `ktlintCheck`, `assembleDebug`, and the existing 341 `testDebugUnitTest` stay green. ✅
+    (598 as of the Task-1 hand-written goldens.)
 
-**Layer 1 — data & migrations**
+Also found and fixed along the way, not called out in the original plan: **9 previews that were
+already broken**, invisible until something actually tried to capture them (`./gradlew test` alone
+never would have caught this — see the "sweep" finding above). 8 were missing `GlassModalHost` around
+a composable that reaches `requireGlassModalController()`; 1 was a `ReaderScreenContentLoadingPreview`
+-adjacent stub that called `error("preview stub")`, which only throws once something drives the
+composable to completion (Roborazzi's capture rule does; an IDE preview's single-shot render didn't
+happen to).
+
+**Layer 1 — data & migrations — done**
 
 1a. `MigrationTest`: `migrate4To5_addsNumberKindYearEdition_defaultsExistingRows`,
     `migrate4To5_newColumnsAreWritable`, and a full-chain `migrate1To5_preservesData` that seeds v1 and
@@ -241,6 +311,14 @@ quietly reversing it.
     only on insert" — this is the regression test that never existed), `SeriesDao`'s `COALESCE`
     in-progress-cover subquery (polish-02), `getLibraryStats` (polish-18), and `locked_fields` /
     `fetched_json` round-trips (unified-modals).
+
+**The real finding underneath Layer 1**, worth recording on its own: the schema assets
+(`app/schemas/*.json`) were never wired into the `androidTest` source set's assets before this work.
+`MigrationTest` existed and had six methods, but every one of them had been silently unable to load a
+prior-version schema to migrate *from* — meaning `MigrationTest` **had never actually passed since it
+was written**, through every migration this app has shipped. Nothing caught it because nothing ran it;
+this is the exact "rots quietly between device days" failure mode the plan opens with, just found one
+layer earlier than expected.
 
 **Layer 2 — engine & decode fidelity**
 
@@ -301,13 +379,21 @@ Use `mainClock.autoAdvance = false` for any assertion about motion.
 **Layer 5 — visual regression**
 
 5a. Enable preview-test generation; record the first goldens via CI; measure total bytes against the
-    ~40 MB budget and curate.
+    ~40 MB budget and curate. ✅ Done — 41 goldens / 438 KB; the budget turned out not to bind (see
+    above), so no curation was needed.
 5b. Hand-written goldens for states previews don't reach: `LibrarySkeleton`, error states, match mode,
-    a stacked modal.
-5c. Curated multi-qualifier subset (~6 adaptive screens).
+    a stacked modal. **Partially done.** Task 1 added `LibraryScreenContent`'s `Loading` (the actual
+    `LibrarySkeleton`) and `Empty` states at the primary qualifier. Match mode and a stacked modal are
+    still open — left for a follow-up pass rather than claimed here.
+5c. Curated multi-qualifier subset (~6 adaptive screens). ✅ Done — 6 screens/composables
+    (`LibraryScreenContent`, `SeriesDetailScreenContent`, `ReaderScreenContent`,
+    `RecentlyAddedScreenContent`, `ComicSheetContent`, `SettingsSheetContent`) at up to three device
+    qualifiers each (tablet landscape / tablet portrait / phone), landing 19 new goldens under
+    `app/src/test/java/com/jpishimwe/yatta/roborazzi/*GoldenTest.kt`.
 5d. Coil determinism: 19 `AsyncImage` call sites and no preview handler today — provide
-    `LocalAsyncImagePreviewHandler` returning a deterministic painter, or goldens will flap.
-5e. Goldens in `app/src/test/screenshots/`, marked binary in `.gitattributes`.
+    `LocalAsyncImagePreviewHandler` returning a deterministic painter, or goldens will flap. ✅ Done,
+    and reused (not duplicated) by Task 1's hand-written goldens via `YattaDeterministicPreviewContent`.
+5e. Goldens in `app/src/test/screenshots/`, marked binary in `.gitattributes`. ✅ Done.
 
 **Layer 6 — CI**
 

@@ -19,8 +19,12 @@ import com.jpishimwe.yatta.ui.theme.YattaTheme
  * sheet) — the testable-composable pattern this app's style guide asks for. `GlassSheet`'s own
  * material needs a real [com.jpishimwe.yatta.ui.designsystem.GlassModalHost] though, so these stand
  * in a plain dark background rather than the live-glass fill, matching `YattaActionSheetPreview`.
+ *
+ * `internal`, not `private`: the hand-written Roborazzi goldens in `roborazzi/ComicSheetGoldenTest
+ * .kt` (test-layer-plan.md Task 1) reuse these three builders rather than inventing parallel test
+ * data, matching the existing `internal` convention in `ui/library/PreviewFixtures.kt`.
  */
-private fun fakeComic() =
+internal fun fakeComic() =
     Comic(
         id = 1L,
         seriesId = 1L,
@@ -35,7 +39,7 @@ private fun fakeComic() =
         addedAt = 0L,
     )
 
-private fun fakeMetadata() =
+internal fun fakeMetadata() =
     ComicMetadata(
         pageCount = 182,
         summary =
@@ -48,7 +52,7 @@ private fun fakeMetadata() =
         readingDirection = ReadingDirection.Rtl,
     )
 
-private fun fakeLoadedState(
+internal fun fakeLoadedState(
     mode: ComicSheetMode = ComicSheetMode.View,
     metadata: ComicMetadata? = fakeMetadata(),
 ) = ComicSheetUiState.Loaded(
