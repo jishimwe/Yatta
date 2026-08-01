@@ -68,6 +68,33 @@ spec), and §10 (the Tab S11 device matrix QA bar). The Phase 4 bullets themselv
 > cap (Task 9a, `8a72d56`). `assembleDebug` / `test` / `ktlintCheck` all clean. **None of it is
 > device-verified** — no emulator, external keyboard, or DeX monitor in the implementing session — so
 > the manual matrix in §Verification is still fully outstanding for this slice. Pillars A/B unchanged.
+>
+> **Status note (2026-08-01) — Tasks 8a–8c device-verified on a physical Tab S11 Ultra; one real bug
+> found and fixed (`5879576`).** Connected the tablet directly (`adb`) and drove the reader with real
+> hardware-key injection (`input keyevent`), not just a read of the code. Confirmed baseline
+> arrow-key paging and Escape-to-exit work, then found that **opening the page grid dropped keyboard
+> focus entirely** instead of moving it to the grid — no Escape-to-collapse, no arrows. Root cause:
+> `readerKeyboard`'s `.focusable(enabled = keysEnabled)` disables itself in the same recomposition
+> that opens the grid (`gridExpanded` flips true), and that disable's focus-clear could land *after*
+> `pageGridKeyboard`'s `requestFocus()`, silently wiping it out. Fix: defer the grid's request by one
+> frame (`withFrameNanos {}` before `requestFocus()`) so it's always the last word. Re-verified on
+> the device after the fix: opening the grid now lands real focus (confirmed via
+> `uiautomator dump`'s `focused="true"`, not just visual guessing), Escape correctly collapses the
+> grid without exiting the reader, a modal sheet still blocks keys while open, and focus correctly
+> reclaims after the sheet closes (arrow-key paging resumes).
+>
+> **Residual gap found, not fixed — arrow-key traversal inside the expanded grid does not work.**
+> `pageGridKeyboard`'s `requestFocus()` lands on the grid's wrapping `Column` (needed so its
+> `onPreviewKeyEvent` sees Escape regardless of which descendant is focused), not on any individual
+> `PageThumbnailCell` — so there is no focused cell for arrow keys to move from, and Compose does not
+> do this automatically. The plan's original assumption that arrows would "fall through to the grid's
+> own native focus traversal" doesn't hold: Compose has no automatic D-pad 2-D focus search between
+> plain `clickable` siblings without an explicit `focusManager.moveFocus(...)` call wired to something
+> currently focused. Confirmed on-device: repeated `DPAD_RIGHT` never moved the highlighted "current
+> page" cell. A real fix needs per-cell focus wiring in `PageThumbnailGrid`/`PageThumbnailCell`, which
+> is shared with `SeriesPageGridScreen` and must not gain reader-only keyboard behavior directly (same
+> constraint that shaped `pageGridKeyboard`'s design) — scoped out of this pass; Escape-to-collapse
+> and modal focus arbitration are the parts of Tasks 8a–8c this device pass actually verified.
 
 ## Context
 
@@ -611,12 +638,14 @@ below are kept only as a record of what was attempted.*
    wired into all four pagers in `ui/reader/SinglePager.kt`; `Exit` → `commitExit()`. Library grid
    needed no change (`CoverCard`'s `combinedClickable` already delegates a `FocusableNode` and handles
    Enter/Space/DirectionCenter). **Not device-verified.**
-8a. ✅ *done 2026-07-30 (`36a5e9a`).* **Focus arbitration (D13).** In `ReaderKeyboard.kt`, replace the `gridExpanded` guard with
+8a. ✅ *done 2026-07-30 (`36a5e9a`), device-verified 2026-08-01.* **Focus arbitration (D13).** In `ReaderKeyboard.kt`, replace the `gridExpanded` guard with
     `keysEnabled = !gridExpanded && LocalGlassModalController.current?.isModalOpen != true`:
     `.focusable(enabled = keysEnabled)`, `LaunchedEffect(keysEnabled) { if (keysEnabled) focusRequester.requestFocus() }`,
     and an early `false` from `onPreviewKeyEvent` when the gate is closed. Keep the parameter named
-    `gridExpanded` so no pager signature changes. `assembleDebug`.
-8b. ✅ *done 2026-07-30 (`36a5e9a`).* **Webtoon grid truth (G3) + grid keyboard.** Thread `gridExpanded` / `onGridExpandedChange` into
+    `gridExpanded` so no pager signature changes. `assembleDebug`. On-device (Tab S11 Ultra, real
+    `input keyevent` injection): a modal sheet correctly blocks keys while open and focus correctly
+    reclaims after it closes (arrow-key paging resumes) — confirmed.
+8b. ✅ *done 2026-07-30 (`36a5e9a`), device-verified + one bug fixed 2026-08-01 (`5879576`).* **Webtoon grid truth (G3) + grid keyboard.** Thread `gridExpanded` / `onGridExpandedChange` into
     `WebtoonReader` exactly like the other three pagers and pass them to its `PageSelector`, so
     `LoadedReader` owns one grid-open truth for all four modes. **This also fixes a pre-existing,
     keyboard-unrelated bug**: the 3-second chrome auto-hide (`ReaderScreenContent.kt:184`) currently
@@ -625,6 +654,12 @@ below are kept only as a record of what was attempted.*
     `Escape → onCollapse()`; `false` for everything else) and apply it to `PageThumbnailGrid`'s
     `modifier` **at the `PageSelector` call site** (`PageSelector.kt:78-91`), not inside
     `PageThumbnailGrid` — that composable is shared with `SeriesPageGridScreen`. `assembleDebug`.
+    **Device pass found the grid's `requestFocus()` was silently losing a race against the pager's
+    own disable, dropping focus entirely** (no Escape-to-collapse); fixed by deferring the request one
+    frame past the disable (`withFrameNanos {}`, `5879576`) — re-verified working after the fix.
+    **Arrow-key traversal between grid cells still doesn't work** (focus lands on the grid's wrapping
+    `Column`, not any cell — see the 2026-08-01 status note above) and is out of scope for this task;
+    only Escape-to-collapse was ever spec'd as verifiable here.
 8c. ✅ *done 2026-07-30 (`36a5e9a`).* **Exit re-entry latch.** Add a `private var exiting` guard to `ReaderGestureState.commitExit()`
     (`ReaderGestureState.kt:111`) so held-Escape auto-repeat can't run two `exitProgress` animations
     against each other. Never reset: the state is `remember(isPagedMode)`-scoped to `LoadedReader`,
