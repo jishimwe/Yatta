@@ -44,6 +44,19 @@ jobs:
       - name: Unit tests
         run: ./gradlew testDebugUnitTest
 
+      # Visual regression against the goldens in app/src/test/screenshots/. This has to be its own
+      # step rather than folded into the unit-test run above: Roborazzi's capture path is non-fatal
+      # outside record/verify mode, so testDebugUnitTest stays green even when a composable fails
+      # to render entirely. Only verifyRoborazzi actually gates.
+      #
+      # Goldens are recorded on ubuntu-latest by record-goldens.yml and only ever there — Robolectric
+      # renders through per-OS native binaries, so a golden recorded on the Windows dev machine would
+      # fail here en masse. Locally, use compareRoborazzi to eyeball a diff; never commit its output.
+      # To accept an intended visual change: dispatch record-goldens.yml, then review the diff it
+      # commits.
+      - name: Verify Roborazzi goldens
+        run: ./gradlew verifyRoborazzi
+
       # abortOnError=false in the build config — lint reports, it doesn't block. The report upload
       # below is how regressions stay visible.
       - name: Android lint
@@ -58,4 +71,5 @@ jobs:
             app/build/reports/tests/**
             app/build/test-results/**
             app/build/reports/lint-results-*.*
+            app/build/outputs/roborazzi/**
           if-no-files-found: ignore
