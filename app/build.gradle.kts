@@ -181,6 +181,13 @@ android {
 // wires this up and runs the spike (`recordRoborazzi`) to measure output size / Haze blur support /
 // Coil determinism before any golden is curated and committed.
 roborazzi {
+    // Layer 5e of the test-layer plan: goldens live under version control at
+    // app/src/test/screenshots/ rather than Roborazzi's default app/build/outputs/roborazzi/
+    // (which is gitignored — app/.gitignore's `/build` — so nothing there would ever survive to be
+    // committed by record-goldens.yml). This is the `roborazzi.outputDir` Gradle-extension
+    // property, not a `gradle.properties` key — the plugin always wins that one over any
+    // `-Proborazzi.output.dir=` set on the command line.
+    outputDir.set(layout.projectDirectory.dir("src/test/screenshots"))
     @Suppress("OPT_IN_USAGE")
     generateComposePreviewRobolectricTests {
         enable = true
@@ -196,6 +203,17 @@ roborazzi {
         // required — a bare "34" emits an Int scalar where Kotlin needs an IntArray and fails to
         // compile. Mirroring the plugin's own default format with 34 in place of 33 fixes both.
         robolectricConfig.put("sdk", "[34]")
+        // Task 2 of the test-layer plan: a custom ComposePreviewTester (test/.../roborazzi/
+        // YattaComposePreviewTester.kt) wraps every captured preview in a CompositionLocalProvider
+        // that swaps in a deterministic, obviously-synthetic Coil image handler — otherwise the
+        // 19 AsyncImage call sites across the design system hit the real ImageLoader and flap.
+        testerQualifiedClassName = "com.jpishimwe.yatta.roborazzi.YattaComposePreviewTester"
+        // Required whenever includePrivatePreviews is combined with a custom tester (Roborazzi's
+        // own AndroidGeneratePreviewTestsConfigurator throws a config-time error otherwise) — our
+        // tester doesn't override testParameters(), so it already reads scanOptions (packages/
+        // includePrivatePreviews) via AndroidComposePreviewTester's default options() unchanged;
+        // this flag only satisfies that validation.
+        useScanOptionParametersInTester = true
     }
 }
 

@@ -1,0 +1,4 @@
+# Roborazzi visual-regression goldens (test-layer-plan.md Layer 5e) — recorded only by
+# .github/workflows/record-goldens.yml on ubuntu-latest, never by hand. Marked binary so git never
+# attempts line-ending normalization or a text diff against them.
+app/src/test/screenshots/**/*.png binary
