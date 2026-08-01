@@ -3,6 +3,7 @@ package com.jpishimwe.yatta.ui.library
 import com.jpishimwe.yatta.model.Comic
 import com.jpishimwe.yatta.model.ComicWithProgress
 import com.jpishimwe.yatta.model.FitMode
+import com.jpishimwe.yatta.model.HeroSubject
 import com.jpishimwe.yatta.model.Library
 import com.jpishimwe.yatta.model.ReadProgress
 import com.jpishimwe.yatta.model.ReadingDirection
@@ -65,17 +66,47 @@ internal fun fakeLibrary() =
         addedAt = 0L,
     )
 
-internal fun fakeLibraryUiStateLoaded() =
-    LibraryUiState.Loaded(
+/**
+ * `heroSubjects`/`heroSubject` (below) are separate, ViewModel-computed fields — `LibraryUiState
+ * .Loaded`/`SeriesDetailUiState.Loaded` don't derive them from `series`/`comics` themselves, the
+ * real view models do (`selectHeroSubjects` composed with `HeroSubjects.withMetadata`;
+ * `SeriesDetailViewModel`'s inline `HeroSubject.Collection` construction). Both default to `null`,
+ * and until the test-layer work's device-qualifier goldens (test-layer-plan.md Task 1) that gap was
+ * invisible: `LibraryScreenContent`/`SeriesDetailScreenContent`'s hero occupies the top ~45% of a
+ * real screen, and at the preview sweep's 320x470 wrap-content crop almost none of that was ever
+ * visible anyway. Building these fixtures with the same pure selectors the real view models use
+ * keeps them honest instead of leaving the hero permanently blank in every screen-level golden.
+ */
+internal fun fakeLibraryUiStateLoaded(): LibraryUiState.Loaded {
+    val series = List(6) { fakeSeries(it) }
+    val continueReading = List(3) { fakeComicWithProgress(it) }
+    // Each recently-added comic in a *different* series (fakeComic's own seriesId is fixed at 1L
+    // for every index — fine for continueReading/reader fixtures, which never group by series, but
+    // it would collapse this rail to one card via selectRecentlyAddedSeries's de-dup-by-series, the
+    // one thing this list exists to lay out). Reuses fakeComicWithProgress rather than duplicating
+    // its construction, just re-pointing `comic.seriesId` at one of the six series above so each
+    // resolves to a real card.
+    val recentlyAdded =
+        List(5) { index ->
+            val withProgress = fakeComicWithProgress(index + 3)
+            withProgress.copy(comic = withProgress.comic.copy(seriesId = index.toLong()))
+        }
+    return LibraryUiState.Loaded(
         libraries = listOf(fakeLibrary()),
-        series = List(6) { fakeSeries(it) },
+        series = series,
         scanState = null,
-        continueReading = List(3) { fakeComicWithProgress(it) },
-        recentlyAdded = List(5) { fakeComicWithProgress(it + 3) },
+        continueReading = continueReading,
+        recentlyAdded = recentlyAdded,
+        heroSubjects = selectHeroSubjects(continueReading, recentlyAdded, series),
     )
+}
 
-internal fun fakeSeriesDetailUiStateLoaded() =
-    SeriesDetailUiState.Loaded(
-        series = fakeSeries(0),
-        comics = List(8) { fakeComicWithProgress(it) },
+internal fun fakeSeriesDetailUiStateLoaded(): SeriesDetailUiState.Loaded {
+    val series = fakeSeries(0)
+    val comics = List(8) { fakeComicWithProgress(it) }
+    return SeriesDetailUiState.Loaded(
+        series = series,
+        comics = comics,
+        heroSubject = HeroSubject.Collection(series = series, next = selectReadTarget(comics)),
     )
+}
