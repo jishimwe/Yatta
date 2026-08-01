@@ -31,7 +31,7 @@ jobs:
       contents: write
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # Fail fast, before the expensive keystore/build steps, if the tag and the APK's reported
       # version would disagree. Closes the version-drift gap ship-to-device-design.md flagged.
