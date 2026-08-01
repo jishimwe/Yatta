@@ -146,6 +146,33 @@ class DaoTest {
             assertEquals(true, afterMatch!!.matched)
         }
 
+    /** `series.fetched_json` (unified-modals D4 reset-to-fetched) round trip — there is no
+     * dedicated get/set query for it, only the whole-entity `getById`/`update`, so this pins
+     * that path directly rather than only through the derived [SeriesWithStats.matched] flag
+     * ([seriesWithStatsMatchedReflectsFetchedJson] above). */
+    @Test
+    fun seriesFetchedJsonRoundTrip() =
+        runTest {
+            val libId =
+                libraryDao.insert(
+                    LibraryEntity(rootUri = "content://fetched", displayName = "A", addedAt = 1L),
+                )
+            val seriesId = seriesDao.upsertSeries(libId, "vinland", "Vinland Saga", null)
+
+            // Never fetched yet.
+            assertNull(seriesDao.getById(seriesId)!!.fetchedJson)
+
+            val entity = seriesDao.getById(seriesId)!!
+            seriesDao.update(entity.copy(fetchedJson = """{"id":"manga-42","status":"ongoing"}"""))
+
+            val fetched = seriesDao.getById(seriesId)!!
+            assertEquals("""{"id":"manga-42","status":"ongoing"}""", fetched.fetchedJson)
+
+            // Reset-to-fetched clears it back to null.
+            seriesDao.update(fetched.copy(fetchedJson = null))
+            assertNull(seriesDao.getById(seriesId)!!.fetchedJson)
+        }
+
     @Test
     fun seriesCoverQueryWithReadProgress() =
         runTest {
@@ -252,6 +279,71 @@ class DaoTest {
             val statsCompleted = seriesDao.getSeriesWithStatsById(seriesId).first()
             assertNotNull(statsCompleted)
             assertEquals("/thumbs/comic1.jpg", statsCompleted!!.coverThumbPath)
+        }
+
+    /** Same COALESCE in-progress-cover subquery as [seriesCoverQueryWithReadProgress], but through
+     * `getAllSeriesWithStats` instead of the single-series query — the four call sites share the
+     * exact same SQL block, but nothing proved the multi-row query resolves it identically. */
+    @Test
+    fun allSeriesWithStatsCoverFallsBackAndPrefersInProgress() =
+        runTest {
+            val libId =
+                libraryDao.insert(
+                    LibraryEntity(rootUri = "content://all-stats", displayName = "A", addedAt = 1L),
+                )
+            val seriesId = seriesDao.upsertSeries(libId, "hellsing", "Hellsing", null)
+
+            val comicId1 =
+                comicDao.upsertComic(
+                    ComicEntity(
+                        seriesId = seriesId,
+                        fileUri = "content://all-1",
+                        comicHash = "all-hash1",
+                        format = "CBZ",
+                        pageCount = 20,
+                        addedAt = 1L,
+                        updatedAt = 1L,
+                        contentSignature = 1L,
+                    ),
+                )
+            val comicId2 =
+                comicDao.upsertComic(
+                    ComicEntity(
+                        seriesId = seriesId,
+                        fileUri = "content://all-2",
+                        comicHash = "all-hash2",
+                        format = "CBZ",
+                        pageCount = 20,
+                        addedAt = 2L,
+                        updatedAt = 2L,
+                        contentSignature = 2L,
+                    ),
+                )
+            comicDao.updateCoverThumb(comicId1, "/thumbs/all1.jpg")
+            comicDao.updateCoverThumb(comicId2, "/thumbs/all2.jpg")
+            seriesDao.setCoverComicId(seriesId, comicId1)
+
+            // Nothing in progress yet → falls back to the series' own cover_comic_id.
+            val beforeProgress =
+                seriesDao.getAllSeriesWithStats().first().single { it.seriesId == seriesId }
+            assertEquals("/thumbs/all1.jpg", beforeProgress.coverThumbPath)
+
+            // comic2 becomes in-progress → the COALESCE subquery wins over the stored cover.
+            readProgressDao.upsert(
+                ReadProgressEntity(
+                    comicHash = "all-hash2",
+                    page = 3,
+                    readingMode = "Single",
+                    direction = "Ltr",
+                    fitMode = "Screen",
+                    completed = false,
+                    lastReadAt = 500L,
+                ),
+            )
+
+            val afterProgress =
+                seriesDao.getAllSeriesWithStats().first().single { it.seriesId == seriesId }
+            assertEquals("/thumbs/all2.jpg", afterProgress.coverThumbPath)
         }
 
     /** Per-library facts for the Manage Libraries sheet (polish-18 task 20) — a series with zero
@@ -399,6 +491,128 @@ class DaoTest {
             )
 
             assertEquals("Writer,Genre", comicDao.getLockedFields(comicId))
+        }
+
+    /** Regression for the hero-marquee DAO bug: [ComicDao.insert] is
+     * `@Insert(onConflict = OnConflictStrategy.IGNORE)`, so re-inserting a comic that already
+     * exists (same `file_uri`, the unique index the conflict fires on) is a silent no-op — the
+     * row's `number_kind`/`year`/`edition` stay whatever they were before, even though the second
+     * insert carries real values for them. Only [ComicDao.update] (or the `upsertComic` wrapper,
+     * which routes a second write through `update`) can refresh them. This pins that behaviour as
+     * real and observed — it is not "fixed" here, fixing it is a separate decision. */
+    @Test
+    fun comicInsertIgnoresConflict_soReinsertNeverRefreshesNumberKindYearEdition() =
+        runTest {
+            val libId =
+                libraryDao.insert(
+                    LibraryEntity(
+                        rootUri = "content://insert-ignore",
+                        displayName = "A",
+                        addedAt = 1L,
+                    ),
+                )
+            val seriesId = seriesDao.upsertSeries(libId, "onepiece", "One Piece", null)
+            val comicId =
+                comicDao.insert(
+                    ComicEntity(
+                        seriesId = seriesId,
+                        fileUri = "content://comic-ignore",
+                        comicHash = "hash-ignore",
+                        format = "CBZ",
+                        pageCount = 200,
+                        addedAt = 1L,
+                        updatedAt = 1L,
+                        contentSignature = 1L,
+                    ),
+                )
+            assertTrue(comicId > 0)
+
+            // Second insert, same file_uri → unique-index conflict → IGNORE → no-op, even though
+            // this call carries real values for the three fields.
+            val secondInsertId =
+                comicDao.insert(
+                    ComicEntity(
+                        seriesId = seriesId,
+                        fileUri = "content://comic-ignore",
+                        comicHash = "hash-ignore",
+                        format = "CBZ",
+                        pageCount = 200,
+                        addedAt = 1L,
+                        updatedAt = 2L,
+                        contentSignature = 2L,
+                        numberKind = "Volume",
+                        year = 1997,
+                        edition = "Deluxe",
+                    ),
+                )
+            assertEquals(-1L, secondInsertId)
+
+            val afterIgnoredInsert = comicDao.getByUri("content://comic-ignore")!!
+            assertNull(afterIgnoredInsert.numberKind)
+            assertNull(afterIgnoredInsert.year)
+            assertNull(afterIgnoredInsert.edition)
+
+            // `update` (unlike `insert`) actually overwrites the row.
+            comicDao.update(
+                afterIgnoredInsert.copy(numberKind = "Volume", year = 1997, edition = "Deluxe"),
+            )
+
+            val afterUpdate = comicDao.getByUri("content://comic-ignore")!!
+            assertEquals("Volume", afterUpdate.numberKind)
+            assertEquals(1997, afterUpdate.year)
+            assertEquals("Deluxe", afterUpdate.edition)
+        }
+
+    /** [ComicDao.getLockedFields] / [ComicDao.setLockedFields] round trip, plus the batch
+     * [ComicDao.getLockedFieldsForSeries] the match-review grid uses to avoid an N+1 query per
+     * volume — asserts it returns each comic's own locks, not one shared value. */
+    @Test
+    fun lockedFieldsRoundTripAndBatchFetchPerSeries() =
+        runTest {
+            val libId =
+                libraryDao.insert(
+                    LibraryEntity(rootUri = "content://locks", displayName = "A", addedAt = 1L),
+                )
+            val seriesId = seriesDao.upsertSeries(libId, "vagabond", "Vagabond", null)
+            val comicId1 =
+                comicDao.upsertComic(
+                    ComicEntity(
+                        seriesId = seriesId,
+                        fileUri = "content://locks-1",
+                        comicHash = "locks-hash1",
+                        format = "CBZ",
+                        pageCount = 20,
+                        addedAt = 1L,
+                        updatedAt = 1L,
+                        contentSignature = 1L,
+                    ),
+                )
+            val comicId2 =
+                comicDao.upsertComic(
+                    ComicEntity(
+                        seriesId = seriesId,
+                        fileUri = "content://locks-2",
+                        comicHash = "locks-hash2",
+                        format = "CBZ",
+                        pageCount = 20,
+                        addedAt = 2L,
+                        updatedAt = 2L,
+                        contentSignature = 2L,
+                    ),
+                )
+
+            // NOT NULL DEFAULT '' — nothing locked on a freshly scanned comic.
+            assertEquals("", comicDao.getLockedFields(comicId1))
+            assertEquals("", comicDao.getLockedFields(comicId2))
+
+            comicDao.setLockedFields(comicId1, "Writer,Genre")
+
+            assertEquals("Writer,Genre", comicDao.getLockedFields(comicId1))
+            assertEquals("", comicDao.getLockedFields(comicId2))
+
+            val perSeries = comicDao.getLockedFieldsForSeries(seriesId).associateBy { it.comicId }
+            assertEquals("Writer,Genre", perSeries.getValue(comicId1).lockedFields)
+            assertEquals("", perSeries.getValue(comicId2).lockedFields)
         }
 
     @Test

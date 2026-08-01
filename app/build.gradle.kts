@@ -153,6 +153,20 @@ android {
             }
         }
     }
+
+    // `room.schemaLocation` (above) exports one JSON file per version under `app/schemas/` —
+    // but exporting them to disk isn't enough on its own. `MigrationTestHelper` (used by
+    // `MigrationTest`) loads a version's schema from the *test APK's assets* at
+    // `createDatabase()`/`runMigrationsAndValidate()` time, and without an explicit assets
+    // source dir pointing at `app/schemas/`, none of that exported JSON ever reaches the
+    // androidTest APK. Left unwired, every migration test fails at the first line with
+    // `FileNotFoundException: Cannot find the schema file in the assets folder.` — this bit
+    // real instrumented runs on-device before it was noticed.
+    sourceSets {
+        getByName("androidTest") {
+            assets.srcDirs(files("$projectDir/schemas"))
+        }
+    }
 }
 
 dependencies {

@@ -13,8 +13,10 @@ private const val TEST_DB = "migration-test"
 
 /**
  * Covers `MIGRATION_1_2` (metadata-fetch `SeriesEntity` columns), `MIGRATION_2_3`
- * (`read_progress.reading_mode_pinned`, window-adaptivity Pillar A), and `MIGRATION_3_4`
- * (`comics.locked_fields` / `series.fetched_json`, unified-modals D3/D4).
+ * (`read_progress.reading_mode_pinned`, window-adaptivity Pillar A), `MIGRATION_3_4`
+ * (`comics.locked_fields` / `series.fetched_json`, unified-modals D3/D4), and `MIGRATION_4_5`
+ * (`comics.number_kind` / `year` / `edition`, hero-marquee canonical naming) — plus a full
+ * `1 → 5` chain test so the *next* schema hop can't rot silently the way this one did.
  */
 @RunWith(AndroidJUnit4::class)
 class MigrationTest {
@@ -208,5 +210,151 @@ class MigrationTest {
             assertTrue(cursor.moveToFirst())
             assertEquals("{\"id\":\"manga-1\"}", cursor.getString(0))
         }
+    }
+
+    @Test
+    fun migrate4To5_addsNumberKindYearEdition_defaultsExistingRows() {
+        var db = helper.createDatabase(TEST_DB, 4)
+        db.execSQL(
+            "INSERT INTO libraries (id, root_uri, display_name, added_at) VALUES (1, 'content://a', 'A', 0)",
+        )
+        db.execSQL(
+            """
+            INSERT INTO series (id, library_id, name, name_key, reading_direction, cover_comic_id)
+            VALUES (1, 1, 'Claymore', 'claymore', NULL, NULL)
+            """.trimIndent(),
+        )
+        db.execSQL(
+            """
+            INSERT INTO comics
+                (id, series_id, file_uri, comic_hash, format, page_count, added_at, updated_at,
+                 content_signature)
+            VALUES (1, 1, 'content://a/1', 'hash1', 'CBZ', 182, 0, 0, 100)
+            """.trimIndent(),
+        )
+        db.close()
+
+        db = helper.runMigrationsAndValidate(TEST_DB, 5, true, MIGRATION_4_5)
+
+        db
+            .query(
+                "SELECT title, number_kind, year, edition FROM comics WHERE id = 1",
+            ).use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                // The row survives the hop untouched...
+                assertTrue(cursor.isNull(0))
+                // ...and the three new columns default to NULL rather than any inferred value —
+                // an existing comic must not silently gain a fabricated kind/year/edition.
+                assertTrue(cursor.isNull(1))
+                assertTrue(cursor.isNull(2))
+                assertTrue(cursor.isNull(3))
+            }
+    }
+
+    @Test
+    fun migrate4To5_newColumnsAreWritable() {
+        var db = helper.createDatabase(TEST_DB, 4)
+        db.execSQL(
+            "INSERT INTO libraries (id, root_uri, display_name, added_at) VALUES (1, 'content://a', 'A', 0)",
+        )
+        db.execSQL(
+            """
+            INSERT INTO series (id, library_id, name, name_key, reading_direction, cover_comic_id)
+            VALUES (1, 1, 'Monster', 'monster', NULL, NULL)
+            """.trimIndent(),
+        )
+        db.execSQL(
+            """
+            INSERT INTO comics
+                (id, series_id, file_uri, comic_hash, format, page_count, added_at, updated_at,
+                 content_signature)
+            VALUES (1, 1, 'content://a/1', 'hash1', 'CBZ', 20, 0, 0, 50)
+            """.trimIndent(),
+        )
+        db.close()
+
+        db = helper.runMigrationsAndValidate(TEST_DB, 5, true, MIGRATION_4_5)
+        db.execSQL(
+            "UPDATE comics SET number_kind = 'Volume', year = 2019, edition = 'Deluxe' WHERE id = 1",
+        )
+
+        db.query("SELECT number_kind, year, edition FROM comics WHERE id = 1").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals("Volume", cursor.getString(0))
+            assertEquals(2019, cursor.getInt(1))
+            assertEquals("Deluxe", cursor.getString(2))
+        }
+    }
+
+    /**
+     * The point of the whole file: seeds a real `v1` database, walks every migration in sequence
+     * — the same chain a real install upgrading from 1.0.0 takes — and asserts the seeded rows
+     * are still there at `v5`. Individual hop tests can each pass while the chain itself is
+     * broken (a column collision two hops later, an `onDelete` cascade nobody re-checked); this
+     * is what stops that, and what stops the *next* schema hop from rotting silently the way
+     * `4 → 5` did.
+     */
+    @Test
+    fun migrateAll1To5_preservesData() {
+        var db = helper.createDatabase(TEST_DB, 1)
+        db.execSQL(
+            "INSERT INTO libraries (id, root_uri, display_name, added_at) VALUES (1, 'content://a', 'A', 0)",
+        )
+        db.execSQL(
+            """
+            INSERT INTO series (id, library_id, name, name_key, reading_direction, cover_comic_id)
+            VALUES (1, 1, 'Berserk', 'berserk', NULL, NULL)
+            """.trimIndent(),
+        )
+        db.execSQL(
+            """
+            INSERT INTO comics
+                (id, series_id, file_uri, comic_hash, format, page_count, title, series_name,
+                 issue_number, added_at, updated_at, content_signature)
+            VALUES (1, 1, 'content://a/1', 'hash1', 'CBZ', 192, 'Berserk Vol. 1', 'Berserk',
+                    1.0, 10, 20, 12345)
+            """.trimIndent(),
+        )
+        db.close()
+
+        db =
+            helper.runMigrationsAndValidate(
+                TEST_DB,
+                5,
+                true,
+                MIGRATION_1_2,
+                MIGRATION_2_3,
+                MIGRATION_3_4,
+                MIGRATION_4_5,
+            )
+
+        db
+            .query(
+                "SELECT name, mangadex_id, fetched_json FROM series WHERE id = 1",
+            ).use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals("Berserk", cursor.getString(0))
+                assertTrue(cursor.isNull(1))
+                assertTrue(cursor.isNull(2))
+            }
+        db
+            .query(
+                """
+                SELECT file_uri, comic_hash, title, issue_number, locked_fields,
+                       number_kind, year, edition
+                  FROM comics WHERE id = 1
+                """.trimIndent(),
+            ).use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals("content://a/1", cursor.getString(0))
+                assertEquals("hash1", cursor.getString(1))
+                assertEquals("Berserk Vol. 1", cursor.getString(2))
+                assertEquals(1.0f, cursor.getFloat(3), 0.0f)
+                // NOT NULL DEFAULT '' survives the whole chain, not just its own hop.
+                assertEquals("", cursor.getString(4))
+                assertTrue(cursor.isNull(5))
+                assertTrue(cursor.isNull(6))
+                assertTrue(cursor.isNull(7))
+            }
     }
 }
