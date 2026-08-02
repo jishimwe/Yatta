@@ -31,7 +31,7 @@ jobs:
       contents: write
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # Fail fast, before the expensive keystore/build steps, if the tag and the APK's reported
       # version would disagree. Closes the version-drift gap ship-to-device-design.md flagged.
@@ -62,7 +62,7 @@ jobs:
         run: chmod +x ./gradlew
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
 
       # The keystore is decoded into this ephemeral runner workspace only — never committed, never
       # persisted as a workflow artifact. RELEASE_KEYSTORE_PATH then points app/build.gradle.kts's
@@ -97,7 +97,7 @@ jobs:
       # mapping.txt is the only way to deobfuscate a crash from this build later — the runner
       # workspace that produced it is destroyed when this job ends, so it must ship with the APK.
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           generate_release_notes: true
           files: |
