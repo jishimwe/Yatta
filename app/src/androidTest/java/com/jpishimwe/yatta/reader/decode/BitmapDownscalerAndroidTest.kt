@@ -77,7 +77,17 @@ class BitmapDownscalerAndroidTest {
             "averaged checkerboard should sit near mid-grey, was $mean",
             mean in 100.0..155.0,
         )
-        assertTrue("a filtered downscale should collapse the variance, sd was $sd", sd < 40.0)
+        // Mean is the real discriminator: point-sampling this checkerboard yields 0.0, filtering
+        // yields ~127. Variance only has to drop well below the source's ~127.5 — it does not go to
+        // zero, because 1000 -> 256 is a non-integer 3.9x reduction and resampling a 1 px
+        // checkerboard at a fractional ratio leaves a beat pattern (measured ~43). The old
+        // inSampleSize path scored 0 here only because 1000 -> 250 happened to be an exact
+        // power-of-two reduction; that was an artefact of this fixture, not better quality.
+        assertTrue(
+            "a filtered downscale should collapse the variance well below the " +
+                "source's $sourceSd, sd was $sd",
+            sd < sourceSd / 2,
+        )
     }
 
     /**
@@ -104,27 +114,20 @@ class BitmapDownscalerAndroidTest {
     }
 
     /**
-     * **Documents a known fidelity defect — this test asserts the buggy behaviour on purpose.**
+     * The regression guard for the aliasing defect this suite originally found and pinned.
      *
      * `BitmapFactory`'s `inSampleSize` averages for JPEG (DCT-domain scaling) but **point-samples
-     * for PNG**. So whenever a PNG page is reduced by 2× or more, `downscaleStreamToJpeg` drops
-     * pixels instead of filtering them, which is exactly the aliasing/moiré the project's "never
-     * nearest-neighbor scale" rule exists to prevent — and screentone-heavy manga is the worst case
-     * for it. PNG pages are common in scanlated CBZs, so this is not a hypothetical path.
+     * for PNG**, so the old two-pass path returned a *uniformly black* image for this input —
+     * mean 0.0 against a source mean of 127.5. That is the aliasing the project's "never
+     * nearest-neighbor scale" rule exists to prevent, and screentone-heavy manga in scanlated PNG
+     * CBZs is the worst case for it.
      *
-     * Measured on a 1000×1000 checkerboard at `targetPx = 256` (`inSampleSize = 4`): the result is
-     * **uniformly opaque black**, mean 0.0. The same source as JPEG yields a correct flat grey.
-     *
-     * Fixing it is a real trade-off, not an oversight, which is why this test pins the current
-     * behaviour rather than pre-empting a decision: decoding at a less aggressive sample size so the
-     * filtered `createScaledBitmap` stage does the final reduction costs roughly 4× the intermediate
-     * bitmap — trivial for a 256 px thumbnail, ~59 MB for a 960 px cover thumbnail, against a
-     * pipeline whose whole reason for using `inSampleSize` is OOM avoidance (see Page Thumbnails v2).
-     *
-     * **When that decision is made, this test should start failing. Replace it, don't relax it.**
+     * `downscaleToJpeg` now decodes through `ImageDecoder.setTargetSize`, which filters during
+     * decode for every format. **If this test ever fails with a mean near 0, PNG point-sampling has
+     * returned — fix the decoder, not the assertion.**
      */
     @Test
-    fun pngSourceIsPointSampledBySubsampling_knownFidelityDefect() {
+    fun pngSourceIsFilteredNotPointSampled() {
         val src =
             DecodeCorpus.writePng(
                 DecodeCorpus.checkerboard(1000, 1000),
@@ -134,15 +137,48 @@ class BitmapDownscalerAndroidTest {
 
         assertTrue(downscaleToJpeg(src, out, targetPx = 256))
 
-        val (mean, sd) = DecodeCorpus.luminanceStats(BitmapFactory.decodeFile(out.absolutePath))
-        assertEquals(
-            "PNG subsampling is expected to point-sample a checkerboard to pure black; " +
-                "a non-zero mean ($mean) means the pipeline now filters — good news, update this test",
-            0.0,
-            mean,
-            1.0,
+        val (mean, _) = DecodeCorpus.luminanceStats(BitmapFactory.decodeFile(out.absolutePath))
+        assertTrue(
+            "a filtered downscale of a 1px checkerboard averages toward mid-grey; mean=$mean " +
+                "means pixels are being dropped rather than combined (point-sampling is back)",
+            mean in 100.0..155.0,
         )
-        assertEquals("point-sampled output is uniform", 0.0, sd, 1.0)
+    }
+
+    /** The stream path must filter identically — it is what every archive source goes through. */
+    @Test
+    fun pngStreamSourceIsAlsoFiltered() {
+        val src =
+            DecodeCorpus.writePng(
+                DecodeCorpus.checkerboard(1000, 1000),
+                File(temp.root, "checker-stream.png"),
+            )
+        val out = dest("stream.jpg")
+
+        assertTrue(downscaleStreamToJpeg({ src.inputStream() }, out, targetPx = 256))
+
+        val (mean, _) = DecodeCorpus.luminanceStats(BitmapFactory.decodeFile(out.absolutePath))
+        assertTrue("stream path should filter too, mean=$mean", mean in 100.0..155.0)
+    }
+
+    /**
+     * `downscaleStreamToJpeg` now reads its stream **once** (it used to open twice for a separate
+     * dimension pass). `RarComicSource` documents relying on repositioning between those two opens,
+     * so this pins the looser contract — a caller that can only supply a single read must work.
+     */
+    @Test
+    fun streamIsOpenedExactlyOnce() {
+        val src = DecodeCorpus.writePng(DecodeCorpus.banded(800, 600), File(temp.root, "once.png"))
+        var opens = 0
+
+        val ok =
+            downscaleStreamToJpeg({
+                opens++
+                src.inputStream()
+            }, dest("once.jpg"), targetPx = 200)
+
+        assertTrue(ok)
+        assertEquals("the stream should be opened exactly once", 1, opens)
     }
 
     @Test

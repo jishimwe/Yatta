@@ -23,7 +23,7 @@ Three test layers, each one command, two needing no device:
 | Visual regression (Robolectric) | `verifyRoborazzi` | no | blocking |
 | Instrumented (GMD or tablet) | `pixelTabletApi34DebugAndroidTest` / `connectedDebugAndroidTest` | emulator / tablet | **local only** — see Known gaps |
 
-Counts at close: **598 unit**, **78 instrumented**, **60 goldens** (2.0 MB).
+Counts at close: **598 unit**, **80 instrumented**, **60 goldens** (2.0 MB).
 
 ## What was built
 
@@ -88,8 +88,9 @@ Five real defects, none of which any existing test could see:
    are ViewModel-computed and defaulted to null, and `fakeComic` pinned `seriesId = 1L` so five
    recently-added entries collapsed to one card. Invisible while previews rendered at a 320×470 crop.
 4. **PNG point-sampling in the downscaler** — `BitmapFactory`'s `inSampleSize` averages for JPEG
-   (DCT-domain) but point-samples for PNG, so a PNG page reduced 2× or more is aliased, not filtered.
-   Measured: a checkerboard at `targetPx = 256` returns uniformly black. **Not fixed** — see below.
+   (DCT-domain) but point-samples for PNG, so a PNG page reduced 2× or more was aliased, not
+   filtered. Measured: a checkerboard at `targetPx = 256` returned uniformly black. **Fixed** —
+   see Known gaps.
 5. **Coil's preview handler silently no-ops** without `LocalInspectionMode provides true`, proven
    with a byte-identical golden.
 
@@ -102,11 +103,14 @@ declared in the androidTest manifest is hosted in a separate UID from the instru
 route a future attempt should take is in [[test-layer-plan]] §4c. **Do not describe the scanner as
 tested.**
 
-**PNG downscale aliasing is pinned, not fixed** (`pngSourceIsPointSampledBySubsampling_knownFidelityDefect`).
-The fix is a memory trade-off — decoding at a less aggressive sample size costs ~4× the intermediate
-bitmap, trivial at 256 px and ~59 MB for a 960 px cover thumb, in a pipeline that uses `inSampleSize`
-precisely to avoid the OOM behind Page Thumbnails v2. That decision is deliberately left open. When
-it's made, **replace that test, don't relax it.**
+**PNG downscale aliasing — FIXED** (2026-08-02). `BitmapDownscaler` now decodes through
+`ImageDecoder.setTargetSize`, which filters during decode for every format; the 1 px checkerboard
+that used to return uniformly black (mean 0.0) now returns mean 127.0. `setTargetSampleSize` was
+measured too and is **not** a fix — it is the same point-sampling mechanism as `inSampleSize`.
+Memory improved rather than regressed: `ImageDecoder` never materialises the full-size bitmap, so the
+old up-to-2×-target intermediate (~15 MB for a 960 px cover thumb) is gone. The two-pass
+`BitmapFactory` path survives only as a fallback for sources `ImageDecoder` refuses.
+`pngSourceIsFilteredNotPointSampled` is now the regression guard.
 
 **Haze's `RenderEffect` blur does not render under Robolectric** — flat tint, no backdrop sampling,
 confirmed by eye. Glass goldens still catch layout, type, spacing and colour. Accepted rather than
