@@ -447,7 +447,9 @@ Use `mainClock.autoAdvance = false` for any assertion about motion.
 6b. `record-goldens.yml`: `workflow_dispatch`, `ubuntu-latest`, `recordRoborazzi`, commits the PNGs.
     Needs `permissions: contents: write` — every existing workflow is `contents: read`, so this is a
     deliberate, isolated exception; uploading an artifact to commit by hand is the fallback.
-6c. `instrumented.yml`: `workflow_dispatch` + nightly `schedule` on `ubuntu-latest` (KVM), running
+6c. ❌ **Abandoned — the emulator does not boot on this repo's runners** (four attempts, two
+    mechanisms; see [[test-layer-design]] Known gaps). Originally:
+    `instrumented.yml`: `workflow_dispatch` + nightly `schedule` on `ubuntu-latest` (KVM), running
     `tabletsGroupDebugAndroidTest`, uploading reports. Non-blocking.
 6d. Leave `.githooks/pre-push` alone (ktlint only) — screenshots are too slow for a push gate.
 

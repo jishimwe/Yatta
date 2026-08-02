@@ -53,8 +53,8 @@ unlocked overwritten), `ConvertComicWorkerTest` (real CBT/CB7 → CBZ). Shared c
 real device qualifiers. `YattaComposePreviewTester` installs Coil determinism.
 
 **Layer 6 — CI.** `verifyRoborazzi` blocking in `verify.yml`; `record-goldens.yml` (dispatch,
-`contents: write`); `instrumented.yml` (nightly + dispatch, KVM, GMD); and a
-`:baselineprofile:compileNonMinifiedReleaseSources` step.
+`contents: write`); and a `:baselineprofile:compileNonMinifiedReleaseSources` step. A nightly
+instrumented workflow was attempted and **abandoned** — see Known gaps.
 
 ## Design decisions
 
@@ -69,8 +69,8 @@ JPEG come from" is unanswerable a year on. `DecodeCorpus` round-trips through th
 app decodes with.
 
 **Instrumented tests stay off the per-push path.** [[ci-release-plan]] §7 already decided this; the
-orchestrator's per-test process restart makes ~80 tests take minutes. `instrumented.yml` never
-cancels in progress — a half-finished emulator run tells you nothing.
+orchestrator's per-test process restart makes ~80 tests take minutes. In the end they stay off CI
+entirely — see Known gaps.
 
 **The repo-bloat budget was unnecessary.** The plan argued hard for a single qualifier to protect a
 16 MB repo. Reality: 60 goldens weigh 2.0 MB. The constraint was relaxed.
@@ -119,3 +119,23 @@ separate, and why "tests pass" is not evidence that previews work.
 **`ComicSettingsStoreAndroidTest`** was dropped; `AppSettingsStoreAndroidTest` proves the DataStore
 persistence pattern once. **`MemoryBudgetAndroidTest`** was dropped from the plan outright —
 `computeMemoryBudget` is a pure function with no Android types, already covered on the JVM.
+
+**No instrumented tests run in CI — the emulator will not boot on this repo's runners.** Four
+dispatched attempts, two independent mechanisms, one symptom:
+
+| Attempt | Result |
+|---|---|
+| GMD (`pixelTabletApi34DebugAndroidTest`) | `Selected GPU option 'auto-no-window' is not valid` |
+| GMD + `swiftshader_indirect` | past the GPU check, then the emulator exits silently through all 5 snapshot retries (`Error message from emulator process = []`) |
+| `reactivecircus/android-emulator-runner`, `aosp_atd` + `pixel_tablet` | AVD never reachable — `could not connect to TCP port 5554`, then boot timeout |
+| same action, vanilla `default` target, no profile | identical timeout |
+
+The `Enable KVM` udev step reports success in every run, so the likely cause is that nested
+virtualisation is not actually usable on the runners available to this repository. `instrumented.yml`
+was **deleted rather than committed red**: a scheduled job that always fails teaches you to ignore
+CI, which costs more than the missing signal.
+
+Instrumented tests therefore run **locally only** — `pixelTabletApi34DebugAndroidTest` on GMD (no
+device needed, which is the bulk of the value and works reliably), or `connectedDebugAndroidTest`
+against the physical Tab S11. Worth re-testing if GitHub's runner virtualisation changes; the deleted
+workflow is recoverable from git history.
