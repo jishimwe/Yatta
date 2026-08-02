@@ -83,6 +83,14 @@ robolectric = "4.16.1"
 roborazzi = "1.70.0"
 composablePreviewScanner = "0.9.1"
 
+# ExifInterface — androidTest-only, writes genuine EXIF orientation into a real JPEG for
+# ExifOrientationReaderAndroidTest (test-layer plan Task 2b); ExifOrientationReader itself stays
+# dependency-free (see its own KDoc). Pinned to 1.4.1 (not the newer 1.4.2) — Gradle's consistent
+# resolution otherwise fails: some other androidx artifact already constrains this module to
+# "strictly 1.4.1" transitively, and androidTestRuntimeClasspath must resolve consistently with
+# debugRuntimeClasspath.
+exifinterface = "1.4.1"
+
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 
@@ -197,6 +205,9 @@ roborazzi-junit-rule = { group = "io.github.takahirom.roborazzi", name = "robora
 roborazzi-compose-preview-scanner-support = { group = "io.github.takahirom.roborazzi", name = "roborazzi-compose-preview-scanner-support", version.ref = "roborazzi" }
 composable-preview-scanner-android = { group = "io.github.sergio-sastre.ComposablePreviewScanner", name = "android", version.ref = "composablePreviewScanner" }
 junit5-vintage-engine = { group = "org.junit.vintage", name = "junit-vintage-engine", version.ref = "junit5" }
+
+# ExifInterface — androidTest-only, see the [versions] entry above for why
+androidx-exifinterface = { group = "androidx.exifinterface", name = "exifinterface", version.ref = "exifinterface" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

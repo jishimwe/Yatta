@@ -327,6 +327,9 @@ dependencies {
     // Runs each instrumented test in its own process with cleared app state (paired with
     // execution = "ANDROIDX_TEST_ORCHESTRATOR" and clearPackageData above)
     androidTestUtil(libs.androidx.test.orchestrator)
+    // Writes genuine EXIF orientation into a real JPEG for ExifOrientationReaderAndroidTest
+    // (test-layer plan Task 2b). Not used by app code — ExifOrientationReader stays dependency-free.
+    androidTestImplementation(libs.androidx.exifinterface)
 
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
