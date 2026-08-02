@@ -21,7 +21,7 @@ Three test layers, each one command, two needing no device:
 |---|---|---|---|
 | Unit / pure logic | `test` | no | blocking |
 | Visual regression (Robolectric) | `verifyRoborazzi` | no | blocking |
-| Instrumented (GMD or tablet) | `pixelTabletApi34DebugAndroidTest` / `connectedDebugAndroidTest` | emulator / tablet | nightly + dispatch |
+| Instrumented (GMD or tablet) | `pixelTabletApi34DebugAndroidTest` / `connectedDebugAndroidTest` | emulator / tablet | **local only** — see Known gaps |
 
 Counts at close: **598 unit**, **78 instrumented**, **60 goldens** (2.0 MB).
 
