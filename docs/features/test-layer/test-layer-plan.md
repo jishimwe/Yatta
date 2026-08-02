@@ -328,42 +328,64 @@ was written**, through every migration this app has shipped. Nothing caught it b
 this is the exact "rots quietly between device days" failure mode the plan opens with, just found one
 layer earlier than expected.
 
-**Layer 2 — engine & decode fidelity**
+**Layer 2 — engine & decode fidelity — done (2026-08-02), except the deliberately-dropped
+`MemoryBudgetAndroidTest`**
 
 2a. Corpus + generator under `tools/`: JPEG at EXIF orientations 1/3/6/8, PNG with alpha, WebP,
     progressive JPEG, 16-bit grayscale PNG, a 1-page PDF, one huge-but-compressible PNG (~8000×8000),
-    a CBZ wrapping several of the above, and a deliberately truncated archive.
+    a CBZ wrapping several of the above, and a deliberately truncated archive. ✅ Done — the four
+    fixtures still missing as of the design doc's first pass (real-alpha PNG, progressive JPEG,
+    16-bit grayscale PNG, the huge PNG) landed 2026-08-02. The progressive JPEG is the one exception
+    to "generated through a real Android encoder at test time": no public Android API can request
+    progressive JPEG output, so it's generated once via Pillow and inlined as base64 — see
+    `DecodeCorpus.writeProgressiveJpeg`'s KDoc. The huge PNG is a hand-rolled streaming `Deflater`
+    writer rather than a `Bitmap`, so the *fixture generator itself* never holds a ~244 MB
+    ARGB_8888 bitmap in memory.
 2b. Suites under `app/src/androidTest/java/com/jpishimwe/yatta/reader/`:
 
-| Test | What it proves that nothing proves today |
-|---|---|
-| `ExifOrientationReaderAndroidTest` | Real EXIF bytes rotate to the right final orientation |
-| `BitmapDownscalerAndroidTest` | Two-pass downscale preserves aspect, picks the right sample size, is not nearest-neighbour |
-| `ZipComicSourceAndroidTest` / `FolderComicSourceAndroidTest` | Real archive → real `SubSamplingImageSource`, correct page order and dimensions |
-| `PdfComicSourceAndroidTest` | Real `PdfRenderer`: page count, render at target size, renderer closed (no leak) |
-| `PageThumbnailStoreAndroidTest` | Real JPEG output, eviction, byte cap — the OOM regression behind Page Thumbnails v2 |
-| `SpreadCompositorAndroidTest` | Two real bitmaps composite in correct LTR/RTL order |
-| `MemoryBudgetAndroidTest` | Budget derived from a real `ActivityManager` heap class |
+| Test | What it proves that nothing proves today | Status |
+|---|---|---|
+| `ExifOrientationReaderAndroidTest` | Real EXIF bytes rotate to the right final orientation | ✅ Done |
+| `BitmapDownscalerAndroidTest` | Two-pass downscale preserves aspect, picks the right sample size, is not nearest-neighbour | ✅ Done |
+| `ZipComicSourceAndroidTest` / `FolderComicSourceAndroidTest` | Real archive → real `SubSamplingImageSource`, correct page order and dimensions | ✅ Done |
+| `PdfComicSourceAndroidTest` | Real `PdfRenderer`: page count, render at target size, renderer closed (no leak) | ✅ Done as `AndroidPdfDocumentRendererTest` |
+| `PageThumbnailStoreAndroidTest` | Real JPEG output, eviction, byte cap — the OOM regression behind Page Thumbnails v2 | ✅ Done |
+| `SpreadCompositorAndroidTest` | Two real bitmaps composite in correct LTR/RTL order | ✅ Done |
+| `MemoryBudgetAndroidTest` | Budget derived from a real `ActivityManager` heap class | ❌ Dropped — `computeMemoryBudget` is a pure function, already covered on the JVM (see design doc "Known gaps") |
 
 Mark the huge-image case `@LargeTest` so a fast pass can exclude it.
 
-**Layer 3 — Compose UI flows**
+**Layer 3 — Compose UI flows — 6 of 8 tasks done (2026-08-02); `MetadataMatchSheetContentTest` open**
 
-3a. `YattaTestHarness.kt` (the `setYattaContent` extension above).
+3a. `YattaTestHarness.kt` (the `setYattaContent` extension above). ✅ Done.
 3b. `YattaTestTags` in `ui/designsystem/`. Keep `cover_card` and `reader_page` **byte-identical**:
     `BaselineProfileGenerator` finds them via `By.res(packageName, "cover_card")`, so renaming them
     silently breaks profile generation. Policy: prefer semantics (text / `contentDescription` / role)
-    matchers; add a tag only for structural nodes semantics cannot address.
+    matchers; add a tag only for structural nodes semantics cannot address. ✅ Done — no new tags
+    turned out to be needed anywhere in this layer, including the two suites added 2026-08-02.
 3c. `LibraryScreenContentTest` — Loading → `LibrarySkeleton`, Loaded → covers, search filtering + live
-    match count, empty state, cover tap and long-press callbacks.
-3d. `SeriesDetailScreenContentTest` — grid, hero, match-mode bar and selection.
+    match count, empty state, cover tap and long-press callbacks. ✅ Done.
+3d. `SeriesDetailScreenContentTest` — grid, hero, match-mode bar and selection. ✅ Done (2026-08-02).
 3e. `ReaderScreenContentTest` — page render, chrome toggle, page-grid drag-up, RTL ordering, tracker.
-3f. `ComicSheetContentTest` (view / act / edit, per-field lock toggle, reset-to-fetched),
-    `SettingsSheetContentTest`, `MetadataMatchSheetContentTest`.
+    ✅ Done (2026-08-02). RTL ordering is asserted at the composable-wiring level (recording which
+    `(left, right)` indices `loadSpread` is invoked with under each direction) rather than via
+    gesture, since `SpreadSlot.displayIndices`'s own left/right swap already has JVM coverage in
+    `SpreadLayoutTest` — what was untested was `ReaderScreenContent` threading `state.direction`
+    through to it.
+3f. `ComicSheetContentTest` (view / act / edit, per-field lock toggle, reset-to-fetched) ✅ Done
+    (2026-08-02), `SettingsSheetContentTest` ✅ Done, `MetadataMatchSheetContentTest` ❌ **still
+    open** — the search sheet and match-mode grid both gained Layer 5 golden coverage 2026-08-02
+    (`MetadataMatchSheetGoldenTest`, `SeriesDetailScreenGoldenTest.matchMode_tabletLandscape`) but
+    neither has an interaction test. See test-layer-design.md "Planned suites not yet written".
 3g. `GlassModalHostTest` — open/close, back dismissal, and the `hideFromAccessibility` contract while
-    a modal is open, which `GlassModalHost.kt` explicitly defers to "on-device behaviour".
+    a modal is open, which `GlassModalHost.kt` explicitly defers to "on-device behaviour". ✅ Done.
 3h. One shared **accessibility sweep**: every actionable node carries a description and meets the
-    48 dp target `YattaShapes.action` promises.
+    48 dp target `YattaShapes.action` promises. ✅ Done (2026-08-02) as `AccessibilitySweepTest` —
+    description coverage is swept broadly (every clickable node across four loaded screens); the
+    48 dp check is scoped to `CoverCard`'s primary action button specifically (the actual
+    `YattaShapes.action`/`CoverActionButton` consumer), not every clickable node in the app —
+    `PageTracker.kt`'s `GridButton` is a deliberately-documented 44 dp control for floating-glass
+    chrome, a second real touch-target convention a blanket sweep would misreport as a defect.
 
 Use `mainClock.autoAdvance = false` for any assertion about motion.
 
@@ -427,9 +449,14 @@ Use `mainClock.autoAdvance = false` for any assertion about motion.
     ~40 MB budget and curate. ✅ Done — 41 goldens / 438 KB; the budget turned out not to bind (see
     above), so no curation was needed.
 5b. Hand-written goldens for states previews don't reach: `LibrarySkeleton`, error states, match mode,
-    a stacked modal. **Partially done.** Task 1 added `LibraryScreenContent`'s `Loading` (the actual
-    `LibrarySkeleton`) and `Empty` states at the primary qualifier. Match mode and a stacked modal are
-    still open — left for a follow-up pass rather than claimed here.
+    a stacked modal. ✅ **Done (2026-08-02).** Task 1 added `LibraryScreenContent`'s `Loading` (the
+    actual `LibrarySkeleton`) and `Empty` states at the primary qualifier. The follow-up pass closed
+    the rest: `ComicSheetUiState.Error`/`ReaderUiState.Error` (the two named error states with
+    dedicated UI), match mode (`MetadataMatchSheetGoldenTest` for the search sheet,
+    `SeriesDetailScreenGoldenTest.matchMode_tabletLandscape` for the grid half), and a stacked modal
+    (`GlassModalHostGoldenTest`, built from two real `YattaActionSheet`s composed at once — see
+    test-layer-design.md's design decisions for why there's no single named production flow to
+    golden instead).
 5c. Curated multi-qualifier subset (~6 adaptive screens). ✅ Done — 6 screens/composables
     (`LibraryScreenContent`, `SeriesDetailScreenContent`, `ReaderScreenContent`,
     `RecentlyAddedScreenContent`, `ComicSheetContent`, `SettingsSheetContent`) at up to three device

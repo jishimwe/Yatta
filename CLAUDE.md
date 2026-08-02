@@ -346,14 +346,20 @@ Before marking any work complete:
   Reading (default LTR/RTL direction consumed by `ReaderViewModel`'s per-comic fallback), Appearance
   (reduce motion toggle) — see [[polish-19-settings-design]]; **never device-verified**, no emulator
   in the implementing session).
-- **Test layer** (2026-08-01/02): three layers — 598 unit, **78 instrumented** (GMD + physical), **60
+- **Test layer** (2026-08-01/02): three layers — 605 unit, **123 instrumented** (GMD), **67
   Roborazzi goldens**. Gradle Managed Devices mean instrumented suites no longer need a hand-attached
   tablet; `verifyRoborazzi` is a blocking CI gate; goldens are recorded in CI only. Found five real
   defects, incl. `MigrationTest` never having passed (schema assets unwired) and PNG point-sampling in
-  the downscaler (**fixed** via `ImageDecoder.setTargetSize`). **Infrastructure complete, coverage
-  ~2/3 of plan** — Layer 2 is 3 of 6 suites and Layer 3 is 3 of 7; the reader has no interaction
-  test, and `LibraryScanWorker`'s SAF walk is uncovered. See [[test-layer-design]] "Planned suites
-  not yet written".
+  the downscaler (**fixed** via `ImageDecoder.setTargetSize`), plus one test-authoring trap worth
+  recording (not a production bug) — see [[test-layer-design]] for the full list. **Infrastructure
+  complete, coverage nearly complete**: Layer 2 is 6 of 6 suites (corpus additions — real alpha PNG,
+  progressive JPEG, 16-bit grayscale PNG, a streaming-encoded huge PNG — plus
+  Exif/Zip/Folder/SpreadCompositor); Layer 3 is 6 of 7 —
+  `ReaderScreenContentTest`, `SeriesDetailScreenContentTest`, `ComicSheetContentTest`, and the shared
+  accessibility sweep landed, `MetadataMatchSheetContentTest` did not; Layer 5's three named gaps
+  (error states, match mode, a stacked modal) are closed. Still open: `MetadataMatchSheetContentTest`,
+  and `LibraryScanWorker`'s SAF walk (platform-blocked, not merely unbuilt — see the design doc).
+  See [[test-layer-design]] "Planned suites not yet written".
 - **Next**: Phase 4 remainder — Pillar B (list-detail scaffold; refresh its plan first, it's written
   against the old nav model), Pillar C (keyboard navigation), Pillar D remainder (max-content-width,
   re-assert immersion). Task 0 + Pillar A (window-width spreads, resize survival) already shipped —

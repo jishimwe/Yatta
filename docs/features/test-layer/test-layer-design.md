@@ -23,7 +23,16 @@ Three test layers, each one command, two needing no device:
 | Visual regression (Robolectric) | `verifyRoborazzi` | no | blocking |
 | Instrumented (GMD or tablet) | `pixelTabletApi34DebugAndroidTest` / `connectedDebugAndroidTest` | emulator / tablet | **local only** — see Known gaps |
 
-Counts at close: **598 unit**, **80 instrumented**, **60 goldens** (2.0 MB).
+Counts at close: **605 unit**, **123 instrumented**, **67 goldens** (2.5 MB).
+
+> **2026-08-02 follow-up pass.** The entries above describe the state as of 2026-08-01/02's initial
+> landing. A follow-up pass the same window closed nearly everything the "Planned suites not yet
+> written" section below used to list: Layer 2 went from 3/6 to 6/6 (corpus additions + the three
+> remaining suites); Layer 3 gained `ReaderScreenContentTest`, `SeriesDetailScreenContentTest`,
+> `ComicSheetContentTest`, and the shared accessibility sweep (5/7 → still missing
+> `MetadataMatchSheetContentTest`); Layer 5's three named gaps (error states, match mode, a stacked
+> modal) all closed. Counts moved from 598/80/60 to 605/123/67. See the updated "Planned suites not
+> yet written" section for exactly what's still open.
 
 ## What was built
 
@@ -38,11 +47,26 @@ round-trips).
 **Layer 2 — decode fidelity.** `DecodeCorpus` generates fixtures through the real platform encoders
 at test time — no committed binaries. Covers two-pass downscale geometry and resampling quality, the
 real `PdfRenderer` (asserting rasterised page colour, not merely a non-null bitmap), and
-`PageThumbnailStore` against the real filesystem and JPEG encoder.
+`PageThumbnailStore` against the real filesystem and JPEG encoder. **All 6 planned suites now built**
+(2026-08-02 follow-up): four new corpus fixtures — a real-alpha PNG, a genuinely progressive JPEG
+(SOF2; the one fixture not producible through an on-device Android encoder — see its own KDoc for
+why and how it's sourced), a 16-bit-per-channel grayscale PNG, and a streaming-encoded ~8000×8000
+compressible PNG (hand-rolled `Deflater` writer so the *fixture generator* never has to hold a full
+ARGB_8888 bitmap of that size) — plus `ExifOrientationReaderAndroidTest`, `ZipComicSourceAndroidTest`,
+`FolderComicSourceAndroidTest`, and `SpreadCompositorAndroidTest`.
 
 **Layer 3 — Compose UI.** `setYattaContent` harness; `LibraryScreenContentTest`,
 `SettingsSheetContentTest`, `GlassModalHostTest`. Semantics-based throughout, so **no new testTags
-were needed** and `cover_card` / `reader_page` stay byte-identical.
+were needed** and `cover_card` / `reader_page` stay byte-identical. **6 of 7 now built** (2026-08-02
+follow-up): `ReaderScreenContentTest` (page render, chrome toggle, the page-grid drag-up gesture as a
+real `PointerEventPass.Initial` touch gesture rather than a semantics click, RTL spread-order wiring,
+the page tracker), `SeriesDetailScreenContentTest` (grid, hero, match mode's bar and per-cover
+selection), `ComicSheetContentTest` (view/act/edit, per-field lock toggle, reset-to-fetched, the
+error state's retry), and a shared `AccessibilitySweepTest` (every clickable node across four screens
+carries a description; `CoverCard`'s primary action button measures the real 48 dp
+`YattaShapes.action` promise — deliberately *not* a blanket 48 dp sweep, since `PageTracker`'s
+`GridButton` is an intentionally-documented 44 dp control and a blanket check would misreport it).
+`MetadataMatchSheetContentTest` was not built — see "Planned suites not yet written".
 
 **Layer 4 — Hilt end-to-end.** `LibraryRepositoryAndroidTest` (multi-root union, mark-read scopes),
 `AppSettingsStoreAndroidTest` (real DataStore), `MetadataWriteWorkerTest` (locked field honoured,
@@ -50,7 +74,15 @@ unlocked overwritten), `ConvertComicWorkerTest` (real CBT/CB7 → CBZ). Shared c
 `di/TestDatabaseSupport.kt`.
 
 **Layer 5 — visual regression.** The preview sweep (40 previews) plus hand-written screen goldens at
-real device qualifiers. `YattaComposePreviewTester` installs Coil determinism.
+real device qualifiers. `YattaComposePreviewTester` installs Coil determinism. **The three named gaps
+closed** (2026-08-02 follow-up): `ComicSheetUiState.Error`/`ReaderUiState.Error` (the app's only two
+named error states with dedicated UI — library/series-detail have no comparable `Error` variant to
+golden); match mode, split across `MetadataMatchSheetGoldenTest` (the search sheet) and a
+`matchMode_tabletLandscape` addition to `SeriesDetailScreenGoldenTest` (the grid half —
+`MatchModeBar` + `MatchModeCoverCard`, with matched/unmatched/skipped entries so every badge state
+shows in one capture); and `GlassModalHostGoldenTest` for a stacked modal, built from two real
+`YattaActionSheet`s composed simultaneously rather than one named production flow (see the design
+decision below).
 
 **Layer 6 — CI.** `verifyRoborazzi` blocking in `verify.yml`; `record-goldens.yml` (dispatch,
 `contents: write`); and a `:baselineprofile:compileNonMinifiedReleaseSources` step. A nightly
@@ -69,15 +101,29 @@ JPEG come from" is unanswerable a year on. `DecodeCorpus` round-trips through th
 app decodes with.
 
 **Instrumented tests stay off the per-push path.** [[ci-release-plan]] §7 already decided this; the
-orchestrator's per-test process restart makes ~80 tests take minutes. In the end they stay off CI
+orchestrator's per-test process restart makes ~120 tests take minutes. In the end they stay off CI
 entirely — see Known gaps.
 
 **The repo-bloat budget was unnecessary.** The plan argued hard for a single qualifier to protect a
-16 MB repo. Reality: 60 goldens weigh 2.0 MB. The constraint was relaxed.
+16 MB repo. Reality: 67 goldens weigh 2.5 MB. The constraint was relaxed.
+
+**A "stacked modal" golden has no real production flow to model, so it tests the mechanism
+directly.** (2026-08-02 follow-up.) `GlassModalController` is a general ordered stack — a dialog
+opened from within an open sheet lands *on* it, not beside it — but no two-sheets-simultaneously
+user journey exists in this app today (`ManageLibrariesSheet`'s remove confirmation is an inline
+strip, not a stacked dialog, since polish-18). `GlassModalHostGoldenTest` composes two real
+`YattaActionSheet`s at once instead: a regression test of the shared stacking contract every sheet in
+the app relies on, not a screenshot of a named screen. Tuning the fixture after eyeballing a first
+recording mattered here: both sheets are un-anchored, so they land at literally the same rect, and
+Haze's blur doesn't render under Robolectric (flat tint, no backdrop sampling — the same accepted gap
+noted elsewhere in this doc) — a same-length title on both, or a taller buried sheet peeking out past
+a shorter top one, both read as rendering corruption in the capture rather than "two panels, stacked."
+Short, distinct titles and matching row counts on both sheets fixed it.
 
 ## What the layer found
 
-Five real defects, none of which any existing test could see:
+Five real defects, none of which any existing test could see, plus one real test-authoring trap
+(not a production bug, but worth recording so it doesn't cost someone else the same detour):
 
 1. **`MigrationTest` had never passed** since it was written — `app/schemas/` was never wired as an
    androidTest asset source, so every case threw `FileNotFoundException`. Migration coverage was
@@ -93,6 +139,16 @@ Five real defects, none of which any existing test could see:
    see Known gaps.
 5. **Coil's preview handler silently no-ops** without `LocalInspectionMode provides true`, proven
    with a byte-identical golden.
+6. **Test-authoring trap, not a production bug** (2026-08-02 follow-up):
+   `ComicSheetContentTest`'s first draft asserted the sheet's title displayed the fixture's raw
+   `"Claymore Vol. 03"` string. It never does — `ComicDisplayName.label(comic, seriesName)` always
+   reformats through series + volume, joined with an em dash (`"Claymore — Vol. 03"`), and the
+   assertion failure read as a layout/timing race (`"... is not displayed!"`) rather than a string
+   mismatch, because `androidx.compose.ui.test`'s `checkIsDisplayed()` reports **zero matches** the
+   same way it reports **a match that's off-screen** — confirmed by extracting
+   `ui-test-android`'s own sources jar and reading the Android implementation directly rather than
+   guessing. `compose.onRoot(useUnmergedTree = true).printToLog(...)` is the fast way to tell the two
+   apart the next time this shape of failure shows up.
 
 ## Known gaps
 
@@ -126,26 +182,30 @@ persistence pattern once. **`MemoryBudgetAndroidTest`** was dropped from the pla
 
 ### Planned suites not yet written
 
-The infrastructure is complete; the coverage is not. These were specified in [[test-layer-plan]] and
-are simply unbuilt — no blocker, just unspent effort. Listed so nobody mistakes "80 tests green" for
-"the plan is finished".
+Updated 2026-08-02 (follow-up pass). Layers 2 and 5 are now fully built against what
+[[test-layer-plan]] named; Layer 3 has one gap left. Listed so nobody mistakes "123 tests green" for
+"the plan is finished" — it's very close, but not quite.
 
-**Layer 2 (3 of 6 built).**
-- `ExifOrientationReaderAndroidTest` — the pure-JVM parser is unit-tested against hand-built headers,
-  but never cross-validated against real encoder output. `DecodeCorpus` already emits JPEGs at
-  orientations 1/3/6/8 and **nothing consumes them**.
-- `ZipComicSourceAndroidTest` / `FolderComicSourceAndroidTest` — no `ComicSource` is exercised
-  end-to-end against real decode; `DecodeCorpus.writeCbz` exists and is currently only used by the
-  Layer 4 worker tests.
-- `SpreadCompositorAndroidTest` — two-bitmap compositing and RTL ordering are untested.
+**Layer 2 — done, 6 of 6.** `ExifOrientationReaderAndroidTest`, `ZipComicSourceAndroidTest`,
+`FolderComicSourceAndroidTest`, and `SpreadCompositorAndroidTest` are all built, alongside the four
+corpus additions task 2a named (real-alpha PNG, progressive JPEG, 16-bit grayscale PNG, a huge
+compressible PNG). Nothing left unbuilt here.
 
-**Layer 3 (3 of 7 built).** `SeriesDetailScreenContentTest`, `ReaderScreenContentTest`,
-`ComicSheetContentTest`, `MetadataMatchSheetContentTest` and the shared accessibility sweep were not
-written. Note the reader — the product's core surface — has **no interaction test**; it has goldens
-(static) but nothing exercising paging, chrome toggle, the page grid or RTL order.
+**Layer 3 — 6 of 7 built.** `ReaderScreenContentTest`, `SeriesDetailScreenContentTest`,
+`ComicSheetContentTest`, and the shared accessibility sweep (`AccessibilitySweepTest`) are built.
+**`MetadataMatchSheetContentTest` is the one remaining gap** — `MetadataMatchSheetContent` (the
+search step) and match mode on the series-detail grid both have Layer 5 golden coverage now
+(`MetadataMatchSheetGoldenTest`, `SeriesDetailScreenGoldenTest.matchMode_tabletLandscape`), but
+neither has an *interaction* test: query typing, result selection, the empty/error states'
+`onDismiss`/`onEvent` wiring, and `MatchModeCoverCard`'s remap dropdown are all unexercised at the UI
+layer. `MetadataMatchViewModelTest`/`MetadataMatchStateTest` cover the state machine on the JVM;
+what's missing is the same interaction-test treatment `ComicSheetContentTest` gave the comic sheet.
 
-**Layer 5.** `LibrarySkeleton` is covered; the planned goldens for error states, match mode and a
-stacked modal are not.
+**Layer 5 — done, all three named gaps closed.** Error states (`ComicSheetUiState.Error`,
+`ReaderUiState.Error`), match mode (both the search sheet and the grid), and a stacked modal
+(`GlassModalHostGoldenTest`, built from two real `YattaActionSheet`s composed at once — see the
+design decision above for why there's no single named production flow to golden instead) are all
+covered. `LibrarySkeleton` was already covered before this pass.
 
 **No instrumented tests run in CI — the emulator will not boot on this repo's runners.** Four
 dispatched attempts, two independent mechanisms, one symptom:
