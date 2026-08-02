@@ -74,11 +74,14 @@ jobs:
       - name: Instrumented tests (emulator)
         uses: reactivecircus/android-emulator-runner@v2
         with:
+          # Deliberately the action's most vanilla configuration: `default` target, no device
+          # profile, no RAM override. An earlier attempt with `aosp_atd` + `pixel_tablet` never
+          # produced a bootable AVD ("could not connect to TCP port 5554", then timeout), and a
+          # tablet-shaped profile is not worth re-litigating in CI — the physical Tab S11 covers
+          # real tablet geometry, and Roborazzi covers layout at tablet qualifiers.
           api-level: 34
-          target: aosp_atd
+          target: default
           arch: x86_64
-          profile: pixel_tablet
-          ram-size: 4096M
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: ./gradlew connectedDebugAndroidTest
