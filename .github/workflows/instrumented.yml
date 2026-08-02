@@ -56,19 +56,32 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      # Gradle provisions, boots and tears the device down itself — see the managedDevices block in
-      # app/build.gradle.kts. pixelTabletApi34 (aosp-atd) is the primary profile: tablet-shaped,
-      # matching minSdk 34, headless-optimised.
+      # Why not Gradle Managed Devices here, when app/build.gradle.kts defines them?
       #
-      # The GPU override is required, not optional: on a headless runner the emulator's default
-      # 'auto-no-window' choice is rejected outright —
-      #   EmulatorStartFailedException: ... Selected GPU option 'auto-no-window' is not valid
-      # — and setup fails before a single test runs. SwiftShader is software rendering, so it also
-      # explains why Haze's RenderEffect blur can't be trusted here; the golden layer covers visuals.
-      - name: Instrumented tests (Gradle Managed Device)
-        run: >
-          ./gradlew pixelTabletApi34DebugAndroidTest
-          -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
+      # GMD is the *local* no-device path and works well there — `pixelTabletApi34DebugAndroidTest`
+      # is the everyday command on a dev machine. On a GitHub runner it does not survive: the first
+      # dispatch died with "Selected GPU option 'auto-no-window' is not valid", and pinning
+      # swiftshader_indirect only moved the failure to snapshot creation, where the emulator exits
+      # silently ("Error message from emulator process = []") through all five retries.
+      #
+      # reactivecircus/android-emulator-runner is the de-facto standard for this and owns the
+      # headless/GPU/snapshot flags itself — the approach ci-release-plan.md §7 sketched originally.
+      # It boots the emulator, then we run the ordinary connected task against it. GMD stays
+      # configured and unchanged for local use.
+      #
+      # Note the emulator renders in software here, which is a further reason not to trust
+      # RenderEffect-based blur in CI; visual coverage lives with the Roborazzi goldens instead.
+      - name: Instrumented tests (emulator)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: aosp_atd
+          arch: x86_64
+          profile: pixel_tablet
+          ram-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: ./gradlew connectedDebugAndroidTest
 
       - name: Upload instrumented reports
         if: always()
