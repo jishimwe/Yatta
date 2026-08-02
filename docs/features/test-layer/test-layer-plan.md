@@ -94,6 +94,14 @@ Add to `gradle/libs.versions.toml`:
 
 `junit = "4.13.2"` is already in the catalog and currently **unused** — this is what starts using it.
 
+> **Versions have since moved (2026-08-02).** A dependabot batch bumped Hilt to 2.60.1, Room to
+> 2.8.4, JUnit 5 to **JUnit 6.1.2**, uiautomator to 2.4.0 and junrar to 7.6.0. The table above is
+> kept as the record of what this layer was built against; `dependencies.md` carries the current
+> stack. All of it was re-verified after the bump: 598 unit tests (including every Robolectric class
+> via the vintage engine, which survives the JUnit 6 major), 66 instrumented on GMD,
+> `:baselineprofile` compiles, and Room 2.8.4 did **not** rewrite `app/schemas/` — the migration
+> chain is unchanged.
+
 In `app/build.gradle.kts`. Note `apiLevel` is **deprecated in AGP 9** in favour of `sdkVersion`:
 
 ```kotlin

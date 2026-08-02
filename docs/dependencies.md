@@ -44,16 +44,16 @@ All dependencies are managed via the Gradle version catalog: `gradle/libs.versio
 
 | Library                 | Version | Group ID          | Notes                       |
 |-------------------------|---------|-------------------|-----------------------------|
-| Hilt                    | 2.59    | com.google.dagger | **Must be 2.59+ for AGP 9** |
+| Hilt                    | 2.60.1  | com.google.dagger | **Must be 2.59+ for AGP 9** (floor, not the pin)   |
 | Hilt Navigation Compose | 1.2.0   | androidx.hilt     | For `hiltViewModel()`       |
 
 ### Persistence
 
 | Library             | Version | Group ID          | Notes                          |
 |---------------------|---------|-------------------|--------------------------------|
-| Room Runtime / KTX  | 2.7.1   | androidx.room     |                                |
-| Room Compiler       | 2.7.1   | androidx.room     | KSP only                       |
-| Room Testing        | 2.7.1   | androidx.room     | In-memory DB for DAO tests     |
+| Room Runtime / KTX  | 2.8.4   | androidx.room     |                                |
+| Room Compiler       | 2.8.4   | androidx.room     | KSP only                       |
+| Room Testing        | 2.8.4   | androidx.room     | In-memory DB for DAO tests     |
 | DataStore Prefs     | 1.2.1   | androidx.datastore| App + per-series/comic settings|
 
 ### Background Work
@@ -86,8 +86,8 @@ All dependencies are managed via the Gradle version catalog: `gradle/libs.versio
 
 | Library                  | Version | Group ID            | Notes                                               |
 |--------------------------|---------|---------------------|-----------------------------------------------------|
-| JUnit 5 Jupiter API      | 5.11.4  | org.junit.jupiter   | Unit tests                                          |
-| JUnit 5 Jupiter Engine   | 5.11.4  | org.junit.jupiter   | `testRuntimeOnly`                                   |
+| JUnit Jupiter API        | 6.1.2   | org.junit.jupiter   | Unit tests. **JUnit 6** since 2026-08-02 — verified with the vintage engine below |
+| JUnit Jupiter Engine     | 6.1.2   | org.junit.jupiter   | `testRuntimeOnly`                                   |
 | JUnit Platform Launcher  | —       | org.junit.platform  | **Required** for JUnit 5 to discover tests          |
 | Turbine                  | 1.2.1   | app.cash.turbine    | Flow/StateFlow testing                              |
 | MockK                    | 1.14.9  | io.mockk            | Mocking classes with Android deps                   |
@@ -96,13 +96,13 @@ All dependencies are managed via the Gradle version catalog: `gradle/libs.versio
 | Compose UI Test JUnit4   | BOM     | androidx.compose.ui | `createAndroidComposeRule`                          |
 | AndroidX Test Runner     | 1.7.0   | androidx.test        | Base for `HiltTestRunner : AndroidJUnitRunner`, set as `testInstrumentationRunner` |
 | AndroidX Test Orchestrator | 1.6.1 | androidx.test        | `androidTestUtil` only; paired with `testOptions.execution = "ANDROIDX_TEST_ORCHESTRATOR"` and `clearPackageData` for per-test process isolation |
-| Hilt Android Testing     | reuses `hilt = "2.59"` | com.google.dagger | `@HiltAndroidTest` / `@UninstallModules` in instrumented suites; needs `kspAndroidTest(libs.hilt.android.compiler)` too |
+| Hilt Android Testing     | reuses `hilt = "2.60.1"` | com.google.dagger | `@HiltAndroidTest` / `@UninstallModules` in instrumented suites; needs `kspAndroidTest(libs.hilt.android.compiler)` too |
 | WorkManager Testing      | reuses `work = "2.11.2"` | androidx.work   | `TestListenableWorkerBuilder` — the only supported way to exercise a Worker under `HiltTestApplication`, see `HiltTestRunner`'s KDoc |
 | Robolectric              | 4.16.1  | org.robolectric      | JVM screenshot testing (test-layer plan Layer 0b/5). 4.16 adds SDK 36 support and **requires JDK 21** — see the JDK 21 note below |
 | Roborazzi                | 1.70.0  | io.github.takahirom.roborazzi | Plugin (`[plugins]`) + `roborazzi`, `roborazzi-compose`, `roborazzi-junit-rule`, `roborazzi-compose-preview-scanner-support`; supports AGP 9 as of PR #782 (merged 2026-01-07) |
 | ComposablePreviewScanner | 0.9.1   | io.github.sergio-sastre.ComposablePreviewScanner | `android` artifact; backs `roborazzi { generateComposePreviewRobolectricTests { ... } }` |
 | JUnit 4                  | 4.13.2  | junit                | Robolectric/Roborazzi tests are `@RunWith(RobolectricTestRunner::class)` (JUnit 4), not JUnit 5 |
-| JUnit 5 Vintage Engine   | reuses `junit5 = "5.11.4"` | org.junit.vintage | Lets the JUnit 4 Robolectric tests run under the same `unitTests.all { it.useJUnitPlatform() }` as the rest of the suite |
+| JUnit Vintage Engine     | reuses `junit5 = "6.1.2"` | org.junit.vintage | Lets the JUnit 4 Robolectric tests run under the same `unitTests.all { it.useJUnitPlatform() }` as the rest of the suite. Confirmed still working after the JUnit 5 → 6 bump: all 8 Roborazzi/Robolectric classes execute |
 
 ### Code Quality
 
@@ -117,7 +117,7 @@ All dependencies are managed via the Gradle version catalog: `gradle/libs.versio
 | Baseline Profile Gradle plugin | 1.5.0-alpha06 | androidx.baselineprofile  | **Pre-release** — stable 1.4.1 doesn't support AGP 9, see below   |
 | Macrobenchmark                 | 1.5.0-alpha06 | androidx.benchmark        | `benchmark-macro-junit4`, used by `:baselineprofile`'s `BaselineProfileGenerator` |
 | Profile Installer              | 1.4.1         | androidx.profileinstaller | Stable; applies the bundled profile on first run on a sideloaded install |
-| UiAutomator                    | 2.3.0         | androidx.test.uiautomator | Drives the Macrobenchmark UI journey via `By.res()` / `UiDevice`  |
+| UiAutomator                    | 2.4.0         | androidx.test.uiautomator | Drives the Macrobenchmark UI journey via `By.res()` / `UiDevice`  |
 
 ## Format / Decode Libraries — added when their phase arrives
 
@@ -128,7 +128,7 @@ the app is untouched. Verify exact versions via web search when adding them.
 |--------------------|------------|-------|-----------------------------------------------------------------------|
 | PDFium (`mupdf` / `AndroidPdfViewer`) | PDF | 1 | Sharper than the stock `PdfRenderer`; better large-page handling      |
 | Apache Commons Compress | CB7 / CBT | 5 | 7-Zip / TAR archives                                                |
-| junrar             | CBR (RAR4) | 5     | **RAR5 is the known gap** — bundle native unrar *and* offer convert-on-import to CBZ |
+| junrar 7.6.0       | CBR (RAR4) | 5     | **RAR5 is the known gap** — bundle native unrar *and* offer convert-on-import to CBZ |
 | Bundled AVIF / JXL decoder | image codecs | 1 | AVIF decodes natively only on API 31+; JXL has no native decoder — bundle a Coil decoder to honor min SDK |
 
 ## Vendored Assets (not Gradle dependencies)
