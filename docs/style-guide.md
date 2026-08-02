@@ -203,6 +203,54 @@ class ReaderViewModelTest {
 - Test every `ComicSource` against a corpus of awkward real files (mixed image types, nested folders,
   broken archives, giant pages, RTL manga, missing/odd `ComicInfo.xml`).
 - Test `FooScreenContent()`, not `FooScreen()`.
+- The 300-line file cap does **not** apply to test classes (`DaoTest` is 472 and that's fine).
+
+### The three test layers
+
+| Layer | Source set | Command | Device? |
+|---|---|---|---|
+| Unit / pure logic | `src/test` | `test` | no |
+| Visual regression | `src/test` (Robolectric) | `verifyRoborazzi` | no |
+| Instrumented | `src/androidTest` | `pixelTabletApi34DebugAndroidTest` (GMD) or `connectedDebugAndroidTest` | emulator / tablet |
+
+Put a test in the lowest layer that can actually prove the thing. Pure functions stay on the JVM —
+`computeMemoryBudget` has no Android types and needs no instrumented copy. But anything that decodes
+a pixel belongs on a device: the JVM `reader/Fixtures.kt` writes image *headers* with no decodable
+data and mocks decode, so `BitmapFactory`/`PdfRenderer` correctness can only be shown in
+`src/androidTest` (see `DecodeCorpus`, which generates fixtures through the real platform encoders
+instead of committing binaries).
+
+### Instrumented tests
+
+- Wrap UI under test in `setYattaContent` (`androidTest/.../ui/YattaTestHarness.kt`). It mirrors the
+  real root — `YattaTheme` then `GlassModalHost` — and the host is not optional: several `*Content`
+  composables call `requireGlassModalController()` during composition and throw without it.
+- Prefer **semantics** (text, `contentDescription`, role) over `testTag`. A node a test can't find
+  is a node TalkBack can't announce, so semantics-first assertions double as an accessibility check.
+- ⚠️ **`cover_card` and `reader_page` are load-bearing strings.** `BaselineProfileGenerator` finds
+  them via `By.res(packageName, "cover_card")`; renaming either silently breaks profile generation.
+- Workers: use `TestListenableWorkerBuilder` with an injected `HiltWorkerFactory`. Never
+  `WorkManager.getInstance()` — `HiltTestApplication` provides neither `Configuration.Provider` nor
+  the manifest's initializer removal, so the singleton throws.
+- **Known gap:** `LibraryScanWorker`'s SAF tree walk is not covered. See [[test-layer-plan]] §4c —
+  a test-only `DocumentsProvider` is blocked by `MANAGE_DOCUMENTS` and cross-UID hosting. Don't
+  claim the scanner is tested.
+
+### Screenshot goldens (Roborazzi)
+
+- **Goldens are recorded in CI and only in CI**, by dispatching `record-goldens.yml`. Robolectric
+  renders through per-OS native binaries, so a golden recorded on Windows will fail verification on
+  `ubuntu-latest`. Locally, `compareRoborazzi` is for eyeballing — never commit its output.
+- ⚠️ **`./gradlew test` stays green even when a composable fails to render.** Roborazzi's capture
+  path is non-fatal outside record/verify mode, so only `verifyRoborazzi` actually gates. Never read
+  a green `test` as evidence that previews render.
+- Every `@Preview` in the app is `private`, hence `includePrivatePreviews = true`; the generated
+  tests need `robolectricConfig.put("sdk", "[34]")` in the **bracket-string** form.
+- The preview sweep covers design-system atoms well and screens uselessly — previews wrap to
+  ~320×470, which for a tablet-first app pins almost nothing. Screen-level goldens are hand-written
+  at real device qualifiers in `src/test/.../roborazzi/`.
+- Haze's `RenderEffect` blur **does not render** under Robolectric (flat tint, no backdrop). Goldens
+  still catch layout, type, spacing and colour. Accepted, not worked around.
 
 ## Anti-Patterns to Avoid
 

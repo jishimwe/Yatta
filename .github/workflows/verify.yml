@@ -57,6 +57,13 @@ jobs:
       - name: Verify Roborazzi goldens
         run: ./gradlew verifyRoborazzi
 
+      # :baselineprofile is invisible to every other task here — assembleDebug and test only touch
+      # :app — so a dependency bump can break profile generation and nothing notices until the next
+      # release needs it. That nearly happened when uiautomator went 2.3.0 -> 2.4.0 unverified.
+      # Compiling it is cheap; actually generating a profile still requires the physical tablet.
+      - name: Compile baseline profile module
+        run: ./gradlew :baselineprofile:compileNonMinifiedReleaseSources
+
       # abortOnError=false in the build config — lint reports, it doesn't block. The report upload
       # below is how regressions stay visible.
       - name: Android lint

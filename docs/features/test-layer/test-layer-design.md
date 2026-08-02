@@ -1,0 +1,121 @@
+---
+type: design
+feature: test-layer
+status: implemented
+tags:
+  - type/design
+  - status/implemented
+  - feature/test-layer
+---
+
+# Test layer — instrumented + visual regression — Design
+
+> What was **actually** built, 2026-08-01/02. The plan is [[test-layer-plan]]; where the two differ,
+> this document wins. Read the plan for intent and the per-layer task lists.
+
+## Overview
+
+Three test layers, each one command, two needing no device:
+
+| Layer | Command | Device? | CI |
+|---|---|---|---|
+| Unit / pure logic | `test` | no | blocking |
+| Visual regression (Robolectric) | `verifyRoborazzi` | no | blocking |
+| Instrumented (GMD or tablet) | `pixelTabletApi34DebugAndroidTest` / `connectedDebugAndroidTest` | emulator / tablet | nightly + dispatch |
+
+Counts at close: **598 unit**, **78 instrumented**, **60 goldens** (2.0 MB).
+
+## What was built
+
+**Layer 0 — infra.** Gradle Managed Devices (`pixelTabletApi34` on `aosp-atd`, `pixelTabletApi36`,
+grouped as `tablets`), `HiltTestRunner`, `ANDROIDX_TEST_ORCHESTRATOR` with `clearPackageData`,
+Robolectric 4.16.1 + Roborazzi 1.70.0 + the JUnit vintage engine.
+
+**Layer 1 — data.** `MIGRATION_4_5` coverage plus a full `1→5` chain test, and `DaoTest` gaps
+(the insert-IGNORE regression, `getAllSeriesWithStats` COALESCE, locked-fields and fetched-json
+round-trips).
+
+**Layer 2 — decode fidelity.** `DecodeCorpus` generates fixtures through the real platform encoders
+at test time — no committed binaries. Covers two-pass downscale geometry and resampling quality, the
+real `PdfRenderer` (asserting rasterised page colour, not merely a non-null bitmap), and
+`PageThumbnailStore` against the real filesystem and JPEG encoder.
+
+**Layer 3 — Compose UI.** `setYattaContent` harness; `LibraryScreenContentTest`,
+`SettingsSheetContentTest`, `GlassModalHostTest`. Semantics-based throughout, so **no new testTags
+were needed** and `cover_card` / `reader_page` stay byte-identical.
+
+**Layer 4 — Hilt end-to-end.** `LibraryRepositoryAndroidTest` (multi-root union, mark-read scopes),
+`AppSettingsStoreAndroidTest` (real DataStore), `MetadataWriteWorkerTest` (locked field honoured,
+unlocked overwritten), `ConvertComicWorkerTest` (real CBT/CB7 → CBZ). Shared construction in
+`di/TestDatabaseSupport.kt`.
+
+**Layer 5 — visual regression.** The preview sweep (40 previews) plus hand-written screen goldens at
+real device qualifiers. `YattaComposePreviewTester` installs Coil determinism.
+
+**Layer 6 — CI.** `verifyRoborazzi` blocking in `verify.yml`; `record-goldens.yml` (dispatch,
+`contents: write`); `instrumented.yml` (nightly + dispatch, KVM, GMD); and a
+`:baselineprofile:compileNonMinifiedReleaseSources` step.
+
+## Design decisions
+
+**Goldens are recorded in CI and only in CI.** Robolectric renders through per-OS native binaries, so
+Windows-recorded goldens would fail on `ubuntu-latest` en masse. `record-goldens.yml` records on the
+same OS that verifies, which removes the failure class entirely rather than tuning thresholds around
+it. It needs `contents: write` — the sole exception in a repo where every other workflow is
+`contents: read` — and that elevation works over a read-only repo default.
+
+**Fixtures are generated, not committed.** Binaries can't be diffed or audited and "where did this
+JPEG come from" is unanswerable a year on. `DecodeCorpus` round-trips through the same encoders the
+app decodes with.
+
+**Instrumented tests stay off the per-push path.** [[ci-release-plan]] §7 already decided this; the
+orchestrator's per-test process restart makes ~80 tests take minutes. `instrumented.yml` never
+cancels in progress — a half-finished emulator run tells you nothing.
+
+**The repo-bloat budget was unnecessary.** The plan argued hard for a single qualifier to protect a
+16 MB repo. Reality: 60 goldens weigh 2.0 MB. The constraint was relaxed.
+
+## What the layer found
+
+Five real defects, none of which any existing test could see:
+
+1. **`MigrationTest` had never passed** since it was written — `app/schemas/` was never wired as an
+   androidTest asset source, so every case threw `FileNotFoundException`. Migration coverage was
+   zero, not stale.
+2. **Nine broken previews** — eight missing `GlassModalHost`, one throwing `error("preview stub")`
+   under capture. Eight were equally broken in Android Studio.
+3. **Two fixture bugs** blanking every library/series-detail preview: `heroSubjects`/`heroSubject`
+   are ViewModel-computed and defaulted to null, and `fakeComic` pinned `seriesId = 1L` so five
+   recently-added entries collapsed to one card. Invisible while previews rendered at a 320×470 crop.
+4. **PNG point-sampling in the downscaler** — `BitmapFactory`'s `inSampleSize` averages for JPEG
+   (DCT-domain) but point-samples for PNG, so a PNG page reduced 2× or more is aliased, not filtered.
+   Measured: a checkerboard at `targetPx = 256` returns uniformly black. **Not fixed** — see below.
+5. **Coil's preview handler silently no-ops** without `LocalInspectionMode provides true`, proven
+   with a byte-identical golden.
+
+## Known gaps
+
+**`LibraryScanWorker`'s SAF tree walk is not covered.** A test-only `DocumentsProvider` is blocked by
+two independent platform constraints, both confirmed on-device: `attachInfo()` demands
+`MANAGE_DOCUMENTS` (`signature|privileged`, unobtainable by a debug-signed APK), and a provider
+declared in the androidTest manifest is hosted in a separate UID from the instrumented code. The
+route a future attempt should take is in [[test-layer-plan]] §4c. **Do not describe the scanner as
+tested.**
+
+**PNG downscale aliasing is pinned, not fixed** (`pngSourceIsPointSampledBySubsampling_knownFidelityDefect`).
+The fix is a memory trade-off — decoding at a less aggressive sample size costs ~4× the intermediate
+bitmap, trivial at 256 px and ~59 MB for a 960 px cover thumb, in a pipeline that uses `inSampleSize`
+precisely to avoid the OOM behind Page Thumbnails v2. That decision is deliberately left open. When
+it's made, **replace that test, don't relax it.**
+
+**Haze's `RenderEffect` blur does not render under Robolectric** — flat tint, no backdrop sampling,
+confirmed by eye. Glass goldens still catch layout, type, spacing and colour. Accepted rather than
+faked, since a test-only substitute would change what ships.
+
+**`./gradlew test` is green even when composables fail to render** — Roborazzi's capture path is
+non-fatal outside record/verify mode. Only `verifyRoborazzi` gates. This is why the CI step is
+separate, and why "tests pass" is not evidence that previews work.
+
+**`ComicSettingsStoreAndroidTest`** was dropped; `AppSettingsStoreAndroidTest` proves the DataStore
+persistence pattern once. **`MemoryBudgetAndroidTest`** was dropped from the plan outright —
+`computeMemoryBudget` is a pure function with no Android types, already covered on the JVM.

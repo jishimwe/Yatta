@@ -1,0 +1,73 @@
+name: Instrumented
+
+# The device-side half of the test layer, kept deliberately OFF the per-push path.
+# ci-release-plan.md §7 made that call ("emulator jobs are slow and flaky") and this workflow
+# honours it rather than quietly reversing it: `verify.yml` stays the fast blocking gate, and this
+# runs nightly plus on demand.
+#
+# Slowness is structural, not fixable here: testOptions.execution = ANDROIDX_TEST_ORCHESTRATOR plus
+# clearPackageData restarts the app process for every single test, which is exactly what keeps the
+# real-Room and real-DataStore suites honest. ~80 tests takes minutes, not seconds.
+on:
+  workflow_dispatch:
+  schedule:
+    # 03:20 UTC nightly. Off the hour on purpose — GitHub's scheduler is busiest on the hour and
+    # delays cron runs accordingly.
+    - cron: "20 3 * * *"
+
+permissions:
+  contents: read
+
+# Never cancel a run in progress: unlike ci.yml (where the newest commit is all that matters), a
+# half-finished emulator run tells you nothing and the next one costs another full boot.
+concurrency:
+  group: instrumented-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  instrumented:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      # Repo authored on Windows — gradlew is tracked 100644 with no exec bit.
+      - name: Make Gradle wrapper executable
+        run: chmod +x ./gradlew
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/master' }}
+
+      # GMD boots a real emulator, which needs KVM. GitHub's ubuntu-latest runners expose
+      # /dev/kvm but not to the runner user by default.
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      # Gradle provisions, boots and tears the device down itself — see the managedDevices block in
+      # app/build.gradle.kts. pixelTabletApi34 (aosp-atd) is the primary profile: tablet-shaped,
+      # matching minSdk 34, headless-optimised.
+      - name: Instrumented tests (Gradle Managed Device)
+        run: ./gradlew pixelTabletApi34DebugAndroidTest
+
+      - name: Upload instrumented reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: instrumented-reports
+          path: |
+            app/build/reports/androidTests/**
+            app/build/outputs/androidTest-results/**
+          if-no-files-found: ignore

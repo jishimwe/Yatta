@@ -46,12 +46,19 @@ This is a Kotlin/Android comic-reader project. When making UI, rendering, or ani
 
 ```bash
 .\gradlew.bat assembleDebug        # Build debug APK
-.\gradlew.bat test                 # Unit tests (JUnit 5)
-.\gradlew.bat connectedAndroidTest # Instrumented tests
+.\gradlew.bat test                 # Unit tests (JUnit 6 platform + vintage)
+.\gradlew.bat verifyRoborazzi      # Screenshot goldens (JVM, no device) — CI gate
+.\gradlew.bat compareRoborazzi     # Local golden diff, eyeball only — never commit its output
+.\gradlew.bat pixelTabletApi34DebugAndroidTest  # Instrumented on a Gradle Managed Device
+.\gradlew.bat connectedAndroidTest # Instrumented on an attached device
 .\gradlew.bat ktlintFormat         # Auto-fix formatting
 .\gradlew.bat ktlintCheck          # Lint check
 .\gradlew.bat --stop               # Kill daemons (file locks)
 ```
+
+**Robolectric needs JDK 21** — if the machine default is newer, point `JAVA_HOME` at Android
+Studio's bundled JBR before running `test` / `verifyRoborazzi`. Goldens are **recorded in CI only**
+(dispatch `record-goldens.yml`); a golden recorded locally will fail verification on the runner.
 
 ### Git Hooks
 
@@ -210,6 +217,8 @@ Before marking any work complete:
 - ✅ `ktlintFormat` / `ktlintCheck` clean
 - ✅ `assembleDebug` succeeds
 - ✅ `test` passes
+- ✅ `verifyRoborazzi` passes if the change is visual (a green `test` does **not** prove previews render)
+- ✅ Instrumented suites pass if the change touches decode, Room, Workers or a screen
 - ✅ Follows naming conventions
 - ✅ Testable composable pattern used
 - ✅ No hardcoded strings
@@ -337,6 +346,12 @@ Before marking any work complete:
   Reading (default LTR/RTL direction consumed by `ReaderViewModel`'s per-comic fallback), Appearance
   (reduce motion toggle) — see [[polish-19-settings-design]]; **never device-verified**, no emulator
   in the implementing session).
+- **Test layer** (2026-08-01/02): three layers — 598 unit, **78 instrumented** (GMD + physical), **60
+  Roborazzi goldens**. Gradle Managed Devices mean instrumented suites no longer need a hand-attached
+  tablet; `verifyRoborazzi` is a blocking CI gate; goldens are recorded in CI only. Found five real
+  defects, incl. `MigrationTest` never having passed (schema assets unwired) and PNG point-sampling
+  in the downscaler (pinned, deliberately unfixed). Known gap: `LibraryScanWorker`'s SAF tree walk is
+  **not** covered. See [[test-layer-design]].
 - **Next**: Phase 4 remainder — Pillar B (list-detail scaffold; refresh its plan first, it's written
   against the old nav model), Pillar C (keyboard navigation), Pillar D remainder (max-content-width,
   re-assert immersion). Task 0 + Pillar A (window-width spreads, resize survival) already shipped —
