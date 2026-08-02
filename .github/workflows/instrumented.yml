@@ -59,8 +59,16 @@ jobs:
       # Gradle provisions, boots and tears the device down itself — see the managedDevices block in
       # app/build.gradle.kts. pixelTabletApi34 (aosp-atd) is the primary profile: tablet-shaped,
       # matching minSdk 34, headless-optimised.
+      #
+      # The GPU override is required, not optional: on a headless runner the emulator's default
+      # 'auto-no-window' choice is rejected outright —
+      #   EmulatorStartFailedException: ... Selected GPU option 'auto-no-window' is not valid
+      # — and setup fails before a single test runs. SwiftShader is software rendering, so it also
+      # explains why Haze's RenderEffect blur can't be trusted here; the golden layer covers visuals.
       - name: Instrumented tests (Gradle Managed Device)
-        run: ./gradlew pixelTabletApi34DebugAndroidTest
+        run: >
+          ./gradlew pixelTabletApi34DebugAndroidTest
+          -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
 
       - name: Upload instrumented reports
         if: always()
