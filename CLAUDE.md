@@ -349,9 +349,11 @@ Before marking any work complete:
 - **Test layer** (2026-08-01/02): three layers — 598 unit, **78 instrumented** (GMD + physical), **60
   Roborazzi goldens**. Gradle Managed Devices mean instrumented suites no longer need a hand-attached
   tablet; `verifyRoborazzi` is a blocking CI gate; goldens are recorded in CI only. Found five real
-  defects, incl. `MigrationTest` never having passed (schema assets unwired) and PNG point-sampling
-  in the downscaler (pinned, deliberately unfixed). Known gap: `LibraryScanWorker`'s SAF tree walk is
-  **not** covered. See [[test-layer-design]].
+  defects, incl. `MigrationTest` never having passed (schema assets unwired) and PNG point-sampling in
+  the downscaler (**fixed** via `ImageDecoder.setTargetSize`). **Infrastructure complete, coverage
+  ~2/3 of plan** — Layer 2 is 3 of 6 suites and Layer 3 is 3 of 7; the reader has no interaction
+  test, and `LibraryScanWorker`'s SAF walk is uncovered. See [[test-layer-design]] "Planned suites
+  not yet written".
 - **Next**: Phase 4 remainder — Pillar B (list-detail scaffold; refresh its plan first, it's written
   against the old nav model), Pillar C (keyboard navigation), Pillar D remainder (max-content-width,
   re-assert immersion). Task 0 + Pillar A (window-width spreads, resize survival) already shipped —

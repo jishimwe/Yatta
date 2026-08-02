@@ -124,6 +124,29 @@ separate, and why "tests pass" is not evidence that previews work.
 persistence pattern once. **`MemoryBudgetAndroidTest`** was dropped from the plan outright —
 `computeMemoryBudget` is a pure function with no Android types, already covered on the JVM.
 
+### Planned suites not yet written
+
+The infrastructure is complete; the coverage is not. These were specified in [[test-layer-plan]] and
+are simply unbuilt — no blocker, just unspent effort. Listed so nobody mistakes "80 tests green" for
+"the plan is finished".
+
+**Layer 2 (3 of 6 built).**
+- `ExifOrientationReaderAndroidTest` — the pure-JVM parser is unit-tested against hand-built headers,
+  but never cross-validated against real encoder output. `DecodeCorpus` already emits JPEGs at
+  orientations 1/3/6/8 and **nothing consumes them**.
+- `ZipComicSourceAndroidTest` / `FolderComicSourceAndroidTest` — no `ComicSource` is exercised
+  end-to-end against real decode; `DecodeCorpus.writeCbz` exists and is currently only used by the
+  Layer 4 worker tests.
+- `SpreadCompositorAndroidTest` — two-bitmap compositing and RTL ordering are untested.
+
+**Layer 3 (3 of 7 built).** `SeriesDetailScreenContentTest`, `ReaderScreenContentTest`,
+`ComicSheetContentTest`, `MetadataMatchSheetContentTest` and the shared accessibility sweep were not
+written. Note the reader — the product's core surface — has **no interaction test**; it has goldens
+(static) but nothing exercising paging, chrome toggle, the page grid or RTL order.
+
+**Layer 5.** `LibrarySkeleton` is covered; the planned goldens for error states, match mode and a
+stacked modal are not.
+
 **No instrumented tests run in CI — the emulator will not boot on this repo's runners.** Four
 dispatched attempts, two independent mechanisms, one symptom:
 

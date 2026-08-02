@@ -1,10 +1,10 @@
 ---
 type: plan
 feature: test-layer
-status: implemented
+status: in-progress
 tags:
   - type/plan
-  - status/implemented
+  - status/in-progress
   - feature/test-layer
 ---
 
