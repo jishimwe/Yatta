@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onRoot
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.jpishimwe.yatta.ui.comic.ComicSheetContent
 import com.jpishimwe.yatta.ui.comic.ComicSheetMode
+import com.jpishimwe.yatta.ui.comic.ComicSheetUiState
 import com.jpishimwe.yatta.ui.comic.fakeLoadedState
 import com.jpishimwe.yatta.ui.designsystem.CoverPaletteCache
 import org.junit.Rule
@@ -53,6 +54,28 @@ class ComicSheetGoldenTest {
     @Config(qualifiers = YattaDeviceQualifiers.PHONE)
     @Test
     fun edit_phone() = capture(ComicSheetMode.Edit)
+
+    /**
+     * [ComicSheetUiState.Error] (task 8, polish-18) — the sheet's actionable error state
+     * (`ComicSheetEvent.Retry`), one of Layer 5's named-but-unbuilt gaps
+     * (test-layer-plan.md task 5b / design doc "Planned suites not yet written"). Only one size
+     * class: this state is a short, centred message + button, not layout-sensitive the way the
+     * grid/hero states are.
+     */
+    @Config(qualifiers = YattaDeviceQualifiers.TABLET_LANDSCAPE)
+    @Test
+    fun error_tabletLandscape() {
+        composeTestRule.setYattaGoldenContent {
+            ComicSheetContent(
+                uiState = ComicSheetUiState.Error,
+                onEvent = {},
+                onDismiss = {},
+                paletteCache = CoverPaletteCache(),
+                modifier = Modifier.fillMaxSize().background(Color(0xFF1A1B1F)),
+            )
+        }
+        composeTestRule.onRoot().captureRoboImage()
+    }
 
     private fun capture(mode: ComicSheetMode) {
         composeTestRule.setYattaGoldenContent {

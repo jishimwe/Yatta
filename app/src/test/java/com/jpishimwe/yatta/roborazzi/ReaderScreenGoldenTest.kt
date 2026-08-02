@@ -3,9 +3,11 @@ package com.jpishimwe.yatta.roborazzi
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.reader.PageError
 import com.jpishimwe.yatta.reader.PageResult
 import com.jpishimwe.yatta.ui.reader.ReaderScreenContent
+import com.jpishimwe.yatta.ui.reader.ReaderUiState
 import com.jpishimwe.yatta.ui.reader.fakeReaderStateLoaded
 import org.junit.Rule
 import org.junit.Test
@@ -45,6 +47,32 @@ class ReaderScreenGoldenTest {
     @Config(qualifiers = YattaDeviceQualifiers.PHONE)
     @Test
     fun loaded_phone() = captureLoaded()
+
+    /**
+     * [ReaderUiState.Error] — an open-level failure (unreadable archive, unsupported format), one
+     * of Layer 5's named-but-unbuilt gaps (test-layer-plan.md task 5b). Only one size class: it's a
+     * centred message over black, not layout-sensitive.
+     */
+    @Config(qualifiers = YattaDeviceQualifiers.TABLET_LANDSCAPE)
+    @Test
+    fun error_tabletLandscape() {
+        composeTestRule.setYattaGoldenContent {
+            ReaderScreenContent(
+                state = ReaderUiState.Error(R.string.reader_error_open_failed),
+                onEvent = {},
+                loadPage = { index -> PageResult.Failed(index, PageError.MissingEntry) },
+                loadSpread = {
+                    leftIndex,
+                    _,
+                    ->
+                    PageResult.Failed(leftIndex, PageError.MissingEntry)
+                },
+                thumbnailFile = { null },
+                onBack = {},
+            )
+        }
+        composeTestRule.onRoot().captureRoboImage()
+    }
 
     private fun captureLoaded() {
         composeTestRule.setYattaGoldenContent {
