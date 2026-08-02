@@ -29,7 +29,7 @@ jobs:
         run: chmod +x ./gradlew
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
         with:
           # Only master writes the shared cache; PR/tag runs read it (avoids cache churn/poisoning).
           cache-read-only: ${{ github.ref != 'refs/heads/master' }}
