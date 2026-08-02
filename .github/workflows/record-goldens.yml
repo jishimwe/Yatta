@@ -67,7 +67,7 @@ jobs:
       # downloadable artifact instead of losing them, and say so loudly in the run summary.
       - name: Upload goldens as an artifact (push fallback)
         if: steps.commit.outcome == 'failure'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: roborazzi-goldens
           path: app/src/test/screenshots/**
