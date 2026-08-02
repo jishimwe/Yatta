@@ -23,16 +23,16 @@ Three test layers, each one command, two needing no device:
 | Visual regression (Robolectric) | `verifyRoborazzi` | no | blocking |
 | Instrumented (GMD or tablet) | `pixelTabletApi34DebugAndroidTest` / `connectedDebugAndroidTest` | emulator / tablet | **local only** — see Known gaps |
 
-Counts at close: **605 unit**, **123 instrumented**, **67 goldens** (2.5 MB).
+Counts at close: **605 unit**, **129 instrumented**, **67 goldens** (2.5 MB).
 
 > **2026-08-02 follow-up pass.** The entries above describe the state as of 2026-08-01/02's initial
 > landing. A follow-up pass the same window closed nearly everything the "Planned suites not yet
 > written" section below used to list: Layer 2 went from 3/6 to 6/6 (corpus additions + the three
 > remaining suites); Layer 3 gained `ReaderScreenContentTest`, `SeriesDetailScreenContentTest`,
-> `ComicSheetContentTest`, and the shared accessibility sweep (5/7 → still missing
-> `MetadataMatchSheetContentTest`); Layer 5's three named gaps (error states, match mode, a stacked
-> modal) all closed. Counts moved from 598/80/60 to 605/123/67. See the updated "Planned suites not
-> yet written" section for exactly what's still open.
+> `ComicSheetContentTest`, the shared accessibility sweep, and finally `MetadataMatchSheetContentTest`
+> (7/7); Layer 5's three named gaps (error states, match mode, a stacked modal) all closed. Counts
+> moved from 598/80/60 to 605/129/67. **Every suite the plan named is now built** — the two remaining
+> gaps (the SAF tree walk, instrumented tests in CI) are blocked, not unbuilt.
 
 ## What was built
 
@@ -57,7 +57,7 @@ ARGB_8888 bitmap of that size) — plus `ExifOrientationReaderAndroidTest`, `Zip
 
 **Layer 3 — Compose UI.** `setYattaContent` harness; `LibraryScreenContentTest`,
 `SettingsSheetContentTest`, `GlassModalHostTest`. Semantics-based throughout, so **no new testTags
-were needed** and `cover_card` / `reader_page` stay byte-identical. **6 of 7 now built** (2026-08-02
+were needed** and `cover_card` / `reader_page` stay byte-identical. **All 7 now built** (2026-08-02
 follow-up): `ReaderScreenContentTest` (page render, chrome toggle, the page-grid drag-up gesture as a
 real `PointerEventPass.Initial` touch gesture rather than a semantics click, RTL spread-order wiring,
 the page tracker), `SeriesDetailScreenContentTest` (grid, hero, match mode's bar and per-cover
@@ -66,7 +66,9 @@ error state's retry), and a shared `AccessibilitySweepTest` (every clickable nod
 carries a description; `CoverCard`'s primary action button measures the real 48 dp
 `YattaShapes.action` promise — deliberately *not* a blanket 48 dp sweep, since `PageTracker`'s
 `GridButton` is an intentionally-documented 44 dp control and a blanket check would misreport it).
-`MetadataMatchSheetContentTest` was not built — see "Planned suites not yet written".
+`MetadataMatchSheetContentTest` closed the set (query round-trip, typing → `QueryChanged`, result
+selection → `ResultSelected`, the polish-18 no-match exit, and the error state) — see "Planned suites
+not yet written" for the two assertions it deliberately omits and why.
 
 **Layer 4 — Hilt end-to-end.** `LibraryRepositoryAndroidTest` (multi-root union, mark-read scopes),
 `AppSettingsStoreAndroidTest` (real DataStore), `MetadataWriteWorkerTest` (locked field honoured,
@@ -101,7 +103,7 @@ JPEG come from" is unanswerable a year on. `DecodeCorpus` round-trips through th
 app decodes with.
 
 **Instrumented tests stay off the per-push path.** [[ci-release-plan]] §7 already decided this; the
-orchestrator's per-test process restart makes ~120 tests take minutes. In the end they stay off CI
+orchestrator's per-test process restart makes ~130 tests take minutes. In the end they stay off CI
 entirely — see Known gaps.
 
 **The repo-bloat budget was unnecessary.** The plan argued hard for a single qualifier to protect a
@@ -182,24 +184,33 @@ persistence pattern once. **`MemoryBudgetAndroidTest`** was dropped from the pla
 
 ### Planned suites not yet written
 
-Updated 2026-08-02 (follow-up pass). Layers 2 and 5 are now fully built against what
-[[test-layer-plan]] named; Layer 3 has one gap left. Listed so nobody mistakes "123 tests green" for
-"the plan is finished" — it's very close, but not quite.
+Updated 2026-08-02 (follow-up pass). Every suite [[test-layer-plan]] named is now built. This section is kept as the record of what was
+closed and, below, of what remains genuinely uncovered — the SAF tree walk and CI-side instrumented
+runs, both blocked rather than unbuilt.
 
 **Layer 2 — done, 6 of 6.** `ExifOrientationReaderAndroidTest`, `ZipComicSourceAndroidTest`,
 `FolderComicSourceAndroidTest`, and `SpreadCompositorAndroidTest` are all built, alongside the four
 corpus additions task 2a named (real-alpha PNG, progressive JPEG, 16-bit grayscale PNG, a huge
 compressible PNG). Nothing left unbuilt here.
 
-**Layer 3 — 6 of 7 built.** `ReaderScreenContentTest`, `SeriesDetailScreenContentTest`,
-`ComicSheetContentTest`, and the shared accessibility sweep (`AccessibilitySweepTest`) are built.
-**`MetadataMatchSheetContentTest` is the one remaining gap** — `MetadataMatchSheetContent` (the
-search step) and match mode on the series-detail grid both have Layer 5 golden coverage now
-(`MetadataMatchSheetGoldenTest`, `SeriesDetailScreenGoldenTest.matchMode_tabletLandscape`), but
-neither has an *interaction* test: query typing, result selection, the empty/error states'
-`onDismiss`/`onEvent` wiring, and `MatchModeCoverCard`'s remap dropdown are all unexercised at the UI
-layer. `MetadataMatchViewModelTest`/`MetadataMatchStateTest` cover the state machine on the JVM;
-what's missing is the same interaction-test treatment `ComicSheetContentTest` gave the comic sheet.
+**Layer 3 — done, 7 of 7.** `ReaderScreenContentTest`, `SeriesDetailScreenContentTest`,
+`ComicSheetContentTest`, the shared accessibility sweep (`AccessibilitySweepTest`), and
+`MetadataMatchSheetContentTest` are all built.
+
+Two notes on the last one, so its scope isn't overread. It covers the **search step**: query
+round-trip from state, typing → `QueryChanged` (unscrambled), result tap → `ResultSelected` carrying
+the right id, the polish-18 no-match exit, and the error state. It deliberately does **not** assert a
+close control — `metadata_match_close` belongs to the series-detail match-mode bar
+(`SeriesDetailScreenContent.kt:243`), not this sheet, whose dismissal is `YattaActionSheet`'s own
+mechanism and is covered by `GlassModalHostTest`. Nor does it assert the local series' *name*: the
+header identifies it with a `SheetCover` plus a `volumeCount · matched` facts line and never renders
+the name, so an assertion for it would have been testing a UI that does not exist. (Both were
+discovered by writing the assertion, watching it fail, and reading the composable — not by guessing.)
+
+Still unexercised at the UI layer, and worth knowing: **`MatchModeCoverCard`'s remap dropdown**.
+`SeriesDetailScreenContentTest` covers match mode's bar and per-cover selection; the per-volume remap
+control is only covered by the golden. `MetadataMatchViewModelTest` / `MetadataMatchStateTest` cover
+the state machine on the JVM.
 
 **Layer 5 — done, all three named gaps closed.** Error states (`ComicSheetUiState.Error`,
 `ReaderUiState.Error`), match mode (both the search sheet and the grid), and a stacked modal
