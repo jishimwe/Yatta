@@ -367,22 +367,59 @@ Mark the huge-image case `@LargeTest` so a fast pass can exclude it.
 
 Use `mainClock.autoAdvance = false` for any assertion about motion.
 
-**Layer 4 — Hilt end-to-end**
+**Layer 4 — Hilt end-to-end — 4a/4b done, 4c abandoned (see below)**
 
-4a. `HiltTestRunner : AndroidJUnitRunner` returning `HiltTestApplication`. This runner swap applies to
-    **all** existing instrumented tests; `DaoTest` / `MigrationTest` / `CbzMetadataWriterTest` only use
-    `ApplicationProvider` so they are unaffected, but re-run them to confirm.
-4b. `@UninstallModules(DatabaseModule::class)` + in-memory Room. Suites:
-    `LibraryRepositoryAndroidTest` (multi-root union queries, mark-read at comic and series scope),
-    `AppSettingsStoreAndroidTest` / `ComicSettingsStoreAndroidTest` (real DataStore files — where
-    orchestrator earns its place), `MetadataWriteWorkerTest` (real CBZ round-trip, locked fields
-    actually honoured), `ConvertComicWorkerTest` (real CBR/CB7/CBT → CBZ).
-4c. **`StubDocumentsProvider`.** `LibraryScanWorker.walkTree` uses `DocumentsContract` +
-    `contentResolver` against a tree URI, which a test cannot obtain without user interaction. A
-    test-only provider in the androidTest manifest, serving a real temp directory as a SAF tree, is
-    the only way the scanner is ever tested end-to-end. **Riskiest item in the plan** — if it proves
-    disproportionate, cover everything below the walk and *say so in the design doc* rather than
-    implying the scanner is covered.
+4a. `HiltTestRunner : AndroidJUnitRunner` returning `HiltTestApplication`. ✅ Already in place before
+    this pass (`HiltTestRunner.kt`); `DaoTest` / `MigrationTest` / `CbzMetadataWriterTest` re-ran clean
+    under it, confirming the runner swap doesn't disturb `ApplicationProvider`-only suites.
+4b. `@UninstallModules(DatabaseModule::class)` + in-memory Room. ✅ Done —
+    `LibraryRepositoryAndroidTest` (6 tests: multi-root union queries never leak, `addLibraryRoot`
+    idempotency, `getLibraryForSeries` resolves the *owning* root, mark-read/unread at comic and series
+    scope), `AppSettingsStoreAndroidTest` (3 tests: defaults on a clean file, write-then-read-back, and
+    a second independent `DataStore` instance over the *same file* observing what the first wrote — the
+    two instances are never simultaneously active, since DataStore hard-crashes on that; the second is
+    scope-cancelled-and-joined before the first is ever touched), `MetadataWriteWorkerTest` (1 test: a
+    real CBZ's `ComicInfo.xml` round-trips through the worker with a locked field honoured and an
+    unlocked one overwritten), `ConvertComicWorkerTest` (2 tests: real CBT and CB7 archives, built with
+    real encoders, repack to byte-identical CBZ entries in place). `ComicSettingsStoreAndroidTest` was
+    dropped from scope — not in the task's own prioritized suite list, and `AppSettingsStoreAndroidTest`
+    already proves the DataStore-persistence pattern once. Each `@UninstallModules` test nests its own
+    `TestDatabaseModule` (Hilt only scopes a replacement module to the test class it's nested inside);
+    the four bindings' actual construction is factored into shared `di/TestDatabaseSupport.kt` — Room
+    in-memory, a test `WorkManager` initialized via `WorkManagerTestInitHelper` (needed because other
+    `@HiltWorker` classes' own dependency graphs, e.g. `MetadataWriteWorker`'s `ScanRepository`, still
+    resolve `WorkManager` eagerly even when a given test never calls it), and a scratch thumbnails dir.
+4c. **`StubDocumentsProvider` — attempted, abandoned. The scanner's tree walk remains uncovered.**
+    A real `android.provider.DocumentsProvider` subclass was written and registered in a new
+    `app/src/androidTest/AndroidManifest.xml`, backed by a real temp directory of real CBZ files. It
+    does not work, for two independent, unavoidable platform reasons (confirmed on-device via GMD,
+    not theorized):
+    1. `DocumentsProvider.attachInfo()` unconditionally throws
+       `SecurityException: Provider must be protected by MANAGE_DOCUMENTS` unless the `<provider>` tag
+       declares `android:permission="android.permission.MANAGE_DOCUMENTS"` — and that permission is
+       `protectionLevel="signature|privileged"`, grantable only to platform-signed or privileged-system
+       apps. A normal debug-signed test APK can never hold it; declaring it on the tag would only move
+       the failure to the *caller* side, since the test code doesn't hold it either.
+    2. Independently: the `<provider>` (declared in the androidTest manifest) is hosted in a genuinely
+       separate OS process **and UID** (`com.jpishimwe.yatta.test`, confirmed via distinct PIDs in
+       logcat) from the instrumented test code (`com.jpishimwe.yatta`) — despite both running under one
+       `am instrument` session. Even a plain `ContentProvider` sidestepping problem 1 would still need
+       to hand a temp-directory path across that process boundary (a `companion object var` doesn't
+       cross processes) and then read files from a *different app's* sandboxed private storage, which
+       Android's per-UID filesystem permissions block outright.
+    Both are hard platform constraints, not flakiness — pursuing further would mean a rooted/privileged
+    emulator image and hand-editing system permission allowlists, explicitly out of proportion for this
+    task and arguably in tension with "no change to app runtime behaviour." Per the plan's own
+    instruction, this was stopped rather than pushed through: `StubDocumentsProvider.kt`,
+    `LibraryScanWorkerAndroidTest.kt`, and the androidTest manifest were all **removed** rather than
+    left in a permanently-failing or `@Ignore`d state, since a dead file implies coverage that doesn't
+    exist. **`LibraryScanWorker.walkTree` has no automated coverage of any kind after this pass** —
+    Phase 2 onward (metadata collection, series grouping, cover extraction) is also untested in
+    isolation, since every phase after the walk is private and only reachable through the same
+    `doWork()` the walk gates; there is no seam to exercise "everything below the walk" without either
+    a working SAF fixture (blocked, above) or a production refactor to inject a fake tree-walker, which
+    is outside this task's authorized scope (the plan's only sanctioned production-adjacent change for
+    4c was the test-only provider itself, not a new testability seam in `LibraryScanWorker`).
 
 **Layer 5 — visual regression**
 
