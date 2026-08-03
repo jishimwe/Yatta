@@ -227,9 +227,12 @@ Before marking any work complete:
 ## Current Status
 
 - **Phase**: Polish backlog (§12 of the plan) — wave 1 shipped 2026-07-01/02, most of the rest closed
-  out 2026-07-18 (see Done below). Phase 4 (window adaptivity) is **in progress** — Task 0 + Pillar A
-  shipped and device-verified 2026-07-18; Pillars B/C/D remain, and Pillar B's plan is known-stale
-  against the current nav model and needs a refresh before work starts (see [[window-adaptivity-plan]]).
+  out 2026-07-18 (see Done below). Phase 4 (window adaptivity) is **implementation-complete and
+  device-verified 2026-08-01** on a real Tab S11 Ultra — Task 0, Pillar A, Pillar C and Pillar D are
+  all shipped; Pillar B (the list-detail scaffold) was built and **rejected on device evidence**, it
+  crushed the editorial library into a narrow column beside an empty pane, so series detail stays a
+  pushed route. **Task 10 is the only open task** (write `window-adaptivity-design.md`, run the Tab
+  S11 verification matrix, flip the phase markers — see [[window-adaptivity-plan]]).
   Phase 6 (ship-to-device) is **complete**: v1.0.4 shipped end-to-end through the CI/release pipeline
   (keystore decode → signed build → apksigner → checksum → GitHub Release) on 2026-07-18 — the
   secret-bearing/device-bound steps are done (see [[ship-to-device-design]], [[ci-release-design]]).
@@ -354,10 +357,10 @@ Before marking any work complete:
   `ImageDecoder.setTargetSize`). Two gaps remain, both blocked not unbuilt: `LibraryScanWorker`'s SAF
   tree walk (`MANAGE_DOCUMENTS` + cross-UID hosting) and instrumented tests in CI (the emulator will
   not boot on these runners). See [[test-layer-design]].
-- **Next**: Phase 4 remainder — Pillar B (list-detail scaffold; refresh its plan first, it's written
-  against the old nav model), Pillar C (keyboard navigation), Pillar D remainder (max-content-width,
-  re-assert immersion). Task 0 + Pillar A (window-width spreads, resize survival) already shipped —
-  see [[window-adaptivity-plan]].
+- **Next**: Task 10 of Phase 4 — write `window-adaptivity-design.md`, run the Tab S11 verification
+  matrix, flip the phase markers (see [[window-adaptivity-plan]]) — then the Phase 5 remainder below.
+  Known gap carried forward: arrow-key grid traversal in the page grid, where focus lands on the
+  wrapping `Column` rather than a cell.
 - **After Phase 4**: rest of Phase 5 — breadth & power features, split into five independently-shippable
   feature plans: [[archive-formats-plan]] (CBR/CB7/CBT, ✅ shipped — see [[archive-formats-design]]),
   [[metadata-fetch-plan]] (MangaDex auto-fetch + manual editor, ✅ shipped standalone — see
