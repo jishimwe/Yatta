@@ -25,7 +25,10 @@ object MediumDetector {
             if (parsedName.numberKind == NumberKind.Tome) {
                 return Medium.BD
             }
-            if (parsedName.numberKind == NumberKind.Volume && parsedName.year == null) {
+            // No `year == null` guard here: `year` is now backfilled on rescan (see
+            // `LibraryScanWorker`), and a populated year must not reclassify a volume-numbered
+            // release out of Manga — this rule stays keyed on `numberKind` alone.
+            if (parsedName.numberKind == NumberKind.Volume) {
                 return Medium.Manga
             }
             if (parsedName.numberKind == NumberKind.Issue && parsedName.year != null) {

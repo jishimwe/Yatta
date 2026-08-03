@@ -8,6 +8,8 @@ class ComicDisplayNameTest {
         title: String?,
         seriesName: String?,
         issueNumber: Float?,
+        numberKind: NumberKind? = null,
+        year: Int? = null,
     ): Comic =
         Comic(
             id = 1L,
@@ -21,6 +23,8 @@ class ComicDisplayNameTest {
             seriesName = seriesName,
             issueNumber = issueNumber,
             addedAt = 123456789L,
+            numberKind = numberKind,
+            year = year,
         )
 
     @Test
@@ -136,5 +140,23 @@ class ComicDisplayNameTest {
             "20th Century Boys (The Perfect Edition) — Vol. 01",
             ComicDisplayName.label(comic, "20th Century Boys (The Perfect Edition)"),
         )
+    }
+
+    @Test
+    fun `volume-kind comic with a populated year renders without a year suffix`() {
+        // Regression guard for the audit-housekeeping year/edition backfill: before it,
+        // `comic.year` was null for every row, so a Volume-kind comic always resolved to
+        // `Medium.Manga` and printed no year. Backfilling `year` must not flip that — a populated
+        // year on a Volume-kind comic must still render "Series — Vol. NN", never gain a
+        // " (YYYY)" suffix (that only happens for `Medium.Unknown`/`Medium.Comic`).
+        val comic =
+            createComic(
+                title = null,
+                seriesName = "Naruto",
+                issueNumber = 1f,
+                numberKind = NumberKind.Volume,
+                year = 2006,
+            )
+        assertEquals("Naruto — Vol. 01", ComicDisplayName.label(comic, "Naruto"))
     }
 }

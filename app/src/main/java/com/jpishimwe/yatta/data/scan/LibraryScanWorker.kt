@@ -52,7 +52,9 @@ class LibraryScanWorker
             const val KEY_ERROR = "error"
         }
 
-        private data class ScannedComic(
+        // `internal` (not `private`) for the same reason as `collectMetadata` below — it's the
+        // return type the heal test asserts against.
+        internal data class ScannedComic(
             val candidate: ComicCandidate,
             val comicHash: String,
             val pageCount: Int,
@@ -202,7 +204,10 @@ class LibraryScanWorker
                 )
             }
 
-        private suspend fun collectMetadata(
+        // `internal` (not `private`) solely so the fast-path heal test below can call it directly —
+        // `doWork()` can't be driven in a test because `walkTree()` needs a real SAF DocumentsProvider
+        // (see the test-layer design doc's "Known gaps"), so this is the only reachable seam.
+        internal suspend fun collectMetadata(
             candidate: ComicCandidate,
             onUnsupported: () -> Unit = {},
         ): ScannedComic? {
@@ -229,11 +234,11 @@ class LibraryScanWorker
                 // un-breaks everything that routes on the kind (the hero's numeral, VolumeMatcher's
                 // volume-vs-chapter buckets, ComicNameFormatter's digit padding). Only backfilled
                 // when absent — a kind already stored may have come from richer evidence than the
-                // filename. `year`/`edition` share the same migration gap and are deliberately left
-                // alone here: nothing observed depends on them and re-deriving is not free of risk.
-                val healedNumberKind =
-                    existing.numberKind?.name
-                        ?: comicNameParser.parse(displayName).numberKind.name
+                // filename. `year`/`edition` share the same migration gap and are healed the same
+                // way below; `MediumDetector` no longer routes on `year` being null (it only ever
+                // reads `numberKind`), so backfilling it here cannot reclassify a comic's medium.
+                val healedParsedName = comicNameParser.parse(displayName)
+                val healedNumberKind = existing.numberKind?.name ?: healedParsedName.numberKind.name
                 // Re-derive from magic bytes (not `existing.format`) so a row mislabelled before this
                 // fix self-heals on the next rescan — its content signature is unchanged, but an 8-byte
                 // re-read is cheap and the true container may differ from what was stored.
@@ -246,8 +251,8 @@ class LibraryScanWorker
                     issueNumber = existing.issueNumber,
                     format = resolveFormat(candidate),
                     numberKind = healedNumberKind,
-                    year = existing.year,
-                    edition = existing.edition,
+                    year = existing.year ?: healedParsedName.year,
+                    edition = existing.edition ?: healedParsedName.edition,
                 )
             }
 

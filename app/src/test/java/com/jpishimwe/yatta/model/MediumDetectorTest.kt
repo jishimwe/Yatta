@@ -31,4 +31,31 @@ class MediumDetectorTest {
             ParsedComicName(series = "Asterix", number = 1.0f, numberKind = NumberKind.Tome)
         assertEquals(Medium.BD, MediumDetector.detect(parsedName = parsed))
     }
+
+    @Test
+    fun `detects Manga from Volume numberKind even with a populated year`() {
+        // Guards the audit-housekeeping backfill (see `LibraryScanWorker`): the Volume rule must
+        // stay keyed on `numberKind` alone, not on `year` being null, or backfilling `year` would
+        // silently reclassify every volume-numbered manga to `Medium.Unknown`.
+        val parsed =
+            ParsedComicName(
+                series = "Naruto",
+                number = 1.0f,
+                numberKind = NumberKind.Volume,
+                year = 2006,
+            )
+        assertEquals(Medium.Manga, MediumDetector.detect(parsedName = parsed))
+    }
+
+    @Test
+    fun `detects Comic from Issue numberKind with a populated year`() {
+        val parsed =
+            ParsedComicName(
+                series = "Batman",
+                number = 1.0f,
+                numberKind = NumberKind.Issue,
+                year = 2020,
+            )
+        assertEquals(Medium.Comic, MediumDetector.detect(parsedName = parsed))
+    }
 }
