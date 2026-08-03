@@ -166,6 +166,8 @@ Tokens (`Spacing.kt`) are fine; the fix is **usage** — today spacing is faked 
   tinted by cover-seed (or `accent`). **No surface card. No 2-line title under grid covers.** Rails
   may show a single-line `labelMedium` caption beneath.
 - **Do:** let art bleed; `ContentScale.Crop`; keep 2:3.
+- **Do:** an overlay title carries a scrim that clears ≥4.5:1 against *white* artwork, with the
+  ramp above the text rather than through it (polish-20).
 - **Don't:** wrap in `Card`, add elevation, stamp a title under every grid cover, use a spinner ring.
 
 ### HeroSpotlight (new)
