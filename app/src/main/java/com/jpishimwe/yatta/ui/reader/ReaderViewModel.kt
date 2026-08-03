@@ -248,7 +248,10 @@ class ReaderViewModel
          * [comicId] is the comic this job was launched for (D5): boundary over-pull can re-open a
          * different comic in place while this is in flight, so the update is dropped if
          * [ReaderUiState.Loaded.comicKey] no longer matches — otherwise a late callback from comic A
-         * could apply comic A's direction (or writer/year) to comic B's on-screen state.
+         * could apply comic A's direction (or writer/year) to comic B's on-screen state. The guard
+         * is checked twice on purpose: once up front, so the [directionOrigin] side effect is
+         * decided and applied exactly once, and again inside the `update` block, whose lambda must
+         * stay pure because a lost CAS re-runs it.
          */
         private fun loadMetadataSummary(
             src: ComicSource,
@@ -257,19 +260,26 @@ class ReaderViewModel
             viewModelScope.launch(ioDispatcher) {
                 val meta = runCatching { src.metadata() }.getOrNull() ?: return@launch
                 val sourceDirection = meta.readingDirection
+
+                // Decide *before* the update block, and drop the whole late update on a comic
+                // switch — including the VM-private origin bookkeeping, not just the visible
+                // direction. StateFlow.update re-evaluates its lambda whenever the CAS loses, so
+                // advancing directionOrigin inside it would make the lambda non-idempotent: the
+                // retry would see ComicInfo, recompute applyDirection as false, and the winning
+                // iteration would silently drop the direction it had already claimed to apply.
+                val current = _uiState.value
+                if (current !is ReaderUiState.Loaded || current.comicKey != comicId) return@launch
+                val applyDirection =
+                    sourceDirection != null && directionOrigin == DirectionOrigin.AppDefault
+                if (applyDirection) directionOrigin = DirectionOrigin.ComicInfo
+
                 _uiState.update { state ->
                     if (state is ReaderUiState.Loaded && state.comicKey == comicId) {
-                        // The directionOrigin mutation lives inside this comicKey-matched branch,
-                        // not before it — a comic switch must drop the whole late update, including
-                        // the VM-private origin bookkeeping, not just the visible direction.
-                        val applyDirection =
-                            directionOrigin == DirectionOrigin.AppDefault && sourceDirection != null
-                        if (applyDirection) directionOrigin = DirectionOrigin.ComicInfo
                         state.copy(
                             writer = meta.writer,
                             year = meta.year,
                             direction =
-                                sourceDirection?.takeIf { applyDirection } ?: state.direction,
+                                if (applyDirection) sourceDirection!! else state.direction,
                         )
                     } else {
                         state
