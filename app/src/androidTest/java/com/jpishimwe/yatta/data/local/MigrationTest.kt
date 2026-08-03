@@ -14,9 +14,10 @@ private const val TEST_DB = "migration-test"
 /**
  * Covers `MIGRATION_1_2` (metadata-fetch `SeriesEntity` columns), `MIGRATION_2_3`
  * (`read_progress.reading_mode_pinned`, window-adaptivity Pillar A), `MIGRATION_3_4`
- * (`comics.locked_fields` / `series.fetched_json`, unified-modals D3/D4), and `MIGRATION_4_5`
- * (`comics.number_kind` / `year` / `edition`, hero-marquee canonical naming) — plus a full
- * `1 → 5` chain test so the *next* schema hop can't rot silently the way this one did.
+ * (`comics.locked_fields` / `series.fetched_json`, unified-modals D3/D4), `MIGRATION_4_5`
+ * (`comics.number_kind` / `year` / `edition`, hero-marquee canonical naming), and `MIGRATION_5_6`
+ * (`read_progress.direction_pinned`, reader-direction-resolution) — plus a full `1 → 6` chain test
+ * so the *next* schema hop can't rot silently the way this one did.
  */
 @RunWith(AndroidJUnit4::class)
 class MigrationTest {
@@ -286,16 +287,69 @@ class MigrationTest {
         }
     }
 
+    @Test
+    fun migrate5To6_addsDirectionPinned_defaultsToUnpinned() {
+        var db = helper.createDatabase(TEST_DB, 5)
+        db.execSQL(
+            """
+            INSERT INTO read_progress
+                (comic_hash, page, reading_mode, direction, fit_mode, completed, last_read_at,
+                 reading_mode_pinned)
+            VALUES ('abc123', 5, 'Single', 'Rtl', 'Screen', 0, 42, 1)
+            """.trimIndent(),
+        )
+        db.close()
+
+        db = helper.runMigrationsAndValidate(TEST_DB, 6, true, MIGRATION_5_6)
+
+        db
+            .query(
+                "SELECT page, direction, direction_pinned FROM read_progress WHERE comic_hash = 'abc123'",
+            ).use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                // The seeded page/direction survive the hop untouched...
+                assertEquals(5, cursor.getInt(0))
+                assertEquals("Rtl", cursor.getString(1))
+                // ...and existing rows are unpinned so the series/ComicInfo chain starts applying to
+                // them — see MIGRATION_5_6's KDoc for why defaulting to 1 would preserve the bug.
+                assertEquals(0, cursor.getInt(2))
+            }
+    }
+
+    @Test
+    fun migrate5To6_newColumnIsWritable() {
+        var db = helper.createDatabase(TEST_DB, 5)
+        db.execSQL(
+            """
+            INSERT INTO read_progress
+                (comic_hash, page, reading_mode, direction, fit_mode, completed, last_read_at)
+            VALUES ('def456', 0, 'Single', 'Ltr', 'Screen', 0, 7)
+            """.trimIndent(),
+        )
+        db.close()
+
+        db = helper.runMigrationsAndValidate(TEST_DB, 6, true, MIGRATION_5_6)
+        db.execSQL("UPDATE read_progress SET direction_pinned = 1 WHERE comic_hash = 'def456'")
+
+        db
+            .query(
+                "SELECT direction_pinned FROM read_progress WHERE comic_hash = 'def456'",
+            ).use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals(1, cursor.getInt(0))
+            }
+    }
+
     /**
      * The point of the whole file: seeds a real `v1` database, walks every migration in sequence
      * — the same chain a real install upgrading from 1.0.0 takes — and asserts the seeded rows
-     * are still there at `v5`. Individual hop tests can each pass while the chain itself is
+     * are still there at `v6`. Individual hop tests can each pass while the chain itself is
      * broken (a column collision two hops later, an `onDelete` cascade nobody re-checked); this
      * is what stops that, and what stops the *next* schema hop from rotting silently the way
      * `4 → 5` did.
      */
     @Test
-    fun migrateAll1To5_preservesData() {
+    fun migrateAll1To6_preservesData() {
         var db = helper.createDatabase(TEST_DB, 1)
         db.execSQL(
             "INSERT INTO libraries (id, root_uri, display_name, added_at) VALUES (1, 'content://a', 'A', 0)",
@@ -320,12 +374,13 @@ class MigrationTest {
         db =
             helper.runMigrationsAndValidate(
                 TEST_DB,
-                5,
+                6,
                 true,
                 MIGRATION_1_2,
                 MIGRATION_2_3,
                 MIGRATION_3_4,
                 MIGRATION_4_5,
+                MIGRATION_5_6,
             )
 
         db

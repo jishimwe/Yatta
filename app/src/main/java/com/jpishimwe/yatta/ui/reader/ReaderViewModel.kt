@@ -10,6 +10,7 @@ import com.jpishimwe.yatta.data.ComicSettingsStore
 import com.jpishimwe.yatta.data.LibraryRepository
 import com.jpishimwe.yatta.data.scan.CoverThumbnailExtractor
 import com.jpishimwe.yatta.di.IoDispatcher
+import com.jpishimwe.yatta.model.Comic
 import com.jpishimwe.yatta.model.ComicDisplayName
 import com.jpishimwe.yatta.model.FitMode
 import com.jpishimwe.yatta.model.ReadingDirection
@@ -46,8 +47,9 @@ import javax.inject.Inject
  * via [loadPage] / [loadSpread]. Per-comic settings are persisted via [ComicSettingsStore].
  *
  * [LibraryRepository] is queried once per open to resolve series neighbours for the boundary
- * over-pull and the [Loaded.previous] / [Loaded.next] UI descriptors. Neighbour [ComicInput]s
- * are kept VM-private; the UI only ever sees [NeighbourComic] descriptors.
+ * over-pull and the [Loaded.previous] / [Loaded.next] UI descriptors, and — sharing that same
+ * `getComicByUri` lookup — the series' `reading_direction` for [resolveReadingDirection]'s rung 2.
+ * Neighbour [ComicInput]s are kept VM-private; the UI only ever sees [NeighbourComic] descriptors.
  */
 @HiltViewModel
 class ReaderViewModel
@@ -77,6 +79,16 @@ class ReaderViewModel
         /** Neighbour inputs resolved from series order — VM-private, never in UI state. */
         private var prevInput: ComicInput? = null
         private var nextInput: ComicInput? = null
+
+        /**
+         * Which rung of [resolveReadingDirection] supplied [ReaderUiState.Loaded.direction],
+         * assigned on every [open]. VM-private (same idiom as [prevInput]/[nextInput]) — the UI
+         * never needs to know where the direction came from. [loadMetadataSummary]'s late-arriving
+         * `ComicInfo.xml` direction consults this to decide whether it's still allowed to apply, and
+         * [setDirection] advances it to [DirectionOrigin.Pinned] so the choice survives a
+         * close/reopen.
+         */
+        private var directionOrigin: DirectionOrigin = DirectionOrigin.AppDefault
 
         private val _spreadLayout = MutableStateFlow<List<SpreadSlot>?>(null)
         val spreadLayout: StateFlow<List<SpreadSlot>?> = _spreadLayout.asStateFlow()
@@ -167,8 +179,34 @@ class ReaderViewModel
 
                 val saved = settingsStore.load(comicId)
                 val initialPage = startPage ?: saved?.page ?: 0
-                val defaultDirection =
-                    saved?.direction ?: appSettingsStore.settings.first().defaultReadingDirection
+
+                // Hoisted once so both the series-direction lookup (D1 rung 2) and resolveNeighbours
+                // share it instead of each doing their own getComicByUri round-trip. A miss (comic
+                // not yet scanned, or the lookup failing) must not break opening the comic.
+                val comic =
+                    runCatching { libraryRepository.getComicByUri(input.uri.toString()) }
+                        .getOrNull()
+                currentComicDbId = comic?.id
+                currentSeriesId = comic?.seriesId
+                val seriesDirection =
+                    comic?.let {
+                        runCatching { libraryRepository.getSeriesDirection(it.seriesId) }
+                            .getOrNull()
+                    }
+                val resolved =
+                    resolveReadingDirection(
+                        // Only an explicit user pick pins the direction (persisted as
+                        // directionPinned). A direction that merely rode along with saved page
+                        // progress — or the placeholder markComicRead() fabricates — is not an
+                        // input to the chain; see resolveReadingDirection's KDoc.
+                        pinned = saved?.direction?.takeIf { saved.directionPinned },
+                        series = seriesDirection,
+                        // ComicInfo.xml's direction is applied later, off loadMetadataSummary, so it
+                        // never delays the first page paint (D3).
+                        source = null,
+                        appDefault = appSettingsStore.settings.first().defaultReadingDirection,
+                    )
+                directionOrigin = resolved.origin
 
                 _uiState.value =
                     ReaderUiState.Loaded(
@@ -179,7 +217,7 @@ class ReaderViewModel
                         // A mode that merely rode along with saved page progress stays unpinned, so
                         // the window-width spread⇄single default still applies (Pillar A / D2a).
                         readingModeUserPinned = saved?.readingModePinned ?: false,
-                        direction = defaultDirection,
+                        direction = resolved.direction,
                         fitMode = saved?.fitMode ?: FitMode.Screen,
                         // Sticky latch seeded from the persisted row (see Loaded.completed's KDoc) —
                         // never re-derived from currentPage here or anywhere else.
@@ -191,8 +229,8 @@ class ReaderViewModel
                 val currentPage = (_uiState.value as? ReaderUiState.Loaded)?.currentPage ?: 0
                 prefetcher.warmAround(opened, currentPage, opened.pageCount)
                 computeSpreadLayout(opened)
-                resolveNeighbours(input)
-                loadMetadataSummary(opened)
+                resolveNeighbours(comic)
+                loadMetadataSummary(opened, comicId)
             }
         }
 
@@ -201,13 +239,38 @@ class ReaderViewModel
          * thread and applied after [ReaderUiState.Loaded] is first published, so parsing
          * `ComicInfo.xml` never delays the first page paint. A miss (parse failure, or a source with
          * no metadata) is silent — the header falls back to omitting the line.
+         *
+         * Also carries rung 3 of [resolveReadingDirection] (D1/D3): `ComicInfo.xml`'s `Manga=`
+         * direction is applied here, but only when nothing higher in the chain already won —
+         * i.e. [directionOrigin] is still [DirectionOrigin.AppDefault]. It must never overwrite a
+         * pinned or series-sourced direction that is already on screen.
+         *
+         * [comicId] is the comic this job was launched for (D5): boundary over-pull can re-open a
+         * different comic in place while this is in flight, so the update is dropped if
+         * [ReaderUiState.Loaded.comicKey] no longer matches — otherwise a late callback from comic A
+         * could apply comic A's direction (or writer/year) to comic B's on-screen state.
          */
-        private fun loadMetadataSummary(src: ComicSource) {
+        private fun loadMetadataSummary(
+            src: ComicSource,
+            comicId: String,
+        ) {
             viewModelScope.launch(ioDispatcher) {
                 val meta = runCatching { src.metadata() }.getOrNull() ?: return@launch
+                val sourceDirection = meta.readingDirection
                 _uiState.update { state ->
-                    if (state is ReaderUiState.Loaded) {
-                        state.copy(writer = meta.writer, year = meta.year)
+                    if (state is ReaderUiState.Loaded && state.comicKey == comicId) {
+                        // The directionOrigin mutation lives inside this comicKey-matched branch,
+                        // not before it — a comic switch must drop the whole late update, including
+                        // the VM-private origin bookkeeping, not just the visible direction.
+                        val applyDirection =
+                            directionOrigin == DirectionOrigin.AppDefault && sourceDirection != null
+                        if (applyDirection) directionOrigin = DirectionOrigin.ComicInfo
+                        state.copy(
+                            writer = meta.writer,
+                            year = meta.year,
+                            direction =
+                                sourceDirection?.takeIf { applyDirection } ?: state.direction,
+                        )
                     } else {
                         state
                     }
@@ -241,17 +304,21 @@ class ReaderViewModel
         }
 
         /**
-         * Resolves previous/next volumes from the series DB record. Runs off the main thread;
-         * updates [Loaded.previous] / [Loaded.next] after the Loaded state is published.
-         * A miss (comic not in DB or series not found) is silent — neighbours stay null.
+         * Resolves previous/next volumes from the series DB record for the already-fetched [comic]
+         * (hoisted in [open] so the series-direction lookup and this share one `getComicByUri`
+         * round-trip). Runs off the main thread; updates [Loaded.previous] / [Loaded.next] after the
+         * Loaded state is published. A null [comic] (not in DB) is a silent no-op, matching the
+         * previous behaviour — neighbours stay null.
+         *
+         * [comicKey] guards the D5 race: boundary over-pull can re-open a different comic in place
+         * while this is in flight, so the update is dropped if it no longer matches
+         * [ReaderUiState.Loaded.comicKey] — otherwise a late callback from comic A could stamp comic
+         * A's previous/next/seriesVolumeLabel onto comic B's on-screen state.
          */
-        private fun resolveNeighbours(input: ComicInput) {
+        private fun resolveNeighbours(comic: Comic?) {
+            if (comic == null) return
+            val comicKey = currentComicId
             viewModelScope.launch(ioDispatcher) {
-                val comic =
-                    runCatching { libraryRepository.getComicByUri(input.uri.toString()) }
-                        .getOrNull() ?: return@launch
-                currentComicDbId = comic.id
-                currentSeriesId = comic.seriesId
                 val seriesId = comic.seriesId
                 val ordered =
                     runCatching {
@@ -262,7 +329,7 @@ class ReaderViewModel
                 val adjacent = selectAdjacentComics(ordered, comic.comicHash)
                 val label = ComicDisplayName.label(comic, comic.seriesName)
                 _uiState.update { state ->
-                    if (state is ReaderUiState.Loaded) {
+                    if (state is ReaderUiState.Loaded && state.comicKey == comicKey) {
                         state.copy(
                             previous = adjacent.previous,
                             next = adjacent.next,
@@ -371,7 +438,11 @@ class ReaderViewModel
             if (!auto) persistSettings()
         }
 
+        /** An explicit reader-chrome direction pick — the only escape hatch out of the series /
+         * `ComicInfo` chain (D1) — pins the direction so it survives a close/reopen and never leaks
+         * to sibling volumes. */
         private fun setDirection(direction: ReadingDirection) {
+            directionOrigin = DirectionOrigin.Pinned
             _uiState.update { state ->
                 if (state is ReaderUiState.Loaded) state.copy(direction = direction) else state
             }
@@ -401,6 +472,9 @@ class ReaderViewModel
                         // from onPageChanged; the right-hand side just covers the same-tick case.
                         completed = state.completed || state.currentPage >= state.pageCount - 1,
                         readingModePinned = state.readingModeUserPinned,
+                        // Anti-pollution invariant: a page turn persists the direction as a cache
+                        // but only pins it when it actually came from an explicit user choice.
+                        directionPinned = directionOrigin == DirectionOrigin.Pinned,
                     ),
                 )
             }
@@ -424,6 +498,7 @@ class ReaderViewModel
             val toClose = source
             val finalState = _uiState.value as? ReaderUiState.Loaded
             val finalComicId = currentComicId
+            val finalDirectionPinned = directionOrigin == DirectionOrigin.Pinned
             source = null
             CoroutineScope(ioDispatcher).launch(NonCancellable) {
                 if (finalState != null && finalComicId != null) {
@@ -440,6 +515,8 @@ class ReaderViewModel
                                     finalState.completed ||
                                         finalState.currentPage >= finalState.pageCount - 1,
                                 readingModePinned = finalState.readingModeUserPinned,
+                                // Same anti-pollution invariant as persistSettings() — see its comment.
+                                directionPinned = finalDirectionPinned,
                             ),
                         )
                     }

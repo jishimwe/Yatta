@@ -28,4 +28,15 @@ data class ReadProgressEntity(
         name = "reading_mode_pinned",
         defaultValue = "0",
     ) val readingModePinned: Boolean = false,
+    /**
+     * True only when the user explicitly chose [direction] via the reader chrome's direction
+     * toggle (`ReaderEvent.SetDirection`). A merely persisted direction (the value that rode along
+     * with page progress, or the placeholder `markComicRead` fabricates) leaves this false, so the
+     * series / `ComicInfo.xml` chain can still apply. See `resolveReadingDirection` and the
+     * reading-direction-resolution plan's D1/D2 — the parallel of [readingModePinned] for direction.
+     */
+    @ColumnInfo(
+        name = "direction_pinned",
+        defaultValue = "0",
+    ) val directionPinned: Boolean = false,
 )

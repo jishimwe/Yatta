@@ -119,6 +119,15 @@ class LibraryRepository
 
         suspend fun getComicByUri(uri: String): Comic? = comicDao.getByUri(uri)?.toDomain()
 
+        /** One-shot `series.reading_direction`, for the reader's open-time direction resolution.
+         *  A one-shot (not the `getSeriesById` Flow) because the reader resolves direction once per
+         *  open. */
+        suspend fun getSeriesDirection(seriesId: Long): ReadingDirection? =
+            seriesDao
+                .getById(seriesId)
+                ?.readingDirection
+                ?.let { runCatching { ReadingDirection.valueOf(it) }.getOrNull() }
+
         fun getComicWithProgressById(comicId: Long): Flow<ComicWithProgress?> =
             comicDao.getComicWithProgressById(comicId).map { it?.toDomain() }
 
@@ -223,7 +232,13 @@ class LibraryRepository
         }
 
         /** Marks [comicHash] fully read (last page, completed) — preserves any existing reading
-         * mode/direction/fit, defaulting to Single/Ltr/Screen for a comic with no prior progress. */
+         * mode/direction/fit, defaulting to Single/Ltr/Screen for a comic with no prior progress.
+         * The `Ltr` fabricated for a comic with no prior progress is a placeholder for a non-null
+         * column, never an authoritative choice — [directionPinned][ReadProgressEntity.directionPinned]
+         * is carried forward (or left `false` for a fresh row) so this never masquerades as a user
+         * pick. This is load-bearing, not cosmetic: [ReadProgressDao.upsert] is `REPLACE`-on-conflict,
+         * so omitting the field here would silently reset a genuine user pin to `false` every time the
+         * user marks a comic (or a whole series, via `markSeriesRead`) read. */
         suspend fun markComicRead(
             comicHash: String,
             pageCount: Int,
@@ -239,6 +254,7 @@ class LibraryRepository
                     completed = true,
                     lastReadAt = System.currentTimeMillis(),
                     readingModePinned = existing?.readingModePinned ?: false,
+                    directionPinned = existing?.directionPinned ?: false,
                 ),
             )
         }

@@ -11,6 +11,7 @@ import com.jpishimwe.yatta.data.LibraryRepository
 import com.jpishimwe.yatta.data.scan.CoverThumbnailExtractor
 import com.jpishimwe.yatta.model.AppSettings
 import com.jpishimwe.yatta.model.Comic
+import com.jpishimwe.yatta.model.ComicMetadata
 import com.jpishimwe.yatta.model.ComicWithProgress
 import com.jpishimwe.yatta.model.FitMode
 import com.jpishimwe.yatta.model.PageImage
@@ -33,6 +34,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
@@ -93,6 +95,8 @@ class ReaderViewModelTest {
         every { appSettingsStore.settings } returns flowOf(AppSettings())
         // Default: comic not in DB → no neighbours (defensive path)
         coEvery { libraryRepository.getComicByUri(any()) } returns null
+        // Default: no series direction stored (rung 2 of resolveReadingDirection is a no-op)
+        coEvery { libraryRepository.getSeriesDirection(any()) } returns null
     }
 
     @AfterEach
@@ -124,6 +128,18 @@ class ReaderViewModelTest {
             // ComicMetadata, which would make loadMetadataSummary's state.copy(writer/year)
             // a genuinely distinct emission and break the turbine sequence assertions below.
             coEvery { metadata() } returns null
+        }
+
+    /** A [fakeSource] whose `metadata()` reports a real `ComicInfo.xml` reading direction — for
+     * exercising `resolveReadingDirection`'s rung 3, which `fakeSource`'s default deliberately
+     * suppresses (see its comment). */
+    private fun fakeSourceWithDirection(
+        pages: Int,
+        direction: ReadingDirection,
+    ): ComicSource =
+        fakeSource(pages).also {
+            coEvery { it.metadata() } returns
+                ComicMetadata(pageCount = pages, readingDirection = direction)
         }
 
     @Test
@@ -370,6 +386,9 @@ class ReaderViewModelTest {
                     readingMode = ReadingMode.Spread,
                     direction = ReadingDirection.Rtl,
                     fitMode = FitMode.Height,
+                    // Pinned so the restored direction isn't shadowed by the (unpinned-by-default)
+                    // rung-4 app default — see resolveReadingDirection's precedence chain.
+                    directionPinned = true,
                 )
             coEvery { settingsStore.load(any()) } returns saved
             coEvery { factory.open(input) } returns fakeSource(pages = 10)
@@ -403,7 +422,7 @@ class ReaderViewModelTest {
         }
 
     @Test
-    fun `open prefers a saved comic direction over the app-wide default`() =
+    fun `open prefers a pinned saved comic direction over the app-wide default`() =
         runTest(dispatcher) {
             every { appSettingsStore.settings } returns
                 flowOf(AppSettings(defaultReadingDirection = ReadingDirection.Rtl))
@@ -413,6 +432,7 @@ class ReaderViewModelTest {
                     readingMode = ReadingMode.Single,
                     direction = ReadingDirection.Ltr,
                     fitMode = FitMode.Screen,
+                    directionPinned = true,
                 )
             coEvery { factory.open(input) } returns fakeSource(pages = 10)
             val vm = viewModel()
@@ -479,6 +499,187 @@ class ReaderViewModelTest {
             vm.onEvent(ReaderEvent.SetDirection(ReadingDirection.Rtl))
 
             coVerify { settingsStore.save(any(), match { it.direction == ReadingDirection.Rtl }) }
+        }
+
+    // -------------------------------------------------------------------------
+    // Reading direction resolution: pinned > series > ComicInfo > app default
+    // -------------------------------------------------------------------------
+
+    @Test
+    fun `unpinned saved direction is ignored and the series direction wins`() =
+        runTest(dispatcher) {
+            // This is the reported bug: a direction that merely rode along with saved page
+            // progress (directionPinned = false) must not shadow the series direction.
+            coEvery { settingsStore.load(any()) } returns
+                ComicSettings(
+                    page = 0,
+                    readingMode = ReadingMode.Single,
+                    direction = ReadingDirection.Ltr,
+                    fitMode = FitMode.Screen,
+                    directionPinned = false,
+                )
+            coEvery { libraryRepository.getComicByUri(any()) } returns
+                fakeComicRecord(hash = "current")
+            coEvery { libraryRepository.getSeriesDirection(99L) } returns ReadingDirection.Rtl
+            coEvery { factory.open(input) } returns fakeSource(pages = 10)
+            val vm = viewModel()
+
+            vm.onEvent(ReaderEvent.Open(input))
+            dispatcher.scheduler.advanceUntilIdle()
+
+            val loaded = assertInstanceOf(ReaderUiState.Loaded::class.java, vm.uiState.value)
+            assertEquals(ReadingDirection.Rtl, loaded.direction)
+        }
+
+    @Test
+    fun `pinned saved direction beats the series direction`() =
+        runTest(dispatcher) {
+            coEvery { settingsStore.load(any()) } returns
+                ComicSettings(
+                    page = 0,
+                    readingMode = ReadingMode.Single,
+                    direction = ReadingDirection.Ltr,
+                    fitMode = FitMode.Screen,
+                    directionPinned = true,
+                )
+            coEvery { libraryRepository.getComicByUri(any()) } returns
+                fakeComicRecord(hash = "current")
+            coEvery { libraryRepository.getSeriesDirection(99L) } returns ReadingDirection.Rtl
+            coEvery { factory.open(input) } returns fakeSource(pages = 10)
+            val vm = viewModel()
+
+            vm.onEvent(ReaderEvent.Open(input))
+            dispatcher.scheduler.advanceUntilIdle()
+
+            val loaded = assertInstanceOf(ReaderUiState.Loaded::class.java, vm.uiState.value)
+            assertEquals(ReadingDirection.Ltr, loaded.direction)
+        }
+
+    @Test
+    fun `ComicInfo direction applies when nothing else supplies one`() =
+        runTest(dispatcher) {
+            // setUp defaults: no saved settings, no series direction.
+            coEvery { factory.open(input) } returns
+                fakeSourceWithDirection(pages = 10, direction = ReadingDirection.Rtl)
+            val vm = viewModel()
+
+            vm.onEvent(ReaderEvent.Open(input))
+            dispatcher.scheduler.advanceUntilIdle()
+
+            val loaded = assertInstanceOf(ReaderUiState.Loaded::class.java, vm.uiState.value)
+            assertEquals(ReadingDirection.Rtl, loaded.direction)
+        }
+
+    @Test
+    fun `ComicInfo direction never overrides the series direction`() =
+        runTest(dispatcher) {
+            coEvery { libraryRepository.getComicByUri(any()) } returns
+                fakeComicRecord(hash = "current")
+            coEvery { libraryRepository.getSeriesDirection(99L) } returns ReadingDirection.Rtl
+            coEvery { factory.open(input) } returns
+                fakeSourceWithDirection(pages = 10, direction = ReadingDirection.Ltr)
+            val vm = viewModel()
+
+            vm.onEvent(ReaderEvent.Open(input))
+            dispatcher.scheduler.advanceUntilIdle()
+
+            val loaded = assertInstanceOf(ReaderUiState.Loaded::class.java, vm.uiState.value)
+            assertEquals(ReadingDirection.Rtl, loaded.direction)
+        }
+
+    @Test
+    fun `direction falls back to the app default`() =
+        runTest(dispatcher) {
+            every { appSettingsStore.settings } returns
+                flowOf(AppSettings(defaultReadingDirection = ReadingDirection.Rtl))
+            coEvery { factory.open(input) } returns fakeSource(pages = 10)
+            val vm = viewModel()
+
+            vm.onEvent(ReaderEvent.Open(input))
+            dispatcher.scheduler.advanceUntilIdle()
+
+            val loaded = assertInstanceOf(ReaderUiState.Loaded::class.java, vm.uiState.value)
+            assertEquals(ReadingDirection.Rtl, loaded.direction)
+        }
+
+    @Test
+    fun `SetDirection persists directionPinned true`() =
+        runTest(dispatcher) {
+            coEvery { factory.open(input) } returns fakeSource(pages = 10)
+            val vm = viewModel()
+            vm.onEvent(ReaderEvent.Open(input))
+
+            vm.onEvent(ReaderEvent.SetDirection(ReadingDirection.Rtl))
+
+            coVerify {
+                settingsStore.save(
+                    any(),
+                    match { it.direction == ReadingDirection.Rtl && it.directionPinned },
+                )
+            }
+        }
+
+    @Test
+    fun `a page turn persists the direction unpinned`() =
+        runTest(dispatcher) {
+            // Regression test for the poisoning path: the series direction resolves the on-screen
+            // direction, but a mere page turn must not pin it — otherwise the very next open would
+            // shadow the series direction with this "saved" value forever.
+            coEvery { libraryRepository.getComicByUri(any()) } returns
+                fakeComicRecord(hash = "current")
+            coEvery { libraryRepository.getSeriesDirection(99L) } returns ReadingDirection.Rtl
+            coEvery { factory.open(input) } returns fakeSource(pages = 10)
+            val vm = viewModel()
+            vm.onEvent(ReaderEvent.Open(input))
+            dispatcher.scheduler.advanceUntilIdle()
+
+            vm.onEvent(ReaderEvent.PageChanged(1))
+
+            coVerify {
+                settingsStore.save(
+                    any(),
+                    match { it.direction == ReadingDirection.Rtl && !it.directionPinned },
+                )
+            }
+        }
+
+    @Test
+    fun `late metadata from a previous comic does not change the current comic's direction`() =
+        runTest(dispatcher) {
+            // Comic A's ComicInfo direction resolves only after a gate is released — simulating it
+            // arriving after boundary over-pull has already switched the reader to comic B.
+            val metadataGate = CompletableDeferred<Unit>()
+            val sourceA = fakeSource(pages = 5)
+            coEvery { sourceA.metadata() } coAnswers {
+                metadataGate.await()
+                ComicMetadata(pageCount = 5, readingDirection = ReadingDirection.Rtl)
+            }
+            val sourceB = fakeSource(pages = 8)
+            coEvery { factory.open(any()) } returnsMany listOf(sourceA, sourceB)
+
+            val vm = viewModel()
+            vm.onEvent(ReaderEvent.Open(input))
+            // Comic A is Loaded; its loadMetadataSummary job is parked on metadataGate.
+
+            // Inject nextInput directly (Uri.parse is unavailable in JVM unit tests — see the
+            // OpenAdjacent test's identical trick) and switch to comic B in place.
+            val nextUri = mockk<Uri>(relaxed = true)
+            vm.javaClass.getDeclaredField("nextInput").apply {
+                isAccessible = true
+                set(vm, ComicInput.Archive(nextUri))
+            }
+            vm.onEvent(ReaderEvent.OpenAdjacent(AdjacentDirection.Next))
+            dispatcher.scheduler.advanceUntilIdle()
+
+            val loadedB = assertInstanceOf(ReaderUiState.Loaded::class.java, vm.uiState.value)
+            assertEquals(ReadingDirection.Ltr, loadedB.direction)
+
+            // Release comic A's late metadata — it must not retroactively change comic B's direction.
+            metadataGate.complete(Unit)
+            dispatcher.scheduler.advanceUntilIdle()
+
+            val stillB = assertInstanceOf(ReaderUiState.Loaded::class.java, vm.uiState.value)
+            assertEquals(ReadingDirection.Ltr, stillB.direction)
         }
 
     // -------------------------------------------------------------------------

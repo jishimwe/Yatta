@@ -43,6 +43,12 @@ data class ComicSettings(
      * default (Pillar A / `resolveReadingMode`) can still apply on the next open.
      */
     val readingModePinned: Boolean = false,
+    /**
+     * True only when [direction] was an explicit user pick (reader chrome's direction toggle). A
+     * direction that was merely saved alongside page progress leaves this false, so the series /
+     * `ComicInfo.xml` chain (`resolveReadingDirection`) can still apply on the next open.
+     */
+    val directionPinned: Boolean = false,
 )
 
 private val Context.comicSettingsDataStore by preferencesDataStore(name = "comic_settings")
@@ -76,6 +82,9 @@ class DataStoreComicSettingsStore
                 fitMode = fit,
                 completed = false,
                 readingModePinned = prefs[booleanPreferencesKey("${comicId}_mode_pinned")] ?: false,
+                // Still live as the lazy-migration fallback; a legacy row loads as unpinned, which
+                // is the correct default (see ComicSettings.directionPinned's KDoc).
+                directionPinned = prefs[booleanPreferencesKey("${comicId}_dir_pinned")] ?: false,
             )
         }
 
@@ -89,6 +98,7 @@ class DataStoreComicSettingsStore
                 prefs[stringPreferencesKey("${comicId}_dir")] = settings.direction.name
                 prefs[stringPreferencesKey("${comicId}_fit")] = settings.fitMode.name
                 prefs[booleanPreferencesKey("${comicId}_mode_pinned")] = settings.readingModePinned
+                prefs[booleanPreferencesKey("${comicId}_dir_pinned")] = settings.directionPinned
             }
         }
     }
@@ -127,6 +137,7 @@ class RoomComicSettingsStore
                         }.getOrDefault(FitMode.Screen),
                     completed = row.completed,
                     readingModePinned = row.readingModePinned,
+                    directionPinned = row.directionPinned,
                 )
             }
             val legacy = fallback.load(comicId) ?: return null
@@ -148,6 +159,7 @@ class RoomComicSettingsStore
                     completed = settings.completed,
                     lastReadAt = System.currentTimeMillis(),
                     readingModePinned = settings.readingModePinned,
+                    directionPinned = settings.directionPinned,
                 ),
             )
         }

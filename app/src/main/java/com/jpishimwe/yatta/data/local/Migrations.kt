@@ -58,3 +58,21 @@ val MIGRATION_4_5 =
             db.execSQL("ALTER TABLE comics ADD COLUMN edition TEXT")
         }
     }
+
+/**
+ * Adds `read_progress.direction_pinned` (reader-direction-resolution, mirroring `reading_mode_pinned`
+ * exactly). Existing rows default to `0` (unpinned) on purpose: there is no way to tell a genuine
+ * user pick apart from the `Ltr` that rides along with ordinary page-progress saves, or the `Ltr`
+ * `markComicRead` fabricates for a comic with no prior progress — defaulting to `1` would preserve
+ * the reported bug (manga opening LTR) for every comic already in the library. This is a deliberate
+ * one-time reset of per-comic direction overrides so the series / `ComicInfo.xml` chain can start
+ * applying to comics that were read before this build.
+ */
+val MIGRATION_5_6 =
+    object : Migration(5, 6) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "ALTER TABLE read_progress ADD COLUMN direction_pinned INTEGER NOT NULL DEFAULT 0",
+            )
+        }
+    }

@@ -280,8 +280,36 @@ class LibraryRepositoryTest {
                             it.readingMode == "Single" &&
                             it.direction == "Ltr" &&
                             it.fitMode == "Screen" &&
-                            it.completed
+                            it.completed &&
+                            // The fabricated Ltr is a placeholder, never a user pin.
+                            !it.directionPinned
                     },
+                )
+            }
+        }
+
+    @Test
+    fun `markComicRead preserves an existing direction pin`() =
+        runTest {
+            coEvery { readProgressDao.getByHash("hash1") } returns
+                ReadProgressEntity(
+                    comicHash = "hash1",
+                    page = 5,
+                    readingMode = "Single",
+                    direction = "Rtl",
+                    fitMode = "Screen",
+                    completed = false,
+                    lastReadAt = 100L,
+                    directionPinned = true,
+                )
+            coEvery { readProgressDao.upsert(any()) } returns Unit
+
+            repository.markComicRead("hash1", pageCount = 120)
+
+            // REPLACE-on-conflict upsert: omitting this field would silently wipe a genuine user pin.
+            coVerify {
+                readProgressDao.upsert(
+                    match { it.direction == "Rtl" && it.directionPinned },
                 )
             }
         }
