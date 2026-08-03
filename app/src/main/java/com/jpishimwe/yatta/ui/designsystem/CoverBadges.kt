@@ -22,10 +22,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -179,15 +179,24 @@ fun CoverActionButton(
 }
 
 /**
+ * Locates the title [Text] node in [CoverCardOverlayContrastTest] without depending on measured
+ * geometry — same precedent as [CoverCard]'s own `testTag("cover_card")` macrobenchmark anchor.
+ */
+internal val CoverTitleTestTag = "cover_title"
+
+/**
  * Title + read-check as one composed unit (the "bottom strip" of [CoverCard]'s slot contract). In
- * [isOverlay] mode it paints a text-only scrim behind itself and includes the progress bar inline
- * (there's no separate cover/plate split to seam); in caption mode it's a solid plate fused to the
- * cover's bottom edge (same shape, same width, zero gap) so the title reads as physically part of
- * its own cover rather than floating between it and the next row — progress instead renders in
- * [CoverProgressSeam], between the art and this plate. The title always reserves 2 lines' height
- * (via `minLines`) so every card in a grid is the same height regardless of title length. Reserves
- * end-padding for [reserveActionInset] so a long title never runs under the BottomEnd action
- * button.
+ * [isOverlay] mode the title sits on a two-piece scrim (polish-20) rather than one gradient behind
+ * itself: a fixed-height [CoverScrimRamp] fades transparent → [CoverScrimTopAlpha] just above this
+ * strip, then the strip's own background ([coverTitleScrimBrush]) runs [CoverScrimTopAlpha] →
+ * [CoverScrimBottomAlpha] — so every pixel a glyph can land on is already at or past the alpha that
+ * clears WCAG AA against light artwork, and includes the progress bar inline (there's no separate
+ * cover/plate split to seam); in caption mode it's a solid plate fused to the cover's bottom edge
+ * (same shape, same width, zero gap) so the title reads as physically part of its own cover rather
+ * than floating between it and the next row — progress instead renders in [CoverProgressSeam],
+ * between the art and this plate. The title always reserves 2 lines' height (via `minLines`) so
+ * every card in a grid is the same height regardless of title length. Reserves end-padding for
+ * [reserveActionInset] so a long title never runs under the BottomEnd action button.
  */
 @Composable
 fun CoverBottomStrip(
@@ -200,53 +209,51 @@ fun CoverBottomStrip(
     modifier: Modifier = Modifier,
 ) {
     val plateColor = MaterialTheme.colorScheme.surfaceVariant
-    Column(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .background(
-                    if (isOverlay) {
-                        Brush.verticalGradient(
-                            0.35f to Color.Transparent,
-                            1f to Color.Black.copy(alpha = 0.55f),
-                        )
-                    } else {
-                        SolidColor(plateColor)
-                    },
-                ).padding(
-                    start = Spacing.sm,
-                    end = if (reserveActionInset) Spacing.xxxl + Spacing.xs else Spacing.sm,
-                    top = Spacing.sm,
-                    bottom = Spacing.sm,
-                ),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            if (completed) {
-                CoverCheckBadge()
-                Spacer(Modifier.width(Spacing.xs))
-            }
-            val titleColor =
-                if (isOverlay) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
-            Text(
-                text = title,
-                style =
-                    MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = HankenGrotesk,
-                        fontWeight = FontWeight.SemiBold,
-                        color = titleColor,
+    // Outer Column carries the caller's modifier and, in overlay mode, stacks the ramp directly
+    // above the title block — a sibling, not a background on it, so the ramp's boundary can never
+    // slide into the text no matter how tall the title block below it grows (see CoverScrimRamp).
+    Column(modifier.fillMaxWidth()) {
+        if (isOverlay) CoverScrimRamp(Modifier.fillMaxWidth())
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .background(if (isOverlay) coverTitleScrimBrush() else SolidColor(plateColor))
+                    .padding(
+                        start = Spacing.sm,
+                        end = if (reserveActionInset) Spacing.xxxl + Spacing.xs else Spacing.sm,
+                        top = Spacing.sm,
+                        bottom = Spacing.sm,
                     ),
-                maxLines = 2,
-                minLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-        }
-        if (isOverlay && progressFraction > 0f) {
-            CoverProgress(
-                fraction = progressFraction,
-                color = progressColor ?: MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(top = Spacing.xs),
-            )
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (completed) {
+                    CoverCheckBadge()
+                    Spacer(Modifier.width(Spacing.xs))
+                }
+                val titleColor =
+                    if (isOverlay) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+                Text(
+                    text = title,
+                    style =
+                        MaterialTheme.typography.labelMedium.copy(
+                            fontFamily = HankenGrotesk,
+                            fontWeight = FontWeight.SemiBold,
+                            color = titleColor,
+                        ),
+                    maxLines = 2,
+                    minLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f).testTag(CoverTitleTestTag),
+                )
+            }
+            if (isOverlay && progressFraction > 0f) {
+                CoverProgress(
+                    fraction = progressFraction,
+                    color = progressColor ?: MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(top = Spacing.xs),
+                )
+            }
         }
     }
 }
