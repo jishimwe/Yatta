@@ -235,8 +235,10 @@ class LibraryScanWorker
                 // volume-vs-chapter buckets, ComicNameFormatter's digit padding). Only backfilled
                 // when absent — a kind already stored may have come from richer evidence than the
                 // filename. `year`/`edition` share the same migration gap and are healed the same
-                // way below; `MediumDetector` no longer routes on `year` being null (it only ever
-                // reads `numberKind`), so backfilling it here cannot reclassify a comic's medium.
+                // way below; `MediumDetector`'s Volume rule no longer guards on `year` being null,
+                // so backfilling it here cannot reclassify a volume-numbered release out of Manga.
+                // (`year` still decides the Issue rule — but that one only ever adds Comic, which
+                // is unreachable while the value is null, so healing it can only improve matters.)
                 val healedParsedName = comicNameParser.parse(displayName)
                 val healedNumberKind = existing.numberKind?.name ?: healedParsedName.numberKind.name
                 // Re-derive from magic bytes (not `existing.format`) so a row mislabelled before this
