@@ -2,6 +2,7 @@ package com.jpishimwe.yatta.roborazzi
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalInspectionMode
 import coil3.ColorImage
 import coil3.annotation.ExperimentalCoilApi
@@ -15,19 +16,39 @@ import com.github.takahirom.roborazzi.captureRoboImage
 
 /**
  * A flat, obviously-synthetic brand-orange fill standing in for every cover/thumbnail
- * `AsyncImage` during Roborazzi capture (test-layer-plan.md Task 2 / Layer 5d). Without this,
- * Coil's default preview-mode behaviour runs the real singleton [coil3.ImageLoader] — which is
- * both nondeterministic across machines (network, disk cache) and, when it inevitably fails to
- * resolve a local `content://` cover URI under Robolectric, falls back to a drawable that reads
- * as "real" rather than "synthetic". The color is the same accent orange as `YattaAccent` in
- * `ui/theme/Color.kt` (kept private there, so re-stated as a literal here) — recognizably
- * on-brand rather than an arbitrary test color.
+ * `AsyncImage` during Roborazzi capture (test-layer-plan.md Task 2 / Layer 5d) — the default color
+ * every hand-written golden and the generated preview sweep renders against. The color is the same
+ * accent orange as `YattaAccent` in `ui/theme/Color.kt` (kept private there, so re-stated as a
+ * literal here) — recognizably on-brand rather than an arbitrary test color.
+ *
+ * `internal`, not `private`: polish-20's [CoverCardGoldenTest] and [CoverCardOverlayContrastTest]
+ * both need to stand a [CoverCard] in front of a *different* fill ([YattaPreviewLightCoverColor] /
+ * pure white) than this default, so the color has to be a value other test classes can name.
  */
-private const val YATTA_PREVIEW_COVER_COLOR = 0xFFFF6B35.toInt()
+internal val YattaPreviewCoverColor = 0xFFFF6B35.toInt()
 
+/**
+ * A near-white paper fill — what a scanned manga cover's background actually looks like, and the
+ * case finding F2 (polish-20) went invisible against. The brand orange above already carries
+ * enough contrast of its own to hide a scrim bug, so it can't stand in for "light artwork."
+ */
+internal val YattaPreviewLightCoverColor = 0xFFFAF8F5.toInt()
+
+/**
+ * Builds a Coil preview handler that resolves every `AsyncImage` to a flat [color] fill, standing
+ * in for the real singleton [coil3.ImageLoader] during Roborazzi capture. Without this, Coil's
+ * default preview-mode behaviour runs the real loader — which is both nondeterministic across
+ * machines (network, disk cache) and, when it inevitably fails to resolve a local `content://`
+ * cover URI under Robolectric, falls back to a drawable that reads as "real" rather than
+ * "synthetic".
+ *
+ * A function rather than a fixed `val` (polish-20 Task 3) so the same mechanism can seed either the
+ * default brand-orange stub ([YattaPreviewCoverColor]) or a specific artwork color a test needs to
+ * stand a component in front of, e.g. [YattaPreviewLightCoverColor].
+ */
 @OptIn(ExperimentalCoilApi::class)
-val YattaPreviewAsyncImageHandler: AsyncImagePreviewHandler =
-    AsyncImagePreviewHandler { _ -> ColorImage(color = YATTA_PREVIEW_COVER_COLOR) }
+fun yattaPreviewAsyncImageHandler(color: Int): AsyncImagePreviewHandler =
+    AsyncImagePreviewHandler { _ -> ColorImage(color = color) }
 
 /**
  * The Coil-determinism piece shared by the generated preview sweep ([YattaComposePreviewTester],
@@ -42,19 +63,30 @@ val YattaPreviewAsyncImageHandler: AsyncImagePreviewHandler =
  * confirmed empirically by temporarily giving a preview fixture a real `coverThumbPath` and
  * observing the golden was byte-identical with and without the handler installed until this was
  * added.
+ *
+ * [coverColor] defaults to [YattaPreviewCoverColor] so the eight existing call sites — trailing
+ * lambda, no color argument — keep compiling and rendering unchanged (polish-20 Task 3).
  */
 @OptIn(ExperimentalCoilApi::class)
 @Composable
-fun YattaDeterministicPreviewContent(content: @Composable () -> Unit) {
+fun YattaDeterministicPreviewContent(
+    coverColor: Int = YattaPreviewCoverColor,
+    content: @Composable () -> Unit,
+) {
+    // remember(coverColor), not inline in the CompositionLocalProvider call below, so the handler
+    // isn't reallocated on every recomposition.
+    val handler = remember(coverColor) { yattaPreviewAsyncImageHandler(coverColor) }
     CompositionLocalProvider(
         LocalInspectionMode provides true,
-        LocalAsyncImagePreviewHandler provides YattaPreviewAsyncImageHandler,
+        LocalAsyncImagePreviewHandler provides handler,
         content = content,
     )
 }
 
 /**
- * Wires [YattaPreviewAsyncImageHandler] into every generated `@Preview` Robolectric test.
+ * Wires [yattaPreviewAsyncImageHandler] into every generated `@Preview` Robolectric test, seeded
+ * with [YattaPreviewCoverColor] — the generated sweep never asks for a different color, so none of
+ * its 41 goldens move (polish-20 Task 3).
  *
  * This is Roborazzi's designed extension point for exactly this problem: a custom
  * [ComposePreviewTester], installed via `roborazzi.generateComposePreviewRobolectricTests

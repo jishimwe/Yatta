@@ -16,12 +16,18 @@ import com.jpishimwe.yatta.ui.theme.YattaTheme
  *
  * Also threads through [YattaDeterministicPreviewContent] — the same Coil-determinism piece the
  * generated preview sweep uses ([YattaComposePreviewTester]) — so cover/thumbnail `AsyncImage`
- * calls resolve to the same synthetic brand-orange fill in hand-written goldens as they do in
- * preview-sweep goldens, instead of hitting the real [coil3.ImageLoader].
+ * calls resolve to a synthetic fill in hand-written goldens as they do in preview-sweep goldens,
+ * instead of hitting the real [coil3.ImageLoader]. [coverColor] defaults to
+ * [YattaPreviewCoverColor]'s brand orange but a caller can pass [YattaPreviewLightCoverColor] (or
+ * any other fill) to stand a component in front of different artwork — polish-20's
+ * [CoverCardGoldenTest] and [CoverCardOverlayContrastTest] both do.
  */
-fun ComposeContentTestRule.setYattaGoldenContent(content: @Composable () -> Unit) {
+fun ComposeContentTestRule.setYattaGoldenContent(
+    coverColor: Int = YattaPreviewCoverColor,
+    content: @Composable () -> Unit,
+) {
     setContent {
-        YattaDeterministicPreviewContent {
+        YattaDeterministicPreviewContent(coverColor = coverColor) {
             YattaTheme {
                 GlassModalHost {
                     content()
