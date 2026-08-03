@@ -242,7 +242,12 @@ fun CoverBottomStrip(
                             color = titleColor,
                         ),
                     maxLines = 2,
-                    minLines = 2,
+                    // Caption mode's minLines = 2 equalises card heights across a grid, which
+                    // earns its keep there. Overlay's strip floats inside the art Box and
+                    // contributes nothing to card height, so reserving a second line only makes a
+                    // short title carry more scrim than it needs — and this plan's denser scrim
+                    // makes that cost higher than before. A one-line title just hugs its own art.
+                    minLines = if (isOverlay) 1 else 2,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f).testTag(CoverTitleTestTag),
                 )
