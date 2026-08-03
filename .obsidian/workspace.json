@@ -41,12 +41,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "docs/features/window-adaptivity/window-adaptivity-plan.md",
+                "file": "docs/features/test-layer/test-layer-plan.md",
                 "mode": "preview",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "window-adaptivity-plan"
+              "title": "test-layer-plan"
             }
           },
           {
@@ -254,24 +254,35 @@
       "bases:Create new base": false
     }
   },
-  "active": "8b859b2ba62b579c",
+  "active": "0813bc98c0ae9ffe",
   "lastOpenFiles": [
-    "app/build/intermediates/apks_from_bundle/debug/makeApkFromBundleForDebug/bundle.apks",
-    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/ui/reader/PageAction$ComicInfo.dex",
-    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/data/local/LibraryDao_Impl$Companion.dex",
-    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/reader/source/ZipComicSource$close$2.dex",
-    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/ui/reader/NeighbourComic.dex",
-    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/data/scan/ComicNameParser$Companion$WhenMappings.dex",
-    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/data/LibraryRepository$getAllContinueReading$$inlined$map$1$2$1.dex",
-    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/YattaApplication_HiltComponents$ViewC.dex",
-    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/ui/library/SeriesDetailGridKt$SeriesDetailGrid_yndP2WQ$lambda$30$lambda$29$$inlined$items$default$3.dex",
-    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/data/LibraryRepository$getSeriesForLibrary$$inlined$map$1.dex",
-    "app/build/intermediates/project_dex_archive/debug/dexBuilderDebug/out/com/jpishimwe/yatta/reader/source/TarComicSource$close$2.dex",
+    "docs/features/test-layer/test-layer-design.md.tmp.5460.104f3767d617",
+    "app/build/reports/androidTests/managedDevice/debug/allDevices/com.jpishimwe.yatta.reader.source.FolderComicSourceAndroidTest.html",
+    "app/build/reports/androidTests/managedDevice/debug/allDevices/com.jpishimwe.yatta.reader.source.AndroidPdfDocumentRendererTest.html",
+    "app/build/reports/androidTests/managedDevice/debug/allDevices/com.jpishimwe.yatta.reader.source.html",
+    "app/build/reports/androidTests/managedDevice/debug/allDevices/com.jpishimwe.yatta.reader.decode.SpreadCompositorAndroidTest.html",
+    "app/build/reports/androidTests/managedDevice/debug/allDevices/com.jpishimwe.yatta.reader.decode.PageThumbnailStoreAndroidTest.html",
+    "app/build/reports/androidTests/managedDevice/debug/allDevices/com.jpishimwe.yatta.reader.decode.ExifOrientationReaderAndroidTest.html",
+    "app/build/reports/androidTests/managedDevice/debug/allDevices/com.jpishimwe.yatta.reader.decode.BitmapDownscalerAndroidTest.html",
+    "app/build/reports/androidTests/managedDevice/debug/allDevices/com.jpishimwe.yatta.data.metadata.write.html",
+    "app/build/reports/androidTests/managedDevice/debug/allDevices/com.jpishimwe.yatta.data.local.MigrationTest.html",
+    "app/build/reports/androidTests/managedDevice/debug/allDevices/com.jpishimwe.yatta.data.local.DaoTest.html",
+    "app/src/test/screenshots/com.jpishimwe.yatta.roborazzi.SeriesDetailScreenGoldenTest.matchMode_tabletLandscape.png",
+    "app/src/test/screenshots/com.jpishimwe.yatta.roborazzi.ReaderScreenGoldenTest.error_tabletLandscape.png",
+    "app/src/test/screenshots/com.jpishimwe.yatta.roborazzi.MetadataMatchSheetGoldenTest.results_tabletLandscape.png",
+    "app/src/test/screenshots/com.jpishimwe.yatta.roborazzi.MetadataMatchSheetGoldenTest.results_phone.png",
+    "app/src/test/screenshots/com.jpishimwe.yatta.roborazzi.GlassModalHostGoldenTest.twoSheetsStacked_tabletLandscape.png",
+    "app/src/test/screenshots/com.jpishimwe.yatta.roborazzi.GlassModalHostGoldenTest.twoSheetsStacked_phone.png",
+    "app/src/test/screenshots/com.jpishimwe.yatta.roborazzi.ComicSheetGoldenTest.error_tabletLandscape.png",
+    "app/build/intermediates/roborazzi/com.jpishimwe.yatta.roborazzi.SeriesDetailScreenGoldenTest.matchMode_tabletLandscape.png",
+    "app/build/intermediates/roborazzi/com.jpishimwe.yatta.roborazzi.GlassModalHostGoldenTest.twoSheetsStacked_tabletLandscape.png",
+    "app/build/intermediates/roborazzi/com.jpishimwe.yatta.roborazzi.GlassModalHostGoldenTest.twoSheetsStacked_phone.png",
+    "docs/features/test-layer/test-layer-design.md",
+    "docs/features/window-adaptivity/window-adaptivity-plan.md",
     "docs/features/hero-marquee/hero-marquee-plan.md",
     "docs/features/crash-visibility/crash-visibility-plan.md",
     "docs/comic-reader-android-plan.md",
     "docs/architecture.md",
-    "docs/features/window-adaptivity/window-adaptivity-plan.md",
     "docs/features/metadata-matching-v2/metadata-matching-v2-plan.md",
     "docs/features/comic-name-parser/comic-name-parser-design.md",
     "docs/features/comic-name-parser/comic-name-parser-plan.md",
@@ -282,16 +293,6 @@
     "docs/style-guide.md",
     "docs/project-state-2026-07-18.md",
     "docs/features/polish-18-modal-content/polish-18-modal-content-design.md",
-    "app/build/intermediates/packaged_res/debug/packageDebugResources/mipmap-xxxhdpi-v4/ic_launcher_round.webp",
-    "app/build/intermediates/packaged_res/debug/packageDebugResources/mipmap-xxxhdpi-v4/ic_launcher_foreground.webp",
-    "app/build/intermediates/packaged_res/debug/packageDebugResources/mipmap-xxxhdpi-v4/ic_launcher.webp",
-    "app/build/intermediates/packaged_res/debug/packageDebugResources/mipmap-xxhdpi-v4/ic_launcher_round.webp",
-    "app/build/intermediates/packaged_res/debug/packageDebugResources/mipmap-xxhdpi-v4/ic_launcher_foreground.webp",
-    "app/build/intermediates/packaged_res/debug/packageDebugResources/mipmap-xxhdpi-v4/ic_launcher.webp",
-    "app/build/intermediates/packaged_res/debug/packageDebugResources/mipmap-xhdpi-v4/ic_launcher_round.webp",
-    "app/build/intermediates/packaged_res/debug/packageDebugResources/mipmap-xhdpi-v4/ic_launcher_foreground.webp",
-    "app/build/intermediates/packaged_res/debug/packageDebugResources/mipmap-xhdpi-v4/ic_launcher.webp",
-    "app/build/intermediates/packaged_res/debug/packageDebugResources/mipmap-mdpi-v4/ic_launcher_round.webp",
     "docs/features/match-review-diff/match-review-diff-design.md",
     "docs/features/match-review-diff/match-review-diff-plan.md",
     "docs/features/polish-18-modal-content/polish-18-modal-content-plan.md",
@@ -300,7 +301,6 @@
     "docs/features/unified-modals/unified-modals-design.md",
     "docs/features/motion-grounding/motion-grounding-plan.md",
     "docs/features/ci-release/ci-release-design.md",
-    "docs/features/ci-release/ci-release-plan.md",
-    "docs/features/motion-grounding/motion-grounding-design.md"
+    "docs/features/ci-release/ci-release-plan.md"
   ]
 }

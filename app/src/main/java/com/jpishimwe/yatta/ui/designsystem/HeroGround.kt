@@ -40,7 +40,7 @@ import com.jpishimwe.yatta.ui.theme.YattaTheme
  * solid for the hero's own height and fades across this overhang, so the grid's first row — which
  * starts exactly at the hero's base — emerges *out of* the artwork instead of arriving on a line.
  */
-val HeroGroundOverhang = 74.dp
+val HeroGroundOverhang = 48.dp
 
 /** How many stops the base dissolve is sampled at — enough that the curve reads as a curve. */
 private const val DISSOLVE_STOPS = 16

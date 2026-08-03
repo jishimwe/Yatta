@@ -192,7 +192,13 @@
       "Bash(awk '{s+=$1} END {print s\" failures\"}')",
       "Bash(mkdir -p \"C:\\\\Users\\\\ishim\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\C--Users-ishim-AndroidStudioProjects-Yatta\\\\70be5c50-9642-4065-b25a-6cebbcf50ba8\\\\scratchpad\\\\device\")",
       "PowerShell(adb devices *)",
-      "PowerShell(& \"C:\\\\Users\\\\ishim\\\\AndroidStudioProjects\\\\Yatta\\\\gradlew.bat\" -p \"C:\\\\Users\\\\ishim\\\\AndroidStudioProjects\\\\Yatta\" ktlintFormat assembleDebug 2>&1 | Select-String -Pattern \"^e: |error:|BUILD|FAILED\" | ForEach-Object { $_.Line } ; exit $LASTEXITCODE)"
+      "PowerShell(& \"C:\\\\Users\\\\ishim\\\\AndroidStudioProjects\\\\Yatta\\\\gradlew.bat\" -p \"C:\\\\Users\\\\ishim\\\\AndroidStudioProjects\\\\Yatta\" ktlintFormat assembleDebug 2>&1 | Select-String -Pattern \"^e: |error:|BUILD|FAILED\" | ForEach-Object { $_.Line } ; exit $LASTEXITCODE)",
+      "Bash(echo \"EXIT:$?\")",
+      "Bash(echo \"GRADLE_EXIT:$?\")",
+      "Read(//c/Users/ishim/.claude/**)",
+      "PowerShell(& \"C:\\\\Users\\\\ishim\\\\AppData\\\\Local\\\\Android\\\\Sdk\\\\platform-tools\\\\adb.exe\" devices -l)",
+      "Bash(gh pr *)",
+      "Bash(gh issue *)"
     ]
   }
 }
