@@ -185,18 +185,24 @@ fun CoverActionButton(
 internal val CoverTitleTestTag = "cover_title"
 
 /**
- * Title + read-check as one composed unit (the "bottom strip" of [CoverCard]'s slot contract). In
- * [isOverlay] mode the title sits on a two-piece scrim (polish-20) rather than one gradient behind
- * itself: a fixed-height [CoverScrimRamp] fades transparent → [CoverScrimTopAlpha] just above this
- * strip, then the strip's own background ([coverTitleScrimBrush]) runs [CoverScrimTopAlpha] →
- * [CoverScrimBottomAlpha] — so every pixel a glyph can land on is already at or past the alpha that
- * clears WCAG AA against light artwork, and includes the progress bar inline (there's no separate
- * cover/plate split to seam); in caption mode it's a solid plate fused to the cover's bottom edge
- * (same shape, same width, zero gap) so the title reads as physically part of its own cover rather
- * than floating between it and the next row — progress instead renders in [CoverProgressSeam],
- * between the art and this plate. The title always reserves 2 lines' height (via `minLines`) so
- * every card in a grid is the same height regardless of title length. Reserves end-padding for
- * [reserveActionInset] so a long title never runs under the BottomEnd action button.
+ * Title + read-check as one composed unit (the "bottom strip" of [CoverCard]'s slot contract).
+ *
+ * In [isOverlay] mode the title sits on a **two-piece** scrim (polish-20) rather than one gradient
+ * behind itself: a fixed-height [CoverScrimRamp] fades transparent → [CoverScrimTopAlpha] just
+ * above this strip, then the strip's own background ([coverTitleScrimBrush]) runs
+ * [CoverScrimTopAlpha] → [CoverScrimBottomAlpha]. Every pixel a glyph can land on is therefore
+ * already at or past the alpha that clears WCAG AA against light artwork. Progress renders inline
+ * here, since an overlay has no separate cover/plate split to seam.
+ *
+ * In caption mode it's a solid plate fused to the cover's bottom edge (same shape, same width,
+ * zero gap) so the title reads as physically part of its own cover rather than floating between it
+ * and the next row — progress instead renders in [CoverProgressSeam], between the art and this
+ * plate.
+ *
+ * The title reserves 2 lines' height (via `minLines`) in caption mode only, so every card in a grid
+ * is the same height regardless of title length; an overlay strip floats inside the art and
+ * contributes nothing to card height, so there it hugs its own title instead. Reserves end-padding
+ * for [reserveActionInset] so a long title never runs under the BottomEnd action button.
  */
 @Composable
 fun CoverBottomStrip(

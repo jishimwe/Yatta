@@ -31,11 +31,13 @@ import kotlin.math.roundToInt
  * covers with white gutters/backgrounds hit routinely — then asserts the WCAG contrast math
  * directly against every pixel the title could be drawn on.
  *
- * `title = ""` is deliberate: [CoverBottomStrip]'s `minLines` still reserves the two-line title
- * box, so the scrim geometry sampled here is identical to a real title, but there are no white
- * glyphs in the sample to skew it — every pixel inside [CoverTitleTestTag]'s bounds is then
- * scrim-over-white and can be asserted directly, rather than averaging glyph and gap pixels
- * together and hiding a local failure.
+ * `title = ""` is deliberate: [CoverBottomStrip]'s `minLines` still reserves the title's line box
+ * (one line, in overlay mode), so the scrim geometry sampled here is identical to a real
+ * single-line title, but there are no white glyphs in the sample to skew it — every pixel inside
+ * [CoverTitleTestTag]'s bounds is then scrim-over-white and can be asserted directly, rather than
+ * averaging glyph and gap pixels together and hiding a local failure. A two-line title is sampled
+ * no less strictly: the strip's gradient only deepens downward, so the first line is always its
+ * lightest point.
  *
  * Captures via Roborazzi's own [captureRoboImage] rather than `androidx.compose.ui.test
  * .captureToImage()` (the plan's original recipe): the latter's `forceRedraw` waits on a
