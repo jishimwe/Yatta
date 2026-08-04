@@ -2,6 +2,7 @@ package com.jpishimwe.yatta.ui.reader
 
 import androidx.annotation.StringRes
 import com.jpishimwe.yatta.model.FitMode
+import com.jpishimwe.yatta.model.PageFilterSpec
 import com.jpishimwe.yatta.model.ReadingDirection
 import com.jpishimwe.yatta.model.ReadingMode
 import com.jpishimwe.yatta.reader.ComicInput
@@ -69,6 +70,10 @@ sealed interface ReaderUiState {
         /** Publication year, from [com.jpishimwe.yatta.reader.ComicSource.metadata] — feeds
          * `PageActionsSheet`'s identity header without a `LibraryRepository` metadata query. */
         val year: Int? = null,
+        /** Colour/denoise/sharpen page filter, loaded per-comic → global on [ReaderEvent.Open] and
+         * updated live by [ReaderEvent.SetFilter]/[ReaderEvent.ResetFilter]. Defaults to
+         * [PageFilterSpec.None] (a no-op) so a comic with no saved filter reads unfiltered. */
+        val filterSpec: PageFilterSpec = PageFilterSpec.None,
     ) : ReaderUiState
 
     data class Error(
@@ -116,4 +121,14 @@ sealed interface ReaderEvent {
     data class SetCoverFromPage(
         val pageIndex: Int,
     ) : ReaderEvent
+
+    /** From the filter sheet's sliders/toggles — updates [ReaderUiState.Loaded.filterSpec]
+     * immediately; persistence to [com.jpishimwe.yatta.data.FilterSettingsStore] is debounced
+     * (sliders emit continuously). */
+    data class SetFilter(
+        val spec: PageFilterSpec,
+    ) : ReaderEvent
+
+    /** The filter sheet's reset button — equivalent to `SetFilter(PageFilterSpec.None)`. */
+    data object ResetFilter : ReaderEvent
 }

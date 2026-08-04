@@ -86,6 +86,7 @@ internal fun SinglePager(
                     fitMode = state.fitMode,
                     loadPage = loadPage,
                     onToggleChrome = { onEvent(ReaderEvent.ToggleChrome) },
+                    filterSpec = state.filterSpec,
                 )
             }
         }
@@ -191,6 +192,7 @@ internal fun SpreadPager(
                     fitMode = state.fitMode,
                     loadSpread = loadSpread,
                     onToggleChrome = { onEvent(ReaderEvent.ToggleChrome) },
+                    filterSpec = state.filterSpec,
                 )
             }
         }
@@ -292,6 +294,7 @@ internal fun WebtoonReader(
                         loadPage = loadPage,
                         onToggleChrome = { onEvent(ReaderEvent.ToggleChrome) },
                         defaultHeight = screenHeight,
+                        filterSpec = state.filterSpec,
                     )
                 }
             }
@@ -394,6 +397,7 @@ internal fun ContinuousHorizontalReader(
                         loadPage = loadPage,
                         onToggleChrome = { onEvent(ReaderEvent.ToggleChrome) },
                         modifier = Modifier.width(screenWidth).fillMaxHeight(),
+                        filterSpec = state.filterSpec,
                     )
                 }
             }

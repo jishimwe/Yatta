@@ -38,6 +38,7 @@ import com.jpishimwe.yatta.ui.designsystem.FloatingGlassCircle
 import com.jpishimwe.yatta.ui.designsystem.FloatingGlassPill
 import com.jpishimwe.yatta.ui.designsystem.GlassModalHost
 import com.jpishimwe.yatta.ui.designsystem.LocalReducedMotion
+import com.jpishimwe.yatta.ui.designsystem.ModalAnchor
 import com.jpishimwe.yatta.ui.designsystem.Motion
 import com.jpishimwe.yatta.ui.designsystem.YattaIcons
 import com.jpishimwe.yatta.ui.designsystem.modalAnchor
@@ -52,6 +53,10 @@ fun ReaderTopBar(
     onBack: () -> Unit,
     onEvent: (ReaderEvent) -> Unit,
     modifier: Modifier = Modifier,
+    /** Opens the filter task panel, anchored to the overflow button — mirrors how
+     * `PageActionsSheet` reaches [LoadedReader] via [ReaderGestureState], but filters have no
+     * touch-point entry point, so a direct callback is simpler than a shared gesture-state channel. */
+    onOpenFilters: (ModalAnchor?) -> Unit = {},
 ) {
     val reducedMotion = LocalReducedMotion.current
     val enterTransition =
@@ -73,7 +78,13 @@ fun ReaderTopBar(
         exit = exitTransition,
         modifier = modifier.fillMaxWidth(),
     ) {
-        TopBarContent(state = state, hazeState = hazeState, onBack = onBack, onEvent = onEvent)
+        TopBarContent(
+            state = state,
+            hazeState = hazeState,
+            onBack = onBack,
+            onEvent = onEvent,
+            onOpenFilters = onOpenFilters,
+        )
     }
 }
 
@@ -89,6 +100,7 @@ private fun TopBarContent(
     hazeState: HazeState,
     onBack: () -> Unit,
     onEvent: (ReaderEvent) -> Unit,
+    onOpenFilters: (ModalAnchor?) -> Unit,
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
     val gestureState = LocalReaderGestureState.current
@@ -219,6 +231,15 @@ private fun TopBarContent(
                         )
                         HorizontalDivider()
                     }
+
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.reader_filters_open)) },
+                        onClick = {
+                            onOpenFilters(modalController.anchorFor(overflowAnchorKey))
+                            menuExpanded = false
+                        },
+                    )
+                    HorizontalDivider()
 
                     DropdownMenuItem(
                         text = {

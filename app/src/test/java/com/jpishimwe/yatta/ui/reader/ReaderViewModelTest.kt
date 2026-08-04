@@ -7,6 +7,7 @@ import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.data.AppSettingsStore
 import com.jpishimwe.yatta.data.ComicSettings
 import com.jpishimwe.yatta.data.ComicSettingsStore
+import com.jpishimwe.yatta.data.FilterSettingsStore
 import com.jpishimwe.yatta.data.LibraryRepository
 import com.jpishimwe.yatta.data.scan.CoverThumbnailExtractor
 import com.jpishimwe.yatta.model.AppSettings
@@ -14,6 +15,7 @@ import com.jpishimwe.yatta.model.Comic
 import com.jpishimwe.yatta.model.ComicMetadata
 import com.jpishimwe.yatta.model.ComicWithProgress
 import com.jpishimwe.yatta.model.FitMode
+import com.jpishimwe.yatta.model.PageFilterSpec
 import com.jpishimwe.yatta.model.PageImage
 import com.jpishimwe.yatta.model.ReadingDirection
 import com.jpishimwe.yatta.model.ReadingMode
@@ -63,6 +65,7 @@ class ReaderViewModelTest {
     private val factory = mockk<ComicSourceFactory>()
     private val settingsStore = mockk<ComicSettingsStore>(relaxed = true)
     private val appSettingsStore = mockk<AppSettingsStore>(relaxed = true)
+    private val filterSettingsStore = mockk<FilterSettingsStore>(relaxed = true)
     private val libraryRepository = mockk<LibraryRepository>(relaxed = true)
     private val coverExtractor = mockk<CoverThumbnailExtractor>(relaxed = true)
     private val paletteCache = mockk<CoverPaletteCache>(relaxed = true)
@@ -92,6 +95,8 @@ class ReaderViewModelTest {
             )
         // Default: no saved settings (first open)
         coEvery { settingsStore.load(any()) } returns null
+        // Default: no saved filter (first open) — unfiltered reading, matching PageFilterSpec.None
+        coEvery { filterSettingsStore.load(any()) } returns PageFilterSpec.None
         // Default: app-wide reading direction default (LTR, matching AppSettings' own default)
         every { appSettingsStore.settings } returns flowOf(AppSettings())
         // Default: comic not in DB → no neighbours (defensive path)
@@ -113,6 +118,7 @@ class ReaderViewModelTest {
             spreadCompositor,
             settingsStore,
             appSettingsStore,
+            filterSettingsStore,
             libraryRepository,
             coverExtractor,
             paletteCache,
@@ -1100,5 +1106,142 @@ class ReaderViewModelTest {
                 ),
                 vm.spreadLayout.value,
             )
+        }
+
+    // -------------------------------------------------------------------------
+    // Page filters (5b): SetFilter/ResetFilter + debounced persistence
+    // -------------------------------------------------------------------------
+
+    @Test
+    fun `open loads the saved filter spec`() =
+        runTest(dispatcher) {
+            val saved = PageFilterSpec(grayscale = true)
+            coEvery { filterSettingsStore.load(any()) } returns saved
+            coEvery { factory.open(input) } returns fakeSource(pages = 5)
+            val vm = viewModel()
+
+            vm.onEvent(ReaderEvent.Open(input))
+
+            val loaded = assertInstanceOf(ReaderUiState.Loaded::class.java, vm.uiState.value)
+            assertEquals(saved, loaded.filterSpec)
+        }
+
+    @Test
+    fun `open defaults to the identity filter spec when nothing is saved`() =
+        runTest(dispatcher) {
+            coEvery { factory.open(input) } returns fakeSource(pages = 5)
+            val vm = viewModel()
+
+            vm.onEvent(ReaderEvent.Open(input))
+
+            val loaded = assertInstanceOf(ReaderUiState.Loaded::class.java, vm.uiState.value)
+            assertEquals(PageFilterSpec.None, loaded.filterSpec)
+        }
+
+    @Test
+    fun `SetFilter updates state immediately`() =
+        runTest(dispatcher) {
+            coEvery { factory.open(input) } returns fakeSource(pages = 5)
+            val vm = viewModel()
+            vm.onEvent(ReaderEvent.Open(input))
+
+            vm.uiState.test {
+                val initial = assertInstanceOf(ReaderUiState.Loaded::class.java, awaitItem())
+                assertEquals(PageFilterSpec.None, initial.filterSpec)
+
+                val spec = PageFilterSpec(sepia = true)
+                vm.onEvent(ReaderEvent.SetFilter(spec))
+                val after = assertInstanceOf(ReaderUiState.Loaded::class.java, awaitItem())
+                assertEquals(spec, after.filterSpec)
+            }
+        }
+
+    @Test
+    fun `SetFilter is ignored when not Loaded`() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            vm.uiState.test {
+                assertEquals(ReaderUiState.Loading(), awaitItem())
+                vm.onEvent(ReaderEvent.SetFilter(PageFilterSpec(sepia = true)))
+                expectNoEvents()
+            }
+        }
+
+    @Test
+    fun `ResetFilter returns state to the identity spec`() =
+        runTest(dispatcher) {
+            coEvery { factory.open(input) } returns fakeSource(pages = 5)
+            val vm = viewModel()
+            vm.onEvent(ReaderEvent.Open(input))
+            vm.onEvent(ReaderEvent.SetFilter(PageFilterSpec(grayscale = true)))
+
+            vm.onEvent(ReaderEvent.ResetFilter)
+
+            val loaded = assertInstanceOf(ReaderUiState.Loaded::class.java, vm.uiState.value)
+            assertEquals(PageFilterSpec.None, loaded.filterSpec)
+        }
+
+    @Test
+    fun `filter persistence is debounced, not written per frame`() =
+        runTest(dispatcher) {
+            coEvery { factory.open(input) } returns fakeSource(pages = 5)
+            val vm = viewModel()
+            vm.onEvent(ReaderEvent.Open(input))
+            // Computed once, outside coVerify: calling comicIdFor(input.uri) — which touches the
+            // mocked Uri — from inside a coVerify block confuses MockK's call recording.
+            val comicId = comicIdFor(input.uri)
+
+            vm.onEvent(ReaderEvent.SetFilter(PageFilterSpec(brightness = 0.1f)))
+            vm.onEvent(ReaderEvent.SetFilter(PageFilterSpec(brightness = 0.2f)))
+            vm.onEvent(ReaderEvent.SetFilter(PageFilterSpec(brightness = 0.3f)))
+
+            // Sliders emit continuously; none of these should have hit the store yet.
+            coVerify(exactly = 0) { filterSettingsStore.save(any(), any()) }
+
+            dispatcher.scheduler.advanceTimeBy(500)
+            dispatcher.scheduler.runCurrent()
+
+            // Only the value still standing after 400ms of silence is written, exactly once.
+            coVerify(exactly = 1) {
+                filterSettingsStore.save(comicId, match { it.brightness == 0.3f })
+            }
+        }
+
+    @Test
+    fun `resetting the filter debounces and persists the identity spec`() =
+        runTest(dispatcher) {
+            coEvery { factory.open(input) } returns fakeSource(pages = 5)
+            val vm = viewModel()
+            vm.onEvent(ReaderEvent.Open(input))
+            val comicId = comicIdFor(input.uri)
+
+            vm.onEvent(ReaderEvent.ResetFilter)
+            dispatcher.scheduler.advanceTimeBy(500)
+            dispatcher.scheduler.runCurrent()
+
+            coVerify { filterSettingsStore.save(comicId, PageFilterSpec.None) }
+        }
+
+    @Test
+    fun `a filter edit still debouncing for the old comic is dropped on switching comics`() =
+        runTest(dispatcher) {
+            // Regression test for the same "late write lands on the wrong comic" shape the
+            // direction-resolution race guards against elsewhere in this VM (see the
+            // loadMetadataSummary tests above) — here for the debounced filter save instead of a
+            // late metadata callback.
+            coEvery { factory.open(any()) } returnsMany
+                listOf(fakeSource(pages = 5), fakeSource(pages = 8))
+            val vm = viewModel()
+            vm.onEvent(ReaderEvent.Open(input))
+            val firstComicId = comicIdFor(input.uri)
+            vm.onEvent(ReaderEvent.SetFilter(PageFilterSpec(sharpen = true)))
+
+            // Switch comics before the first edit's debounce window elapses.
+            val secondUri = mockk<Uri>(relaxed = true)
+            vm.onEvent(ReaderEvent.Open(ComicInput.Archive(secondUri)))
+            dispatcher.scheduler.advanceTimeBy(500)
+            dispatcher.scheduler.runCurrent()
+
+            coVerify(exactly = 0) { filterSettingsStore.save(firstComicId, any()) }
         }
 }

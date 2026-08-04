@@ -7,12 +7,14 @@ import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.data.AppSettingsStore
 import com.jpishimwe.yatta.data.ComicSettings
 import com.jpishimwe.yatta.data.ComicSettingsStore
+import com.jpishimwe.yatta.data.FilterSettingsStore
 import com.jpishimwe.yatta.data.LibraryRepository
 import com.jpishimwe.yatta.data.scan.CoverThumbnailExtractor
 import com.jpishimwe.yatta.di.IoDispatcher
 import com.jpishimwe.yatta.model.Comic
 import com.jpishimwe.yatta.model.ComicDisplayName
 import com.jpishimwe.yatta.model.FitMode
+import com.jpishimwe.yatta.model.PageFilterSpec
 import com.jpishimwe.yatta.model.ReadingDirection
 import com.jpishimwe.yatta.model.ReadingMode
 import com.jpishimwe.yatta.reader.ComicInput
@@ -35,6 +37,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -61,6 +64,7 @@ class ReaderViewModel
         private val spreadCompositor: SpreadCompositor,
         private val settingsStore: ComicSettingsStore,
         private val appSettingsStore: AppSettingsStore,
+        private val filterSettingsStore: FilterSettingsStore,
         private val libraryRepository: LibraryRepository,
         private val coverExtractor: CoverThumbnailExtractor,
         val paletteCache: CoverPaletteCache,
@@ -99,6 +103,30 @@ class ReaderViewModel
 
         private val prefetcher = Prefetcher(scope = viewModelScope, ioDispatcher = ioDispatcher)
 
+        /**
+         * Debounced filter persistence. Sliders in the filter sheet emit continuously via
+         * [setFilter]; writing [FilterSettingsStore] on every frame would be a write storm, so the
+         * spec lands here first and only the value still standing after 400ms of silence is saved.
+         *
+         * `null` means "nothing pending for the current comic" — [open] sets it on every (re)open,
+         * which matters as much as the [setFilter] case: it is itself a real emission that resets
+         * [kotlinx.coroutines.flow.debounce]'s timer, so a still-debouncing edit from the comic just
+         * left cannot fire after the switch and land under the new comic's id. Using
+         * `filterNotNull()` upstream of `debounce` instead would silently swallow that emission
+         * without resetting the timer, which is exactly the stale-write bug this shape avoids.
+         */
+        private val pendingFilterSave = MutableStateFlow<PageFilterSpec?>(null)
+
+        init {
+            viewModelScope.launch {
+                pendingFilterSave.debounce(FILTER_SAVE_DEBOUNCE_MS).collect { spec ->
+                    if (spec == null) return@collect
+                    val comicId = currentComicId ?: return@collect
+                    filterSettingsStore.save(comicId, spec)
+                }
+            }
+        }
+
         fun onEvent(event: ReaderEvent) {
             when (event) {
                 is ReaderEvent.Open -> open(event.input, startPage = event.startPage)
@@ -109,6 +137,8 @@ class ReaderViewModel
                 is ReaderEvent.SetFitMode -> setFitMode(event.mode)
                 is ReaderEvent.OpenAdjacent -> openAdjacent(event.direction)
                 is ReaderEvent.SetCoverFromPage -> setCoverFromPage(event.pageIndex)
+                is ReaderEvent.SetFilter -> setFilter(event.spec)
+                ReaderEvent.ResetFilter -> setFilter(PageFilterSpec.None)
             }
         }
 
@@ -167,6 +197,9 @@ class ReaderViewModel
             startPage: Int? = null,
         ) {
             _uiState.value = ReaderUiState.Loading(isReopening = isReopening)
+            // Drop any filter edit still debouncing for the comic being left — it must never land
+            // against the comic being opened next.
+            pendingFilterSave.value = null
             viewModelScope.launch {
                 closeSource()
                 val opened =
@@ -182,6 +215,7 @@ class ReaderViewModel
 
                 val saved = settingsStore.load(comicId)
                 val initialPage = startPage ?: saved?.page ?: 0
+                val filterSpec = filterSettingsStore.load(comicId)
 
                 // Hoisted once so both the series-direction lookup (D1 rung 2) and resolveNeighbours
                 // share it instead of each doing their own getComicByUri round-trip. A miss (comic
@@ -226,6 +260,7 @@ class ReaderViewModel
                         // never re-derived from currentPage here or anywhere else.
                         completed = saved?.completed ?: false,
                         comicKey = comicId,
+                        filterSpec = filterSpec,
                     )
 
                 if (saved == null) inferAndApplyReadingMode(opened)
@@ -469,6 +504,21 @@ class ReaderViewModel
             persistSettings()
         }
 
+        /** Updates [ReaderUiState.Loaded.filterSpec] immediately (sliders must feel live) and queues
+         * [pendingFilterSave] for debounced persistence — see its KDoc. A no-op when not [Loaded]. */
+        private fun setFilter(spec: PageFilterSpec) {
+            var applied = false
+            _uiState.update { state ->
+                if (state is ReaderUiState.Loaded) {
+                    applied = true
+                    state.copy(filterSpec = spec)
+                } else {
+                    state
+                }
+            }
+            if (applied) pendingFilterSave.value = spec
+        }
+
         private fun persistSettings() {
             val state = _uiState.value as? ReaderUiState.Loaded ?: return
             val comicId = currentComicId ?: return
@@ -550,5 +600,6 @@ class ReaderViewModel
             const val TAG = "ReaderViewModel"
             const val WEBTOON_CHECK_PAGES = 3
             const val WEBTOON_RATIO = 2.5f
+            const val FILTER_SAVE_DEBOUNCE_MS = 400L
         }
     }

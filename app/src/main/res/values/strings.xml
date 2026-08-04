@@ -61,6 +61,18 @@
     <string name="reader_page_actions_save_gallery">Save to gallery</string>
     <string name="reader_page_actions_copy_image">Copy image</string>
 
+    <!-- Page filters (5b) -->
+    <string name="reader_filters_open">Filters…</string>
+    <string name="reader_filters_title">Filters</string>
+    <string name="filter_grayscale">Grayscale</string>
+    <string name="filter_sepia">Sepia</string>
+    <string name="filter_sharpen">Sharpen</string>
+    <string name="filter_brightness">Brightness</string>
+    <string name="filter_contrast">Contrast</string>
+    <string name="filter_saturation">Saturation</string>
+    <string name="filter_denoise">Denoise</string>
+    <string name="filter_reset">Reset filters</string>
+
     <!-- Library Screen -->
     <string name="library_empty_title">No library yet</string>
     <string name="library_empty_subtitle">Tap + (top right) to add your comics folder</string>

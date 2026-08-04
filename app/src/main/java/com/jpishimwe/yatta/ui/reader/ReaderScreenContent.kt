@@ -170,6 +170,8 @@ private fun LoadedReader(
     val scope = rememberCoroutineScope()
     var showComicInfo by remember { mutableStateOf(false) }
     var comicInfoAnchor by remember { mutableStateOf<ModalAnchor?>(null) }
+    var showFilters by remember { mutableStateOf(false) }
+    var filtersAnchor by remember { mutableStateOf<ModalAnchor?>(null) }
     val isPagedMode = state.readingMode != ReadingMode.WebtoonVertical
 
     // Gesture state — recreated when the paged/webtoon mode boundary changes.
@@ -362,6 +364,10 @@ private fun LoadedReader(
                 onBack = { scope.launch { gestureState.commitExit() } },
                 onEvent = onEvent,
                 modifier = Modifier.align(Alignment.TopCenter),
+                onOpenFilters = { anchor ->
+                    filtersAnchor = anchor
+                    showFilters = true
+                },
             )
         }
 
@@ -409,6 +415,16 @@ private fun LoadedReader(
                     showComicInfo = false
                     onOpenSeries?.invoke(seriesId)
                 },
+            )
+        }
+
+        // The filter task panel — opened from ReaderTopBar's overflow menu.
+        if (showFilters) {
+            FilterSheet(
+                spec = state.filterSpec,
+                onEvent = onEvent,
+                onDismiss = { showFilters = false },
+                anchor = filtersAnchor,
             )
         }
     }
