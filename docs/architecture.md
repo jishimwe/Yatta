@@ -37,10 +37,13 @@ app/src/main/java/com/jpishimwe/yatta/
 │   ├── theme/          # Color, Theme, Type (pure theme definitions)
 │   ├── designsystem/   # Reusable components, tokens, motion        → :core:designsystem
 │   ├── library/        # Cover grid, series, collections, search    → :feature:library
+│   ├── comic/          # ComicSheet — the comic object sheet (view · act · edit)
+│   ├── series/         # SeriesSheet — the series object sheet
 │   ├── reader/         # The reading surface (gestures, modes)       → :feature:reader
-│   ├── metadata/       # ComicInfo.xml editor                        → :feature:metadata
-│   ├── settings/       # Settings screen + ViewModel
-│   └── navigation/     # NavGraph, routes, adaptive scaffolding
+│   ├── metadata/       # MangaDex match flow + ComicInfo.xml write-back → :feature:metadata
+│   ├── settings/       # Settings sheet + AppSettings
+│   ├── navigation/     # NavGraph, routes, adaptive scaffolding
+│   └── YattaApp.kt     # Theme root: settings → YattaTheme → nav host
 ├── reader/                                                            → :core:reader-engine
 │   ├── ComicSource.kt  # The one interface the whole app reads through
 │   ├── source/         # ZipComicSource, FolderComicSource, PdfComicSource, ...

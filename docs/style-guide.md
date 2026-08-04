@@ -131,9 +131,14 @@ fun RenameSeriesDialog(series: Series, onRename: (newName: String) -> Unit, onDi
 ```
 
 ### Dialogs & Sheets
+- **Never use Material's `ModalBottomSheet`/`AlertDialog`.** Every modal goes through the in-window
+  `GlassModalHost` → `GlassSheet`/`GlassDialog` stack (unified-modals), and picks one of the two
+  families in `design-language-plan` §6: an **object sheet** (`ObjectSheetHeader` — a thing you act
+  on, e.g. `ComicSheet`/`SeriesSheet`) or a **task panel** (`YattaActionSheet`/`TaskPanelHeader` — a
+  job you complete, e.g. `SettingsSheet`/`ManageLibrariesSheet`). See [[modal-grammar-design]].
 - Place dialogs **outside** `Scaffold` content so a `when`/early-return can't skip them.
-- In a `ModalBottomSheet` with a scrolling list + a button, give the `LazyColumn` `weight(1f)` so the
-  button stays pinned.
+- In a sheet with a scrolling list + a button, give the `LazyColumn` `weight(1f)` so the button
+  stays pinned.
 
 ### Remember Keys & Lazy Keys
 - `remember(key)` when the value depends on dynamic inputs.

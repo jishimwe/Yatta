@@ -26,8 +26,8 @@ The most beautiful, fastest, highest-fidelity **local** comic reader on Android 
 
 | Category        | Library                            | Version    |
 |-----------------|------------------------------------|------------|
-| DI              | Hilt                               | 2.59       |
-| DB              | Room                               | 2.7.1      |
+| DI              | Hilt                               | 2.60.1     |
+| DB              | Room                               | 2.8.4 (schema **v6**) |
 | Preferences     | DataStore (preferences)            | 1.2.1      |
 | Background work | WorkManager                        | 2.11.2     |
 | Images          | Coil 3                             | 3.1.0      |
@@ -36,7 +36,9 @@ The most beautiful, fastest, highest-fidelity **local** comic reader on Android 
 | Color           | Palette KTX                        | 1.0.0      |
 | Navigation      | Navigation Compose                 | 2.9.0      |
 | KSP             | KSP                                | 2.3.5      |
-| Tests           | JUnit 5 + Turbine + MockK          | 5.11.4 / 1.2.1 / 1.14.9 |
+| Tests           | JUnit 5 + Turbine + MockK          | 6.1.2 / 1.2.1 / 1.14.9 |
+| Screenshots     | Robolectric + Roborazzi            | 4.16.1 / 1.70.0 |
+| Glass           | Haze                               | 1.6.7      |
 
 Format/decode libraries (PDFium for PDF, Commons Compress for CB7/CBT, junrar + native unrar for CBR) are added **behind the `ComicSource` interface** in the phase that needs them (PDF Phase 1; CBR/CB7/CBT Phase 5). **See `docs/dependencies.md` for full stack details and AGP 9 compatibility notes.**
 
@@ -79,12 +81,15 @@ modules later without reshuffling code. (Multi-module split is a deliberate, def
 ```
 app/src/main/java/com/jpishimwe/yatta/
 ├── ui/                 # Screens, composables, ViewModels
+│   ├── YattaApp.kt     # Theme root (settings → YattaTheme → nav host); MainActivity is 17 lines
 │   ├── theme/          # Color, Theme, Type (pure theme definitions)
 │   ├── designsystem/   # Reusable components, tokens, motion (→ :core:designsystem)
-│   ├── library/        # Cover grid, series, collections, search (→ :feature:library)
+│   ├── library/        # Cover grid, series detail, search (→ :feature:library)
+│   ├── comic/          # ComicSheet — the comic object sheet (view · act · edit)
+│   ├── series/         # SeriesSheet — the series object sheet
 │   ├── reader/         # The reading surface (→ :feature:reader)
-│   ├── metadata/       # ComicInfo.xml editor (→ :feature:metadata)
-│   ├── settings/       # Settings screen
+│   ├── metadata/       # MangaDex match flow + ComicInfo.xml write-back (→ :feature:metadata)
+│   ├── settings/       # Settings sheet
 │   └── navigation/     # NavGraph, routes, adaptive scaffolding
 ├── reader/             # Reader engine (→ :core:reader-engine)
 │   ├── ComicSource.kt  # The one interface the whole app reads through
@@ -145,12 +150,15 @@ docs(library): add SAF scanning feature plan
 ```
 CLAUDE.md              # This file
 docs/
+├── Home.md            # Obsidian vault entry point (links every working doc)
 ├── comic-reader-android-plan.md   # The product plan (vision, market, phases)
 ├── process.md         # Implementation workflow
 ├── architecture.md    # MVVM + reader-engine pattern details
 ├── dependencies.md    # Tech stack & compatibility
 ├── style-guide.md     # Coding conventions (project-specific)
 ├── coding-guidelines.md # Official Android/Compose/Kotlin guidelines
+├── token-optimization.md          # Working efficiently with Claude Code
+├── project-state-<YYYY-MM-DD>.md  # Point-in-time audits (07-05, 07-18)
 └── features/
     └── <feature-name>/
         ├── <feature-name>-plan.md    # Before implementation
@@ -226,8 +234,9 @@ Before marking any work complete:
 
 ## Current Status
 
-- **Phase**: Polish backlog (§12 of the plan) — wave 1 shipped 2026-07-01/02, most of the rest closed
-  out 2026-07-18 (see Done below). Phase 4 (window adaptivity) is **implementation-complete and
+- **Phase**: Phase 4 close-out, then the Phase 5 remainder. The §12 polish backlog is **closed** —
+  wave 1 shipped 2026-07-01/02, the rest through 2026-08-03 (see Done below); the design/modal/motion
+  waves that followed it are recorded there too. Phase 4 (window adaptivity) is **implementation-complete and
   device-verified 2026-08-01** on a real Tab S11 Ultra — Task 0, Pillar A, Pillar C and Pillar D are
   all shipped; Pillar B (the list-detail scaffold) was built and **rejected on device evidence**, it
   crushed the editorial library into a narrow column beside an empty pane, so series detail stays a
@@ -349,6 +358,39 @@ Before marking any work complete:
   Reading (default LTR/RTL direction consumed by `ReaderViewModel`'s per-comic fallback), Appearance
   (reduce motion toggle) — see [[polish-19-settings-design]]; **never device-verified**, no emulator
   in the implementing session).
+- **Done since polish-19** (2026-07-20 → 08-03, the modal/motion/correctness waves; several shipped
+  from a plan with **no design doc written** — flagged below):
+  **Anchored modals** (`AnchoredGlassSheet` — modals open from their origin with predictive back and
+  origin-pivoted motion; most close paths previously had *no* exit at all, and the exit must play
+  **before** `onDismiss` because `ComicSheet`'s VM is scoped outside its sheet, hence
+  `LocalModalDismissRequest` — plan only, [[anchored-modals-plan]]).
+  **Modal grammar** (design-language §6 names two modal families — **object sheets** vs **task
+  panels** — with shared `ObjectSheetHeader`/`TaskPanelHeader`; `SeriesSheet` promoted into `ui/series/`
+  retiring `CoverActionsSheet`; pure `SeriesFacts`/`ComicFacts` formatters; fixes the tablet
+  close-affordance bug — see [[modal-grammar-design]]).
+  **Live glass motion** (Haze only re-samples on **placement** passes, so animated glass must move
+  *and resize* in the layout phase — `offset{}` + `layout{}`, never `graphicsLayer` translate/scale;
+  constant child constraints mean relayout ≠ text reflow, `requiredWidth` centres overflow).
+  **Hero marquee** (shared `YattaHero` — poster title + ghost numeral — for both the library and
+  series heroes; a pinned hero's ground must sit **above** the grid; exposed a `ComicDao` bug where
+  `numberKind`/`year`/`edition` were only ever written on insert — plan only, [[hero-marquee-plan]]).
+  **Matching v2 + chapter-aware matching** (`VolumeMatcher` routes by `NumberKind` and keeps a
+  chapter→volume index; landed as the combined commit `494487a` with polish-19 — plans only,
+  [[metadata-matching-v2-plan]], [[chapter-aware-matching-plan]]).
+  **Match review diff** (see [[match-review-diff-design]]).
+  **`ComicNameParser` hardening** (parser rewrite + `ComicDisplayName.isRestatement()` fix that
+  stopped raw filenames leaking into series-detail; format now detected by **magic bytes, not
+  extension** — see [[comic-name-parser-design]]).
+  **Reader direction resolution** (a four-rung chain — pinned pick → `series.reading_direction` →
+  `ComicInfo.xml` `Manga=` → app default — with the `ComicInfo` side effect kept out of the CAS
+  loop — see [[reader-direction-resolution-design]]).
+  **Overlay title legibility** (polish-20 — white-on-art needs black alpha ≥ 0.535 for AA; the old
+  scrim was transparent exactly where the text sat, so the ramp had to become a dp-sized sibling
+  **above** the text, and it hugs a one-line title — see [[polish-20-overlay-title-legibility-design]]).
+  **Audit housekeeping** (2026-08-03 — heals `comics.year`/`edition` on rescan, which required
+  dropping `MediumDetector`'s `year == null` clause or 126 labels would have silently gained a year
+  suffix; corrects this file's Phase 4 block; splits `LibraryScreenContent`/`ComicSheetContent` under
+  the line cap; `AnchoredGlassSheet`'s split deliberately deferred — see [[audit-housekeeping-plan]]).
 - **Test layer** (2026-08-01/02): three layers — **605 unit**, **129 instrumented** (GMD + physical),
   **67 Roborazzi goldens**. Gradle Managed Devices mean instrumented suites no longer need a
   hand-attached tablet; `verifyRoborazzi` is a blocking CI gate; goldens are recorded in CI only.
@@ -361,11 +403,16 @@ Before marking any work complete:
   matrix, flip the phase markers (see [[window-adaptivity-plan]]) — then the Phase 5 remainder below.
   Known gap carried forward: arrow-key grid traversal in the page grid, where focus lands on the
   wrapping `Column` rather than a cell.
-- **After Phase 4**: rest of Phase 5 — breadth & power features, split into five independently-shippable
-  feature plans: [[archive-formats-plan]] (CBR/CB7/CBT, ✅ shipped — see [[archive-formats-design]]),
-  [[metadata-fetch-plan]] (MangaDex auto-fetch + manual editor, ✅ shipped standalone — see
-  [[metadata-fetch-design]]), [[page-filters-plan]], [[library-power-plan]] (multi-root slice ✅
-  shipped standalone, rest pending), [[reader-power-plan]], and the optional [[spen-annotation-plan]].
+- **After Phase 4**: rest of Phase 5 — breadth & power features. **Read [[phase5-remainder-plan]],
+  not the four original sub-plans**: it re-baselines 5b/5c/5d/5e against the current codebase and
+  **supersedes** [[page-filters-plan]], [[library-power-plan]], [[reader-power-plan]] and
+  [[spen-annotation-plan]] wherever they disagree (its §1 is a 20-row drift audit — the old plans
+  assume Room v2, an `@Fts5` annotation Room does not have, `CoverRail`, `DockedSearchBar` and
+  Material modals, all wrong now). Already shipped out of Phase 5: [[archive-formats-plan]] (5a,
+  CBR/CB7/CBT — see [[archive-formats-design]]), [[metadata-fetch-plan]] (MangaDex auto-fetch +
+  editor — see [[metadata-fetch-design]]), and 5c's multi-root slice.
+- **Open plans with no implementation yet**: [[crash-visibility-plan]] (offline crash/ANR
+  visibility) and [[audit-housekeeping-plan]]'s deferred `AnchoredGlassSheet` split.
 
 ---
 
