@@ -60,15 +60,25 @@ fun GlassModalHost(
             stack.forEachIndexed { index, entry ->
                 val isTopmost = index == stack.lastIndex
                 key(entry.key) {
-                    if (isTopmost) {
-                        entry.content(true)
-                    } else {
-                        // Same inertness contract as content() above, extended to every layer the
-                        // stack has buried — a sheet under an open dialog is exactly as unreachable
-                        // to TalkBack as the screen behind the whole stack.
-                        Box(modifier = Modifier.semantics { hideFromAccessibility() }) {
-                            entry.content(false)
-                        }
+                    // One structural slot whatever `isTopmost` says — never an if/else pair. A
+                    // branch swap here would move the entry between two different slots, which
+                    // disposes and re-creates its whole subtree the moment a second modal opens:
+                    // the shell's rememberCoroutineScope dies with it, cancelling any exit already
+                    // in flight, so a row that opens another modal and then dismisses its own sheet
+                    // (`Page actions…`, `Comic info…`) would leave that sheet stranded on screen
+                    // with its scroll state reset. The inertness contract below — same as
+                    // content()'s above, extended to every buried layer, so a sheet under an open
+                    // dialog is as unreachable to TalkBack as the screen behind the whole stack —
+                    // is a modifier, which changes nothing structurally.
+                    Box(
+                        modifier =
+                            if (isTopmost) {
+                                Modifier
+                            } else {
+                                Modifier.semantics { hideFromAccessibility() }
+                            },
+                    ) {
+                        entry.content(isTopmost)
                     }
                 }
             }
