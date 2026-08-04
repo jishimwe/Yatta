@@ -8,6 +8,8 @@ tags:
   - feature/reader-power
 ---
 
+> **Superseded by [[phase5-remainder-plan]]** — see its §1 for the drift audit against this doc.
+
 # Reader Power Features + Metadata Editor: Plan
 
 The reader "power user" layer. This was **sub-milestone 5d** of Phase 5 in

@@ -8,6 +8,8 @@ tags:
   - feature/library-power
 ---
 
+> **Superseded by [[phase5-remainder-plan]]** — see its §1 for the drift audit against this doc.
+
 # Library Power Features: Plan
 
 The library "power user" layer. This was **sub-milestone 5c** of Phase 5 in

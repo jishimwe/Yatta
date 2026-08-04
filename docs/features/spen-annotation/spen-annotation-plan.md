@@ -8,6 +8,8 @@ tags:
   - feature/spen-annotation
 ---
 
+> **Superseded by [[phase5-remainder-plan]]** — see its §1 for the drift audit against this doc.
+
 # S Pen Annotation (optional): Plan
 
 Stylus annotation, hover preview, and region-select zoom for the Tab S11 S Pen. This was the

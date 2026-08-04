@@ -8,6 +8,8 @@ tags:
   - feature/page-filters
 ---
 
+> **Superseded by [[phase5-remainder-plan]]** — see its §1 for the drift audit against this doc.
+
 # Page Filters — Reader Filter Pipeline: Plan
 
 A real per-page filter pipeline for the reader. This was **sub-milestone 5b** of Phase 5 in
