@@ -4,6 +4,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.jpishimwe.yatta.R
+import com.jpishimwe.yatta.model.CropBounds
 import com.jpishimwe.yatta.reader.PageError
 import com.jpishimwe.yatta.reader.PageResult
 import com.jpishimwe.yatta.ui.reader.ReaderScreenContent
@@ -61,6 +62,7 @@ class ReaderScreenGoldenTest {
                 state = ReaderUiState.Error(R.string.reader_error_open_failed),
                 onEvent = {},
                 loadPage = { index -> PageResult.Failed(index, PageError.MissingEntry) },
+                loadCropBounds = { CropBounds.Full },
                 loadSpread = {
                     leftIndex,
                     _,
@@ -80,6 +82,7 @@ class ReaderScreenGoldenTest {
                 state = fakeReaderStateLoaded(),
                 onEvent = {},
                 loadPage = { index -> PageResult.Failed(index, PageError.MissingEntry) },
+                loadCropBounds = { CropBounds.Full },
                 loadSpread = {
                     leftIndex,
                     _,

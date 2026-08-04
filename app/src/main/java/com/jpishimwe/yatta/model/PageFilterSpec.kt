@@ -31,6 +31,15 @@ data class PageFilterSpec(
     val denoise: Float = 0f,
     /** AGSL unsharp-mask, applied via the same `graphicsLayer` as [denoise], chained after it. */
     val sharpen: Boolean = false,
+    /**
+     * Trims the page's white/black scanner margins. Unlike every other field here this one is *not*
+     * a draw-time effect: it resolves to a [CropBounds] per page
+     * ([com.jpishimwe.yatta.reader.decode.analyzeCropBounds]) which telephoto consumes as a
+     * `ContentScale`/`Alignment` pair, so the trimmed page is tile-decoded at the cropped
+     * resolution rather than magnified after the fact. It therefore leaves [toColorFilter] and
+     * `needsRenderEffect` alone.
+     */
+    val autoCrop: Boolean = false,
 ) {
     companion object {
         /** The identity spec — see the class KDoc. */

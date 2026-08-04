@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.jpishimwe.yatta.R
+import com.jpishimwe.yatta.model.CropBounds
 import com.jpishimwe.yatta.model.FitMode
 import com.jpishimwe.yatta.model.PageFilterSpec
 import com.jpishimwe.yatta.model.needsRenderEffect
@@ -68,11 +69,17 @@ fun ReaderPage(
     onToggleChrome: () -> Unit,
     modifier: Modifier = Modifier,
     filterSpec: PageFilterSpec = PageFilterSpec.None,
+    loadCropBounds: suspend (Int) -> CropBounds = { CropBounds.Full },
 ) {
     var retryKey by remember(index) { mutableIntStateOf(0) }
     val result by produceState<PageResult?>(initialValue = null, index, retryKey) {
         value = null
         value = loadPage(index)
+    }
+    // Re-keyed on autoCrop so toggling it in the filter sheet re-resolves without a page turn. The
+    // page renders un-cropped until this lands, then settles into the crop.
+    val cropBounds by produceState(CropBounds.Full, index, filterSpec.autoCrop) {
+        value = if (filterSpec.autoCrop) loadCropBounds(index) else CropBounds.Full
     }
 
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -84,6 +91,7 @@ fun ReaderPage(
                     fitMode = fitMode,
                     onToggleChrome = onToggleChrome,
                     filterSpec = filterSpec,
+                    cropBounds = cropBounds,
                     modifier = Modifier.fillMaxSize(),
                 )
             is PageResult.Failed -> PageErrorTile(onRetry = { retryKey++ })
@@ -95,6 +103,12 @@ fun ReaderPage(
  * A spread page: stitches [leftIndex] and [rightIndex] via [loadSpread] into one zoom canvas.
  * Either index may be -1 (cover-alone or odd-count final page); [loadSpread] falls back to a single
  * page in that case, which is displayed centred.
+ *
+ * **Auto-crop deliberately does not apply here.** The stitched image's margins are not either
+ * page's margins — the gutter between them is interior, not edge — so a box analysed for one page
+ * would trim the wrong region of the composite. Cropping a spread needs its own analysis pass keyed
+ * on the pair; until that exists, spreads read un-cropped, which is correct-but-unhelpful rather
+ * than confidently wrong.
  */
 @Composable
 fun SpreadPage(
@@ -141,11 +155,15 @@ fun WebtoonPage(
     defaultHeight: Dp,
     modifier: Modifier = Modifier,
     filterSpec: PageFilterSpec = PageFilterSpec.None,
+    loadCropBounds: suspend (Int) -> CropBounds = { CropBounds.Full },
 ) {
     var retryKey by remember(index) { mutableIntStateOf(0) }
     val result by produceState<PageResult?>(initialValue = null, index, retryKey) {
         value = null
         value = loadPage(index)
+    }
+    val cropBounds by produceState(CropBounds.Full, index, filterSpec.autoCrop) {
+        value = if (filterSpec.autoCrop) loadCropBounds(index) else CropBounds.Full
     }
 
     when (val current = result) {
@@ -170,6 +188,7 @@ fun WebtoonPage(
                 fitMode = fitMode,
                 onToggleChrome = onToggleChrome,
                 filterSpec = filterSpec,
+                cropBounds = cropBounds,
                 modifier = pageModifier,
             )
         }
@@ -189,9 +208,19 @@ internal fun PageImageSurface(
     onToggleChrome: () -> Unit,
     modifier: Modifier = Modifier,
     filterSpec: PageFilterSpec = PageFilterSpec.None,
+    cropBounds: CropBounds = CropBounds.Full,
 ) {
     val zoomableState = rememberZoomableState()
-    zoomableState.contentScale = fitMode.toContentScale(page.intrinsicSize)
+    // Auto-crop rides on telephoto's own scale/alignment rather than a graphicsLayer transform, so
+    // the trimmed page is tile-decoded at the cropped resolution instead of being magnified after
+    // decode — see CropTransform.kt. Both are reassigned on every composition (not just when a crop
+    // is present) because zoomableState outlives cropBounds changing back to Full: an analysis that
+    // returns a box, then a comic that doesn't want one, must reset cleanly.
+    val baseScale = fitMode.toContentScale(page.intrinsicSize)
+    zoomableState.contentScale =
+        if (cropBounds.isFull) baseScale else CroppedContentScale(cropBounds, baseScale)
+    zoomableState.contentAlignment =
+        if (cropBounds.isFull) Alignment.Center else CropAlignment(cropBounds)
     val imageState = rememberSubSamplingImageState(page.source, zoomableState)
 
     val gestureState = LocalReaderGestureState.current

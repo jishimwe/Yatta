@@ -72,6 +72,7 @@ internal fun specFor(
         saturation = prefs[floatPreferencesKey(scopeKey(scope, "saturation"))] ?: 0f,
         denoise = prefs[floatPreferencesKey(scopeKey(scope, "denoise"))] ?: 0f,
         sharpen = prefs[booleanPreferencesKey(scopeKey(scope, "sharpen"))] ?: false,
+        autoCrop = prefs[booleanPreferencesKey(scopeKey(scope, "autocrop"))] ?: false,
     )
 }
 
@@ -88,6 +89,7 @@ internal fun writeFilterSpec(
     prefs[floatPreferencesKey(scopeKey(scope, "saturation"))] = spec.saturation
     prefs[floatPreferencesKey(scopeKey(scope, "denoise"))] = spec.denoise
     prefs[booleanPreferencesKey(scopeKey(scope, "sharpen"))] = spec.sharpen
+    prefs[booleanPreferencesKey(scopeKey(scope, "autocrop"))] = spec.autoCrop
 }
 
 private fun scopeKey(

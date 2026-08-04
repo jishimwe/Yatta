@@ -122,6 +122,22 @@ fun downscaleStreamToJpeg(
     }.getOrDefault(false)
 
 /**
+ * Decodes [src] to a bitmap at most [targetPx] wide and hands it back **unencoded** — the one
+ * downscale path that does not write a JPEG, because its caller
+ * ([analyzeCropBounds][com.jpishimwe.yatta.reader.decode.analyzeCropBounds]) wants pixels, and
+ * round-tripping through JPEG would add compression artefacts to the very luminance thresholds it
+ * measures. Returns null on any decode failure, like its siblings.
+ *
+ * The caller owns the returned bitmap and should recycle it once read.
+ */
+fun decodeScaledBitmap(
+    src: File,
+    targetPx: Int,
+): Bitmap? =
+    decodeScaled(ImageDecoder.createSource(src), targetPx)
+        ?: decodeScaledLegacy({ src.inputStream() }, targetPx)
+
+/**
  * File-backed convenience wrapper — [CoverThumbnailExtractor][com.jpishimwe.yatta.data.scan.CoverThumbnailExtractor]
  * uses this path. Decodes from the file directly, so nothing is buffered in memory.
  */

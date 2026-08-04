@@ -108,6 +108,11 @@ fun FilterSheetContent(
             checked = spec.sharpen,
             onToggle = { onEvent(ReaderEvent.SetFilter(spec.copy(sharpen = it))) },
         )
+        FilterToggleRow(
+            label = stringResource(R.string.filter_auto_crop),
+            checked = spec.autoCrop,
+            onToggle = { onEvent(ReaderEvent.SetFilter(spec.copy(autoCrop = it))) },
+        )
         // Both buttons take weight(1f) rather than sizing to content: "Set as default for all
         // comics" is a long label, and two content-sized buttons side by side overflow a narrow
         // sheet (split-screen, or a phone-width window). Equal halves cannot overflow — the label

@@ -40,6 +40,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import coil3.compose.AsyncImage
+import com.jpishimwe.yatta.model.CropBounds
 import com.jpishimwe.yatta.model.ReadingMode
 import com.jpishimwe.yatta.reader.PageError
 import com.jpishimwe.yatta.reader.PageResult
@@ -69,6 +70,7 @@ fun ReaderScreenContent(
     state: ReaderUiState,
     onEvent: (ReaderEvent) -> Unit,
     loadPage: suspend (Int) -> PageResult,
+    loadCropBounds: suspend (Int) -> CropBounds,
     loadSpread: suspend (Int, Int) -> PageResult,
     thumbnailFile: suspend (Int) -> File?,
     onBack: () -> Unit,
@@ -136,6 +138,7 @@ fun ReaderScreenContent(
                         state = currentState,
                         onEvent = onEvent,
                         loadPage = loadPage,
+                        loadCropBounds = loadCropBounds,
                         loadSpread = loadSpread,
                         thumbnailFile = thumbnailFile,
                         spreadLayout = spreadLayout,
@@ -156,6 +159,7 @@ private fun LoadedReader(
     state: ReaderUiState.Loaded,
     onEvent: (ReaderEvent) -> Unit,
     loadPage: suspend (Int) -> PageResult,
+    loadCropBounds: suspend (Int) -> CropBounds,
     loadSpread: suspend (Int, Int) -> PageResult,
     thumbnailFile: suspend (Int) -> File?,
     spreadLayout: List<SpreadSlot>?,
@@ -313,6 +317,7 @@ private fun LoadedReader(
                             state = state,
                             onEvent = onEvent,
                             loadPage = loadPage,
+                            loadCropBounds = loadCropBounds,
                             thumbnailFile = thumbnailFile,
                             hazeState = hazeState,
                             gridExpanded = gridExpanded,
@@ -336,6 +341,7 @@ private fun LoadedReader(
                             state = state,
                             onEvent = onEvent,
                             loadPage = loadPage,
+                            loadCropBounds = loadCropBounds,
                             thumbnailFile = thumbnailFile,
                             hazeState = hazeState,
                             gridExpanded = gridExpanded,
@@ -347,6 +353,7 @@ private fun LoadedReader(
                             state = state,
                             onEvent = onEvent,
                             loadPage = loadPage,
+                            loadCropBounds = loadCropBounds,
                             thumbnailFile = thumbnailFile,
                             hazeState = hazeState,
                             gridExpanded = gridExpanded,
@@ -465,6 +472,7 @@ private fun ReaderScreenContentLoadingPreview() {
             state = ReaderUiState.Loading(),
             onEvent = {},
             loadPage = { error("preview stub") },
+            loadCropBounds = { CropBounds.Full },
             loadSpread = { _, _ -> error("preview stub") },
             thumbnailFile = { null },
             onBack = {},
@@ -495,6 +503,7 @@ private fun ReaderScreenContentLoadedPreview() {
                     ->
                     PageResult.Failed(leftIndex, PageError.MissingEntry)
                 },
+                loadCropBounds = { CropBounds.Full },
                 thumbnailFile = { null },
                 onBack = {},
             )

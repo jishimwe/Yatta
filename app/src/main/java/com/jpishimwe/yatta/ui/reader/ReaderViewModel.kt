@@ -13,6 +13,7 @@ import com.jpishimwe.yatta.data.scan.CoverThumbnailExtractor
 import com.jpishimwe.yatta.di.IoDispatcher
 import com.jpishimwe.yatta.model.Comic
 import com.jpishimwe.yatta.model.ComicDisplayName
+import com.jpishimwe.yatta.model.CropBounds
 import com.jpishimwe.yatta.model.FitMode
 import com.jpishimwe.yatta.model.PageFilterSpec
 import com.jpishimwe.yatta.model.ReadingDirection
@@ -28,6 +29,7 @@ import com.jpishimwe.yatta.reader.decode.PageExtractionCache
 import com.jpishimwe.yatta.reader.decode.PageThumbnailStore
 import com.jpishimwe.yatta.reader.decode.Prefetcher
 import com.jpishimwe.yatta.reader.decode.SpreadCompositor
+import com.jpishimwe.yatta.reader.decode.cropBoundsOf
 import com.jpishimwe.yatta.ui.designsystem.CoverPaletteCache
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
@@ -41,6 +43,7 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import javax.inject.Inject
 
@@ -117,6 +120,14 @@ class ReaderViewModel
          */
         private val pendingFilterSave = MutableStateFlow<PageFilterSpec?>(null)
 
+        /**
+         * Auto-crop boxes for the open comic, keyed by page index. Deliberately a plain map rather
+         * than the `LruCache` the plan sketched: it is cleared on every [open], so it is already
+         * bounded by one comic's page count, and each entry is four floats — an eviction policy
+         * would cost more than it saves. Not persisted; re-deriving a box is one 128 px decode.
+         */
+        private val cropBoundsCache = mutableMapOf<Int, CropBounds>()
+
         init {
             viewModelScope.launch {
                 pendingFilterSave.debounce(FILTER_SAVE_DEBOUNCE_MS).collect { spec ->
@@ -146,6 +157,27 @@ class ReaderViewModel
         /** Resolve one page through the open source. Off-thread; returns [PageResult.Failed] if no source. */
         suspend fun loadPage(index: Int): PageResult =
             source?.openPage(index) ?: PageResult.Failed(index, PageError.MissingEntry)
+
+        /**
+         * The auto-crop box for [index], analysed on first ask and memoised for the rest of this
+         * comic's session. Returns [CropBounds.Full] — the identity crop — when auto-crop is off,
+         * when no source is open, or when the page cannot be decoded, so a failure here can only
+         * ever mean "no crop", never a broken page.
+         *
+         * Runs on [ioDispatcher]: it decodes a bitmap, which must not happen on the main thread.
+         */
+        suspend fun cropBounds(index: Int): CropBounds {
+            val state = _uiState.value as? ReaderUiState.Loaded ?: return CropBounds.Full
+            if (!state.filterSpec.autoCrop) return CropBounds.Full
+            val id = currentComicId ?: return CropBounds.Full
+            cropBoundsCache[index]?.let { return it }
+
+            if (loadPage(index) is PageResult.Failed) return CropBounds.Full
+            val file = cache.fileFor(id, index).takeIf { it.exists() } ?: return CropBounds.Full
+            val bounds = withContext(ioDispatcher) { cropBoundsOf(file) }
+            cropBoundsCache[index] = bounds
+            return bounds
+        }
 
         /**
          * Returns the full-resolution extracted page file for sharing, extracting it first if it is
@@ -201,6 +233,9 @@ class ReaderViewModel
             // Drop any filter edit still debouncing for the comic being left — it must never land
             // against the comic being opened next.
             pendingFilterSave.value = null
+            // Crop boxes are per-page of *this* comic; carrying them across an open would apply one
+            // page's margins to a different comic's page of the same index.
+            cropBoundsCache.clear()
             viewModelScope.launch {
                 closeSource()
                 val opened =

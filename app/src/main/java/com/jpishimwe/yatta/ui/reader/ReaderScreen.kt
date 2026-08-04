@@ -41,6 +41,7 @@ fun ReaderScreen(
         state = state,
         onEvent = viewModel::onEvent,
         loadPage = viewModel::loadPage,
+        loadCropBounds = viewModel::cropBounds,
         loadSpread = viewModel::loadSpread,
         thumbnailFile = viewModel::thumbnailFile,
         onBack = onBack,

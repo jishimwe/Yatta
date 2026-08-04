@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
+import com.jpishimwe.yatta.model.CropBounds
 import com.jpishimwe.yatta.model.ReadingDirection
 import com.jpishimwe.yatta.reader.PageResult
 import dev.chrisbanes.haze.HazeState
@@ -37,6 +38,7 @@ internal fun SinglePager(
     state: ReaderUiState.Loaded,
     onEvent: (ReaderEvent) -> Unit,
     loadPage: suspend (Int) -> PageResult,
+    loadCropBounds: suspend (Int) -> CropBounds,
     thumbnailFile: suspend (Int) -> File?,
     hazeState: HazeState,
     gridExpanded: Boolean = false,
@@ -87,6 +89,7 @@ internal fun SinglePager(
                     loadPage = loadPage,
                     onToggleChrome = { onEvent(ReaderEvent.ToggleChrome) },
                     filterSpec = state.filterSpec,
+                    loadCropBounds = loadCropBounds,
                 )
             }
         }
@@ -226,6 +229,7 @@ internal fun WebtoonReader(
     state: ReaderUiState.Loaded,
     onEvent: (ReaderEvent) -> Unit,
     loadPage: suspend (Int) -> PageResult,
+    loadCropBounds: suspend (Int) -> CropBounds,
     thumbnailFile: suspend (Int) -> File?,
     hazeState: HazeState,
     gridExpanded: Boolean = false,
@@ -295,6 +299,7 @@ internal fun WebtoonReader(
                         onToggleChrome = { onEvent(ReaderEvent.ToggleChrome) },
                         defaultHeight = screenHeight,
                         filterSpec = state.filterSpec,
+                        loadCropBounds = loadCropBounds,
                     )
                 }
             }
@@ -327,6 +332,7 @@ internal fun ContinuousHorizontalReader(
     state: ReaderUiState.Loaded,
     onEvent: (ReaderEvent) -> Unit,
     loadPage: suspend (Int) -> PageResult,
+    loadCropBounds: suspend (Int) -> CropBounds,
     thumbnailFile: suspend (Int) -> File?,
     hazeState: HazeState,
     gridExpanded: Boolean = false,
@@ -398,6 +404,7 @@ internal fun ContinuousHorizontalReader(
                         onToggleChrome = { onEvent(ReaderEvent.ToggleChrome) },
                         modifier = Modifier.width(screenWidth).fillMaxHeight(),
                         filterSpec = state.filterSpec,
+                        loadCropBounds = loadCropBounds,
                     )
                 }
             }

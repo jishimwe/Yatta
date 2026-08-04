@@ -71,6 +71,7 @@
     <string name="filter_contrast">Contrast</string>
     <string name="filter_saturation">Saturation</string>
     <string name="filter_denoise">Denoise</string>
+    <string name="filter_auto_crop">Auto-crop margins</string>
     <string name="filter_reset">Reset filters</string>
     <string name="filter_save_as_default">Set as default for all comics</string>
 
