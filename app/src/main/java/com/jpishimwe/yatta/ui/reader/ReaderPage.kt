@@ -39,7 +39,9 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.model.FitMode
+import com.jpishimwe.yatta.model.PageFilterSpec
 import com.jpishimwe.yatta.model.resolveForSize
+import com.jpishimwe.yatta.model.toColorFilter
 import com.jpishimwe.yatta.reader.PageResult
 import com.jpishimwe.yatta.ui.designsystem.ModalAnchor
 import com.jpishimwe.yatta.ui.designsystem.YattaTonalButton
@@ -63,6 +65,7 @@ fun ReaderPage(
     loadPage: suspend (Int) -> PageResult,
     onToggleChrome: () -> Unit,
     modifier: Modifier = Modifier,
+    filterSpec: PageFilterSpec = PageFilterSpec.None,
 ) {
     var retryKey by remember(index) { mutableIntStateOf(0) }
     val result by produceState<PageResult?>(initialValue = null, index, retryKey) {
@@ -78,6 +81,7 @@ fun ReaderPage(
                     page = current.page,
                     fitMode = fitMode,
                     onToggleChrome = onToggleChrome,
+                    filterSpec = filterSpec,
                     modifier = Modifier.fillMaxSize(),
                 )
             is PageResult.Failed -> PageErrorTile(onRetry = { retryKey++ })
@@ -98,6 +102,7 @@ fun SpreadPage(
     loadSpread: suspend (Int, Int) -> PageResult,
     onToggleChrome: () -> Unit,
     modifier: Modifier = Modifier,
+    filterSpec: PageFilterSpec = PageFilterSpec.None,
 ) {
     var retryKey by remember(leftIndex, rightIndex) { mutableIntStateOf(0) }
     val result by produceState<PageResult?>(initialValue = null, leftIndex, rightIndex, retryKey) {
@@ -113,6 +118,7 @@ fun SpreadPage(
                     page = current.page,
                     fitMode = fitMode,
                     onToggleChrome = onToggleChrome,
+                    filterSpec = filterSpec,
                     modifier = Modifier.fillMaxSize(),
                 )
             is PageResult.Failed -> PageErrorTile(onRetry = { retryKey++ })
@@ -132,6 +138,7 @@ fun WebtoonPage(
     onToggleChrome: () -> Unit,
     defaultHeight: Dp,
     modifier: Modifier = Modifier,
+    filterSpec: PageFilterSpec = PageFilterSpec.None,
 ) {
     var retryKey by remember(index) { mutableIntStateOf(0) }
     val result by produceState<PageResult?>(initialValue = null, index, retryKey) {
@@ -160,6 +167,7 @@ fun WebtoonPage(
                 page = current.page,
                 fitMode = fitMode,
                 onToggleChrome = onToggleChrome,
+                filterSpec = filterSpec,
                 modifier = pageModifier,
             )
         }
@@ -178,6 +186,7 @@ internal fun PageImageSurface(
     fitMode: FitMode,
     onToggleChrome: () -> Unit,
     modifier: Modifier = Modifier,
+    filterSpec: PageFilterSpec = PageFilterSpec.None,
 ) {
     val zoomableState = rememberZoomableState()
     zoomableState.contentScale = fitMode.toContentScale(page.intrinsicSize)
@@ -214,6 +223,11 @@ internal fun PageImageSurface(
         state = imageState,
         contentDescription =
             stringResource(R.string.reader_page_content_description, page.index + 1),
+        // Per-tile, at draw time — never Modifier.graphicsLayer { colorFilter = ... }, which the
+        // GraphicsLayerScope KDoc documents as forcing an offscreen compositing layer for the whole
+        // page (phase5-remainder-plan D10). null for PageFilterSpec.None, so unfiltered reading
+        // attaches no filter at all.
+        colorFilter = filterSpec.toColorFilter(),
         modifier =
             modifier
                 .then(crossAxisModifier)
