@@ -83,10 +83,13 @@ fun ReaderDisplayPanelContent(
                     } else {
                         stringResource(R.string.reader_direction_rtl)
                     }
+                // Labelled "Reading direction", not the enclosing "Reading mode" group: the pill
+                // sits inside that group visually, but announcing "Reading mode: LTR" would name
+                // the wrong setting — the mode is Single page/Spread/…, the direction is LTR/RTL.
                 val directionSemantics =
                     stringResource(
                         R.string.reader_toggle_semantics,
-                        modeGroupLabel,
+                        stringResource(R.string.reader_display_direction),
                         directionOptionName,
                     )
                 YattaSlidingPillToggle(
