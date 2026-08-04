@@ -3,18 +3,22 @@ package com.jpishimwe.yatta.ui.reader
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchColors
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.model.FitMode
 import com.jpishimwe.yatta.model.ReadingMode
@@ -22,6 +26,7 @@ import com.jpishimwe.yatta.ui.designsystem.GlassBorderColor
 import com.jpishimwe.yatta.ui.designsystem.GlassChoiceChip
 import com.jpishimwe.yatta.ui.designsystem.GlassContentColor
 import com.jpishimwe.yatta.ui.designsystem.Spacing
+import com.jpishimwe.yatta.ui.designsystem.YattaShapes
 
 // ReaderDisplayPanelContent's section building blocks, split out (reader-display-panel plan
 // task 18) once that file passed the 300-line cap — the same split precedent as
@@ -48,11 +53,13 @@ internal fun ReadingModeChips(
         maxItemsInEachRow = 2,
     ) {
         ReadingMode.entries.forEach { mode ->
+            val fullName = readerModeName(mode)
             GlassChoiceChip(
-                label = readerModeName(mode),
+                label = readerModeShortName(mode),
                 selected = selected == mode,
                 onClick = { onSelect(mode) },
-                modifier = Modifier.weight(1f),
+                // The chip shows "Continuous"; TalkBack still says "Continuous horizontal".
+                modifier = Modifier.weight(1f).semantics { contentDescription = fullName },
                 selectedColor = seedFill,
                 onSelectedColor = onSeedFill,
             )
@@ -60,9 +67,15 @@ internal fun ReadingModeChips(
     }
 }
 
-/** Trims the page's white/black scanner margins — a framing decision, not a colour one, so it sits
- * next to Fit rather than inside [PageFilterSection] below. Same [ListItem] recipe that section's
- * own toggle rows use, and the same seeded switch colors. */
+/**
+ * Trims the page's white/black scanner margins — a framing decision, not a colour one, so it sits
+ * next to Fit rather than in the filter panel one level down.
+ *
+ * A plain [Row], not the [ListItem] the filter panel's own toggles use: `ListItem` enforces a 56 dp
+ * minimum and `bodyLarge`, which inside a 340 dp cluster makes this single switch the tallest and
+ * loudest thing on the surface — taller than the four-up fit pill it sits under. Here it matches
+ * the chips' own `labelLarge`.
+ */
 @Composable
 internal fun AutoCropRow(
     checked: Boolean,
@@ -71,22 +84,27 @@ internal fun AutoCropRow(
     onSeedFill: Color,
     modifier: Modifier = Modifier,
 ) {
-    ListItem(
-        colors =
-            ListItemDefaults.colors(
-                containerColor = Color.Transparent,
-                headlineColor = GlassContentColor,
-            ),
-        headlineContent = { Text(stringResource(R.string.filter_auto_crop)) },
-        trailingContent = {
-            Switch(
-                checked = checked,
-                onCheckedChange = onToggle,
-                colors = seededSwitchColors(seedFill, onSeedFill),
-            )
-        },
-        modifier = modifier.clickable { onToggle(!checked) },
-    )
+    Row(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .clip(YattaShapes.button)
+                .clickable { onToggle(!checked) }
+                .padding(horizontal = Spacing.lg, vertical = Spacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(R.string.filter_auto_crop),
+            style = MaterialTheme.typography.labelLarge,
+            color = GlassContentColor,
+            modifier = Modifier.weight(1f),
+        )
+        Switch(
+            checked = checked,
+            onCheckedChange = onToggle,
+            colors = seededSwitchColors(seedFill, onSeedFill),
+        )
+    }
 }
 
 /**
@@ -120,6 +138,19 @@ internal fun readerModeName(mode: ReadingMode): String =
             ReadingMode.Spread -> R.string.reader_mode_spread
             ReadingMode.WebtoonVertical -> R.string.reader_mode_webtoon
             ReadingMode.ContinuousHorizontal -> R.string.reader_mode_horizontal
+        },
+    )
+
+/** The 2×2 grid's short faces — the full [readerModeName] strings don't fit two-per-row at the
+ * cluster's 340 dp, and the full name is what the chip's `contentDescription` carries anyway. */
+@Composable
+internal fun readerModeShortName(mode: ReadingMode): String =
+    stringResource(
+        when (mode) {
+            ReadingMode.Single -> R.string.reader_mode_single_short
+            ReadingMode.Spread -> R.string.reader_mode_spread_short
+            ReadingMode.WebtoonVertical -> R.string.reader_mode_webtoon_short
+            ReadingMode.ContinuousHorizontal -> R.string.reader_mode_horizontal_short
         },
     )
 

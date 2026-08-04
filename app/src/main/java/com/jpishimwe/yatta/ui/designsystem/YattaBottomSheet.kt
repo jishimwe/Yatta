@@ -24,6 +24,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.ui.theme.YattaTheme
@@ -53,6 +54,9 @@ fun YattaBottomSheet(
     modifier: Modifier = Modifier,
     seedColor: Color? = null,
     anchor: ModalAnchor? = null,
+    /** Narrows the anchored (tablet) presentation below its 620 dp default. Ignored at compact
+     * width, where the sheet is an edge sheet and full-bleed is the honest idiom. */
+    maxWidth: Dp? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val controller = requireGlassModalController()
@@ -69,6 +73,7 @@ fun YattaBottomSheet(
     val currentModifier by rememberUpdatedState(modifier)
     val currentSeedColor by rememberUpdatedState(seedColor)
     val currentAnchor by rememberUpdatedState(anchor)
+    val currentMaxWidth by rememberUpdatedState(maxWidth)
     val currentContent by rememberUpdatedState(content)
 
     DisposableEffect(controller, key) {
@@ -81,6 +86,7 @@ fun YattaBottomSheet(
                 seedColor = currentSeedColor,
                 isTopmost = isTopmost,
                 anchor = currentAnchor,
+                maxWidth = currentMaxWidth,
                 content = { currentContent(this) },
             )
         }
@@ -123,11 +129,18 @@ fun YattaActionSheet(
     supporting: (@Composable ColumnScope.() -> Unit)? = null,
     anchor: ModalAnchor? = null,
     maxHeightFraction: Float? = null,
+    /** Narrows the anchored (tablet) panel below its 620 dp default — see [YattaBottomSheet]. */
+    maxWidth: Dp? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     // No .navigationBarsPadding() here — GlassSheet's own container already applies it (D1/§4a
     // "what the host owns"), unlike the old ModalBottomSheet which needed each caller to opt in.
-    YattaBottomSheet(onDismiss = onDismiss, modifier = modifier, anchor = anchor) {
+    YattaBottomSheet(
+        onDismiss = onDismiss,
+        modifier = modifier,
+        anchor = anchor,
+        maxWidth = maxWidth,
+    ) {
         if (maxHeightFraction != null) {
             BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                 YattaActionSheetBody(

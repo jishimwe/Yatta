@@ -176,6 +176,8 @@ private fun LoadedReader(
     var comicInfoAnchor by remember { mutableStateOf<ModalAnchor?>(null) }
     var showDisplay by remember { mutableStateOf(false) }
     var displayAnchor by remember { mutableStateOf<ModalAnchor?>(null) }
+    var showFilters by remember { mutableStateOf(false) }
+    var filtersAnchor by remember { mutableStateOf<ModalAnchor?>(null) }
     val isPagedMode = state.readingMode != ReadingMode.WebtoonVertical
 
     // Gesture state — recreated when the paged/webtoon mode boundary changes.
@@ -204,12 +206,14 @@ private fun LoadedReader(
         gridExpanded,
         pageActionsIndex,
         showDisplay,
+        showFilters,
         gestureState.isScrubbing,
     ) {
         if (state.chromeVisible &&
             !gridExpanded &&
             pageActionsIndex == null &&
             !showDisplay &&
+            !showFilters &&
             !gestureState.isScrubbing
         ) {
             delay(3_000)
@@ -267,7 +271,7 @@ private fun LoadedReader(
     // (reader-display-panel plan task 8 — showComicInfo stays out of this list, a pre-existing gap
     // checked on device per task 25, not something this plan fixes).
     PredictiveBackHandler(
-        enabled = !gridExpanded && pageActionsIndex == null && !showDisplay,
+        enabled = !gridExpanded && pageActionsIndex == null && !showDisplay && !showFilters,
     ) { progressFlow ->
         try {
             progressFlow.collect { backEvent ->
@@ -449,8 +453,25 @@ private fun LoadedReader(
                 onOpenPageActions = { anchor ->
                     gestureState.showPageActions(state.currentPage, anchor)
                 },
+                onOpenFilters = { anchor ->
+                    filtersAnchor = anchor
+                    showFilters = true
+                },
                 onDismiss = { showDisplay = false },
                 anchor = displayAnchor,
+                seedColor = seedColor,
+            )
+        }
+
+        // The filter task panel — one level down from the Display cluster's "Filters…" row, anchored
+        // to it (chained anchoring). It sat inside the cluster for one iteration; eight rarely-used
+        // colour controls were what made that surface tall enough to read as a settings screen.
+        if (showFilters) {
+            PageFilterPanel(
+                spec = state.filterSpec,
+                onEvent = onEvent,
+                onDismiss = { showFilters = false },
+                anchor = filtersAnchor,
                 seedColor = seedColor,
             )
         }

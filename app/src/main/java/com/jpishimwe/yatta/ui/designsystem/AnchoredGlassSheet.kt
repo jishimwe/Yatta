@@ -37,6 +37,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.HazeState
@@ -162,8 +163,10 @@ private fun fadeSegment(
 
 /**
  * The floating, content-sized panel [GlassSheet] dispatches to when there's a real anchor and the
- * window is wide enough (anchored-modals plan, Stage 3). Width is capped at
- * [AnchoredSheetMaxWidth]; height is capped at [ANCHORED_SHEET_MAX_HEIGHT_FRACTION] of the window —
+ * window is wide enough (anchored-modals plan, Stage 3). Width is capped at [maxWidth]
+ * ([AnchoredSheetMaxWidth] unless a caller asks for narrower — the reader's Display cluster does,
+ * because a menu built from the chrome's own floating-glass vocabulary has to be small enough to
+ * leave the page visible; at the default it is a wall); height is capped at [ANCHORED_SHEET_MAX_HEIGHT_FRACTION] of the window —
  * a genuine `heightIn(max = …)` constraint, not a forced outer scroll, so content that already
  * manages its own scrolling (a `LazyColumn` search list) isn't handed the double-scrollable crash
  * that an unconditional `Modifier.verticalScroll()` wrapper would cause; content that doesn't scroll
@@ -188,6 +191,7 @@ internal fun AnchoredGlassSheet(
     seedColor: Color?,
     isTopmost: Boolean,
     anchor: ModalAnchor,
+    maxWidth: Dp? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val reducedMotion = LocalReducedMotion.current
@@ -198,7 +202,7 @@ internal fun AnchoredGlassSheet(
     val windowSize =
         remember(windowSizePx) { Size(windowSizePx.width.toFloat(), windowSizePx.height.toFloat()) }
     val marginPx = with(density) { AnchoredSheetMargin.toPx() }
-    val maxWidthPx = with(density) { AnchoredSheetMaxWidth.toPx() }
+    val maxWidthPx = with(density) { (maxWidth ?: AnchoredSheetMaxWidth).toPx() }
     val contentWidthPx =
         (windowSize.width - 2 * marginPx)
             .coerceAtMost(

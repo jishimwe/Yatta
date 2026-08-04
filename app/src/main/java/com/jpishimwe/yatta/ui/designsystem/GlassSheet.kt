@@ -47,6 +47,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.window.core.layout.WindowWidthSizeClass
@@ -133,6 +134,7 @@ fun GlassSheet(
     hazeState: HazeState? = requireGlassModalController().hazeState,
     seedColor: Color? = null,
     isTopmost: Boolean = true,
+    maxWidth: Dp? = null,
     anchor: ModalAnchor? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -145,6 +147,7 @@ fun GlassSheet(
             seedColor = seedColor,
             isTopmost = isTopmost,
             anchor = anchor,
+            maxWidth = maxWidth,
             content = content,
         )
     } else {
