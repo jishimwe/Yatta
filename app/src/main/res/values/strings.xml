@@ -43,6 +43,7 @@
     <!-- Reader display panel (reader-display-panel plan) -->
     <string name="reader_display_title">Display</string>
     <string name="reader_display_open">Display options</string>
+    <string name="reader_display_filters_group">Filters</string>
 
     <!-- Page selector -->
     <string name="reader_page_grid_open">Page grid</string>
@@ -69,8 +70,6 @@
     <string name="reader_page_actions_copy_image">Copy image</string>
 
     <!-- Page filters (5b) -->
-    <string name="reader_filters_open">Filters…</string>
-    <string name="reader_filters_title">Filters</string>
     <string name="filter_grayscale">Grayscale</string>
     <string name="filter_sepia">Sepia</string>
     <string name="filter_sharpen">Sharpen</string>
@@ -80,7 +79,7 @@
     <string name="filter_denoise">Denoise</string>
     <string name="filter_auto_crop">Auto-crop margins</string>
     <string name="filter_reset">Reset filters</string>
-    <string name="filter_save_as_default">Set as default for all comics</string>
+    <string name="filter_save_as_default">Use these filters for all comics</string>
 
     <!-- Library Screen -->
     <string name="library_empty_title">No library yet</string>

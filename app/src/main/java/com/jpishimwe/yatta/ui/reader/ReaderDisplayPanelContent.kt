@@ -38,10 +38,11 @@ private const val PAGE_ACTIONS_ROW_ANCHOR_KEY = "reader-display-panel-page-actio
 
 /**
  * The testable content behind [ReaderDisplayPanel] — state and events are already hoisted from
- * `ReaderViewModel` by `LoadedReader`, same as `PageActionsSheet`/the old `FilterSheetContent`.
+ * `ReaderViewModel` by `LoadedReader`, same as `PageActionsSheet`/[PageFilterSection].
  *
- * Sections in order: Reading mode (2×2 chips) → Fit (pill) → Auto-crop row → Filters (Stage 2) →
- * a [SheetTray] with "Page actions…". The scrollable region above the tray is
+ * Sections in order: Reading mode (2×2 chips) → Fit (pill) → Auto-crop row → Filters
+ * ([PageFilterSection], folded in from the old standalone `FilterSheet`) → a [SheetTray] with
+ * "Page actions…". The scrollable region above the tray is
  * `Modifier.weight(1f, fill = false).verticalScroll(…)`, built directly inside this function's own
  * outer [Column] (the recipe `ComicSheetContent`'s `ComicSheetViewBody` already uses) so
  * `YattaActionSheet`'s `maxHeightFraction` caps the panel instead of pushing it off-screen, and the
@@ -92,6 +93,12 @@ fun ReaderDisplayPanelContent(
                 onToggle = { onEvent(ReaderEvent.SetFilter(state.filterSpec.copy(autoCrop = it))) },
                 modifier = Modifier.padding(top = Spacing.sm),
             )
+
+            SheetGroupLabel(
+                title = stringResource(R.string.reader_display_filters_group),
+                modifier = Modifier.padding(top = Spacing.lg),
+            )
+            PageFilterSection(spec = state.filterSpec, onEvent = onEvent)
         }
 
         SheetTray(
@@ -138,8 +145,8 @@ private fun ReadingModeChips(
 }
 
 /** Trims the page's white/black scanner margins — a framing decision, not a colour one, so it sits
- * next to Fit rather than inside the Filters section (Stage 2). Same [ListItem] recipe the filter
- * section's own toggle rows use. */
+ * next to Fit rather than inside [PageFilterSection] below. Same [ListItem] recipe that section's
+ * own toggle rows use. */
 @Composable
 private fun AutoCropRow(
     checked: Boolean,

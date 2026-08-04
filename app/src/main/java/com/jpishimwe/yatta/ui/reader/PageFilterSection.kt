@@ -23,44 +23,27 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.model.PageFilterSpec
 import com.jpishimwe.yatta.ui.designsystem.GlassContentColor
-import com.jpishimwe.yatta.ui.designsystem.ModalAnchor
 import com.jpishimwe.yatta.ui.designsystem.Spacing
-import com.jpishimwe.yatta.ui.designsystem.YattaActionSheet
 import com.jpishimwe.yatta.ui.designsystem.YattaTonalButton
 import com.jpishimwe.yatta.ui.theme.YattaTheme
 
 /**
- * The page filter task panel (`YattaActionSheet` — see the design-language task-panel family, not
- * an object sheet: this is a job you complete, not a thing you act on). Entry point is the
- * "Filters…" row in [ReaderTopBar]'s overflow menu.
+ * The reader Display panel's Filters section (reader-display-panel plan Stage 2) — colour/denoise/
+ * sharpen sliders and toggles, plus the Reset / "Use these filters for all comics" actions. Folded
+ * in from the old standalone `FilterSheet`, which this file replaces.
+ *
+ * Auto-crop is **not** here — it moved next to Fit in `ReaderDisplayPanelContent` (Stage 1, task 4):
+ * it's a framing decision, not a colour one.
  *
  * Reads/writes directly through [ReaderEvent.SetFilter]/[ReaderEvent.ResetFilter]/
- * [ReaderEvent.SaveFilterAsDefault] — no dedicated ViewModel, same as [PageActionsSheet]: [spec]
- * and [onEvent] are already hoisted from [ReaderViewModel] by [LoadedReader].
+ * [ReaderEvent.SaveFilterAsDefault] — no dedicated ViewModel, same as the rest of the panel: [spec]
+ * and [onEvent] are already hoisted from `ReaderViewModel` by `LoadedReader`.
  *
  * Both bottom actions are task-panel controls ([YattaTonalButton]), never a seeded primary — that's
  * object-sheet vocabulary (`ComicSheet`/`SeriesSheet`), not this family's.
  */
 @Composable
-fun FilterSheet(
-    spec: PageFilterSpec,
-    onEvent: (ReaderEvent) -> Unit,
-    onDismiss: () -> Unit,
-    modifier: Modifier = Modifier,
-    anchor: ModalAnchor? = null,
-) {
-    YattaActionSheet(
-        title = stringResource(R.string.reader_filters_title),
-        onDismiss = onDismiss,
-        modifier = modifier,
-        anchor = anchor,
-    ) {
-        FilterSheetContent(spec = spec, onEvent = onEvent)
-    }
-}
-
-@Composable
-fun FilterSheetContent(
+fun PageFilterSection(
     spec: PageFilterSpec,
     onEvent: (ReaderEvent) -> Unit,
     modifier: Modifier = Modifier,
@@ -108,12 +91,7 @@ fun FilterSheetContent(
             checked = spec.sharpen,
             onToggle = { onEvent(ReaderEvent.SetFilter(spec.copy(sharpen = it))) },
         )
-        FilterToggleRow(
-            label = stringResource(R.string.filter_auto_crop),
-            checked = spec.autoCrop,
-            onToggle = { onEvent(ReaderEvent.SetFilter(spec.copy(autoCrop = it))) },
-        )
-        // Both buttons take weight(1f) rather than sizing to content: "Set as default for all
+        // Both buttons take weight(1f) rather than sizing to content: "Use these filters for all
         // comics" is a long label, and two content-sized buttons side by side overflow a narrow
         // sheet (split-screen, or a phone-width window). Equal halves cannot overflow — the label
         // wraps inside its own half instead. This is the polish-18 lesson (a Row sibling starved by
@@ -196,10 +174,10 @@ private fun FilterToggleRow(
 
 @Preview
 @Composable
-private fun FilterSheetContentPreview() {
+private fun PageFilterSectionPreview() {
     YattaTheme {
         Surface(color = Color(0xFF1A1B1F)) {
-            FilterSheetContent(
+            PageFilterSection(
                 spec =
                     PageFilterSpec(
                         grayscale = false,
