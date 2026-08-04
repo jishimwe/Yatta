@@ -139,6 +139,7 @@ class ReaderViewModel
                 is ReaderEvent.SetCoverFromPage -> setCoverFromPage(event.pageIndex)
                 is ReaderEvent.SetFilter -> setFilter(event.spec)
                 ReaderEvent.ResetFilter -> setFilter(PageFilterSpec.None)
+                ReaderEvent.SaveFilterAsDefault -> saveFilterAsDefault()
             }
         }
 
@@ -517,6 +518,17 @@ class ReaderViewModel
                 }
             }
             if (applied) pendingFilterSave.value = spec
+        }
+
+        /**
+         * Writes the current on-screen [ReaderUiState.Loaded.filterSpec] to the global key
+         * (`comicId = null`) — this comic's own per-comic entry is untouched. Saved immediately,
+         * bypassing [pendingFilterSave]'s debounce entirely: this is a discrete button press, not a
+         * continuously-emitting slider, so there is nothing to coalesce. A no-op when not [Loaded].
+         */
+        private fun saveFilterAsDefault() {
+            val state = _uiState.value as? ReaderUiState.Loaded ?: return
+            viewModelScope.launch { filterSettingsStore.save(null, state.filterSpec) }
         }
 
         private fun persistSettings() {

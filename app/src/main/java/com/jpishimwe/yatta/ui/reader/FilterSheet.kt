@@ -3,6 +3,7 @@ package com.jpishimwe.yatta.ui.reader
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ListItem
@@ -33,9 +34,12 @@ import com.jpishimwe.yatta.ui.theme.YattaTheme
  * an object sheet: this is a job you complete, not a thing you act on). Entry point is the
  * "Filters…" row in [ReaderTopBar]'s overflow menu.
  *
- * Reads/writes directly through [ReaderEvent.SetFilter]/[ReaderEvent.ResetFilter] — no dedicated
- * ViewModel, same as [PageActionsSheet]: [spec] and [onEvent] are already hoisted from
- * [ReaderViewModel] by [LoadedReader].
+ * Reads/writes directly through [ReaderEvent.SetFilter]/[ReaderEvent.ResetFilter]/
+ * [ReaderEvent.SaveFilterAsDefault] — no dedicated ViewModel, same as [PageActionsSheet]: [spec]
+ * and [onEvent] are already hoisted from [ReaderViewModel] by [LoadedReader].
+ *
+ * Both bottom actions are task-panel controls ([YattaTonalButton]), never a seeded primary — that's
+ * object-sheet vocabulary (`ComicSheet`/`SeriesSheet`), not this family's.
  */
 @Composable
 fun FilterSheet(
@@ -104,11 +108,29 @@ fun FilterSheetContent(
             checked = spec.sharpen,
             onToggle = { onEvent(ReaderEvent.SetFilter(spec.copy(sharpen = it))) },
         )
-        YattaTonalButton(
-            text = stringResource(R.string.filter_reset),
-            onClick = { onEvent(ReaderEvent.ResetFilter) },
-            modifier = Modifier.padding(top = Spacing.sm, bottom = Spacing.sm),
-        )
+        // Both buttons take weight(1f) rather than sizing to content: "Set as default for all
+        // comics" is a long label, and two content-sized buttons side by side overflow a narrow
+        // sheet (split-screen, or a phone-width window). Equal halves cannot overflow — the label
+        // wraps inside its own half instead. This is the polish-18 lesson (a Row sibling starved by
+        // its neighbour's width) applied before it bites rather than after.
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(top = Spacing.sm, bottom = Spacing.sm),
+        ) {
+            YattaTonalButton(
+                text = stringResource(R.string.filter_reset),
+                onClick = { onEvent(ReaderEvent.ResetFilter) },
+                modifier = Modifier.weight(1f),
+            )
+            YattaTonalButton(
+                text = stringResource(R.string.filter_save_as_default),
+                onClick = { onEvent(ReaderEvent.SaveFilterAsDefault) },
+                modifier = Modifier.weight(1f),
+            )
+        }
     }
 }
 

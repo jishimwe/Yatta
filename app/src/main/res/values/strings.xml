@@ -72,6 +72,7 @@
     <string name="filter_saturation">Saturation</string>
     <string name="filter_denoise">Denoise</string>
     <string name="filter_reset">Reset filters</string>
+    <string name="filter_save_as_default">Set as default for all comics</string>
 
     <!-- Library Screen -->
     <string name="library_empty_title">No library yet</string>

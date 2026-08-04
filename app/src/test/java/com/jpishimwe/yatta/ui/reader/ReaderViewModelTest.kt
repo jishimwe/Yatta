@@ -1244,4 +1244,44 @@ class ReaderViewModelTest {
 
             coVerify(exactly = 0) { filterSettingsStore.save(firstComicId, any()) }
         }
+
+    @Test
+    fun `saving as default writes the global key and leaves the per-comic entry alone`() =
+        runTest(dispatcher) {
+            coEvery { factory.open(input) } returns fakeSource(pages = 5)
+            val vm = viewModel()
+            vm.onEvent(ReaderEvent.Open(input))
+            val comicId = comicIdFor(input.uri)
+            val spec = PageFilterSpec(grayscale = true, brightness = 0.2f)
+            vm.onEvent(ReaderEvent.SetFilter(spec))
+
+            vm.onEvent(ReaderEvent.SaveFilterAsDefault)
+            dispatcher.scheduler.runCurrent()
+
+            // Global write lands immediately — it deliberately bypasses pendingFilterSave's
+            // debounce, so it must be observable without advancing the clock at all.
+            coVerify { filterSettingsStore.save(null, spec) }
+            coVerify(exactly = 0) { filterSettingsStore.save(comicId, any()) }
+        }
+
+    @Test
+    fun `saving as default does not cancel the pending per-comic save`() =
+        runTest(dispatcher) {
+            // The two paths are independent: pressing "set as default" must not swallow the edit
+            // that is still debouncing for this comic, or the press would silently discard the very
+            // change the user just made here.
+            coEvery { factory.open(input) } returns fakeSource(pages = 5)
+            val vm = viewModel()
+            vm.onEvent(ReaderEvent.Open(input))
+            val comicId = comicIdFor(input.uri)
+            val spec = PageFilterSpec(sepia = true)
+            vm.onEvent(ReaderEvent.SetFilter(spec))
+
+            vm.onEvent(ReaderEvent.SaveFilterAsDefault)
+            dispatcher.scheduler.advanceTimeBy(500)
+            dispatcher.scheduler.runCurrent()
+
+            coVerify { filterSettingsStore.save(null, spec) }
+            coVerify { filterSettingsStore.save(comicId, spec) }
+        }
 }

@@ -70,9 +70,19 @@ sealed interface ReaderUiState {
         /** Publication year, from [com.jpishimwe.yatta.reader.ComicSource.metadata] — feeds
          * `PageActionsSheet`'s identity header without a `LibraryRepository` metadata query. */
         val year: Int? = null,
-        /** Colour/denoise/sharpen page filter, loaded per-comic → global on [ReaderEvent.Open] and
-         * updated live by [ReaderEvent.SetFilter]/[ReaderEvent.ResetFilter]. Defaults to
-         * [PageFilterSpec.None] (a no-op) so a comic with no saved filter reads unfiltered. */
+        /**
+         * Colour/denoise/sharpen page filter, loaded per-comic → global on [ReaderEvent.Open] and
+         * updated live by [ReaderEvent.SetFilter]/[ReaderEvent.ResetFilter]/
+         * [ReaderEvent.SaveFilterAsDefault]. Defaults to [PageFilterSpec.None] (a no-op) so a comic
+         * with no saved filter and no global default reads unfiltered.
+         *
+         * **Precedence, by design (phase5-remainder-plan §4.1):** a per-comic entry always shadows
+         * the global default — including an explicit [PageFilterSpec.None] written by
+         * [ReaderEvent.ResetFilter]. Resetting a comic that has an override therefore means "read
+         * this comic unfiltered," not "fall back to whatever the global default is." That is the
+         * documented fall-through order, not a bug — do not "fix" it by having Reset delete the
+         * per-comic entry instead of writing `None` to it.
+         */
         val filterSpec: PageFilterSpec = PageFilterSpec.None,
     ) : ReaderUiState
 
@@ -129,6 +139,21 @@ sealed interface ReaderEvent {
         val spec: PageFilterSpec,
     ) : ReaderEvent
 
-    /** The filter sheet's reset button — equivalent to `SetFilter(PageFilterSpec.None)`. */
+    /**
+     * The filter sheet's reset button — sets *this comic's* spec to [PageFilterSpec.None] and
+     * persists that per-comic (equivalent to `SetFilter(PageFilterSpec.None)`, debounced the same
+     * way). It does not touch the global default, and it does not make this comic fall back to the
+     * global default — an explicit `None` still shadows it (see
+     * [ReaderUiState.Loaded.filterSpec]'s KDoc).
+     */
     data object ResetFilter : ReaderEvent
+
+    /**
+     * The filter sheet's "Set as default for all comics" action — writes the *current* on-screen
+     * spec to the global key (`FilterSettingsStore.save(comicId = null, spec)`), leaving this
+     * comic's own per-comic entry untouched. Saved **immediately**, never through the debounced
+     * [SetFilter] path: this is a discrete, deliberate press, not a continuously-emitting slider, so
+     * coalescing/delaying it would be wrong.
+     */
+    data object SaveFilterAsDefault : ReaderEvent
 }
