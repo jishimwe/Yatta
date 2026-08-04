@@ -12,9 +12,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -31,7 +28,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.jpishimwe.yatta.R
-import com.jpishimwe.yatta.model.FitMode
 import com.jpishimwe.yatta.model.ReadingDirection
 import com.jpishimwe.yatta.model.ReadingMode
 import com.jpishimwe.yatta.ui.designsystem.FloatingGlassCircle
@@ -103,7 +99,10 @@ private fun TopBarContent(
     onOpenFilters: (ModalAnchor?) -> Unit,
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
-    val gestureState = LocalReaderGestureState.current
+    // requireGlassModalController() stays here rather than moving into ReaderOverflowMenu: the
+    // menu's content only composes once expanded, so calling it there would change *when* the
+    // controller is required — and Modifier.modalAnchor below needs it during this composition
+    // regardless of whether the menu is open.
     val modalController = requireGlassModalController()
     val overflowAnchorKey = "reader-chrome-overflow-button"
     val numericLabel =
@@ -189,110 +188,18 @@ private fun TopBarContent(
                         contentDescription = stringResource(R.string.reader_menu_more),
                     )
                 }
-                DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                stringResource(R.string.reader_menu_mode),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                        },
-                        onClick = {},
-                        enabled = false,
-                    )
-                    ReadingMode.entries.forEach { mode ->
-                        DropdownMenuItem(
-                            text = { Text(readerModeName(mode)) },
-                            onClick = {
-                                onEvent(ReaderEvent.SetReadingMode(mode))
-                                menuExpanded = false
-                            },
-                            leadingIcon = {
-                                if (state.readingMode == mode) {
-                                    Text("✓", color = MaterialTheme.colorScheme.primary)
-                                }
-                            },
-                        )
-                    }
-
-                    HorizontalDivider()
-
-                    if (gestureState != null) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.reader_page_actions_open)) },
-                            onClick = {
-                                gestureState.showPageActions(
-                                    state.currentPage,
-                                    modalController.anchorFor(overflowAnchorKey),
-                                )
-                                menuExpanded = false
-                            },
-                        )
-                        HorizontalDivider()
-                    }
-
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.reader_filters_open)) },
-                        onClick = {
-                            onOpenFilters(modalController.anchorFor(overflowAnchorKey))
-                            menuExpanded = false
-                        },
-                    )
-                    HorizontalDivider()
-
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                stringResource(R.string.reader_menu_fit),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                        },
-                        onClick = {},
-                        enabled = false,
-                    )
-                    FitMode.entries.forEach { fit ->
-                        DropdownMenuItem(
-                            text = { Text(readerFitModeName(fit)) },
-                            onClick = {
-                                onEvent(ReaderEvent.SetFitMode(fit))
-                                menuExpanded = false
-                            },
-                            leadingIcon = {
-                                if (state.fitMode == fit) {
-                                    Text("✓", color = MaterialTheme.colorScheme.primary)
-                                }
-                            },
-                        )
-                    }
-                }
+                ReaderOverflowMenu(
+                    expanded = menuExpanded,
+                    state = state,
+                    anchor = { modalController.anchorFor(overflowAnchorKey) },
+                    onEvent = onEvent,
+                    onOpenFilters = onOpenFilters,
+                    onDismiss = { menuExpanded = false },
+                )
             }
         }
     }
 }
-
-@Composable
-internal fun readerModeName(mode: ReadingMode): String =
-    stringResource(
-        when (mode) {
-            ReadingMode.Single -> R.string.reader_mode_single
-            ReadingMode.Spread -> R.string.reader_mode_spread
-            ReadingMode.WebtoonVertical -> R.string.reader_mode_webtoon
-            ReadingMode.ContinuousHorizontal -> R.string.reader_mode_horizontal
-        },
-    )
-
-@Composable
-internal fun readerFitModeName(fit: FitMode): String =
-    stringResource(
-        when (fit) {
-            FitMode.Width -> R.string.reader_fit_width
-            FitMode.Height -> R.string.reader_fit_height
-            FitMode.Screen -> R.string.reader_fit_screen
-            FitMode.Smart -> R.string.reader_fit_smart
-        },
-    )
 
 @Preview
 @Composable
