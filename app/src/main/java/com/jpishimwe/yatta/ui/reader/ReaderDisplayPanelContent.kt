@@ -18,8 +18,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.model.FitMode
+import com.jpishimwe.yatta.model.ReadingDirection
 import com.jpishimwe.yatta.model.ReadingMode
 import com.jpishimwe.yatta.ui.designsystem.GlassChoiceChip
 import com.jpishimwe.yatta.ui.designsystem.GlassContentColor
@@ -70,22 +73,68 @@ fun ReaderDisplayPanelContent(
                     .weight(1f, fill = false)
                     .verticalScroll(rememberScrollState()),
         ) {
-            SheetGroupLabel(stringResource(R.string.reader_menu_mode))
+            val modeGroupLabel = stringResource(R.string.reader_menu_mode)
+            SheetGroupLabel(modeGroupLabel)
             ReadingModeChips(
                 selected = state.readingMode,
                 onSelect = { onEvent(ReaderEvent.SetReadingMode(it)) },
             )
+            // Mirrored from the top-bar pill (one event, two surfaces) — that pill stays as the
+            // one display control worth a single tap mid-page. Hidden in webtoon exactly as the
+            // top bar's own pill already gates itself.
+            if (state.readingMode != ReadingMode.WebtoonVertical) {
+                val directionOptionName =
+                    if (state.direction == ReadingDirection.Ltr) {
+                        stringResource(R.string.reader_direction_ltr)
+                    } else {
+                        stringResource(R.string.reader_direction_rtl)
+                    }
+                val directionSemantics =
+                    stringResource(
+                        R.string.reader_toggle_semantics,
+                        modeGroupLabel,
+                        directionOptionName,
+                    )
+                YattaSlidingPillToggle(
+                    options = listOf(ReadingDirection.Ltr, ReadingDirection.Rtl),
+                    selectedOption = state.direction,
+                    onOptionSelected = { onEvent(ReaderEvent.SetDirection(it)) },
+                    labelProvider = {
+                        stringResource(
+                            if (it == ReadingDirection.Ltr) {
+                                R.string.reader_direction_ltr
+                            } else {
+                                R.string.reader_direction_rtl
+                            },
+                        )
+                    },
+                    modifier =
+                        Modifier
+                            .padding(horizontal = Spacing.lg, vertical = Spacing.sm)
+                            .semantics { contentDescription = directionSemantics },
+                )
+            }
 
+            val fitGroupLabel = stringResource(R.string.reader_menu_fit)
             SheetGroupLabel(
-                title = stringResource(R.string.reader_menu_fit),
+                title = fitGroupLabel,
                 modifier = Modifier.padding(top = Spacing.lg),
             )
+            val fitSemantics =
+                stringResource(
+                    R.string.reader_toggle_semantics,
+                    fitGroupLabel,
+                    readerFitModeName(state.fitMode),
+                )
             YattaSlidingPillToggle(
                 options = FitMode.entries,
                 selectedOption = state.fitMode,
                 onOptionSelected = { onEvent(ReaderEvent.SetFitMode(it)) },
                 labelProvider = { readerFitModeShortName(it) },
-                modifier = Modifier.padding(horizontal = Spacing.lg),
+                modifier =
+                    Modifier
+                        .padding(horizontal = Spacing.lg)
+                        .semantics { contentDescription = fitSemantics },
             )
 
             AutoCropRow(
@@ -198,8 +247,8 @@ internal fun readerFitModeName(fit: FitMode): String =
 
 /** The fit pill's short face — "Width"/"Height"/"Screen"/"Smart". [YattaSlidingPillToggle] divides
  * its width evenly across four options, so the full [readerFitModeName] strings would overflow a
- * ~320dp panel; a Stage 3 semantics pass pairs this with the group label so TalkBack still hears
- * the full name. */
+ * ~320dp panel; the toggle's `contentDescription` (built from `reader_toggle_semantics`) pairs this
+ * with the group label so TalkBack still hears the full name. */
 @Composable
 internal fun readerFitModeShortName(fit: FitMode): String =
     stringResource(
