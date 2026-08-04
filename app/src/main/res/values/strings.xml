@@ -30,12 +30,19 @@
     <string name="reader_direction_ltr">LTR</string>
     <string name="reader_direction_rtl">RTL</string>
     <string name="reader_menu_mode">Reading mode</string>
-    <string name="reader_menu_fit">Fit mode</string>
-    <string name="reader_menu_more">More options</string>
+    <string name="reader_menu_fit">Fit</string>
     <string name="reader_fit_width">Fit width</string>
     <string name="reader_fit_height">Fit height</string>
     <string name="reader_fit_screen">Fit screen</string>
     <string name="reader_fit_smart">Smart fit</string>
+    <string name="reader_fit_width_short">Width</string>
+    <string name="reader_fit_height_short">Height</string>
+    <string name="reader_fit_screen_short">Screen</string>
+    <string name="reader_fit_smart_short">Smart</string>
+
+    <!-- Reader display panel (reader-display-panel plan) -->
+    <string name="reader_display_title">Display</string>
+    <string name="reader_display_open">Display options</string>
 
     <!-- Page selector -->
     <string name="reader_page_grid_open">Page grid</string>

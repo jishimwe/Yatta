@@ -7,7 +7,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -16,10 +15,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -49,10 +45,10 @@ fun ReaderTopBar(
     onBack: () -> Unit,
     onEvent: (ReaderEvent) -> Unit,
     modifier: Modifier = Modifier,
-    /** Opens the filter task panel, anchored to the overflow button — mirrors how
-     * `PageActionsSheet` reaches [LoadedReader] via [ReaderGestureState], but filters have no
+    /** Opens the Display task panel, anchored to the overflow button — mirrors how
+     * `PageActionsSheet` reaches [LoadedReader] via [ReaderGestureState], but the panel has no
      * touch-point entry point, so a direct callback is simpler than a shared gesture-state channel. */
-    onOpenFilters: (ModalAnchor?) -> Unit = {},
+    onOpenDisplay: (ModalAnchor?) -> Unit = {},
 ) {
     val reducedMotion = LocalReducedMotion.current
     val enterTransition =
@@ -79,7 +75,7 @@ fun ReaderTopBar(
             hazeState = hazeState,
             onBack = onBack,
             onEvent = onEvent,
-            onOpenFilters = onOpenFilters,
+            onOpenDisplay = onOpenDisplay,
         )
     }
 }
@@ -96,13 +92,12 @@ private fun TopBarContent(
     hazeState: HazeState,
     onBack: () -> Unit,
     onEvent: (ReaderEvent) -> Unit,
-    onOpenFilters: (ModalAnchor?) -> Unit,
+    onOpenDisplay: (ModalAnchor?) -> Unit,
 ) {
-    var menuExpanded by remember { mutableStateOf(false) }
-    // requireGlassModalController() stays here rather than moving into ReaderOverflowMenu: the
-    // menu's content only composes once expanded, so calling it there would change *when* the
+    // requireGlassModalController() stays here rather than moving into ReaderDisplayPanel: the
+    // panel's content only composes once open, so calling it there would change *when* the
     // controller is required — and Modifier.modalAnchor below needs it during this composition
-    // regardless of whether the menu is open.
+    // regardless of whether the panel is open.
     val modalController = requireGlassModalController()
     val overflowAnchorKey = "reader-chrome-overflow-button"
     val numericLabel =
@@ -177,24 +172,14 @@ private fun TopBarContent(
                 }
             }
 
-            Box {
-                FloatingGlassCircle(
-                    onClick = { menuExpanded = true },
-                    hazeState = hazeState,
-                    modifier = Modifier.modalAnchor(overflowAnchorKey),
-                ) {
-                    Icon(
-                        imageVector = YattaIcons.MoreVert,
-                        contentDescription = stringResource(R.string.reader_menu_more),
-                    )
-                }
-                ReaderOverflowMenu(
-                    expanded = menuExpanded,
-                    state = state,
-                    anchor = { modalController.anchorFor(overflowAnchorKey) },
-                    onEvent = onEvent,
-                    onOpenFilters = onOpenFilters,
-                    onDismiss = { menuExpanded = false },
+            FloatingGlassCircle(
+                onClick = { onOpenDisplay(modalController.anchorFor(overflowAnchorKey)) },
+                hazeState = hazeState,
+                modifier = Modifier.modalAnchor(overflowAnchorKey),
+            ) {
+                Icon(
+                    imageVector = YattaIcons.MoreVert,
+                    contentDescription = stringResource(R.string.reader_display_open),
                 )
             }
         }

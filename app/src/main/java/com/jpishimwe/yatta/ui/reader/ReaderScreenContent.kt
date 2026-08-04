@@ -174,8 +174,8 @@ private fun LoadedReader(
     val scope = rememberCoroutineScope()
     var showComicInfo by remember { mutableStateOf(false) }
     var comicInfoAnchor by remember { mutableStateOf<ModalAnchor?>(null) }
-    var showFilters by remember { mutableStateOf(false) }
-    var filtersAnchor by remember { mutableStateOf<ModalAnchor?>(null) }
+    var showDisplay by remember { mutableStateOf(false) }
+    var displayAnchor by remember { mutableStateOf<ModalAnchor?>(null) }
     val isPagedMode = state.readingMode != ReadingMode.WebtoonVertical
 
     // Gesture state — recreated when the paged/webtoon mode boundary changes.
@@ -195,11 +195,21 @@ private fun LoadedReader(
     val pageActionsIndex by gestureState.pageActionsIndex
     val pageActionsAnchor by gestureState.pageActionsAnchor
 
-    // Suspend the 3-second chrome auto-hide while the grid, page-actions sheet, or trackbar scrubbing is open.
-    LaunchedEffect(state.chromeVisible, gridExpanded, pageActionsIndex, gestureState.isScrubbing) {
+    // Suspend the 3-second chrome auto-hide while the grid, page-actions sheet, the Display panel,
+    // or trackbar scrubbing is open. Without showDisplay here, the top bar hides under an open
+    // panel and leaves it anchored to a button that is no longer on screen (reader-display-panel
+    // plan task 8).
+    LaunchedEffect(
+        state.chromeVisible,
+        gridExpanded,
+        pageActionsIndex,
+        showDisplay,
+        gestureState.isScrubbing,
+    ) {
         if (state.chromeVisible &&
             !gridExpanded &&
             pageActionsIndex == null &&
+            !showDisplay &&
             !gestureState.isScrubbing
         ) {
             delay(3_000)
@@ -252,9 +262,13 @@ private fun LoadedReader(
     BackHandler(enabled = gridExpanded) { gridExpanded = false }
 
     // PredictiveBackHandler — intercepts the system edge-swipe and drives the same exitProgress
-    // visual as the in-content drag-down gesture (one exit, two triggers). Disabled while grid
-    // or page-actions sheet is open so system back can dismiss them instead.
-    PredictiveBackHandler(enabled = !gridExpanded && pageActionsIndex == null) { progressFlow ->
+    // visual as the in-content drag-down gesture (one exit, two triggers). Disabled while grid,
+    // page-actions sheet, or the Display panel is open so system back can dismiss them instead
+    // (reader-display-panel plan task 8 — showComicInfo stays out of this list, a pre-existing gap
+    // checked on device per task 25, not something this plan fixes).
+    PredictiveBackHandler(
+        enabled = !gridExpanded && pageActionsIndex == null && !showDisplay,
+    ) { progressFlow ->
         try {
             progressFlow.collect { backEvent ->
                 gestureState.seekExit(backEvent.progress)
@@ -371,15 +385,15 @@ private fun LoadedReader(
                 onBack = { scope.launch { gestureState.commitExit() } },
                 onEvent = onEvent,
                 modifier = Modifier.align(Alignment.TopCenter),
-                onOpenFilters = { anchor ->
-                    filtersAnchor = anchor
-                    showFilters = true
+                onOpenDisplay = { anchor ->
+                    displayAnchor = anchor
+                    showDisplay = true
                 },
             )
         }
 
-        // Page-actions sheet — opened by long-press (anchored to the touch point) or the chrome
-        // overflow menu (anchored to its button); see PageImageSurface/ReaderTopBar.
+        // Page-actions sheet — opened by long-press (anchored to the touch point) or the Display
+        // panel's "Page actions…" row (anchored to that row); see PageImageSurface/ReaderDisplayPanel.
         if (pageActionsIndex != null) {
             PageActionsSheet(
                 pageIndex = pageActionsIndex!!,
@@ -425,13 +439,18 @@ private fun LoadedReader(
             )
         }
 
-        // The filter task panel — opened from ReaderTopBar's overflow menu.
-        if (showFilters) {
-            FilterSheet(
-                spec = state.filterSpec,
+        // The Display task panel — opened from ReaderTopBar's overflow button. "Page actions…"
+        // chains its anchor into gestureState, an explicit callback from the owner of gestureState
+        // rather than the panel reaching for LocalReaderGestureState the way the old dropdown did.
+        if (showDisplay) {
+            ReaderDisplayPanel(
+                state = state,
                 onEvent = onEvent,
-                onDismiss = { showFilters = false },
-                anchor = filtersAnchor,
+                onOpenPageActions = { anchor ->
+                    gestureState.showPageActions(state.currentPage, anchor)
+                },
+                onDismiss = { showDisplay = false },
+                anchor = displayAnchor,
             )
         }
     }

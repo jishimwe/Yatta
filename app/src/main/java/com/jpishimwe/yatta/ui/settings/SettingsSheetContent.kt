@@ -23,6 +23,7 @@ import com.jpishimwe.yatta.model.ReadingDirection
 import com.jpishimwe.yatta.model.TitleLanguage
 import com.jpishimwe.yatta.ui.designsystem.GlassContentColor
 import com.jpishimwe.yatta.ui.designsystem.GlassMutedColor
+import com.jpishimwe.yatta.ui.designsystem.SheetGroupLabel
 import com.jpishimwe.yatta.ui.designsystem.Spacing
 import com.jpishimwe.yatta.ui.designsystem.YattaSlidingPillToggle
 import com.jpishimwe.yatta.ui.designsystem.YattaTextButton
@@ -38,13 +39,13 @@ fun SettingsSheetContent(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
-        SettingsSectionHeader(stringResource(R.string.settings_section_storage))
+        SheetGroupLabel(stringResource(R.string.settings_section_storage))
         StorageRow(
             storageBytes = uiState.storageBytes,
             onClear = { onEvent(SettingsEvent.ClearCaches) },
         )
 
-        SettingsSectionHeader(
+        SheetGroupLabel(
             title = stringResource(R.string.settings_section_reading),
             modifier = Modifier.padding(top = Spacing.lg),
         )
@@ -64,7 +65,7 @@ fun SettingsSheetContent(
             modifier = Modifier.padding(horizontal = Spacing.lg),
         )
 
-        SettingsSectionHeader(
+        SheetGroupLabel(
             title = "Title Language",
             modifier = Modifier.padding(top = Spacing.lg),
         )
@@ -76,7 +77,7 @@ fun SettingsSheetContent(
             modifier = Modifier.padding(horizontal = Spacing.lg),
         )
 
-        SettingsSectionHeader(
+        SheetGroupLabel(
             title = stringResource(R.string.settings_section_appearance),
             modifier = Modifier.padding(top = Spacing.lg),
         )
@@ -87,19 +88,6 @@ fun SettingsSheetContent(
 
         Spacer(Modifier.height(Spacing.sm))
     }
-}
-
-@Composable
-private fun SettingsSectionHeader(
-    title: String,
-    modifier: Modifier = Modifier,
-) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.titleMedium,
-        color = GlassContentColor,
-        modifier = modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm),
-    )
 }
 
 @Composable
