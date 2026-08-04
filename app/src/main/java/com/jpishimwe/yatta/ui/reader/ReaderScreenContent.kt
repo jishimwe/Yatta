@@ -1,5 +1,6 @@
 package com.jpishimwe.yatta.ui.reader
 
+import android.graphics.RuntimeShader
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedContent
@@ -83,6 +84,10 @@ fun ReaderScreenContent(
      * defaults keep every existing preview/test working unchanged. */
     onOpenSeries: ((seriesId: Long) -> Unit)? = null,
     onMatchMetadata: ((seriesId: Long) -> Unit)? = null,
+    /** The compiled AGSL sharpen shader (`SharpenShader`, a Hilt singleton) — see
+     * [LocalSharpenShader]. Null default keeps every existing preview/test working unchanged;
+     * [PageFilterSpec.sharpen] simply has no effect without it. */
+    sharpenShader: RuntimeShader? = null,
 ) {
     Box(
         modifier = modifier.fillMaxSize(),
@@ -139,6 +144,7 @@ fun ReaderScreenContent(
                         seedColor = seedColor,
                         onOpenSeries = onOpenSeries,
                         onMatchMetadata = onMatchMetadata,
+                        sharpenShader = sharpenShader,
                     )
             }
         }
@@ -158,6 +164,7 @@ private fun LoadedReader(
     seedColor: Color,
     onOpenSeries: ((seriesId: Long) -> Unit)? = null,
     onMatchMetadata: ((seriesId: Long) -> Unit)? = null,
+    sharpenShader: RuntimeShader? = null,
 ) {
     val reducedMotion = LocalReducedMotion.current
     val scope = rememberCoroutineScope()
@@ -259,7 +266,10 @@ private fun LoadedReader(
 
     val hazeState = rememberHazeState()
 
-    CompositionLocalProvider(LocalReaderGestureState provides gestureState) {
+    CompositionLocalProvider(
+        LocalReaderGestureState provides gestureState,
+        LocalSharpenShader provides sharpenShader,
+    ) {
         Box(
             modifier =
                 Modifier

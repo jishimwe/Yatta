@@ -52,5 +52,6 @@ fun ReaderScreen(
         seedColor = clampedColor,
         onOpenSeries = onOpenSeries,
         onMatchMetadata = onMatchMetadata,
+        sharpenShader = viewModel.sharpenShader.runtimeShader,
     )
 }

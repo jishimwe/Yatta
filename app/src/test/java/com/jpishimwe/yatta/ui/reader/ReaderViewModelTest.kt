@@ -66,6 +66,7 @@ class ReaderViewModelTest {
     private val libraryRepository = mockk<LibraryRepository>(relaxed = true)
     private val coverExtractor = mockk<CoverThumbnailExtractor>(relaxed = true)
     private val paletteCache = mockk<CoverPaletteCache>(relaxed = true)
+    private val sharpenShader = mockk<SharpenShader>(relaxed = true)
     private val input = ComicInput.Archive(mockk<Uri>())
     private lateinit var cache: PageExtractionCache
     private lateinit var thumbnailStore: PageThumbnailStore
@@ -115,6 +116,7 @@ class ReaderViewModelTest {
             libraryRepository,
             coverExtractor,
             paletteCache,
+            sharpenShader,
             dispatcher,
         )
 

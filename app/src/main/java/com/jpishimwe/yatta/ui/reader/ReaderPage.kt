@@ -25,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
@@ -40,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.model.FitMode
 import com.jpishimwe.yatta.model.PageFilterSpec
+import com.jpishimwe.yatta.model.needsRenderEffect
 import com.jpishimwe.yatta.model.resolveForSize
 import com.jpishimwe.yatta.model.toColorFilter
 import com.jpishimwe.yatta.reader.PageResult
@@ -219,6 +221,20 @@ internal fun PageImageSurface(
             Modifier
         }
 
+    // Denoise/sharpen need a graphicsLayer RenderEffect — attached ONLY when actually needed,
+    // never at identity, since an always-attached layer costs a render node per page even when
+    // spec is None (phase5-remainder-plan §4.2). Colour-matrix filters never reach this path; they
+    // go through SubSamplingImage's own colorFilter parameter below.
+    val sharpenShader = LocalSharpenShader.current
+    val spatialFilterModifier =
+        if (filterSpec.needsRenderEffect()) {
+            Modifier.graphicsLayer {
+                renderEffect = buildRenderEffect(filterSpec, size, sharpenShader)
+            }
+        } else {
+            Modifier
+        }
+
     SubSamplingImage(
         state = imageState,
         contentDescription =
@@ -231,6 +247,7 @@ internal fun PageImageSurface(
         modifier =
             modifier
                 .then(crossAxisModifier)
+                .then(spatialFilterModifier)
                 // Macrobenchmark UI-tree anchor for the :baselineprofile generator's pinch-zoom step.
                 .testTag("reader_page")
                 .onGloballyPositioned { pageCoordinates = it }

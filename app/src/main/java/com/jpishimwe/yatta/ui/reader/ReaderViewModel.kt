@@ -64,6 +64,9 @@ class ReaderViewModel
         private val libraryRepository: LibraryRepository,
         private val coverExtractor: CoverThumbnailExtractor,
         val paletteCache: CoverPaletteCache,
+        /** Read directly by [ReaderScreen] to seed [LocalSharpenShader] — same "VM-owned singleton,
+         * threaded to the UI as a plain value" idiom as [paletteCache]. */
+        val sharpenShader: SharpenShader,
         @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     ) : ViewModel() {
         private val _uiState = MutableStateFlow<ReaderUiState>(ReaderUiState.Loading())
