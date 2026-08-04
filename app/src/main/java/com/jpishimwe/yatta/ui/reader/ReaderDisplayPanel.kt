@@ -1,7 +1,9 @@
 package com.jpishimwe.yatta.ui.reader
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.ui.designsystem.ModalAnchor
@@ -23,6 +25,11 @@ private const val DISPLAY_PANEL_MAX_HEIGHT_FRACTION = 0.92f
  * Replaces the stock Material `DropdownMenu` `ReaderOverflowMenu` used to be — the one modal in the
  * app that bypassed `GlassModalHost` — and folds in the standalone `FilterSheet` two hops away.
  *
+ * [seedColor] is the comic's cover seed, already resolved by `LoadedReader` for the page dock —
+ * §2 puts reader chrome on the cover seed rather than the fixed brand accent. It tints the panel's
+ * *selections* only; the header keeps `TaskPanelHeader`'s plain treatment, since a seed wash is
+ * object-sheet vocabulary (§6) and this is a task panel.
+ *
  * Task panel, not object sheet (design-language §6): it answers "do this job," not "what is this
  * thing," so it takes [YattaActionSheet] → `TaskPanelHeader`, never a seeded primary.
  *
@@ -37,6 +44,7 @@ fun ReaderDisplayPanel(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     anchor: ModalAnchor? = null,
+    seedColor: Color = MaterialTheme.colorScheme.primary,
 ) {
     YattaActionSheet(
         title = stringResource(R.string.reader_display_title),
@@ -50,6 +58,7 @@ fun ReaderDisplayPanel(
             onEvent = onEvent,
             onOpenPageActions = onOpenPageActions,
             onDismiss = onDismiss,
+            seedColor = seedColor,
         )
     }
 }

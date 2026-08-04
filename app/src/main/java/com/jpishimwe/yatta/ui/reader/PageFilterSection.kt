@@ -13,7 +13,6 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -23,8 +22,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.model.PageFilterSpec
 import com.jpishimwe.yatta.ui.designsystem.GlassContentColor
+import com.jpishimwe.yatta.ui.designsystem.GlassMutedColor
 import com.jpishimwe.yatta.ui.designsystem.Spacing
 import com.jpishimwe.yatta.ui.designsystem.YattaTonalButton
+import com.jpishimwe.yatta.ui.designsystem.clampSeedFill
+import com.jpishimwe.yatta.ui.designsystem.onSeedColor
 import com.jpishimwe.yatta.ui.theme.YattaTheme
 
 /**
@@ -46,6 +48,8 @@ import com.jpishimwe.yatta.ui.theme.YattaTheme
 fun PageFilterSection(
     spec: PageFilterSpec,
     onEvent: (ReaderEvent) -> Unit,
+    seedFill: Color,
+    onSeedFill: Color,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -57,39 +61,49 @@ fun PageFilterSection(
             value = spec.brightness,
             range = -1f..1f,
             onValueChange = { onEvent(ReaderEvent.SetFilter(spec.copy(brightness = it))) },
+            seedFill = seedFill,
         )
         FilterSliderRow(
             label = stringResource(R.string.filter_contrast),
             value = spec.contrast,
             range = -1f..1f,
             onValueChange = { onEvent(ReaderEvent.SetFilter(spec.copy(contrast = it))) },
+            seedFill = seedFill,
         )
         FilterSliderRow(
             label = stringResource(R.string.filter_saturation),
             value = spec.saturation,
             range = -1f..1f,
             onValueChange = { onEvent(ReaderEvent.SetFilter(spec.copy(saturation = it))) },
+            seedFill = seedFill,
         )
         FilterSliderRow(
             label = stringResource(R.string.filter_denoise),
             value = spec.denoise,
             range = 0f..1f,
             onValueChange = { onEvent(ReaderEvent.SetFilter(spec.copy(denoise = it))) },
+            seedFill = seedFill,
         )
         FilterToggleRow(
             label = stringResource(R.string.filter_grayscale),
             checked = spec.grayscale,
             onToggle = { onEvent(ReaderEvent.SetFilter(spec.copy(grayscale = it))) },
+            seedFill = seedFill,
+            onSeedFill = onSeedFill,
         )
         FilterToggleRow(
             label = stringResource(R.string.filter_sepia),
             checked = spec.sepia,
             onToggle = { onEvent(ReaderEvent.SetFilter(spec.copy(sepia = it))) },
+            seedFill = seedFill,
+            onSeedFill = onSeedFill,
         )
         FilterToggleRow(
             label = stringResource(R.string.filter_sharpen),
             checked = spec.sharpen,
             onToggle = { onEvent(ReaderEvent.SetFilter(spec.copy(sharpen = it))) },
+            seedFill = seedFill,
+            onSeedFill = onSeedFill,
         )
         // Both buttons take weight(1f) rather than sizing to content: "Use these filters for all
         // comics" is a long label, and two content-sized buttons side by side overflow a narrow
@@ -123,13 +137,14 @@ private fun FilterSliderRow(
     value: Float,
     range: ClosedFloatingPointRange<Float>,
     onValueChange: (Float) -> Unit,
+    seedFill: Color,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelLarge,
-            color = GlassContentColor,
+            style = MaterialTheme.typography.bodySmall,
+            color = GlassMutedColor,
         )
         Slider(
             value = value,
@@ -137,8 +152,15 @@ private fun FilterSliderRow(
             valueRange = range,
             colors =
                 SliderDefaults.colors(
-                    thumbColor = MaterialTheme.colorScheme.primary,
-                    activeTrackColor = MaterialTheme.colorScheme.primary,
+                    thumbColor = seedFill,
+                    activeTrackColor = seedFill,
+                    // Material's default inactive track is the *active* color at low alpha, which
+                    // over a dark glass panel resolves to mud (a brown bar under an orange one).
+                    // §6's CoverProgress rule — 20% white track, colored fill — is the app's own
+                    // answer and reads identically over any artwork.
+                    inactiveTrackColor = Color.White.copy(alpha = 0.20f),
+                    activeTickColor = Color.Transparent,
+                    inactiveTickColor = Color.Transparent,
                 ),
         )
     }
@@ -149,6 +171,8 @@ private fun FilterToggleRow(
     label: String,
     checked: Boolean,
     onToggle: (Boolean) -> Unit,
+    seedFill: Color,
+    onSeedFill: Color,
     modifier: Modifier = Modifier,
 ) {
     ListItem(
@@ -162,10 +186,7 @@ private fun FilterToggleRow(
             Switch(
                 checked = checked,
                 onCheckedChange = onToggle,
-                colors =
-                    SwitchDefaults.colors(
-                        checkedTrackColor = MaterialTheme.colorScheme.primary,
-                    ),
+                colors = seededSwitchColors(seedFill, onSeedFill),
             )
         },
         modifier = modifier.clickable { onToggle(!checked) },
@@ -176,8 +197,13 @@ private fun FilterToggleRow(
 @Composable
 private fun PageFilterSectionPreview() {
     YattaTheme {
+        // A real cover seed rather than the theme accent — this section only ever renders inside
+        // the reader's Display panel, which is seeded (§2). Same lilac PageTracker's preview uses.
+        val seedFill = clampSeedFill(Color(0xFFC49BE0))
         Surface(color = Color(0xFF1A1B1F)) {
             PageFilterSection(
+                seedFill = seedFill,
+                onSeedFill = onSeedColor(seedFill),
                 spec =
                     PageFilterSpec(
                         grayscale = false,

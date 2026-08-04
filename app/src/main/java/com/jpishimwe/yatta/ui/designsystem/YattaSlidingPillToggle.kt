@@ -40,6 +40,10 @@ fun <T> YattaSlidingPillToggle(
     modifier: Modifier = Modifier,
     containerColor: Color = Color.White.copy(alpha = 0.04f),
     indicatorColor: Color = MaterialTheme.colorScheme.primary,
+    /** The selected label's color. Must be derived from [indicatorColor] whenever that is a seeded
+     * fill (`onSeedColor(fill)`) — the theme's `onPrimary` is a dark brown tuned for brand orange
+     * and can drop under 2:1 on a cover-seeded pill. */
+    onIndicatorColor: Color = MaterialTheme.colorScheme.onPrimary,
 ) {
     val selectedIndex = options.indexOf(selectedOption).coerceAtLeast(0)
 
@@ -99,7 +103,7 @@ fun <T> YattaSlidingPillToggle(
                             ),
                         color =
                             if (isSelected) {
-                                MaterialTheme.colorScheme.onPrimary
+                                onIndicatorColor
                             } else {
                                 GlassContentColor.copy(alpha = 0.7f)
                             },

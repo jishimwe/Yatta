@@ -7,8 +7,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchColors
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -18,6 +18,7 @@ import androidx.compose.ui.res.stringResource
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.model.FitMode
 import com.jpishimwe.yatta.model.ReadingMode
+import com.jpishimwe.yatta.ui.designsystem.GlassBorderColor
 import com.jpishimwe.yatta.ui.designsystem.GlassChoiceChip
 import com.jpishimwe.yatta.ui.designsystem.GlassContentColor
 import com.jpishimwe.yatta.ui.designsystem.Spacing
@@ -27,11 +28,17 @@ import com.jpishimwe.yatta.ui.designsystem.Spacing
 // SeriesDetailScreenContent's.
 
 /** Reading mode as a 2×2 selectable-chip group — full labels (they can breathe, unlike the fit
- * pill's four evenly-divided slots; see the plan's "why chips for mode and a pill for fit"). */
+ * pill's four evenly-divided slots; see the plan's "why chips for mode and a pill for fit").
+ *
+ * [seedFill]/[onSeedFill] are the cover-seeded selection fill and its derived label color, threaded
+ * from [ReaderDisplayPanelContent] — design-language §2 puts reader chrome on the cover seed, not
+ * the fixed brand accent, and the page dock directly below this panel is already seeded. */
 @Composable
 internal fun ReadingModeChips(
     selected: ReadingMode,
     onSelect: (ReadingMode) -> Unit,
+    seedFill: Color,
+    onSeedFill: Color,
     modifier: Modifier = Modifier,
 ) {
     FlowRow(
@@ -46,6 +53,8 @@ internal fun ReadingModeChips(
                 selected = selected == mode,
                 onClick = { onSelect(mode) },
                 modifier = Modifier.weight(1f),
+                selectedColor = seedFill,
+                onSelectedColor = onSeedFill,
             )
         }
     }
@@ -53,11 +62,13 @@ internal fun ReadingModeChips(
 
 /** Trims the page's white/black scanner margins — a framing decision, not a colour one, so it sits
  * next to Fit rather than inside [PageFilterSection] below. Same [ListItem] recipe that section's
- * own toggle rows use. */
+ * own toggle rows use, and the same seeded switch colors. */
 @Composable
 internal fun AutoCropRow(
     checked: Boolean,
     onToggle: (Boolean) -> Unit,
+    seedFill: Color,
+    onSeedFill: Color,
     modifier: Modifier = Modifier,
 ) {
     ListItem(
@@ -71,15 +82,35 @@ internal fun AutoCropRow(
             Switch(
                 checked = checked,
                 onCheckedChange = onToggle,
-                colors =
-                    SwitchDefaults.colors(
-                        checkedTrackColor = MaterialTheme.colorScheme.primary,
-                    ),
+                colors = seededSwitchColors(seedFill, onSeedFill),
             )
         },
         modifier = modifier.clickable { onToggle(!checked) },
     )
 }
+
+/**
+ * One switch recipe for every toggle in the panel — auto-crop up top and the three filter toggles
+ * below, which would otherwise disagree (Material's default unchecked track is a solid grey slab
+ * that reads as a filled control on glass).
+ *
+ * Unchecked is drawn as an outline, not a fill: on a translucent panel over artwork, tinting *with
+ * darkness* survives a bright page where a white-alpha fill washes out — the reader dock's own
+ * 1.05:1 lesson (polish-15).
+ */
+@Composable
+internal fun seededSwitchColors(
+    seedFill: Color,
+    onSeedFill: Color,
+): SwitchColors =
+    SwitchDefaults.colors(
+        checkedTrackColor = seedFill,
+        checkedThumbColor = onSeedFill,
+        checkedBorderColor = Color.Transparent,
+        uncheckedTrackColor = Color.Black.copy(alpha = 0.30f),
+        uncheckedThumbColor = GlassContentColor.copy(alpha = 0.7f),
+        uncheckedBorderColor = GlassBorderColor,
+    )
 
 @Composable
 internal fun readerModeName(mode: ReadingMode): String =

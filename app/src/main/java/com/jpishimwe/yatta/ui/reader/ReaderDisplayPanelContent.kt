@@ -5,7 +5,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -19,6 +21,7 @@ import com.jpishimwe.yatta.model.PageFilterSpec
 import com.jpishimwe.yatta.model.ReadingDirection
 import com.jpishimwe.yatta.model.ReadingMode
 import com.jpishimwe.yatta.ui.designsystem.GlassModalHost
+import com.jpishimwe.yatta.ui.designsystem.GlassMutedColor
 import com.jpishimwe.yatta.ui.designsystem.ModalAnchor
 import com.jpishimwe.yatta.ui.designsystem.SheetAction
 import com.jpishimwe.yatta.ui.designsystem.SheetGroupLabel
@@ -26,12 +29,19 @@ import com.jpishimwe.yatta.ui.designsystem.SheetTray
 import com.jpishimwe.yatta.ui.designsystem.Spacing
 import com.jpishimwe.yatta.ui.designsystem.YattaIcons
 import com.jpishimwe.yatta.ui.designsystem.YattaSlidingPillToggle
+import com.jpishimwe.yatta.ui.designsystem.clampSeedFill
 import com.jpishimwe.yatta.ui.designsystem.modalAnchor
 import com.jpishimwe.yatta.ui.designsystem.modalDismiss
+import com.jpishimwe.yatta.ui.designsystem.onSeedColor
 import com.jpishimwe.yatta.ui.designsystem.requireGlassModalController
 import com.jpishimwe.yatta.ui.theme.YattaTheme
 
 private const val PAGE_ACTIONS_ROW_ANCHOR_KEY = "reader-display-panel-page-actions-row"
+
+/** A real cover seed for the previews — the panel never renders on the theme accent in production
+ * (§2 seeds reader chrome), so a preview on `primary` would be a golden of a state that can't
+ * happen. Same lilac `PageTracker`'s own preview uses. */
+private val PreviewSeedColor = Color(0xFFC49BE0)
 
 /**
  * The testable content behind [ReaderDisplayPanel] — state and events are already hoisted from
@@ -55,7 +65,16 @@ fun ReaderDisplayPanelContent(
     onOpenPageActions: (ModalAnchor?) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    seedColor: Color = MaterialTheme.colorScheme.primary,
 ) {
+    // Every selected state in this panel is a *fill bearing a label*, so it goes through
+    // clampSeedFill + onSeedColor rather than clampSeed — §2's two-tier rule, and the reason the
+    // hero's CTA once landed at 1.4:1. The reader is a single-comic surface, so the accent is the
+    // cover seed, not the fixed brand orange: the page dock sitting directly below this panel is
+    // already seeded, and an orange panel beside a seeded dock is what made this read as imported
+    // settings UI rather than reader chrome.
+    val seedFill = clampSeedFill(seedColor)
+    val onSeedFill = onSeedColor(seedFill)
     val modalController = requireGlassModalController()
     // Closes through the sheet's exit animation — see LocalModalDismissRequest.
     val dismiss = modalDismiss(onDismiss)
@@ -72,6 +91,8 @@ fun ReaderDisplayPanelContent(
             ReadingModeChips(
                 selected = state.readingMode,
                 onSelect = { onEvent(ReaderEvent.SetReadingMode(it)) },
+                seedFill = seedFill,
+                onSeedFill = onSeedFill,
             )
             // Mirrored from the top-bar pill (one event, two surfaces) — that pill stays as the
             // one display control worth a single tap mid-page. Hidden in webtoon exactly as the
@@ -92,6 +113,20 @@ fun ReaderDisplayPanelContent(
                         stringResource(R.string.reader_display_direction),
                         directionOptionName,
                     )
+                // A caption, not a SheetGroupLabel: direction belongs *inside* the reading group,
+                // but once every selected control in the panel wears the same seed fill, a bare
+                // LTR/RTL pill sitting under four mode pills reads as a fifth mode. The lighter
+                // weight names it without promoting it to a group of its own — same treatment the
+                // filter sliders' own labels use.
+                Text(
+                    text = stringResource(R.string.reader_display_direction),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = GlassMutedColor,
+                    modifier =
+                        Modifier
+                            .padding(horizontal = Spacing.lg)
+                            .padding(top = Spacing.md),
+                )
                 YattaSlidingPillToggle(
                     options = listOf(ReadingDirection.Ltr, ReadingDirection.Rtl),
                     selectedOption = state.direction,
@@ -105,9 +140,12 @@ fun ReaderDisplayPanelContent(
                             },
                         )
                     },
+                    indicatorColor = seedFill,
+                    onIndicatorColor = onSeedFill,
                     modifier =
                         Modifier
-                            .padding(horizontal = Spacing.lg, vertical = Spacing.sm)
+                            .padding(horizontal = Spacing.lg)
+                            .padding(top = Spacing.xs)
                             .semantics { contentDescription = directionSemantics },
                 )
             }
@@ -115,7 +153,7 @@ fun ReaderDisplayPanelContent(
             val fitGroupLabel = stringResource(R.string.reader_menu_fit)
             SheetGroupLabel(
                 title = fitGroupLabel,
-                modifier = Modifier.padding(top = Spacing.lg),
+                modifier = Modifier.padding(top = Spacing.xl),
             )
             val fitSemantics =
                 stringResource(
@@ -128,6 +166,8 @@ fun ReaderDisplayPanelContent(
                 selectedOption = state.fitMode,
                 onOptionSelected = { onEvent(ReaderEvent.SetFitMode(it)) },
                 labelProvider = { readerFitModeShortName(it) },
+                indicatorColor = seedFill,
+                onIndicatorColor = onSeedFill,
                 modifier =
                     Modifier
                         .padding(horizontal = Spacing.lg)
@@ -137,21 +177,28 @@ fun ReaderDisplayPanelContent(
             AutoCropRow(
                 checked = state.filterSpec.autoCrop,
                 onToggle = { onEvent(ReaderEvent.SetFilter(state.filterSpec.copy(autoCrop = it))) },
-                modifier = Modifier.padding(top = Spacing.sm),
+                seedFill = seedFill,
+                onSeedFill = onSeedFill,
+                modifier = Modifier.padding(top = Spacing.xs),
             )
 
             SheetGroupLabel(
                 title = stringResource(R.string.reader_display_filters_group),
-                modifier = Modifier.padding(top = Spacing.lg),
+                modifier = Modifier.padding(top = Spacing.xl),
             )
-            PageFilterSection(spec = state.filterSpec, onEvent = onEvent)
+            PageFilterSection(
+                spec = state.filterSpec,
+                onEvent = onEvent,
+                seedFill = seedFill,
+                onSeedFill = onSeedFill,
+            )
         }
 
         SheetTray(
             modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm),
         ) {
             SheetAction(
-                icon = YattaIcons.CaretRight,
+                icon = YattaIcons.MoreVert,
                 label = stringResource(R.string.reader_page_actions_open),
                 enabled = true,
                 onClick = {
@@ -190,6 +237,7 @@ private fun ReaderDisplayPanelContentTabletPreview() {
                     onEvent = {},
                     onOpenPageActions = {},
                     onDismiss = {},
+                    seedColor = PreviewSeedColor,
                 )
             }
         }
@@ -207,6 +255,7 @@ private fun ReaderDisplayPanelContentPhonePreview() {
                     onEvent = {},
                     onOpenPageActions = {},
                     onDismiss = {},
+                    seedColor = PreviewSeedColor,
                 )
             }
         }
@@ -224,6 +273,7 @@ private fun ReaderDisplayPanelContentWebtoonPreview() {
                     onEvent = {},
                     onOpenPageActions = {},
                     onDismiss = {},
+                    seedColor = PreviewSeedColor,
                 )
             }
         }

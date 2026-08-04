@@ -451,6 +451,7 @@ private fun LoadedReader(
                 },
                 onDismiss = { showDisplay = false },
                 anchor = displayAnchor,
+                seedColor = seedColor,
             )
         }
     }
