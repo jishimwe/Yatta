@@ -7,6 +7,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -18,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -33,8 +35,6 @@ import com.jpishimwe.yatta.ui.designsystem.LocalReducedMotion
 import com.jpishimwe.yatta.ui.designsystem.ModalAnchor
 import com.jpishimwe.yatta.ui.designsystem.Motion
 import com.jpishimwe.yatta.ui.designsystem.YattaIcons
-import com.jpishimwe.yatta.ui.designsystem.modalAnchor
-import com.jpishimwe.yatta.ui.designsystem.requireGlassModalController
 import com.jpishimwe.yatta.ui.theme.YattaTheme
 import dev.chrisbanes.haze.HazeState
 
@@ -45,10 +45,14 @@ fun ReaderTopBar(
     onBack: () -> Unit,
     onEvent: (ReaderEvent) -> Unit,
     modifier: Modifier = Modifier,
-    /** Opens the Display task panel, anchored to the overflow button — mirrors how
-     * `PageActionsSheet` reaches [LoadedReader] via [ReaderGestureState], but the panel has no
-     * touch-point entry point, so a direct callback is simpler than a shared gesture-state channel. */
-    onOpenDisplay: (ModalAnchor?) -> Unit = {},
+    /** Whether the [ReaderDisplayCluster] is unfolded beneath this bar. Owned by `LoadedReader`
+     * rather than here, because the flag has to join that composable's chrome-auto-hide and
+     * predictive-back guard lists. */
+    displayExpanded: Boolean = false,
+    onToggleDisplay: () -> Unit = {},
+    onOpenFilters: (ModalAnchor?) -> Unit = {},
+    onOpenPageActions: (ModalAnchor?) -> Unit = {},
+    seedColor: Color = MaterialTheme.colorScheme.primary,
 ) {
     val reducedMotion = LocalReducedMotion.current
     val enterTransition =
@@ -75,7 +79,11 @@ fun ReaderTopBar(
             hazeState = hazeState,
             onBack = onBack,
             onEvent = onEvent,
-            onOpenDisplay = onOpenDisplay,
+            displayExpanded = displayExpanded,
+            onToggleDisplay = onToggleDisplay,
+            onOpenFilters = onOpenFilters,
+            onOpenPageActions = onOpenPageActions,
+            seedColor = seedColor,
         )
     }
 }
@@ -83,8 +91,12 @@ fun ReaderTopBar(
 /**
  * Four independent floating glass pieces instead of one shared bar: back (circle),
  * series/volume identity (pill, falls back to the numeric page count), direction toggle (pill,
- * hidden in webtoon mode), overflow menu (circle). See
+ * hidden in webtoon mode), display toggle (circle). See
  * `docs/features/floating-glass-chrome/floating-glass-chrome-plan.md`.
+ *
+ * The display controls are not a separate surface — they are *this bar, continued*: pressing ⋮
+ * unfolds [ReaderDisplayCluster] below this row on the same gutter and gap, and the ⋮ becomes a ✕
+ * so the way out is where the way in was. See that file for why a menu was the wrong frame.
  */
 @Composable
 private fun TopBarContent(
@@ -92,97 +104,120 @@ private fun TopBarContent(
     hazeState: HazeState,
     onBack: () -> Unit,
     onEvent: (ReaderEvent) -> Unit,
-    onOpenDisplay: (ModalAnchor?) -> Unit,
+    displayExpanded: Boolean,
+    onToggleDisplay: () -> Unit,
+    onOpenFilters: (ModalAnchor?) -> Unit,
+    onOpenPageActions: (ModalAnchor?) -> Unit,
+    seedColor: Color,
 ) {
-    // requireGlassModalController() stays here rather than moving into ReaderDisplayPanel: the
-    // panel's content only composes once open, so calling it there would change *when* the
-    // controller is required — and Modifier.modalAnchor below needs it during this composition
-    // regardless of whether the panel is open.
-    val modalController = requireGlassModalController()
-    val overflowAnchorKey = "reader-chrome-overflow-button"
     val numericLabel =
         stringResource(R.string.reader_page_indicator, state.currentPage + 1, state.pageCount)
     val identityLabel = state.seriesVolumeLabel
 
-    Row(
+    Column(
         modifier =
             Modifier
                 .fillMaxWidth()
                 .statusBarsPadding()
                 .padding(horizontal = 18.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            FloatingGlassCircle(onClick = onBack, hazeState = hazeState) {
-                Icon(
-                    imageVector = YattaIcons.ArrowBack,
-                    contentDescription = stringResource(R.string.reader_back),
-                )
-            }
-            FloatingGlassPill(hazeState = hazeState) {
-                Text(
-                    text = identityLabel ?: numericLabel,
-                    style = MaterialTheme.typography.labelLarge,
-                    modifier =
-                        if (identityLabel != null) {
-                            // Keep the numeric page position available to TalkBack even though
-                            // the visible text is the series/volume identity.
-                            Modifier.semantics {
-                                contentDescription = "$identityLabel. $numericLabel"
-                            }
-                        } else {
-                            Modifier
-                        },
-                )
-            }
-        }
-
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (state.readingMode != ReadingMode.WebtoonVertical) {
-                FloatingGlassPill(
-                    hazeState = hazeState,
-                    onClick = {
-                        onEvent(
-                            ReaderEvent.SetDirection(
-                                if (state.direction == ReadingDirection.Ltr) {
-                                    ReadingDirection.Rtl
-                                } else {
-                                    ReadingDirection.Ltr
-                                },
-                            ),
-                        )
-                    },
-                ) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                FloatingGlassCircle(onClick = onBack, hazeState = hazeState) {
+                    Icon(
+                        imageVector = YattaIcons.ArrowBack,
+                        contentDescription = stringResource(R.string.reader_back),
+                    )
+                }
+                FloatingGlassPill(hazeState = hazeState) {
                     Text(
-                        text =
-                            if (state.direction == ReadingDirection.Ltr) {
-                                stringResource(R.string.reader_direction_ltr)
-                            } else {
-                                stringResource(R.string.reader_direction_rtl)
-                            },
+                        text = identityLabel ?: numericLabel,
                         style = MaterialTheme.typography.labelLarge,
+                        modifier =
+                            if (identityLabel != null) {
+                                // Keep the numeric page position available to TalkBack even though
+                                // the visible text is the series/volume identity.
+                                Modifier.semantics {
+                                    contentDescription = "$identityLabel. $numericLabel"
+                                }
+                            } else {
+                                Modifier
+                            },
                     )
                 }
             }
 
-            FloatingGlassCircle(
-                onClick = { onOpenDisplay(modalController.anchorFor(overflowAnchorKey)) },
-                hazeState = hazeState,
-                modifier = Modifier.modalAnchor(overflowAnchorKey),
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
-                    imageVector = YattaIcons.MoreVert,
-                    contentDescription = stringResource(R.string.reader_display_open),
-                )
+                // Direction stays here and is *not* mirrored into the cluster below. It is the one
+                // display control worth a single tap mid-page, and once the cluster is the same bar
+                // continued, a second copy three shapes away is just duplication.
+                if (state.readingMode != ReadingMode.WebtoonVertical) {
+                    FloatingGlassPill(
+                        hazeState = hazeState,
+                        onClick = {
+                            onEvent(
+                                ReaderEvent.SetDirection(
+                                    if (state.direction == ReadingDirection.Ltr) {
+                                        ReadingDirection.Rtl
+                                    } else {
+                                        ReadingDirection.Ltr
+                                    },
+                                ),
+                            )
+                        },
+                    ) {
+                        Text(
+                            text =
+                                if (state.direction == ReadingDirection.Ltr) {
+                                    stringResource(R.string.reader_direction_ltr)
+                                } else {
+                                    stringResource(R.string.reader_direction_rtl)
+                                },
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                    }
+                }
+
+                // Open and close are the same control, so the cluster never needs a header ✕ —
+                // which was a third of the surface this replaces.
+                FloatingGlassCircle(onClick = onToggleDisplay, hazeState = hazeState) {
+                    Icon(
+                        imageVector =
+                            if (displayExpanded) YattaIcons.Close else YattaIcons.MoreVert,
+                        contentDescription =
+                            stringResource(
+                                if (displayExpanded) {
+                                    R.string.reader_display_close
+                                } else {
+                                    R.string.reader_display_open
+                                },
+                            ),
+                    )
+                }
             }
         }
+
+        ReaderDisplayCluster(
+            visible = displayExpanded,
+            state = state,
+            onEvent = onEvent,
+            onOpenFilters = onOpenFilters,
+            onOpenPageActions = onOpenPageActions,
+            hazeState = hazeState,
+            seedColor = seedColor,
+            modifier = Modifier.align(Alignment.End),
+        )
     }
 }
 
@@ -190,15 +225,34 @@ private fun TopBarContent(
 @Composable
 private fun ReaderTopBarPreview() {
     YattaTheme {
-        // ReaderTopBar reaches requireGlassModalController() during composition (its overflow
-        // menu's modalAnchor), so the preview must mirror the real composition root
-        // (YattaNavHost) by wrapping in GlassModalHost — otherwise it throws instead of rendering.
+        // ReaderTopBar reaches requireGlassModalController() during composition — the display
+        // cluster resolves it before its own AnimatedVisibility, so it is required whether or not
+        // the cluster is unfolded. The preview must therefore mirror the real composition root
+        // (YattaNavHost) by wrapping in GlassModalHost, or it throws instead of rendering.
         GlassModalHost {
             ReaderTopBar(
                 state = fakeReaderStateLoaded(),
                 hazeState = remember { HazeState() },
                 onBack = {},
                 onEvent = {},
+            )
+        }
+    }
+}
+
+/** The bar with its display controls unfolded — the state that replaces the old Display panel. */
+@Preview(heightDp = 260)
+@Composable
+private fun ReaderTopBarDisplayExpandedPreview() {
+    YattaTheme {
+        GlassModalHost {
+            ReaderTopBar(
+                state = fakeReaderStateLoaded(),
+                hazeState = remember { HazeState() },
+                onBack = {},
+                onEvent = {},
+                displayExpanded = true,
+                seedColor = Color(0xFFC49BE0),
             )
         }
     }

@@ -218,6 +218,32 @@ animation rather than cutting straight to removal. This matters most on the anch
 panel, which draws neither a drag handle nor a scrim — without it, that presentation had no visible
 way to close at all.
 
+### The third answer: not a modal at all
+
+A control does **not** belong in either family when it *sets how the current surface behaves* and
+its value can be shown on its own face. Those become **chrome** — a floating glass shape that states
+its value and costs one tap — not a modal that states the *name* of a setting and costs three.
+
+The reader's display controls are the case this rule was written from
+([[reader-display-panel-design]]). Reading mode, fit and auto-crop spent three passes as a panel and
+read as an imported settings screen every time, because a menu is a list of the names of things
+while the chrome around it — a back circle, a title pill, an `LTR` pill, the page dock — is the
+things themselves. Restyling could not fix that; deleting the surface did. The test to apply before
+reaching for `YattaActionSheet`:
+
+| Ask | Chrome | Modal |
+|---|---|---|
+| Can the control show its current value on its face? | yes → chrome | no |
+| Does it act on the surface you are looking at, live? | yes → chrome | no |
+| Does it need prose, a subject, or more than ~6 controls? | no | yes → modal |
+
+Chrome pays for itself twice: it costs the reader no modal-stack sequencing (no anchor-before-
+dismiss ordering, no compounding height caps), and it cannot drift into looking like another app's
+settings screen, because it is built from the shapes already on the screen. What it *does* owe is
+the flags — anything that unfolds chrome must join the reader's chrome-auto-hide and predictive-back
+guard lists, and carry its own `BackHandler`, since `GlassModalHost` is not there to catch back
+for it.
+
 ---
 
 ## 7. Motion

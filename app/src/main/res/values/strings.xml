@@ -27,8 +27,8 @@
     <string name="reader_mode_spread">Two-page spread</string>
     <string name="reader_mode_webtoon">Webtoon (vertical)</string>
     <string name="reader_mode_horizontal">Continuous horizontal</string>
-    <!-- Short faces for the Display cluster's 2x2 mode grid at 340dp; the full strings above stay
-         the accessible names. -->
+    <!-- Short faces worn by the Display cluster's selected segment; the full strings above stay
+         the accessible names, so an icon-only segment is never a silent control. -->
     <string name="reader_mode_single_short">Single</string>
     <string name="reader_mode_spread_short">Spread</string>
     <string name="reader_mode_webtoon_short">Webtoon</string>
@@ -46,16 +46,10 @@
     <string name="reader_fit_screen_short">Screen</string>
     <string name="reader_fit_smart_short">Smart</string>
 
-    <!-- Reader display panel (reader-display-panel plan) -->
-    <string name="reader_display_title">Display</string>
+    <!-- Reader display cluster (reader-display-panel plan) -->
     <string name="reader_display_open">Display options</string>
-    <string name="reader_display_filters_group">Filters</string>
-    <string name="reader_display_direction">Reading direction</string>
-    <string name="reader_filters_open">Filters…</string>
+    <string name="reader_display_close">Close display options</string>
     <string name="reader_filters_title">Filters</string>
-    <!-- %1$s = the section's group label (e.g. "Fit"), %2$s = the selected option's full name
-         (e.g. "Fit width") — read by TalkBack in place of the pill's short face text. -->
-    <string name="reader_toggle_semantics">%1$s: %2$s</string>
 
     <!-- Page selector -->
     <string name="reader_page_grid_open">Page grid</string>

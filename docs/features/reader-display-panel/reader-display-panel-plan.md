@@ -1,14 +1,26 @@
 ---
 type: plan
 feature: reader-display-panel
-status: planned
+status: superseded
 tags:
   - type/plan
-  - status/planned
+  - status/superseded
   - feature/reader-display-panel
 ---
 
 # Reader Display Panel — Plan
+
+> ⚠️ **Superseded 2026-08-05 by [[reader-display-panel-design]].** This plan's central assumption —
+> that the answer is *a task panel containing the display settings* — was built, shipped and then
+> rejected on device across three passes. The surface is now **chrome, not a modal**: pressing ⋮
+> unfolds `ReaderDisplayCluster` out of the top bar. Read this file for the diagnosis of the old
+> `DropdownMenu` (§Context, still accurate and still the reason the dropdown had to go) and for the
+> three traps in §"Traps found while reviewing this plan"; ignore every task that builds
+> `ReaderDisplayPanel*`, `GlassChoiceChip` or a `YattaActionSheet` shell, all of which are deleted.
+>
+> Still true and carried forward: filters live one level down in `PageFilterPanel`; the ⋮ button is
+> the entry point and supplies the anchor; both `LoadedReader` guard lists must name any new flag;
+> reading direction keeps its top-bar pill.
 
 ## Context
 

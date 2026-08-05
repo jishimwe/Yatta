@@ -13,6 +13,8 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchColors
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -21,6 +23,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.model.PageFilterSpec
+import com.jpishimwe.yatta.ui.designsystem.GlassBorderColor
 import com.jpishimwe.yatta.ui.designsystem.GlassContentColor
 import com.jpishimwe.yatta.ui.designsystem.GlassMutedColor
 import com.jpishimwe.yatta.ui.designsystem.Spacing
@@ -165,6 +168,28 @@ private fun FilterSliderRow(
         )
     }
 }
+
+/**
+ * One switch recipe for the panel's three toggles, which would otherwise take Material's default —
+ * a solid grey unchecked track that reads as a *filled* control on glass.
+ *
+ * Unchecked is drawn as an outline, not a fill: on a translucent panel over artwork, tinting *with
+ * darkness* survives a bright page where a white-alpha fill washes out — the reader dock's own
+ * 1.05:1 lesson (polish-15).
+ */
+@Composable
+private fun seededSwitchColors(
+    seedFill: Color,
+    onSeedFill: Color,
+): SwitchColors =
+    SwitchDefaults.colors(
+        checkedTrackColor = seedFill,
+        checkedThumbColor = onSeedFill,
+        checkedBorderColor = Color.Transparent,
+        uncheckedTrackColor = Color.Black.copy(alpha = 0.30f),
+        uncheckedThumbColor = GlassContentColor.copy(alpha = 0.7f),
+        uncheckedBorderColor = GlassBorderColor,
+    )
 
 @Composable
 private fun FilterToggleRow(

@@ -6,7 +6,7 @@ import androidx.compose.ui.res.vectorResource
 import com.jpishimwe.yatta.R
 
 /**
- * The single place the app names an icon. Backed by 28 [Phosphor](https://phosphoricons.com)
+ * The single place the app names an icon. Backed by 36 [Phosphor](https://phosphoricons.com)
  * icons vendored as VectorDrawables (`res/drawable/ph_*.xml`), pinned from
  * [phosphor-icons/core](https://github.com/phosphor-icons/core) at commit
  * `2b75f3ad12b420c9504ef05df8d2564a28f8500e`, MIT-licensed (`licenses/phosphor-icons-MIT.txt`).
@@ -125,4 +125,61 @@ object YattaIcons {
     /** The library top-bar settings entry point (polish-19). */
     val Gear: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ph_gear)
+
+    // --- Reader display cluster (reader-display-panel, look study direction B) ---
+    //
+    // Two deliberately separate glyph families, so the mode control and the fit control never read
+    // as one eight-button row: **mode is drawn in page shapes**, **fit is drawn in arrows**. Within
+    // mode, `Rows`/`Columns` are the page *stack*, not the scroll direction — a webtoon is a
+    // vertical pile of wide strips (rows), a continuous-horizontal read is a side-by-side line of
+    // tall pages (columns).
+
+    /** Reading mode · single page. */
+    val ModeSingle: ImageVector
+        @Composable get() = ImageVector.vectorResource(R.drawable.ph_file)
+
+    /** Reading mode · two-page spread. Shares [BookOpen]'s drawable — an open book *is* the spread,
+     * and vendoring a second near-identical glyph to avoid the reuse would be the worse trade. */
+    val ModeSpread: ImageVector
+        @Composable get() = ImageVector.vectorResource(R.drawable.ph_book_open)
+
+    /** Reading mode · webtoon (vertical continuous) — stacked wide strips. */
+    val ModeWebtoon: ImageVector
+        @Composable get() = ImageVector.vectorResource(R.drawable.ph_rows)
+
+    /** Reading mode · continuous horizontal — a line of tall pages. */
+    val ModeContinuous: ImageVector
+        @Composable get() = ImageVector.vectorResource(R.drawable.ph_columns)
+
+    /** Fit · width. */
+    val FitWidth: ImageVector
+        @Composable get() = ImageVector.vectorResource(R.drawable.ph_arrows_out_line_horizontal)
+
+    /** Fit · height. */
+    val FitHeight: ImageVector
+        @Composable get() = ImageVector.vectorResource(R.drawable.ph_arrows_out_line_vertical)
+
+    /** Fit · whole screen. */
+    val FitScreen: ImageVector
+        @Composable get() = ImageVector.vectorResource(R.drawable.ph_frame_corners)
+
+    /** Fit · smart (per-page choice). */
+    val FitSmart: ImageVector
+        @Composable get() = ImageVector.vectorResource(R.drawable.ph_sparkle)
+
+    /** Auto-crop scanner margins — a framing action, which is why it sits beside Fit rather than
+     * in the colour filters one level down. */
+    val Crop: ImageVector
+        @Composable get() = ImageVector.vectorResource(R.drawable.ph_crop)
+
+    /** The page-filter panel — colour/denoise/sharpen. Not [Image], which already means "set as
+     * cover" in both the page and comic sheets. */
+    val Sliders: ImageVector
+        @Composable get() = ImageVector.vectorResource(R.drawable.ph_sliders_horizontal)
+
+    /** "More actions on this thing", horizontal. Distinct from [MoreVert] on purpose: ⋮ is the
+     * reader's *display* button, and the page-actions entry point sits three rows under it once
+     * that button is pressed — two identical glyphs meaning different things. */
+    val MoreHoriz: ImageVector
+        @Composable get() = ImageVector.vectorResource(R.drawable.ph_dots_three)
 }
