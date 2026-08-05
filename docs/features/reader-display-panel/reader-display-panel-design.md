@@ -80,7 +80,34 @@ So: keep the container, delete the captions.
   ink to spend — over a white comic page the 62 % white composited to roughly 3.4:1 and the
   unselected glyphs went ghostly on exactly the bright pages this control exists to fix.
 - **Filters stay a task panel one level down.** Eight rarely-used sliders are a real job, not a
-  chrome value. See Known gaps.
+  chrome value. It got the same anatomy pass immediately after — see below.
+
+## The filter panel, same pass
+
+Shipped straight after, because leaving it Material meant one tap from this panel landed you back in
+the thing that had just been deleted.
+
+- **Rows are `label · rail · value`, not caption-over-control.** The label sits beside the rail and
+  the readout says what the row is doing, so nothing needs a line of prose above it. That is the
+  same fix as the parent, applied to a surface that genuinely needs words (a rail cannot be a glyph).
+- **Bipolar rails fill outward from the centre.** Material's track fills left-to-thumb, so a neutral
+  brightness of 0 painted half the rail in the accent and read as "50 % on" — the single most
+  misleading thing in the panel. Denoise (0..1) keeps a left origin, and a hairline tick marks the
+  neutral point once a fill covers ground.
+- **The slider is hand-rolled** (`PageFilterSlider.kt`). Supplying a custom `track`/`thumb` to
+  Material's `Slider` requires `@ExperimentalMaterial3Api`, which this codebase opts into **nowhere**
+  — worth knowing before reaching for it. Drawing the rail directly is also what lets it follow §6's
+  `CoverProgress` recipe (seeded fill on a 20 % white track, legible over any page). It carries
+  `ProgressBarRangeInfo` + `setProgress` semantics, and consumes its own down event so a drag that
+  starts on a rail scrubs it instead of dragging the sheet toward dismissal.
+- **Grayscale · sepia · sharpen are `GlassToggleChip`s in one row**, not three Material `ListItem`s
+  with switches: 36 dp instead of 168 dp, and a lit chip says "on" in the same language as the
+  seeded lozenge above.
+- **No title, ✕ in the chips row.** It matches its parent. The ✕ rides with the chips rather than
+  the buttons because sharing that row made "Use for all comics" wrap and left the pair uneven.
+- `filterValueLabel` is pure and unit-tested (`PageFilterFormatTest`) — neutral prints a bare `0`,
+  bipolar values carry an explicit sign, and the minus is U+2212 so a tabular-nums column does not
+  twitch as a value crosses zero.
 
 ## Fixed along the way
 
@@ -109,15 +136,12 @@ confirm the panel is up with a `uiautomator dump` first.
 
 ## Known gaps
 
-- **The page-filter panel is still Material inside** — `ListItem` switches, and Material `Slider`s
-  whose bipolar (−1..1) tracks fill from the left, so a neutral 0 reads as "half on". It is one tap
-  from this panel and it is now the surface that looks least like the app. Deliberately left: it is
-  a task panel by the §6 grammar, and rebuilding a second surface in this pass is how the earlier
-  attempts each grew a tail. **Recommended next.**
 - **`ReaderScreenContent.kt` is 561 lines**, over the 300-line cap. Pre-existing; `LoadedReader`
   needs its own split, tracked with the rest of the line-cap drift in [[audit-housekeeping-plan]].
-- **Roborazzi goldens are unrecorded.** The panel previews changed and `GlassSegmentedControlPreview`
-  is new; goldens are recorded in CI only and were already stale before this change.
-  `record-goldens.yml` needs a dispatch.
+- **Roborazzi goldens are unrecorded.** The panel previews changed and
+  `GlassSegmentedControlPreview` / `GlassToggleChipPreview` are new; goldens are recorded in CI only
+  and were already stale before this change. `record-goldens.yml` needs a dispatch — **and it must
+  run after these commits are pushed**, since it records against the branch on the runner, not the
+  local tree.
 - **Arrow-key traversal across segments** is untested; they are `selectable`, so focus should work,
   but no keyboard pass was run.

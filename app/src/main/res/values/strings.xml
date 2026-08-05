@@ -84,7 +84,10 @@
     <string name="filter_denoise">Denoise</string>
     <string name="filter_auto_crop">Auto-crop margins</string>
     <string name="filter_reset">Reset filters</string>
-    <string name="filter_save_as_default">Use these filters for all comics</string>
+    <!-- Shortened once the panel became filters-only again: sitting beside "Reset filters" under
+         four rows that are plainly filters, the longer "Use these filters for all comics" was
+         over-explaining, and it wrapped to two lines in half a 400dp panel. -->
+    <string name="filter_save_as_default">Use for all comics</string>
 
     <!-- Library Screen -->
     <string name="library_empty_title">No library yet</string>

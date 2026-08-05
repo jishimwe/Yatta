@@ -401,7 +401,13 @@ Before marking any work complete:
   fixes `showComicInfo`, absent from both `LoadedReader` guard lists since the sheet was added.
   **Device-verified 2026-08-05** portrait/landscape, LTR/RTL, all four modes, seeded and
   accent-fallback covers — see [[reader-display-panel-design]]; [[reader-display-panel-plan]] is
-  superseded.)
+  superseded. The **page-filter panel one level down got the same anatomy pass in the same session**:
+  rows are `label · rail · value` instead of caption-over-control; **bipolar rails fill outward from
+  the centre**, killing the bug where a neutral 0 painted half the rail and read as "50 % on"; the
+  slider is hand-rolled (`PageFilterSlider.kt`) because a custom Material `track`/`thumb` needs
+  `@ExperimentalMaterial3Api`, which this codebase opts into nowhere; grayscale/sepia/sharpen become
+  one row of new `GlassToggleChip`s instead of three `ListItem` switches; pure `filterValueLabel` +
+  `PageFilterFormatTest`.)
   **Audit housekeeping** (2026-08-03 — heals `comics.year`/`edition` on rescan, which required
   dropping `MediumDetector`'s `year == null` clause or 126 labels would have silently gained a year
   suffix; corrects this file's Phase 4 block; splits `LibraryScreenContent`/`ComicSheetContent` under
