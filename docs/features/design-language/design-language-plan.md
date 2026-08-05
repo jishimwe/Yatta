@@ -218,31 +218,29 @@ animation rather than cutting straight to removal. This matters most on the anch
 panel, which draws neither a drag handle nor a scrim — without it, that presentation had no visible
 way to close at all.
 
-### The third answer: not a modal at all
+### Controls that state their own value
 
-A control does **not** belong in either family when it *sets how the current surface behaves* and
-its value can be shown on its own face. Those become **chrome** — a floating glass shape that states
-its value and costs one tap — not a modal that states the *name* of a setting and costs three.
+A modal reads as a settings form when it is built from **captioned rows** — a group label over a
+control, stacked. The label is the tell: it means the control cannot say what it is, so a line of
+prose has to say it instead.
 
-The reader's display controls are the case this rule was written from
-([[reader-display-panel-design]]). Reading mode, fit and auto-crop spent three passes as a panel and
-read as an imported settings screen every time, because a menu is a list of the names of things
-while the chrome around it — a back circle, a title pill, an `LTR` pill, the page dock — is the
-things themselves. Restyling could not fix that; deleting the surface did. The test to apply before
-reaching for `YattaActionSheet`:
+Prefer controls that **wear their value on their face**, and delete the caption. That is what the
+rest of the reader already does — the direction pill reads `LTR`, the page dock reads `217/223` and
+`6 left` — and it is the difference between a panel that belongs to this app and one that could be
+any Android app's settings screen. `GlassSegmentedControl` is the general form: the selected segment
+carries the word, the alternatives carry only their glyph, and no caption is needed above it.
 
-| Ask | Chrome | Modal |
-|---|---|---|
-| Can the control show its current value on its face? | yes → chrome | no |
-| Does it act on the surface you are looking at, live? | yes → chrome | no |
-| Does it need prose, a subject, or more than ~6 controls? | no | yes → modal |
+The reader's Display panel is the case this rule was written from
+([[reader-display-panel-design]]). It went through four builds; the three that failed all kept the
+captions, and the two that also tried to fix it by shrinking or restyling the container were fixing
+the wrong half.
 
-Chrome pays for itself twice: it costs the reader no modal-stack sequencing (no anchor-before-
-dismiss ordering, no compounding height caps), and it cannot drift into looking like another app's
-settings screen, because it is built from the shapes already on the screen. What it *does* owe is
-the flags — anything that unfolds chrome must join the reader's chrome-auto-hide and predictive-back
-guard lists, and carry its own `BackHandler`, since `GlassModalHost` is not there to catch back
-for it.
+**This does not license leaving the container behind.** One of those four attempts unfolded the
+controls as loose chrome instead — no panel at all — and while it did read as part of the reader, it
+traded a single floating shape for five, on a screen that already carries a back circle, a title
+pill, a direction pill and the page dock. Restraint and air (§1.3) is a budget: a container is what
+collapses N controls into one shape, and it is also what keeps a surface opening the way every other
+surface opens. Keep the container; fix the captions.
 
 ---
 

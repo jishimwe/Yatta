@@ -387,17 +387,21 @@ Before marking any work complete:
   **Overlay title legibility** (polish-20 — white-on-art needs black alpha ≥ 0.535 for AA; the old
   scrim was transparent exactly where the text sat, so the ramp had to become a dp-sized sibling
   **above** the text, and it hugs a one-line title — see [[polish-20-overlay-title-legibility-design]]).
-  **Reader display surface** (2026-08-05 — the ⋮ surface reframed after three failed passes:
-  it is **chrome, not a modal**. ⋮ unfolds `ReaderDisplayCluster` out of the top bar — a
-  `GlassSegmentedControl` each for mode and fit whose *selected segment grows to carry its own
-  word* (so the group labels that made it read as a form are deleted, not restyled), plus three
-  44 dp circles for auto-crop/filters/page actions; the ⋮ becomes the ✕. `ReaderDisplayPanel*` and
-  `GlassChoiceChip` deleted; direction keeps its one home in the top-bar pill; footprint ~31 % → ~2 %
-  of the window. Also fixes `showComicInfo`, absent from both `LoadedReader` guard lists since the
-  sheet was added. Design-language §6 gains "the third answer: not a modal at all" — the chrome-vs-
-  modal test. **Device-verified 2026-08-05** across portrait/landscape, LTR/RTL, single/spread/
-  webtoon, seeded and accent-fallback covers — see [[reader-display-panel-design]];
-  [[reader-display-panel-plan]] is superseded.)
+  **Reader display panel** (2026-08-05 — settled on the fifth build. The defect was never the
+  container, it was the **captions**: a group label over each control, stacked, is what a settings
+  form *is*, at any width or palette. New `GlassSegmentedControl` deletes them — the selected segment
+  carries the word, the rest carry only a glyph, and the control holds its parent's width so the
+  panel never reflows. The panel is one anchored `YattaBottomSheet`, 300 dp, no title, three rows
+  (mode · fit · a circle row of auto-crop/filters/page-actions with the ✕ at the far end); 11 new
+  Phosphor glyphs in two families (mode = page shapes, fit = arrows); `GlassChoiceChip`,
+  `ReaderDisplayPanelSections` and five strings deleted; `SheetTray` gains shared `RecessFill`/
+  `RecessBorder`. **A fourth build that deleted the container entirely — controls unfolded as loose
+  chrome — was rejected: it swapped one floating shape for five on a screen already carrying four.**
+  Design-language §6 gains "controls that state their own value", which records both halves. Also
+  fixes `showComicInfo`, absent from both `LoadedReader` guard lists since the sheet was added.
+  **Device-verified 2026-08-05** portrait/landscape, LTR/RTL, all four modes, seeded and
+  accent-fallback covers — see [[reader-display-panel-design]]; [[reader-display-panel-plan]] is
+  superseded.)
   **Audit housekeeping** (2026-08-03 — heals `comics.year`/`edition` on rescan, which required
   dropping `MediumDetector`'s `year == null` clause or 126 labels would have silently gained a year
   suffix; corrects this file's Phase 4 block; splits `LibraryScreenContent`/`ComicSheetContent` under

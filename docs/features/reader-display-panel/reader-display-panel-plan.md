@@ -10,17 +10,19 @@ tags:
 
 # Reader Display Panel — Plan
 
-> ⚠️ **Superseded 2026-08-05 by [[reader-display-panel-design]].** This plan's central assumption —
-> that the answer is *a task panel containing the display settings* — was built, shipped and then
-> rejected on device across three passes. The surface is now **chrome, not a modal**: pressing ⋮
-> unfolds `ReaderDisplayCluster` out of the top bar. Read this file for the diagnosis of the old
-> `DropdownMenu` (§Context, still accurate and still the reason the dropdown had to go) and for the
-> three traps in §"Traps found while reviewing this plan"; ignore every task that builds
-> `ReaderDisplayPanel*`, `GlassChoiceChip` or a `YattaActionSheet` shell, all of which are deleted.
+> ⚠️ **Superseded 2026-08-05 by [[reader-display-panel-design]].** The plan's *frame* was right — an
+> anchored task panel opened from ⋮ — but its **anatomy was the thing that kept reading as a
+> settings screen**: a group label above each control, stacked full-width. The shipped panel deletes
+> the captions instead (the selected segment of a `GlassSegmentedControl` carries its own word), has
+> no title, and is sized to its content.
 >
-> Still true and carried forward: filters live one level down in `PageFilterPanel`; the ⋮ button is
-> the entry point and supplies the anchor; both `LoadedReader` guard lists must name any new flag;
-> reading direction keeps its top-bar pill.
+> Ignore: the 2×2 `GlassChoiceChip` mode grid (task 1), `SheetGroupLabel` above each section
+> (task 2), the `YattaActionSheet` shell and `maxHeightFraction` (task 3), the direction mirror
+> (task 15) and `reader_toggle_semantics` (task 16) — all deleted.
+>
+> Still true and carried forward: the §Context diagnosis of the old `DropdownMenu`; all three traps
+> in §"Traps found while reviewing this plan"; filters one level down in `PageFilterPanel`; ⋮ as the
+> entry point supplying the anchor; both `LoadedReader` guard lists naming any new flag.
 
 ## Context
 

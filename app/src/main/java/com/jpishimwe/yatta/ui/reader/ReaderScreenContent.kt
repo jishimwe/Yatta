@@ -174,14 +174,8 @@ private fun LoadedReader(
     val scope = rememberCoroutineScope()
     var showComicInfo by remember { mutableStateOf(false) }
     var comicInfoAnchor by remember { mutableStateOf<ModalAnchor?>(null) }
-    // Not a modal — the Display controls are chrome that unfolds out of the top bar (see
-    // ReaderDisplayCluster). The flag lives here rather than in ReaderTopBar because it has to join
-    // the two guard lists below.
-    //
-    // rememberSaveable, matching `gridExpanded` below: a rotation is exactly when someone reaches
-    // for these controls, and a plain `remember` would fold the cluster away underneath them
-    // (`configChanges` covers resize, but not process death or a real recreate).
-    var displayExpanded by rememberSaveable { mutableStateOf(false) }
+    var showDisplay by remember { mutableStateOf(false) }
+    var displayAnchor by remember { mutableStateOf<ModalAnchor?>(null) }
     var showFilters by remember { mutableStateOf(false) }
     var filtersAnchor by remember { mutableStateOf<ModalAnchor?>(null) }
     val isPagedMode = state.readingMode != ReadingMode.WebtoonVertical
@@ -203,15 +197,16 @@ private fun LoadedReader(
     val pageActionsIndex by gestureState.pageActionsIndex
     val pageActionsAnchor by gestureState.pageActionsAnchor
 
-    // Suspend the 3-second chrome auto-hide while the grid, any open sheet, the unfolded Display
-    // cluster, or trackbar scrubbing has the user's attention. `displayExpanded` matters most: the
-    // cluster *is* chrome, so without it here the whole bar would fade out from under a control the
-    // user is still using.
+    // Suspend the 3-second chrome auto-hide while the grid, any open sheet, the Display panel, or
+    // trackbar scrubbing has the user's attention. Without showDisplay here, the top bar hides under
+    // an open panel and leaves it anchored to a button that is no longer on screen
+    // (reader-display-panel plan task 8); showComicInfo had been missing from this list since that
+    // sheet was added.
     LaunchedEffect(
         state.chromeVisible,
         gridExpanded,
         pageActionsIndex,
-        displayExpanded,
+        showDisplay,
         showFilters,
         showComicInfo,
         gestureState.isScrubbing,
@@ -219,7 +214,7 @@ private fun LoadedReader(
         if (state.chromeVisible &&
             !gridExpanded &&
             pageActionsIndex == null &&
-            !displayExpanded &&
+            !showDisplay &&
             !showFilters &&
             !showComicInfo &&
             !gestureState.isScrubbing
@@ -273,21 +268,16 @@ private fun LoadedReader(
     // is disabled and NavHost's own back handling would pop the reader screen instead.
     BackHandler(enabled = gridExpanded) { gridExpanded = false }
 
-    // Same contract for the Display cluster. It is chrome rather than a modal, so nothing in
-    // GlassModalHost will catch back for it; this is what makes back fold it away instead of
-    // receding the whole reader out from under it.
-    BackHandler(enabled = displayExpanded && !gridExpanded) { displayExpanded = false }
-
     // PredictiveBackHandler — intercepts the system edge-swipe and drives the same exitProgress
-    // visual as the in-content drag-down gesture (one exit, two triggers). Disabled while the grid,
-    // any open sheet, or the Display cluster owns back, so back dismisses those instead of the
-    // reader. `showComicInfo` joins the list here: it had been in neither guard list since the
-    // sheet was added, so back over an open comic sheet receded the whole reader.
+    // visual as the in-content drag-down gesture (one exit, two triggers). Disabled while the grid
+    // or any sheet owns back, so back dismisses those instead of the reader. `showComicInfo` joins
+    // the list here: it had been in neither guard list since the sheet was added, so back over an
+    // open comic sheet receded the whole reader.
     PredictiveBackHandler(
         enabled =
             !gridExpanded &&
                 pageActionsIndex == null &&
-                !displayExpanded &&
+                !showDisplay &&
                 !showFilters &&
                 !showComicInfo,
     ) { progressFlow ->
@@ -407,19 +397,10 @@ private fun LoadedReader(
                 onBack = { scope.launch { gestureState.commitExit() } },
                 onEvent = onEvent,
                 modifier = Modifier.align(Alignment.TopCenter),
-                displayExpanded = displayExpanded,
-                onToggleDisplay = { displayExpanded = !displayExpanded },
-                onOpenFilters = { anchor ->
-                    filtersAnchor = anchor
-                    showFilters = true
+                onOpenDisplay = { anchor ->
+                    displayAnchor = anchor
+                    showDisplay = true
                 },
-                // The cluster stays unfolded behind the sheet, because the sheet is anchored to a
-                // circle inside it — collapsing the chrome would strand the modal on an origin that
-                // no longer exists, which is the bug the old panel's guard list had to work around.
-                onOpenPageActions = { anchor ->
-                    gestureState.showPageActions(state.currentPage, anchor)
-                },
-                seedColor = seedColor,
             )
         }
 
@@ -470,9 +451,29 @@ private fun LoadedReader(
             )
         }
 
-        // The filter task panel — one level down from the Display cluster's filters circle, anchored
-        // to it. It sat inside the Display surface for one iteration; eight rarely-used colour
-        // controls were what made that surface tall enough to read as a settings screen.
+        // The Display task panel — opened from ReaderTopBar's overflow button. "Page actions…"
+        // chains its anchor into gestureState, an explicit callback from the owner of gestureState
+        // rather than the panel reaching for LocalReaderGestureState the way the old dropdown did.
+        if (showDisplay) {
+            ReaderDisplayPanel(
+                state = state,
+                onEvent = onEvent,
+                onOpenPageActions = { anchor ->
+                    gestureState.showPageActions(state.currentPage, anchor)
+                },
+                onOpenFilters = { anchor ->
+                    filtersAnchor = anchor
+                    showFilters = true
+                },
+                onDismiss = { showDisplay = false },
+                anchor = displayAnchor,
+                seedColor = seedColor,
+            )
+        }
+
+        // The filter task panel — one level down from the Display cluster's "Filters…" row, anchored
+        // to it (chained anchoring). It sat inside the cluster for one iteration; eight rarely-used
+        // colour controls were what made that surface tall enough to read as a settings screen.
         if (showFilters) {
             PageFilterPanel(
                 spec = state.filterSpec,

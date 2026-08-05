@@ -16,6 +16,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 /**
+ * The recess palette, named once. [SheetTray] is the tall case (it adds lip gradients on top of
+ * these); a 44 dp control well — [GlassSegmentedControl], the display panel's circle buttons — takes
+ * the fill and hairline alone, since lips read as noise at that height.
+ *
+ * Darker, never lighter: a white-alpha recess washes out over a bright cover behind the glass, the
+ * same lesson the reader dock learned at 1.05:1.
+ */
+internal val RecessFill = Color.Black.copy(alpha = 0.30f)
+internal val RecessBorder = Color.White.copy(alpha = 0.09f)
+
+/**
  * A recessed "well" grouping a short list of action rows inside an already-glass sheet — the
  * combined comic sheet's in-app decisions (mark read, set cover, convert). Painted, not elevated:
  * Compose has no inset shadow (`shadow()` only casts outward), and a raised plane would need a cast
@@ -34,7 +45,7 @@ fun SheetTray(
         modifier =
             modifier
                 .clip(YattaShapes.card)
-                .background(Color.Black.copy(alpha = 0.30f))
+                .background(RecessFill)
                 .drawBehind {
                     // Top inner scrim — the near lip of the recess, over the first ~12dp.
                     drawRect(
@@ -50,7 +61,7 @@ fun SheetTray(
                         topLeft = Offset(0f, size.height - hairline),
                         size = Size(size.width, hairline),
                     )
-                }.border(1.dp, Color.White.copy(alpha = 0.09f), YattaShapes.card)
+                }.border(1.dp, RecessBorder, YattaShapes.card)
                 .padding(vertical = Spacing.xs),
         content = content,
     )

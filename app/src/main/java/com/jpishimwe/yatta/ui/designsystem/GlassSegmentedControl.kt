@@ -1,19 +1,19 @@
 package com.jpishimwe.yatta.ui.designsystem
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -33,27 +33,28 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEach
 import com.jpishimwe.yatta.ui.theme.YattaTheme
-import dev.chrisbanes.haze.HazeState
 
 private val SegmentSize = 36.dp
 private val ControlHeight = 44.dp
 
 /**
- * A floating-glass **segmented control** — one chrome instrument that shows the option in force on
- * its own face and offers the alternatives beside it.
+ * A **segmented control that names its own selection** — the selected segment carries a word on a
+ * seeded lozenge, the rest carry only their glyph.
  *
- * This exists because the reader has no vocabulary for "a labelled group of choices". Its chrome is
- * small floating glass shapes that state their own value — the direction pill reads `LTR`, the dock
- * reads `217/223` and `6 left` — and a menu of *names of settings* was the one thing in the reader
- * that looked imported from another app. So the group label goes away and the control absorbs it:
- * the selected segment carries a word, the rest carry only their glyph, and the whole thing is the
- * same 44 dp glass pill as [FloatingGlassPill] beside it.
+ * It exists to delete a caption. A group label over a row of choices ("Reading mode" over four
+ * chips) is what made the reader's display surface read as a settings form through three rebuilds;
+ * a control that already reads `Spread` does not need a line above it saying what `Spread` is a kind
+ * of. **The selected segment carrying its word is the whole trick** — it is what lets four options
+ * live in ~250 dp without becoming four cryptic icons.
  *
- * **The selected segment grows to fit its word.** That is the whole trick — it is what lets four
- * options live in ~200 dp without becoming four cryptic icons, and what removes the need for a
- * caption above the control. The growth is animated via [Modifier.animateContentSize], a *layout*
- * modifier: Haze only re-samples its blur on placement passes, so a control on live glass must
- * change size in the layout phase and never through `graphicsLayer` scale.
+ * The control **fills its parent's width and keeps it**: the selected segment takes what its word
+ * needs and the rest share the remainder. Sizing to content instead would make the whole surface
+ * reflow every time you changed mode ("Continuous" is twice "Single"), and would leave each row in
+ * the host panel ending at a different place.
+ *
+ * Drawn as a **recess** ([RecessFill] / [RecessBorder]), not a floating surface: it lives inside an
+ * already-glass panel, and a shadowed pill inside a shadowed sheet reads as mush. The floating
+ * treatment belongs to controls that sit directly on the page ([FloatingGlassPill]).
  *
  * [selectedColor] must be a **fill**-role seed (`clampSeedFill`) with [onSelectedColor] from
  * `onSeedColor` — the selected lozenge bears a glyph *and* a label, and §2's two-tier rule exists
@@ -75,15 +76,17 @@ fun <T> GlassSegmentedControl(
     selectedColor: Color,
     onSelectedColor: Color,
     modifier: Modifier = Modifier,
-    hazeState: HazeState? = null,
 ) {
+    val shape = RoundedCornerShape(999.dp)
     Row(
         modifier =
             modifier
+                .fillMaxWidth()
                 .height(ControlHeight)
-                .floatingGlassSurface(hazeState, RoundedCornerShape(999.dp))
-                .padding(4.dp)
-                .animateContentSize(Motion.effectsIntSize),
+                .clip(shape)
+                .background(RecessFill)
+                .border(1.dp, RecessBorder, shape)
+                .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -100,6 +103,11 @@ fun <T> GlassSegmentedControl(
                 onClick = { onOptionSelected(option) },
                 selectedColor = selectedColor,
                 onSelectedColor = onSelectedColor,
+                // The selected segment takes exactly the width its word needs; the others share
+                // whatever is left. That keeps the control's own width **constant** across
+                // selections, so the panel never reflows when you change mode — and it keeps every
+                // row in the panel flush to the same edges, which intrinsic sizing did not.
+                modifier = if (selected) Modifier else Modifier.weight(1f),
             )
         }
     }
@@ -114,6 +122,7 @@ private fun Segment(
     onClick: () -> Unit,
     selectedColor: Color,
     onSelectedColor: Color,
+    modifier: Modifier = Modifier,
 ) {
     // Unselected glyphs sit near full strength rather than at GlassMutedColor. That token is tuned
     // for *text* beside brighter text on the same glass; a 19 dp line glyph has far less ink to
@@ -123,7 +132,7 @@ private fun Segment(
     val ink = if (selected) onSelectedColor else GlassContentColor.copy(alpha = 0.82f)
     Row(
         modifier =
-            Modifier
+            modifier
                 .height(SegmentSize)
                 .clip(CircleShape)
                 .then(
@@ -137,7 +146,9 @@ private fun Segment(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            modifier = if (selected) Modifier else Modifier.width(SegmentSize),
+            // Unselected: fill the share the parent's weight handed us, so the glyph centres in its
+            // slot rather than hugging the left of it.
+            modifier = if (selected) Modifier else Modifier.fillMaxWidth(),
             contentAlignment = Alignment.Center,
         ) {
             Icon(

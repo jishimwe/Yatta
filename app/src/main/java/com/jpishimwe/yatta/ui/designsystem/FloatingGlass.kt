@@ -44,7 +44,6 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -128,42 +127,23 @@ internal fun Modifier.floatingGlassSurface(
  * Floating icon-only chrome control — back, overflow, grid. 44dp circle, always clickable.
  * Pass [hazeState] to blur whatever backdrop is behind it; leave null on screens with no
  * meaningful backdrop to blur (falls back to a flat translucent fill).
- *
- * [selected] turns the circle into a control that **wears its own state**, which is the rule every
- * other piece of reader chrome already follows (the direction pill says "LTR"; the dock says
- * "6 left"). A selected circle fills with [selectedColor] over the glass and takes
- * [onSelectedColor] for its glyph, and its semantics role becomes a switch rather than a button —
- * so the reader's auto-crop toggle needs no label beside it to say whether it is on.
- *
- * [selectedColor] must be a **fill**-role seed (`clampSeedFill`) with [onSelectedColor] derived by
- * `onSeedColor` — §2's two-tier rule: this fill bears a glyph, so a pinned white one can land near
- * 1.4:1 on a pastel cover seed.
  */
 @Composable
 fun FloatingGlassCircle(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     hazeState: HazeState? = null,
-    selected: Boolean = false,
-    selectedColor: Color = Color.Unspecified,
-    onSelectedColor: Color = Color.Unspecified,
     content: @Composable () -> Unit,
 ) {
-    val filled = selected && selectedColor.isSpecified
     Box(
         modifier =
             modifier
                 .size(44.dp)
                 .floatingGlassSurface(hazeState, CircleShape)
-                .then(if (filled) Modifier.background(selectedColor, CircleShape) else Modifier)
-                .clickable(
-                    role = if (selected || filled) Role.Switch else Role.Button,
-                    onClick = onClick,
-                ),
+                .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        val ink = if (filled) onSelectedColor else GlassContentColor
-        CompositionLocalProvider(LocalContentColor provides ink, content = content)
+        CompositionLocalProvider(LocalContentColor provides GlassContentColor, content = content)
     }
 }
 

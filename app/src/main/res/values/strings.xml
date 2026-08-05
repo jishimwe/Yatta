@@ -48,7 +48,6 @@
 
     <!-- Reader display cluster (reader-display-panel plan) -->
     <string name="reader_display_open">Display options</string>
-    <string name="reader_display_close">Close display options</string>
     <string name="reader_filters_title">Filters</string>
 
     <!-- Page selector -->
