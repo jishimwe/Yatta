@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
@@ -46,8 +47,19 @@ internal fun SinglePager(
     seedColor: Color = Color.White,
 ) {
     val rtl = state.direction == ReadingDirection.Rtl
+    // Keyed on the open comic, not merely remembered: `initialPage` is honoured once per state
+    // instance, and a comic can change underneath this composable without it ever leaving the
+    // composition — boundary over-pull swaps volumes in place, and the reader overlay's ViewModel
+    // outlives a close/reopen, so the first frame of a fresh open still carries the last comic's
+    // Loaded state. Without the key the pager kept the previous comic's scroll position (merely
+    // clamped to the new page count) and its `settledPage` collector below reported that position
+    // straight back as a PageChanged for the *new* comic — which the ViewModel then persisted.
+    // Opening a volume would land on the page you left the last one at. The key rebuilds the state
+    // and disposes that collector on every comic switch. Same reason at all four readers here.
     val pagerState =
-        rememberPagerState(initialPage = state.currentPage, pageCount = { state.pageCount })
+        key(state.comicKey) {
+            rememberPagerState(initialPage = state.currentPage, pageCount = { state.pageCount })
+        }
     val scope = rememberCoroutineScope()
     val gestureState = LocalReaderGestureState.current
 
@@ -134,10 +146,12 @@ internal fun SpreadPager(
             spreadLayout ?: provisionalSpreadLayout(state.pageCount)
         }
     val pagerState =
-        rememberPagerState(
-            initialPage = layout.slotIndexForPage(state.currentPage),
-            pageCount = { layout.size },
-        )
+        key(state.comicKey) {
+            rememberPagerState(
+                initialPage = layout.slotIndexForPage(state.currentPage),
+                pageCount = { layout.size },
+            )
+        }
     val scope = rememberCoroutineScope()
     val gestureState = LocalReaderGestureState.current
 
@@ -237,7 +251,10 @@ internal fun WebtoonReader(
     seedColor: Color = Color.White,
 ) {
     val screenHeight = LocalConfiguration.current.screenHeightDp.dp
-    val lazyListState = rememberLazyListState(initialFirstVisibleItemIndex = state.currentPage)
+    val lazyListState =
+        key(state.comicKey) {
+            rememberLazyListState(initialFirstVisibleItemIndex = state.currentPage)
+        }
     val scope = rememberCoroutineScope()
     val gestureState = LocalReaderGestureState.current
 
@@ -341,7 +358,10 @@ internal fun ContinuousHorizontalReader(
 ) {
     val rtl = state.direction == ReadingDirection.Rtl
     val screenWidth = LocalConfiguration.current.screenWidthDp.dp
-    val lazyListState = rememberLazyListState(initialFirstVisibleItemIndex = state.currentPage)
+    val lazyListState =
+        key(state.comicKey) {
+            rememberLazyListState(initialFirstVisibleItemIndex = state.currentPage)
+        }
 
     LaunchedEffect(lazyListState) {
         snapshotFlow { lazyListState.firstVisibleItemIndex }

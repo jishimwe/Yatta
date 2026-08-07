@@ -3,7 +3,9 @@ package com.jpishimwe.yatta.ui.reader
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -28,11 +30,24 @@ fun ReaderScreen(
     onOpenSeries: ((seriesId: Long) -> Unit)? = null,
     onMatchMetadata: ((seriesId: Long) -> Unit)? = null,
 ) {
+    // The reader overlay is a sibling of the NavHost, not a destination inside it, so there is no
+    // NavBackStackEntry to own its ViewModel — `hiltViewModel()` resolves to the Activity, and one
+    // ReaderViewModel therefore outlives every open/close for the whole process. Its `uiState`
+    // still holds the *previous* comic's Loaded when this composable first runs for a new one, and
+    // composition happens before effects: without this latch the reader paints the last comic read
+    // for a frame, handing that comic's page count and current page to the pagers below.
+    //
+    // The latch is per-input and only covers the window before Open is dispatched — after that the
+    // ViewModel is authoritative, which is what keeps in-place volume switches (boundary over-pull
+    // changes the open comic without `input` ever changing) working.
+    var opened by remember(input, startPage) { mutableStateOf(false) }
     LaunchedEffect(input, startPage) {
         viewModel.onEvent(ReaderEvent.Open(input, startPage))
+        opened = true
     }
 
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val publishedState by viewModel.uiState.collectAsStateWithLifecycle()
+    val state = if (opened) publishedState else ReaderUiState.Loading()
     val spreadLayout by viewModel.spreadLayout.collectAsStateWithLifecycle()
     val seedColor = rememberCoverSeedColor(coverThumbPath, viewModel.paletteCache)
     val clampedColor = remember(seedColor) { clampSeed(seedColor) }
