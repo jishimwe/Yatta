@@ -28,7 +28,7 @@ datastore = "1.2.1"
 work = "2.11.2"
 
 # AndroidX Hilt — worker factory (separate from Dagger hilt-android-compiler)
-androidxHilt = "1.2.0"
+androidxHilt = "1.4.0"
 
 # Images / rendering
 coil = "3.1.0"
