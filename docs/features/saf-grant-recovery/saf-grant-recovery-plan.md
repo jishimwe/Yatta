@@ -192,24 +192,21 @@ condition that is one tap from fixed.
 
 ## Open questions
 
-**Q1 — Should comic identity become content-derived?** *(Room schema — per `docs/process.md`, this is
-explicitly a stop-and-ask decision and is not mine to make.)*
+**Q1 — Should comic identity become content-derived?** — **RESOLVED 2026-08-07: yes, option (b)**, a
+content-derived key alongside the URI hash. Planned as its own slice: [[comic-identity-plan]].
 
-`comicHash = SHA-256(uri)` means read progress cannot survive a path change. Options:
+That slice does **not** block this one. This plan works today for the same-path case, which is the
+common one; re-link handles a changed URI correctly at the *library* level regardless, and the
+identity work is what makes read progress survive it at the *comic* level. **Ship this first.**
 
-- **(a) Leave it.** Same-device recovery works; cross-device migration silently orphans progress.
-  Zero cost now, and quietly breaks [[phase5-remainder-plan]] §5c-D restore later.
-- **(b) Add a content-derived key** alongside the URI hash (file size + a hash of the first N bytes is
-  probably enough; a full content hash is too slow over SAF for a large library). Needs a migration and
-  a backfill pass.
-- **(c) Defer to 5c-D** and accept that the app's own restore ships with the same limitation.
-
-Recommendation: **(b), but not in this plan** — it is a separate slice with its own migration, and it
-blocks 5c-D rather than this work. Worth deciding now so 5c-D is not planned on a false assumption.
+One finding from planning it that matters here: the content key cannot be byte-derived, because
+`CbzMetadataWriter` rewrites archives in place on every metadata write-back and
+`ConvertComicWorker` repacks on convert — so a byte-derived key would orphan progress during ordinary
+use. See [[comic-identity-plan]] D1.
 
 **Q2 — Should the library DB go back into Auto Backup once re-link exists?** With re-link, a
 same-device restore becomes genuinely useful (progress and locks survive). It stays harmful
-cross-device until Q1 resolves. Revisit only after Q1.
+cross-device until [[comic-identity-plan]] lands. Revisit only after both.
 
 ## Risks
 

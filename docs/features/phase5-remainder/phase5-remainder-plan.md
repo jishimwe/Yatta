@@ -596,10 +596,11 @@ unit can be deferred indefinitely without leaving a mark, and why it is the firs
   > backup-slice concern. 5c-D **consumes** that plan: build it first, then task 3 below is just
   > "call it after restore".
   >
-  > That plan also raises a blocker for this slice: `comicHash` is SHA-256 of the *document URI*
+  > That plan also raised a blocker for this slice: `comicHash` is SHA-256 of the *document URI*
   > (`ComicInput.kt:44`), so restoring to any different path orphans every `read_progress` row even
-  > with a correct re-link. **5c-D cannot claim to preserve read progress until that is resolved** —
-  > see its §Open questions Q1.
+  > with a correct re-link. **5c-D cannot claim to preserve read progress until that is resolved.**
+  > Resolved 2026-08-07 in favour of a content-derived key — [[comic-identity-plan]], which **blocks
+  > this slice**. It also takes `MIGRATION_7_8`, leaving `MIGRATION_6_7` to 5c-A Search below.
 - Entry point: a "Backup & restore" group in the existing `SettingsSheet`.
 
 ### 5.14 5c-D tasks

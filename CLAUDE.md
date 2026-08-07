@@ -466,10 +466,14 @@ Before marking any work complete:
   from 5c, 5d or 5e is started.
 - **Open plans with no implementation yet**: [[crash-visibility-plan]] (offline crash/ANR
   visibility), [[saf-grant-recovery-plan]] (detect a grantless library + one-tap re-link; **owns SAF
-  re-link, which [[phase5-remainder-plan]] §5c-D now consumes rather than specifies** — and raises a
-  blocker for 5c-D: `comicHash` is SHA-256 of the document URI, so any restore to a different path
-  orphans every `read_progress` row) and [[audit-housekeeping-plan]]'s deferred `AnchoredGlassSheet`
-  split.
+  re-link, which [[phase5-remainder-plan]] §5c-D now consumes rather than specifies**),
+  [[comic-identity-plan]] (content-derived `content_key` replacing URI-derived `comicHash` as the
+  progress key — decided 2026-08-07 out of the recovery plan's Q1; **takes `MIGRATION_7_8`, leaving
+  `6_7` to 5c-A Search**, and **blocks 5c-D restore**. The key must be derived from a page-entry
+  manifest, *not* container bytes: `CbzMetadataWriter` rewrites archives in place on every write-back
+  and `ConvertComicWorker` repacks on convert, so a byte-derived key would orphan progress during
+  ordinary use) and [[audit-housekeeping-plan]]'s deferred `AnchoredGlassSheet` split.
+  **Order: saf-grant-recovery → comic-identity → 5c-D.**
 
 ---
 
