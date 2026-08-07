@@ -55,7 +55,7 @@ okhttp = "4.12.0"
 
 # Baseline Profile generation (Phase 6 — ship-to-device)
 baselineProfile = "1.5.0-alpha06"
-benchmarkMacro = "1.5.0-alpha06"
+benchmarkMacro = "1.5.0-beta01"
 profileinstaller = "1.4.1"
 uiautomator = "2.4.0"
 
