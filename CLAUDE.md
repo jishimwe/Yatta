@@ -432,6 +432,14 @@ Before marking any work complete:
   dropping `MediumDetector`'s `year == null` clause or 126 labels would have silently gained a year
   suffix; corrects this file's Phase 4 block; splits `LibraryScreenContent`/`ComicSheetContent` under
   the line cap; `AnchoredGlassSheet`'s split deliberately deferred — see [[audit-housekeeping-plan]]).
+  **Auto Backup scope** (2026-08-07 — `data_extraction_rules.xml` was still the empty IDE template,
+  i.e. "back up everything", so uninstall/reinstall silently restored `yatta.db` + `files/thumbs2`
+  while the SAF grants died with the install: a library that renders perfectly from cached covers and
+  opens nothing. `dumpsys backup` on the Tab S11 logged 25 `Start restore at install` events. Now an
+  **allowlist** carrying only `filesDir/datastore` (prefs are plain values; the DB is capability
+  references); `backup_rules.xml` + `android:fullBackupContent` deleted as dead at minSdk 34. Fixes
+  the restore cause only — revocation, unmounted volumes and moved folders reach the same dead end,
+  which is [[saf-grant-recovery-plan]].)
 - **Test layer** (2026-08-01/02, counts current as of 2026-08-07): three layers — **636 unit**,
   **133 instrumented** (GMD + physical), **74 Roborazzi goldens**. Gradle Managed Devices mean instrumented suites no longer need a
   hand-attached tablet; `verifyRoborazzi` is a blocking CI gate; goldens are recorded in CI only.
@@ -457,7 +465,11 @@ Before marking any work complete:
   + a `comics_fts` FTS4 table) — the first migration to be written since Room reached v6. Nothing
   from 5c, 5d or 5e is started.
 - **Open plans with no implementation yet**: [[crash-visibility-plan]] (offline crash/ANR
-  visibility) and [[audit-housekeeping-plan]]'s deferred `AnchoredGlassSheet` split.
+  visibility), [[saf-grant-recovery-plan]] (detect a grantless library + one-tap re-link; **owns SAF
+  re-link, which [[phase5-remainder-plan]] §5c-D now consumes rather than specifies** — and raises a
+  blocker for 5c-D: `comicHash` is SHA-256 of the document URI, so any restore to a different path
+  orphans every `read_progress` row) and [[audit-housekeeping-plan]]'s deferred `AnchoredGlassSheet`
+  split.
 
 ---
 

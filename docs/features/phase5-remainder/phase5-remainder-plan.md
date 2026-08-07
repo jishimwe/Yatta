@@ -589,13 +589,25 @@ unit can be deferred indefinitely without leaving a mark, and why it is the firs
   `ManageLibrariesSheet` shows a "Re-link folder" action that runs `ACTION_OPEN_DOCUMENT_TREE` and
   updates that library's `rootUri` in place (keeping its id, so series/comics stay attached).
   Without this, restore produces a library that looks perfect and fails to open a single page.
+
+  > **Re-link is no longer specified here — [[saf-grant-recovery-plan]] owns it** (scoped out
+  > 2026-08-07, after Google Auto Backup produced exactly this failure with no `.yattabak` involved).
+  > Grants also die on revocation, an unmounted volume and a moved folder, so recovery is not a
+  > backup-slice concern. 5c-D **consumes** that plan: build it first, then task 3 below is just
+  > "call it after restore".
+  >
+  > That plan also raises a blocker for this slice: `comicHash` is SHA-256 of the *document URI*
+  > (`ComicInput.kt:44`), so restoring to any different path orphans every `read_progress` row even
+  > with a correct re-link. **5c-D cannot claim to preserve read progress until that is resolved** —
+  > see its §Open questions Q1.
 - Entry point: a "Backup & restore" group in the existing `SettingsSheet`.
 
 ### 5.14 5c-D tasks
 
 1. `BackupRepository` + manifest + the `schemaVersion ≤ current` policy.
 2. Restore copy + restart flow, warning shown before the copy.
-3. SAF grant check + "Re-link folder" in `ManageLibrariesSheet`.
+3. SAF grant check + "Re-link folder" in `ManageLibrariesSheet` — **built by
+   [[saf-grant-recovery-plan]]**; here it is only the post-restore call into it.
 4. "Backup & restore" group in `SettingsSheet`.
 5. Gate (§10.1).
 

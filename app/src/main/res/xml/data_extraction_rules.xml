@@ -1,19 +1,40 @@
 <?xml version="1.0" encoding="utf-8"?><!--
-   Sample data extraction rules file; uncomment and customize as necessary.
-   See https://developer.android.com/about/versions/12/backup-restore#xml-changes
-   for details.
+  Auto Backup scope. minSdk is 34, so this file is the ONLY backup ruleset the platform reads —
+  `backup_rules.xml` / `android:fullBackupContent` is API ≤30 and was deleted.
+
+  This is an ALLOWLIST, deliberately. Naming any <include> flips the domain from
+  "everything except the excludes" to "only these paths", so anything the app stores in future is
+  excluded by default rather than silently shipped to Drive. That default is the whole point: the
+  empty template that used to live here meant "back up everything", which is what produced the
+  zombie-library bug (see docs/features/saf-grant-recovery/saf-grant-recovery-plan.md §Context).
+
+  Why the library DB is NOT backed up:
+  A restore cannot carry SAF persisted URI permissions — they are keyed to the package's UID and
+  die with the uninstall. Restoring `yatta.db` therefore produces a library that renders perfectly
+  from its cached cover thumbnails and fails to open a single page, with no in-app recovery path.
+  Read progress compounds it: `ReadProgressEntity` is keyed on `comicHash`, which is
+  SHA-256 of the document URI string (`ComicInput.kt`), so a restore onto any different path
+  orphans every progress row anyway.
+
+  Backing the DB up may become worth it once the re-link flow lands — see the plan's Open questions.
+  Until then, restoring it is strictly harmful, so it stays out.
+
+  What IS backed up: `filesDir/datastore` — the Preferences DataStore files (app_settings,
+  comic_settings, filter_settings, series_settings). Genuine user preferences, all plain values,
+  no capability references, safe to carry to any device.
+
+  Not listed, and therefore excluded: `databases/` (yatta.db), `files/thumbs2` (cover thumbnails,
+  regenerate on scan). `cacheDir` (pages, page-thumbs) and `noBackupFilesDir` are excluded by the
+  platform regardless of these rules.
 -->
 <data-extraction-rules>
     <cloud-backup>
-        <!-- TODO: Use <include> and <exclude> to control what is backed up.
-        <include .../>
-        <exclude .../>
-        -->
+        <include domain="file" path="datastore" />
     </cloud-backup>
-    <!--
     <device-transfer>
-        <include .../>
-        <exclude .../>
+        <!-- Same reasoning as cloud-backup. D2D is a separate channel that is NOT gated on the
+             user's cloud-backup toggle, so it must be scoped independently or a phone-to-phone
+             migration reintroduces the same broken state. -->
+        <include domain="file" path="datastore" />
     </device-transfer>
-    -->
 </data-extraction-rules>
