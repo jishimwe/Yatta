@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jpishimwe.yatta.R
+import com.jpishimwe.yatta.model.CropBounds
 import com.jpishimwe.yatta.reader.PageError
 import com.jpishimwe.yatta.reader.PageResult
 import com.jpishimwe.yatta.ui.comic.ComicSheetContent
@@ -116,6 +117,7 @@ class AccessibilitySweepTest {
                 state = fakeReaderStateLoaded(),
                 onEvent = {},
                 loadPage = { index -> PageResult.Failed(index, PageError.MissingEntry) },
+                loadCropBounds = { CropBounds.Full },
                 loadSpread = {
                     left,
                     _,

@@ -11,6 +11,7 @@ import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.IntSize
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jpishimwe.yatta.R
+import com.jpishimwe.yatta.model.CropBounds
 import com.jpishimwe.yatta.model.ExifOrientation
 import com.jpishimwe.yatta.model.PageImage
 import com.jpishimwe.yatta.model.ReadingDirection
@@ -83,6 +84,8 @@ class ReaderScreenContentTest {
                 state = state,
                 onEvent = onEvent,
                 loadPage = loadPage,
+                // Uncropped: these tests assert on decode and interaction, not crop geometry.
+                loadCropBounds = { CropBounds.Full },
                 loadSpread = loadSpread,
                 thumbnailFile = { null },
                 onBack = {},
