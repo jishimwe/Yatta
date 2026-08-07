@@ -18,7 +18,7 @@ navigationCompose = "2.9.0"
 
 # DI
 hilt = "2.60.1"
-hiltNavigationCompose = "1.2.0"
+hiltNavigationCompose = "1.4.0"
 
 # Persistence
 room = "2.8.4"
