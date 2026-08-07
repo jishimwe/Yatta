@@ -17,6 +17,28 @@ data class NeighbourComic(
 enum class AdjacentDirection { Previous, Next }
 
 /**
+ * Reads a raw scroll delta on the reading axis as a reading-order direction — null for a zero
+ * delta, which is neither. [isRtl] flips the mapping: in a right-to-left (or webtoon-reversed)
+ * pager, a pull *towards* the next volume is a **positive** delta, not a negative one.
+ *
+ * Pure, and deliberately the single source of this mapping: [BoundaryOverpull] needs it twice per
+ * event — once to decide "is this a pull at a boundary", once to decide "is the finger dragging
+ * back out of the peek" — and those two answers disagreeing is exactly the defect this replaces.
+ * The drag-back test used to compare the raw sign (`dir == Next && axisDelta > 0`), which is only
+ * correct for LTR; under RTL every event after the first cancelled the peek it had just started,
+ * so the pull oscillated near zero and could never cross the open threshold.
+ */
+fun overpullDirection(
+    axisDelta: Float,
+    isRtl: Boolean,
+): AdjacentDirection? =
+    when {
+        axisDelta == 0f -> null
+        (axisDelta < 0) != isRtl -> AdjacentDirection.Next
+        else -> AdjacentDirection.Previous
+    }
+
+/**
  * Resolved adjacent volumes in series order. Either neighbour is null when the current comic
  * is at a series boundary, the series has one item, or [currentHash] was not found.
  */

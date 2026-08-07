@@ -122,4 +122,46 @@ class AdjacentComicsTest {
         assertEquals("My Series", result.previous?.title)
         assertEquals("c.cbz", result.next?.title)
     }
+
+    // -----------------------------------------------------------------------
+    // overpullDirection
+    // -----------------------------------------------------------------------
+
+    @Test
+    fun `ltr reads a negative delta as next and a positive one as previous`() {
+        assertEquals(AdjacentDirection.Next, overpullDirection(-40f, isRtl = false))
+        assertEquals(AdjacentDirection.Previous, overpullDirection(40f, isRtl = false))
+    }
+
+    @Test
+    fun `rtl mirrors ltr on both signs`() {
+        assertEquals(AdjacentDirection.Next, overpullDirection(40f, isRtl = true))
+        assertEquals(AdjacentDirection.Previous, overpullDirection(-40f, isRtl = true))
+    }
+
+    @Test
+    fun `a zero delta reads as neither direction`() {
+        assertNull(overpullDirection(0f, isRtl = false))
+        assertNull(overpullDirection(0f, isRtl = true))
+    }
+
+    /**
+     * The regression this function exists for: a *continued* pull must never read as a drag-back.
+     * `BoundaryOverpull` cancels the peek when `overpullDirection(...) != peekDirection`, so every
+     * event of a sustained pull has to keep reporting the direction the pull started in — under
+     * both reading directions. The defect it replaces compared the raw sign, which held only for
+     * LTR and made every RTL pull cancel itself one event after it began.
+     */
+    @Test
+    fun `a sustained pull keeps reporting one direction under both reading directions`() {
+        val pull = listOf(66f, 100f, 140f, 150f, 150f, 130f)
+        assertEquals(
+            List(pull.size) { AdjacentDirection.Next },
+            pull.map { overpullDirection(it, isRtl = true) },
+        )
+        assertEquals(
+            List(pull.size) { AdjacentDirection.Next },
+            pull.map { overpullDirection(-it, isRtl = false) },
+        )
+    }
 }

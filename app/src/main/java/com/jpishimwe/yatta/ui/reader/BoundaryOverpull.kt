@@ -105,12 +105,14 @@ fun BoundaryOverpull(
                     if (source != NestedScrollSource.UserInput) return Offset.Zero
                     val axisDelta = if (isVertical) available.y else available.x
 
+                    // One mapping, used by both tests below — see [overpullDirection]'s KDoc for
+                    // why they must never be derived separately.
+                    val towards = overpullDirection(axisDelta, isRtl)
+
                     // Cancel peek when dragging back
                     val dir = peekDirection
                     if (dir != null && peekRaw > 0f) {
-                        val reversing =
-                            (dir == AdjacentDirection.Next && axisDelta > 0) ||
-                                (dir == AdjacentDirection.Previous && axisDelta < 0)
+                        val reversing = towards != null && towards != dir
                         if (reversing) {
                             val reduction = minOf(abs(axisDelta) * RESISTANCE, peekRaw)
                             peekRaw -= reduction
@@ -128,11 +130,8 @@ fun BoundaryOverpull(
                     val prev = prevRef.value
                     val next = nextRef.value
 
-                    val towardsNext = if (!isRtl) axisDelta < 0 else axisDelta > 0
-                    val towardsPrev = if (!isRtl) axisDelta > 0 else axisDelta < 0
-
                     return when {
-                        towardsNext && atEnd && next != null -> {
+                        towards == AdjacentDirection.Next && atEnd && next != null -> {
                             peekDirection = AdjacentDirection.Next
                             if (!reducedMotion) {
                                 peekRaw += abs(axisDelta) * RESISTANCE
@@ -140,7 +139,7 @@ fun BoundaryOverpull(
                             }
                             available
                         }
-                        towardsPrev && atStart && prev != null -> {
+                        towards == AdjacentDirection.Previous && atStart && prev != null -> {
                             peekDirection = AdjacentDirection.Previous
                             if (!reducedMotion) {
                                 peekRaw += abs(axisDelta) * RESISTANCE
