@@ -1,14 +1,16 @@
 ---
 type: plan
 feature: page-filters
-status: planned
+status: superseded
 tags:
   - type/plan
-  - status/planned
+  - status/superseded
   - feature/page-filters
 ---
 
 > **Superseded by [[phase5-remainder-plan]]** — see its §1 for the drift audit against this doc.
+> 5b shipped from that plan's §4 on 2026-08-05; what was actually built is recorded in
+> [[page-filters-design]]. Read that, not this.
 
 # Page Filters — Reader Filter Pipeline: Plan
 

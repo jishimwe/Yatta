@@ -1,14 +1,18 @@
 ---
 type: plan
 feature: phase5-remainder
-status: planned
+status: in-progress
 tags:
   - type/plan
-  - status/planned
+  - status/in-progress
   - feature/phase5-remainder
 ---
 
 # Phase 5 Remainder — Plan
+
+> **Progress.** §4 (**5b — page filters**, including auto-crop) **shipped 2026-08-05** — see
+> [[page-filters-design]]. Everything from §5 onward (5c, 5d, 5e) is unstarted, and the migration
+> ledger below still holds: the next migration to be written is `MIGRATION_6_7` for 5c-A.
 
 The rest of Phase 5: **5b** page filters, **5c** library power, **5d** reader power, and the
 optional **5e** S Pen annotation. 5a ([[archive-formats-plan]]) and the metadata-fetch carve-out
@@ -178,6 +182,12 @@ guard against a cold session implementing a stale plan; it costs one commit.
 ---
 
 ## 4. 5b — Page filters
+
+> ✅ **Shipped 2026-08-05** (`15b676d`…`1d46296`). The L4 cut line was **not** taken — the auto-crop
+> spike passed. [[page-filters-design]] records what was built, including four deviations from this
+> section: the entry point (the overflow dropdown this planned to hang "Filters…" off was itself
+> deleted in the same session), the sheet's anatomy, `buildRenderEffect`'s signature, and a plain
+> map in place of the `LruCache` in §4.5.
 
 **No schema change. No new dependency. No cache impact.**
 

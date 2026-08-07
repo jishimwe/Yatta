@@ -52,6 +52,8 @@ This is a Kotlin/Android comic-reader project. When making UI, rendering, or ani
 .\gradlew.bat verifyRoborazzi      # Screenshot goldens (JVM, no device) — CI gate
 .\gradlew.bat compareRoborazzi     # Local golden diff, eyeball only — never commit its output
 .\gradlew.bat pixelTabletApi34DebugAndroidTest  # Instrumented on a Gradle Managed Device
+.\gradlew.bat pixelTabletApi36DebugAndroidTest  # …same, on the API 36 GMD
+.\gradlew.bat tabletsGroupDebugAndroidTest      # Both GMDs in one run
 .\gradlew.bat connectedAndroidTest # Instrumented on an attached device
 .\gradlew.bat ktlintFormat         # Auto-fix formatting
 .\gradlew.bat ktlintCheck          # Lint check
@@ -387,6 +389,24 @@ Before marking any work complete:
   **Overlay title legibility** (polish-20 — white-on-art needs black alpha ≥ 0.535 for AA; the old
   scrim was transparent exactly where the text sat, so the ramp had to become a dp-sized sibling
   **above** the text, and it hugs a one-line title — see [[polish-20-overlay-title-legibility-design]]).
+  **Page filters — Phase 5b** (2026-08-05, `15b676d`…`1d46296` — the first unit of
+  [[phase5-remainder-plan]] to ship; **no schema change, no new dependency**. Grayscale/sepia/
+  brightness/contrast/saturation compose into one `ColorMatrix` (`model/PageFilterSpec.kt`, pure and
+  JVM-tested) applied through **telephoto's own per-tile `colorFilter`** — never
+  `graphicsLayer { colorFilter }`, which is documented to force a full-page offscreen buffer.
+  Denoise (`BlurEffect`) and sharpen (a Laplacian AGSL `RuntimeShader`, held in a `@Singleton`
+  because its compile is ~50 ms, reaching the page via `LocalSharpenShader`) take a **conditional**
+  `graphicsLayer` attached only when actually needed, so `PageFilterSpec.None` attaches nothing and
+  unfiltered reading is byte-identical to the pre-5b path. **Auto-crop shipped — the L4 spike passed**:
+  telephoto exposes no crop API, and the obvious `graphicsLayer` scale would magnify already-decoded
+  tiles, so the crop rides on a custom `CroppedContentScale` + `CropAlignment`
+  (`ui/reader/CropTransform.kt`) that drive telephoto's own tile grid, decoding **at** the cropped
+  resolution; the box comes from a pure `analyzeCropBounds` over a 128 px decode, with a 2 % content
+  tolerance so a speck of dust cannot anchor the crop and a 25 % floor rejecting implausible boxes —
+  every failure path degrades to `CropBounds.Full`, never an error. `FilterSettingsStore` persists
+  per-comic → global → `None` behind a `@FilterSettings` qualifier, with a `"set"` sentinel per scope
+  and a 400 ms debounce whose `null`-on-open emission is what stops a still-debouncing edit landing
+  under the next comic's id — see [[page-filters-design]].)
   **Reader display panel** (2026-08-05 — settled on the fifth build. The defect was never the
   container, it was the **captions**: a group label over each control, stacked, is what a settings
   form *is*, at any width or palette. New `GlassSegmentedControl` deletes them — the selected segment
@@ -412,8 +432,8 @@ Before marking any work complete:
   dropping `MediumDetector`'s `year == null` clause or 126 labels would have silently gained a year
   suffix; corrects this file's Phase 4 block; splits `LibraryScreenContent`/`ComicSheetContent` under
   the line cap; `AnchoredGlassSheet`'s split deliberately deferred — see [[audit-housekeeping-plan]]).
-- **Test layer** (2026-08-01/02): three layers — **605 unit**, **129 instrumented** (GMD + physical),
-  **67 Roborazzi goldens**. Gradle Managed Devices mean instrumented suites no longer need a
+- **Test layer** (2026-08-01/02, counts current as of 2026-08-07): three layers — **636 unit**,
+  **133 instrumented** (GMD + physical), **74 Roborazzi goldens**. Gradle Managed Devices mean instrumented suites no longer need a
   hand-attached tablet; `verifyRoborazzi` is a blocking CI gate; goldens are recorded in CI only.
   **Every suite the plan named is built.** Found five real defects, incl. `MigrationTest` never
   having passed (schema assets unwired) and PNG point-sampling in the downscaler (**fixed** via
@@ -431,7 +451,11 @@ Before marking any work complete:
   assume Room v2, an `@Fts5` annotation Room does not have, `CoverRail`, `DockedSearchBar` and
   Material modals, all wrong now). Already shipped out of Phase 5: [[archive-formats-plan]] (5a,
   CBR/CB7/CBT — see [[archive-formats-design]]), [[metadata-fetch-plan]] (MangaDex auto-fetch +
-  editor — see [[metadata-fetch-design]]), and 5c's multi-root slice.
+  editor — see [[metadata-fetch-design]]), 5c's multi-root slice, and **§4 / 5b page filters +
+  auto-crop** (2026-08-05 — see [[page-filters-design]] and the Done entry above).
+  **The next unit is 5c-A Search**, which owns `MIGRATION_6_7` (`comics.writer`/`penciller`/`genre`
+  + a `comics_fts` FTS4 table) — the first migration to be written since Room reached v6. Nothing
+  from 5c, 5d or 5e is started.
 - **Open plans with no implementation yet**: [[crash-visibility-plan]] (offline crash/ANR
   visibility) and [[audit-housekeeping-plan]]'s deferred `AnchoredGlassSheet` split.
 
