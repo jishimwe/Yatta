@@ -51,7 +51,7 @@ haze = "1.6.7"
 # Metadata fetch — network layer (MangaDex client)
 kotlinxSerialization = "1.11.0"
 retrofit = "3.0.0"
-okhttp = "4.12.0"
+okhttp = "5.4.0"
 
 # Baseline Profile generation (Phase 6 — ship-to-device)
 baselineProfile = "1.5.0-alpha06"
