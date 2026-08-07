@@ -6,10 +6,15 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.net.toUri
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.jpishimwe.yatta.model.Library
 
 /**
  * Library screen entry point. Holds the SAF tree-picker launcher (Context-bound, stays in the
@@ -27,6 +32,7 @@ fun LibraryScreen(
     onFindMetadata: (seriesId: Long) -> Unit = onSeriesTap,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val relinkError by viewModel.relinkError.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
     LaunchedEffect(viewModel.openComic) {
@@ -34,6 +40,26 @@ fun LibraryScreen(
             onComicTap(comic)
         }
     }
+
+    // Which root the re-link picker is currently resolving. Held here rather than passed through
+    // the launcher because ActivityResultContracts carry no caller-supplied payload.
+    var relinkTarget by remember { mutableStateOf<Library?>(null) }
+
+    val relinkPicker =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+            val target = relinkTarget
+            relinkTarget = null
+            if (uri != null && target != null) {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                )
+                val displayName =
+                    uri.lastPathSegment?.substringAfterLast(':')?.substringAfterLast('/')
+                        ?: target.displayName
+                viewModel.onRelinkLibrary(target.id, uri.toString(), displayName)
+            }
+        }
 
     val treePicker =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
@@ -64,6 +90,13 @@ fun LibraryScreen(
         onSeeAllRecentlyAdded = onSeeAllRecentlyAdded,
         onFindMetadata = onFindMetadata,
         onRescanLibrary = viewModel::rescanLibrary,
+        onRelinkLibrary = { library ->
+            relinkTarget = library
+            // Open the picker at the old location so re-picking the same folder — the case where
+            // everything reattaches byte-for-byte — is the shortest path.
+            relinkPicker.launch(library.rootUri.toUri())
+        },
+        relinkError = relinkError,
         modifier = modifier,
     )
 }

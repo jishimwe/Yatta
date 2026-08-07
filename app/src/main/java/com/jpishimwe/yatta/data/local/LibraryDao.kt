@@ -20,6 +20,21 @@ interface LibraryDao {
     @Query("SELECT * FROM libraries WHERE id = :id LIMIT 1")
     suspend fun getById(id: Long): LibraryEntity?
 
+    @Query("SELECT COUNT(*) FROM libraries")
+    suspend fun count(): Int
+
+    /**
+     * Re-points a root at a new tree URI **in place**, keeping [LibraryEntity.id] so the FK cascade
+     * never fires and every series/comic under it stays attached. Delete-and-re-add would destroy
+     * them — see `LibraryRepository.relinkLibrary`.
+     */
+    @Query("UPDATE libraries SET root_uri = :rootUri, display_name = :displayName WHERE id = :id")
+    suspend fun updateRoot(
+        id: Long,
+        rootUri: String,
+        displayName: String,
+    )
+
     @Query("DELETE FROM libraries WHERE id = :id")
     suspend fun deleteById(id: Long)
 }

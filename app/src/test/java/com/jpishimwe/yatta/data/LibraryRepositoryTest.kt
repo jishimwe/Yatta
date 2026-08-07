@@ -8,6 +8,7 @@ import com.jpishimwe.yatta.data.local.ReadProgressDao
 import com.jpishimwe.yatta.data.local.ReadProgressEntity
 import com.jpishimwe.yatta.data.local.SeriesDao
 import com.jpishimwe.yatta.data.local.SeriesEntity
+import com.jpishimwe.yatta.model.RelinkResult
 import io.mockk.Ordering
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -383,5 +384,63 @@ class LibraryRepositoryTest {
 
             coVerify { readProgressDao.deleteByHash("hash1") }
             coVerify { readProgressDao.deleteByHash("hash2") }
+        }
+
+    // --- re-link (saf-grant-recovery) ---
+
+    private fun library(
+        id: Long,
+        uri: String,
+        name: String = "Comics",
+    ) = LibraryEntity(id = id, rootUri = uri, displayName = name, addedAt = 0)
+
+    @Test
+    fun `relink re-points the root in place and never deletes`() =
+        runTest {
+            coEvery { libraryDao.getById(1L) } returns library(1L, "content://old")
+            coEvery { libraryDao.getByUri("content://new") } returns null
+            coEvery { libraryDao.updateRoot(any(), any(), any()) } returns Unit
+
+            val result = repository.relinkLibrary(1L, "content://new", "Comics")
+
+            assertEquals(RelinkResult.Success, result)
+            coVerify { libraryDao.updateRoot(1L, "content://new", "Comics") }
+            // The whole point: deleting would cascade away every series, comic and progress row.
+            coVerify(exactly = 0) { libraryDao.deleteById(any()) }
+            coVerify(exactly = 0) { libraryDao.insert(any()) }
+        }
+
+    @Test
+    fun `re-picking the same folder is a no-op update`() =
+        runTest {
+            coEvery { libraryDao.getById(1L) } returns library(1L, "content://same")
+
+            val result = repository.relinkLibrary(1L, "content://same", "Comics")
+
+            assertEquals(RelinkResult.Success, result)
+            // Nothing in Room changed — the grant is what the picker restored.
+            coVerify(exactly = 0) { libraryDao.updateRoot(any(), any(), any()) }
+        }
+
+    @Test
+    fun `relinking onto another root reports the clash instead of violating the unique index`() =
+        runTest {
+            coEvery { libraryDao.getById(1L) } returns library(1L, "content://old")
+            coEvery { libraryDao.getByUri("content://taken") } returns
+                library(2L, "content://taken", "Manga")
+
+            val result = repository.relinkLibrary(1L, "content://taken", "Manga")
+
+            assertEquals(RelinkResult.AlreadyLinked("Manga"), result)
+            coVerify(exactly = 0) { libraryDao.updateRoot(any(), any(), any()) }
+        }
+
+    @Test
+    fun `relinking a row removed while the picker was open reports NotFound`() =
+        runTest {
+            coEvery { libraryDao.getById(9L) } returns null
+
+            assertEquals(RelinkResult.NotFound, repository.relinkLibrary(9L, "content://new", "X"))
+            coVerify(exactly = 0) { libraryDao.updateRoot(any(), any(), any()) }
         }
 }

@@ -640,6 +640,11 @@ class ReaderViewModel
                 error is UnsupportedComicFormatException && error.isRar5 ->
                     R.string.reader_error_rar5
                 error is UnsupportedComicFormatException -> R.string.reader_error_unsupported
+                // The library survives an uninstall/restore, a revoked grant and an unmounted
+                // volume; the SAF grant does not. Every comic then fails here, and reporting the
+                // generic "couldn't open" gives the user nothing to act on — name the cause and
+                // point at the one place that can fix it. See [[saf-grant-recovery-plan]].
+                error is SecurityException -> R.string.reader_error_no_access
                 else -> R.string.reader_error_open_failed
             }
 

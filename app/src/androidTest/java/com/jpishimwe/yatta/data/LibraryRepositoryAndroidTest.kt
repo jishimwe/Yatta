@@ -11,6 +11,7 @@ import com.jpishimwe.yatta.data.local.YattaDatabase
 import com.jpishimwe.yatta.di.DatabaseModule
 import com.jpishimwe.yatta.di.TestDatabaseSupport
 import com.jpishimwe.yatta.di.ThumbnailsDir
+import com.jpishimwe.yatta.model.RelinkResult
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -133,6 +134,61 @@ class LibraryRepositoryAndroidTest {
             // The union view sees both roots — but each root's own view never leaks the other's row.
             val allSeries = repository.getAllSeries().first()
             assertEquals(setOf("Batman", "X-Men"), allSeries.map { it.name }.toSet())
+        }
+
+    @Test
+    fun relinkLibrary_repointsTheRootWithoutDetachingAnything() =
+        runTest {
+            val lib = repository.addLibraryRoot("content://old-root", "Comics")
+            val series = repository.upsertSeries(lib, "Batman", null)
+            val comicId =
+                repository.upsertComic(
+                    seriesId = series,
+                    fileUri = "content://old-root/1",
+                    comicHash = "h1",
+                    format = "CBZ",
+                    pageCount = 20,
+                    title = null,
+                    seriesName = "Batman",
+                    issueNumber = 1f,
+                    contentSignature = 1L,
+                )
+            repository.markComicRead("h1", 20)
+
+            val result = repository.relinkLibrary(lib, "content://new-root", "Comics")
+
+            assertEquals(RelinkResult.Success, result)
+            // Same row id, so the FK cascade never fired.
+            val libraries = repository.getLibraries().first()
+            assertEquals(1, libraries.size)
+            assertEquals(lib, libraries.single().id)
+            assertEquals("content://new-root", libraries.single().rootUri)
+            // …and everything beneath it is still attached, read progress included.
+            assertEquals(1, repository.getSeriesForLibrary(lib).first().size)
+            val comic = repository.getComicWithProgressById(comicId).first()
+            assertNotNull(comic?.progress)
+            assertTrue(comic!!.progress!!.completed)
+        }
+
+    @Test
+    fun relinkLibrary_refusesToCollideWithAnotherRoot() =
+        runTest {
+            val libA = repository.addLibraryRoot("content://root-a", "A")
+            repository.addLibraryRoot("content://root-b", "B")
+
+            // `libraries.root_uri` is uniquely indexed — this must report, not throw.
+            val result = repository.relinkLibrary(libA, "content://root-b", "B")
+
+            assertTrue(result is RelinkResult.AlreadyLinked)
+            assertEquals("B", (result as RelinkResult.AlreadyLinked).existingName)
+            assertEquals(
+                "content://root-a",
+                repository
+                    .getLibraries()
+                    .first()
+                    .first { it.id == libA }
+                    .rootUri,
+            )
         }
 
     @Test

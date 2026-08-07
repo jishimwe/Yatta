@@ -3,12 +3,16 @@ package com.jpishimwe.yatta.ui.library
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jpishimwe.yatta.data.LibraryRepository
+import com.jpishimwe.yatta.data.RestoreDetector
 import com.jpishimwe.yatta.data.ScanRepository
 import com.jpishimwe.yatta.data.SeriesRenormalizer
+import com.jpishimwe.yatta.data.scan.LibraryHealthChecker
 import com.jpishimwe.yatta.model.ComicWithProgress
 import com.jpishimwe.yatta.model.HeroSubjects
 import com.jpishimwe.yatta.model.Library
+import com.jpishimwe.yatta.model.LibraryHealth
 import com.jpishimwe.yatta.model.LibraryStats
+import com.jpishimwe.yatta.model.RelinkResult
 import com.jpishimwe.yatta.model.ScanState
 import com.jpishimwe.yatta.model.Series
 import com.jpishimwe.yatta.ui.designsystem.CoverPaletteCache
@@ -46,8 +50,16 @@ sealed interface LibraryUiState {
         val heroSubjects: HeroSubjects? = null,
         /** Per-root facts for the Manage Libraries sheet (task 20) — keyed by [Library.id]. */
         val libraryStats: Map<Long, LibraryStats> = emptyMap(),
+        /** Per-root reachability, keyed by [Library.id] — see [LibraryHealth]. */
+        val libraryHealth: Map<Long, LibraryHealth> = emptyMap(),
     ) : LibraryUiState
 }
+
+/** Stats and health travel together so the outer `combine` stays within its 5-flow overload. */
+private data class PerRootFacts(
+    val stats: Map<Long, LibraryStats>,
+    val health: Map<Long, LibraryHealth>,
+)
 
 /** Combines one [ScanState] per root into a single banner. */
 fun aggregateScanState(states: List<ScanState>): ScanState =
@@ -66,9 +78,17 @@ class LibraryViewModel
         private val libraryRepository: LibraryRepository,
         private val scanRepository: ScanRepository,
         private val seriesRenormalizer: SeriesRenormalizer,
+        private val libraryHealthChecker: LibraryHealthChecker,
+        private val restoreDetector: RestoreDetector,
         val paletteCache: CoverPaletteCache,
     ) : ViewModel() {
         private val searchQuery = MutableStateFlow("")
+
+        /** Bumped after a re-link so health re-evaluates; grants change outside any Room write. */
+        private val healthRefresh = MutableStateFlow(0L)
+
+        private val _relinkError = MutableStateFlow<String?>(null)
+        val relinkError: StateFlow<String?> = _relinkError
 
         private val _openComic = MutableSharedFlow<ComicWithProgress>(extraBufferCapacity = 1)
         val openComic: SharedFlow<ComicWithProgress> = _openComic.asSharedFlow()
@@ -77,6 +97,9 @@ class LibraryViewModel
             viewModelScope.launch {
                 seriesRenormalizer.renormalizeIfNeeded()
             }
+            // Must run before the user can add a root, or a fresh install that later gains one
+            // would classify as Restored — see RestoreDetector.detect.
+            viewModelScope.launch { restoreDetector.detect() }
         }
 
         val uiState: StateFlow<LibraryUiState> =
@@ -92,6 +115,20 @@ class LibraryViewModel
                             },
                         ) { pairs -> pairs.toMap() }
 
+                    // Health is not a Room fact — a grant can be revoked with no write to observe —
+                    // so it rides the stats flow plus an explicit refresh signal.
+                    val perRootFlow: Flow<PerRootFacts> =
+                        combine(libraryStatsFlow, healthRefresh) { stats, _ -> stats }
+                            .map { stats ->
+                                PerRootFacts(
+                                    stats = stats,
+                                    health =
+                                        libraries.associate {
+                                            it.id to libraryHealthChecker.health(it.rootUri)
+                                        },
+                                )
+                            }
+
                     combine(
                         searchQuery.flatMapLatest { q ->
                             if (q.isBlank()) {
@@ -105,8 +142,8 @@ class LibraryViewModel
                         },
                         libraryRepository.getAllContinueReading(),
                         libraryRepository.getAllRecentlyAdded(limit = 200),
-                        libraryStatsFlow,
-                    ) { series, scanState, continueReading, recentlyAdded, libraryStats ->
+                        perRootFlow,
+                    ) { series, scanState, continueReading, recentlyAdded, perRoot ->
                         // `fetched_json` is decoded for the handful of series the hero actually
                         // shows, never per row: adding the column to the four list queries would
                         // deserialize JSON for every series on every emission.
@@ -128,7 +165,8 @@ class LibraryViewModel
                             continueReading = continueReading,
                             recentlyAdded = recentlyAdded,
                             heroSubjects = heroSubjects,
-                            libraryStats = libraryStats,
+                            libraryStats = perRoot.stats,
+                            libraryHealth = perRoot.health,
                         )
                     }
                 }.stateIn(
@@ -164,6 +202,40 @@ class LibraryViewModel
 
         fun onRemoveLibrary(libraryId: Long) {
             viewModelScope.launch { libraryRepository.removeLibrary(libraryId) }
+        }
+
+        /**
+         * Re-points a grantless root at a freshly picked tree and rescans it. The rescan is what
+         * reconciles the comics beneath it; re-linking alone only restores access.
+         */
+        fun onRelinkLibrary(
+            libraryId: Long,
+            newRootUri: String,
+            displayName: String,
+        ) {
+            viewModelScope.launch {
+                when (
+                    val result =
+                        libraryRepository.relinkLibrary(
+                            libraryId,
+                            newRootUri,
+                            displayName,
+                        )
+                ) {
+                    is RelinkResult.Success -> {
+                        _relinkError.value = null
+                        scanRepository.startScan(libraryId, newRootUri)
+                    }
+                    is RelinkResult.AlreadyLinked -> _relinkError.value = result.existingName
+                    is RelinkResult.NotFound -> _relinkError.value = null
+                }
+                // Whatever happened, the grant table moved — the picker just ran.
+                healthRefresh.value = System.currentTimeMillis()
+            }
+        }
+
+        fun onDismissRelinkError() {
+            _relinkError.value = null
         }
 
         fun onSeriesRead(seriesId: Long) {

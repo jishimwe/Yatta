@@ -19,6 +19,7 @@ import com.jpishimwe.yatta.model.ReadProgress
 import com.jpishimwe.yatta.model.ReadingDirection
 import com.jpishimwe.yatta.model.ReadingMode
 import com.jpishimwe.yatta.model.ReadingStatus
+import com.jpishimwe.yatta.model.RelinkResult
 import com.jpishimwe.yatta.model.Series
 import com.jpishimwe.yatta.model.SeriesMetadata
 import com.jpishimwe.yatta.model.toLockedFields
@@ -67,6 +68,36 @@ class LibraryRepository
          * the user's files on disk. */
         suspend fun removeLibrary(id: Long) {
             libraryDao.deleteById(id)
+        }
+
+        /**
+         * Re-points a root that lost its SAF grant at a freshly picked tree, keeping the row's id so
+         * its series, comics, locks and read progress stay attached. **Never** remove-and-re-add:
+         * `removeLibrary` cascades and would destroy all of it.
+         *
+         * Re-picking the *same* folder is the common case and lands here as a no-op update — the URI
+         * is byte-identical, so every `comics.file_uri` and `comic_hash` still matches and the
+         * library is valid the moment the grant returns. A *different* URI relinks the root fine,
+         * but the comics beneath it still carry their old URIs until a rescan; their read progress
+         * is keyed on a hash of those URIs and does not survive the change (see
+         * [[comic-identity-plan]], which fixes exactly that).
+         */
+        suspend fun relinkLibrary(
+            id: Long,
+            newRootUri: String,
+            displayName: String,
+        ): RelinkResult {
+            val target = libraryDao.getById(id) ?: return RelinkResult.NotFound
+            if (target.rootUri == newRootUri) {
+                // Same folder re-picked: the row needs nothing, the grant is what changed.
+                return RelinkResult.Success
+            }
+            // `libraries.root_uri` is uniquely indexed, so re-pointing one root at another's folder
+            // would throw. Report it instead — silently merging two roots is not this action's job.
+            val clash = libraryDao.getByUri(newRootUri)
+            if (clash != null) return RelinkResult.AlreadyLinked(clash.displayName)
+            libraryDao.updateRoot(id, newRootUri, displayName)
+            return RelinkResult.Success
         }
 
         fun getLibraries(): Flow<List<Library>> =

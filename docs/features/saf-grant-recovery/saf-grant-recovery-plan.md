@@ -1,14 +1,20 @@
 ---
 type: plan
 feature: saf-grant-recovery
-status: planned
+status: in-progress
 tags:
   - type/plan
-  - status/planned
+  - status/in-progress
   - feature/saf-grant-recovery
 ---
 
 # SAF grant recovery — Plan
+
+> **Implemented 2026-08-07** — all 8 tasks built, `ktlintCheck`/`assembleDebug`/`test` green.
+> Two things are outstanding and neither is code: the new `ManageLibrariesSheetGoldenTest` has **no
+> recorded golden** (goldens are CI-only here — dispatch `record-goldens.yml`), and none of it has
+> **run on a device**. Task 8 shipped as sheet-first per its own escape clause; the reader's error
+> string is the discovery path. Status flips to `implemented` after the device pass.
 
 > Scoped out of a live incident on 2026-08-07: uninstall → reinstall produced a library that rendered
 > perfectly and could not open a single page. The manifest half of the fix **already landed** (see

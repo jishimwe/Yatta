@@ -440,6 +440,19 @@ Before marking any work complete:
   references); `backup_rules.xml` + `android:fullBackupContent` deleted as dead at minSdk 34. Fixes
   the restore cause only — revocation, unmounted volumes and moved folders reach the same dead end,
   which is [[saf-grant-recovery-plan]].)
+  **SAF grant recovery** (2026-08-07 — the half config can't fix. New `LibraryHealth` per root
+  (`Healthy`/`GrantMissing`) computed on **every** library load by `LibraryHealthChecker` off
+  `SafPermissions.hasReadGrant`, because revocation and an unmounted volume leave nothing to detect
+  after the fact; `RestoreDetector`'s `noBackupFilesDir` sentinel (the one thing a restore cannot
+  carry) only picks the *wording*, never the gate. `LibraryRepository.relinkLibrary` re-points
+  `libraries.root_uri` **in place** — `removeLibrary` cascades and would destroy every series, comic,
+  lock and progress row — reporting `AlreadyLinked` rather than violating the unique index, then
+  rescans that root alone. `ManageLibrariesSheet` grows a notice + Reconnect on the affected row only
+  (its Rescan swaps to Reconnect, since rescanning a grantless root just fails), and the reader finally
+  branches on `SecurityException` instead of falling through to the generic open-failed string.
+  Health rides the per-root stats flow via a new `PerRootFacts` so the outer `combine` stays inside
+  its 5-flow overload. **Not device-verified, and `ManageLibrariesSheetGoldenTest` has no recorded
+  golden yet** — see [[saf-grant-recovery-plan]].)
 - **Test layer** (2026-08-01/02, counts current as of 2026-08-07): three layers — **636 unit**,
   **133 instrumented** (GMD + physical), **74 Roborazzi goldens**. Gradle Managed Devices mean instrumented suites no longer need a
   hand-attached tablet; `verifyRoborazzi` is a blocking CI gate; goldens are recorded in CI only.
@@ -465,9 +478,7 @@ Before marking any work complete:
   + a `comics_fts` FTS4 table) — the first migration to be written since Room reached v6. Nothing
   from 5c, 5d or 5e is started.
 - **Open plans with no implementation yet**: [[crash-visibility-plan]] (offline crash/ANR
-  visibility), [[saf-grant-recovery-plan]] (detect a grantless library + one-tap re-link; **owns SAF
-  re-link, which [[phase5-remainder-plan]] §5c-D now consumes rather than specifies**),
-  [[comic-identity-plan]] (content-derived `content_key` replacing URI-derived `comicHash` as the
+  visibility), [[comic-identity-plan]] (content-derived `content_key` replacing URI-derived `comicHash` as the
   progress key — decided 2026-08-07 out of the recovery plan's Q1; **takes `MIGRATION_7_8`, leaving
   `6_7` to 5c-A Search**, and **blocks 5c-D restore**. The key must be derived from a page-entry
   manifest, *not* container bytes: `CbzMetadataWriter` rewrites archives in place on every write-back

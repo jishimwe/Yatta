@@ -23,7 +23,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.model.ComicFilePath
+import com.jpishimwe.yatta.model.GrantLossCause
 import com.jpishimwe.yatta.model.Library
+import com.jpishimwe.yatta.model.LibraryHealth
 import com.jpishimwe.yatta.model.LibraryStats
 import com.jpishimwe.yatta.ui.designsystem.EmptyState
 import com.jpishimwe.yatta.ui.designsystem.GlassContentColor
@@ -61,6 +63,9 @@ fun ManageLibrariesSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     anchor: ModalAnchor? = null,
+    libraryHealth: Map<Long, LibraryHealth> = emptyMap(),
+    onRelink: (Library) -> Unit = {},
+    relinkError: String? = null,
 ) {
     var pendingRemovalId by remember { mutableStateOf<Long?>(null) }
 
@@ -84,8 +89,10 @@ fun ManageLibrariesSheet(
                 LibraryRow(
                     library = library,
                     stats = libraryStats[library.id],
+                    health = libraryHealth[library.id],
                     isPendingRemoval = pendingRemovalId == library.id,
                     onRescan = { onRescan(library) },
+                    onRelink = { onRelink(library) },
                     onRequestRemove = { pendingRemovalId = library.id },
                     onCancelRemove = { pendingRemovalId = null },
                     onConfirmRemove = {
@@ -94,6 +101,21 @@ fun ManageLibrariesSheet(
                     },
                 )
             }
+        }
+
+        // Sheet-scoped rather than per-row: the clash names the *other* root, so it is a statement
+        // about the list, not about the row whose button was pressed.
+        if (relinkError != null) {
+            Text(
+                text = stringResource(R.string.manage_libraries_relink_clash, relinkError),
+                style = MaterialTheme.typography.bodySmall,
+                color = GlassErrorColor,
+                modifier =
+                    Modifier.fillMaxWidth().padding(
+                        horizontal = Spacing.lg,
+                        vertical = Spacing.sm,
+                    ),
+            )
         }
 
         // A task panel's own control, not an imported seeded primary (modal-grammar plan Stage 4,
@@ -122,12 +144,16 @@ fun ManageLibrariesSheet(
 private fun LibraryRow(
     library: Library,
     stats: LibraryStats?,
+    health: LibraryHealth?,
     isPendingRemoval: Boolean,
     onRescan: () -> Unit,
+    onRelink: () -> Unit,
     onRequestRemove: () -> Unit,
     onCancelRemove: () -> Unit,
     onConfirmRemove: () -> Unit,
 ) {
+    val grantMissing = health as? LibraryHealth.GrantMissing
+
     Column {
         ListItem(
             colors =
@@ -164,11 +190,23 @@ private fun LibraryRow(
             },
             trailingContent = {
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                    SheetIconButton(
-                        icon = YattaIcons.Refresh,
-                        contentDescription = stringResource(R.string.manage_libraries_rescan_desc),
-                        onClick = onRescan,
-                    )
+                    // Rescanning a root with no grant just fails — offer the only action that can
+                    // actually change the situation instead.
+                    if (grantMissing != null) {
+                        SheetIconButton(
+                            icon = YattaIcons.FolderOpen,
+                            contentDescription =
+                                stringResource(R.string.manage_libraries_relink_desc),
+                            onClick = onRelink,
+                        )
+                    } else {
+                        SheetIconButton(
+                            icon = YattaIcons.Refresh,
+                            contentDescription =
+                                stringResource(R.string.manage_libraries_rescan_desc),
+                            onClick = onRescan,
+                        )
+                    }
                     SheetIconButton(
                         icon = YattaIcons.Delete,
                         contentDescription = stringResource(R.string.manage_libraries_remove_desc),
@@ -177,6 +215,37 @@ private fun LibraryRow(
                 }
             },
         )
+
+        // Always visible while the grant is gone — this is the one state where the row's covers
+        // lie about what the app can actually do, so it is not something to hide behind a tap.
+        if (grantMissing != null) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
+            ) {
+                Text(
+                    text =
+                        stringResource(
+                            when (grantMissing.cause) {
+                                GrantLossCause.RestoredFromBackup ->
+                                    R.string.manage_libraries_health_restored
+                                GrantLossCause.Unknown ->
+                                    R.string.manage_libraries_health_unknown
+                            },
+                        ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = GlassErrorColor,
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = Spacing.sm),
+                    horizontalArrangement = Arrangement.End,
+                ) {
+                    YattaTonalButton(
+                        text = stringResource(R.string.manage_libraries_relink),
+                        onClick = onRelink,
+                    )
+                }
+            }
+        }
 
         AnimatedVisibility(visible = isPendingRemoval) {
             Column(

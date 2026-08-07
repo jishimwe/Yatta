@@ -53,6 +53,8 @@ fun LibraryScreenContent(
     onRemoveLibrary: (Long) -> Unit = {},
     onFindMetadata: (Long) -> Unit = {},
     onRescanLibrary: (Library) -> Unit = {},
+    onRelinkLibrary: (Library) -> Unit = {},
+    relinkError: String? = null,
 ) {
     var searchActive by rememberSaveable { mutableStateOf(false) }
     var actionsSheetSeries by remember { mutableStateOf<Series?>(null) }
@@ -205,6 +207,9 @@ fun LibraryScreenContent(
                                 onAddLibraryRoot = onAddLibraryRoot,
                                 onDismiss = { manageLibrariesOpen = false },
                                 anchor = manageLibrariesAnchor,
+                                libraryHealth = currentState.libraryHealth,
+                                onRelink = onRelinkLibrary,
+                                relinkError = relinkError,
                             )
                         }
                     }

@@ -5,13 +5,16 @@ import com.jpishimwe.yatta.data.LibraryRepository
 import com.jpishimwe.yatta.data.ScanRepository
 import com.jpishimwe.yatta.model.Comic
 import com.jpishimwe.yatta.model.ComicWithProgress
+import com.jpishimwe.yatta.model.GrantLossCause
 import com.jpishimwe.yatta.model.HeroKind
 import com.jpishimwe.yatta.model.HeroNumeral
 import com.jpishimwe.yatta.model.HeroSubject
 import com.jpishimwe.yatta.model.Library
+import com.jpishimwe.yatta.model.LibraryHealth
 import com.jpishimwe.yatta.model.LibraryStats
 import com.jpishimwe.yatta.model.NumberKind
 import com.jpishimwe.yatta.model.ReadingStatus
+import com.jpishimwe.yatta.model.RelinkResult
 import com.jpishimwe.yatta.model.ScanState
 import com.jpishimwe.yatta.model.Series
 import com.jpishimwe.yatta.model.SeriesMetadata
@@ -77,8 +80,23 @@ class LibraryViewModelTest {
     private val seriesRenormalizer =
         mockk<com.jpishimwe.yatta.data.SeriesRenormalizer>(relaxed = true)
 
+    private val libraryHealthChecker =
+        mockk<com.jpishimwe.yatta.data.scan.LibraryHealthChecker> {
+            // Healthy unless a test says otherwise — health is checked on every library load.
+            coEvery { health(any()) } returns LibraryHealth.Healthy
+        }
+    private val restoreDetector =
+        mockk<com.jpishimwe.yatta.data.RestoreDetector>(relaxed = true)
+
     private fun viewModel() =
-        LibraryViewModel(libraryRepository, scanRepository, seriesRenormalizer, CoverPaletteCache())
+        LibraryViewModel(
+            libraryRepository,
+            scanRepository,
+            seriesRenormalizer,
+            libraryHealthChecker,
+            restoreDetector,
+            CoverPaletteCache(),
+        )
 
     /**
      * With UnconfinedTestDispatcher, WhileSubscribed upstream runs synchronously when turbine
@@ -316,6 +334,58 @@ class LibraryViewModelTest {
                 assertEquals(99L, page.next?.comic?.id)
                 assertEquals(HeroNumeral(NumberKind.Volume, 11f), page.numeral)
             }
+        }
+
+    // --- health + re-link (saf-grant-recovery) ---
+
+    @Test
+    fun `a grantless root is reported without condemning the healthy ones`() =
+        runTest(dispatcher) {
+            every { libraryRepository.getLibraries() } returns
+                flowOf(listOf(fakeLibrary, fakeLibraryB))
+            every { libraryRepository.getAllSeries() } returns flowOf(listOf(fakeSeries))
+            every { scanRepository.scanState(any()) } returns flowOf(ScanState(running = false))
+            coEvery { libraryHealthChecker.health("content://root") } returns
+                LibraryHealth.GrantMissing(GrantLossCause.RestoredFromBackup)
+            coEvery { libraryHealthChecker.health("content://root-b") } returns
+                LibraryHealth.Healthy
+
+            viewModel().uiState.test {
+                val loaded = awaitNonLoading(this) as LibraryUiState.Loaded
+
+                assertEquals(
+                    LibraryHealth.GrantMissing(GrantLossCause.RestoredFromBackup),
+                    loaded.libraryHealth[1L],
+                )
+                assertEquals(LibraryHealth.Healthy, loaded.libraryHealth[2L])
+                // The dead root must not blank the library — its covers are still valid.
+                assertEquals(listOf(fakeSeries), loaded.series)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `relink rescans the root it re-pointed`() =
+        runTest(dispatcher) {
+            coEvery { libraryRepository.relinkLibrary(1L, "content://new", "Comics") } returns
+                RelinkResult.Success
+
+            viewModel().onRelinkLibrary(1L, "content://new", "Comics")
+
+            coVerify { scanRepository.startScan(1L, "content://new") }
+        }
+
+    @Test
+    fun `a clash surfaces the other root's name and does not rescan`() =
+        runTest(dispatcher) {
+            coEvery { libraryRepository.relinkLibrary(1L, "content://taken", "Manga") } returns
+                RelinkResult.AlreadyLinked("Manga")
+
+            val vm = viewModel()
+            vm.onRelinkLibrary(1L, "content://taken", "Manga")
+
+            assertEquals("Manga", vm.relinkError.value)
+            coVerify(exactly = 0) { scanRepository.startScan(any(), any()) }
         }
 
     private fun cwp(
