@@ -43,7 +43,7 @@ junrar = "7.6.0"
 
 # XZ Java library — required by Commons Compress to decompress LZMA2-compressed 7z archives
 # Declared as optional in commons-compress POM so must be listed explicitly
-xz = "1.9"
+xz = "1.12"
 
 # Glass blur
 haze = "1.6.7"
