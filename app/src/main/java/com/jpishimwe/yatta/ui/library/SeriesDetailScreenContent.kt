@@ -54,7 +54,6 @@ import com.jpishimwe.yatta.ui.designsystem.YattaShapes
 import com.jpishimwe.yatta.ui.designsystem.modalAnchor
 import com.jpishimwe.yatta.ui.designsystem.rememberCoverSeedColor
 import com.jpishimwe.yatta.ui.designsystem.rememberHeroHeight
-import com.jpishimwe.yatta.ui.designsystem.requireGlassModalController
 import com.jpishimwe.yatta.ui.metadata.MatchMode
 import com.jpishimwe.yatta.ui.metadata.MatchModeBar
 import com.jpishimwe.yatta.ui.series.SeriesSheet
@@ -113,7 +112,6 @@ fun SeriesDetailScreenContent(
     onRescanLibrary: () -> Unit = {},
 ) {
     val hazeState = rememberHazeState()
-    val modalController = requireGlassModalController()
     val findMetadataAnchorKey = "find-metadata-button"
     val review = match?.review
     val density = LocalDensity.current
@@ -254,7 +252,7 @@ fun SeriesDetailScreenContent(
                         .padding(Spacing.lg),
             ) {
                 FloatingGlassCircle(
-                    onClick = { onFindMetadata(modalController.anchorFor(findMetadataAnchorKey)) },
+                    onClick = { onFindMetadata(ModalAnchor.Live(findMetadataAnchorKey)) },
                     hazeState = hazeState,
                     modifier = Modifier.modalAnchor(findMetadataAnchorKey),
                 ) {

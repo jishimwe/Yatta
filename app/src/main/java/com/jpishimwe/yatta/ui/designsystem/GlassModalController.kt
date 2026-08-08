@@ -84,9 +84,11 @@ class GlassModalController internal constructor(
     /**
      * Records [key]'s current window bounds — called continuously by [Modifier.modalAnchor] while
      * the anchored composable stays on screen, *not* only at press time. A caller opening a modal
-     * reads the latest value back via [anchorFor] at the moment it decides to open, which is what
-     * "captured at press time" (anchored-modals plan Stage 2) means in practice: this map is just
-     * the source that snapshot is taken from.
+     * does not read this map at all: it constructs a [ModalAnchor.Live] wrapping [key] and hands that
+     * reference down, so the actual bounds are read back from here by [AnchoredGlassSheet] at
+     * *placement* time — on every recomposition the panel is open for, not once at open time. That is
+     * what makes a [ModalAnchor.Live] track its element through a rotation instead of describing
+     * geometry that stopped existing the moment the window changed shape.
      */
     fun reportAnchor(
         key: Any,
@@ -100,8 +102,12 @@ class GlassModalController internal constructor(
         anchors.remove(key)
     }
 
-    /** The latest bounds reported for [key], or null if nothing has reported one (yet, or ever). */
-    fun anchorFor(key: Any): ModalAnchor? = anchors[key]?.let(::ModalAnchor)
+    /**
+     * The current window bounds reported for [key], or null if nothing has reported one (yet, or
+     * ever) — read imperatively by [AnchoredGlassSheet] to resolve a [ModalAnchor.Live] at placement
+     * time. Not a caller-facing API: a caller opening a modal wants [ModalAnchor.Live], not this.
+     */
+    fun anchorFor(key: Any): Rect? = anchors[key]
 }
 
 /**
@@ -109,7 +115,7 @@ class GlassModalController internal constructor(
  * so a recomposing list row updates its own entry instead of accumulating stale duplicates
  * (anchored-modals plan, Stage 2). Bounds are tracked continuously while composed; nothing here
  * decides when an anchor is "used" — that's [GlassModalController.anchorFor], read imperatively by
- * a caller at the moment it opens a modal.
+ * [AnchoredGlassSheet] on every recomposition it's open for, not just once when a caller opens it.
  *
  * `clipBounds = false`: a row scrolled partly off-screen should report its true (possibly
  * off-window) bounds, not ones already clamped to the visible viewport — [AnchoredPlacement.solve]

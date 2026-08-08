@@ -5,13 +5,36 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 
 /**
- * A modal's origin — the pressed object's bounds in window coordinates, captured at press time by
- * [Modifier.modalAnchor]. Absent (null, at the call sites that carry one) means "no identifiable
- * origin for this open" — the panel centres instead of anchoring.
+ * A modal's origin — where an anchored panel should grow from and collapse back into. Absent (null,
+ * at the call sites that carry one) means "no identifiable origin for this open" — the panel centres
+ * instead of anchoring.
+ *
+ * [Live] is the overwhelmingly common case, and the only one a caller should construct: a [key] the
+ * pressed element continuously reports via [Modifier.modalAnchor], resolved to a window [Rect] at
+ * *placement* time by [AnchoredGlassSheet] — not once when the caller decided to open the modal. That
+ * distinction is what fixes a real bug: the manifest lists `orientation|screenSize|screenLayout` in
+ * its `configChanges`, so a rotation is handled in place and never recreates the Activity —
+ * composition, and any plain `Rect` a caller captured at press time, both survive it unchanged. Since
+ * the rotated window is a different shape, re-placing against that stale `Rect` made the panel jump
+ * to where the button used to sit, or land off-window entirely. Resolving the key again on every
+ * placement, instead, tracks the button through anything that can move it while the modal is open.
+ *
+ * [Fixed] exists only for a caller with no persistent element to key off of — the reader's page
+ * long-press opens on the *touch point* ([com.jpishimwe.yatta.ui.reader.ReaderPage]), a one-off
+ * coordinate that [Modifier.modalAnchor] has nothing to continuously report for. Its bounds are
+ * frozen at construction and never re-resolved, so it does not share [Live]'s rotation-safety — an
+ * acceptable gap, since there is no live position for a point tap to track back to in the first
+ * place.
  */
-data class ModalAnchor(
-    val boundsInWindow: Rect,
-)
+sealed interface ModalAnchor {
+    data class Live(
+        val key: Any,
+    ) : ModalAnchor
+
+    data class Fixed(
+        val boundsInWindow: Rect,
+    ) : ModalAnchor
+}
 
 /**
  * Where an anchored panel comes to rest, and where its entry/exit scale should pivot from.
@@ -48,8 +71,14 @@ data class AnchoredPlacementResult(
  *    — the honest answer when there is no valid resting position, rather than a crash or an
  *    off-screen panel.
  *
- * LTR only: "leading edge" is the top-left corner. No caller of this plan anchors in an RTL-mirrored
- * layout today (the app's RTL support is the reading direction, not modal placement).
+ * LTR only: "leading edge" is the top-left corner, unconditionally. What this is *not* verified
+ * against is an RTL **system locale** (a different thing from the app's reading-direction setting,
+ * which is the only RTL support this codebase's tests actually exercise): under one, the library's
+ * resting cluster mirrors and its buttons move to the window's visual left, while `solve` still
+ * aligns top-**left** to the anchor regardless. Nothing has shown that produces a wrong on-screen
+ * result — the clamp step keeps the panel on-window either way — so this is an unverified assumption,
+ * not a confirmed guarantee. TODO: check on a device with an RTL system locale before relying on this
+ * further, and mirror the alignment here (not just narrow this comment) if it turns out to matter.
  */
 object AnchoredPlacement {
     fun solve(

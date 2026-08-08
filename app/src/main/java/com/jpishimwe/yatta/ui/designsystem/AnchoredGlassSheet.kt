@@ -172,12 +172,15 @@ private fun fadeSegment(
  * that an unconditional `Modifier.verticalScroll()` wrapper would cause; content that doesn't scroll
  * is simply clipped to the cap, same as any other over-tall composable.
  *
- * Position comes from [AnchoredPlacement.solve]; entry, spring-back, and commit all animate
- * [AnchoredRectState.currentRect] with [Motion.spatialRect] between that resting rect and a
- * "collapsed" one. **The whole morph happens in the layout phase** — a placement-time
- * `Modifier.offset {}` for the translate, a measure-time `Modifier.layout {}` for the size — so the
- * glass panel is genuinely its animated size on every frame and Haze samples the backdrop it is
- * actually covering. Nothing here is a draw-time transform except the two alphas.
+ * Position comes from [AnchoredPlacement.solve], fed a [ModalAnchor.Live] anchor's bounds resolved
+ * fresh from [GlassModalController.anchorFor] on every recomposition — not the value [anchor] held
+ * when the caller opened the modal — so a rotation (or anything else that moves the anchored element
+ * while this panel is open) is picked up the same way an ordinary layout change would be. Entry,
+ * spring-back, and commit all animate [AnchoredRectState.currentRect] with [Motion.spatialRect]
+ * between that resting rect and a "collapsed" one. **The whole morph happens in the layout phase** —
+ * a placement-time `Modifier.offset {}` for the translate, a measure-time `Modifier.layout {}` for
+ * the size — so the glass panel is genuinely its animated size on every frame and Haze samples the
+ * backdrop it is actually covering. Nothing here is a draw-time transform except the two alphas.
  *
  * No scrim (task 11) — focus comes from the blur [hazeState] is already computing. The invisible
  * tap-catcher below the panel still dismisses on an outside tap, animating the same collapse as a
@@ -197,6 +200,18 @@ internal fun AnchoredGlassSheet(
     val reducedMotion = LocalReducedMotion.current
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
+    val controller = requireGlassModalController()
+
+    // Resolved fresh on every recomposition this panel is open for, not memoized on `anchor` alone —
+    // a [ModalAnchor.Live]'s underlying bounds move (most commonly a rotation) while `anchor` itself,
+    // a stable key wrapper, does not change at all. Reading the controller's live map here, rather
+    // than once when the caller opened the modal, is what lets a moved anchor reach this placement.
+    // [ModalAnchor.Fixed] has no live source to track — its bounds are frozen at construction.
+    val boundsInWindow: Rect? =
+        when (anchor) {
+            is ModalAnchor.Fixed -> anchor.boundsInWindow
+            is ModalAnchor.Live -> controller.anchorFor(anchor.key)
+        }
 
     val windowSizePx = currentWindowSize()
     val windowSize =
@@ -223,19 +238,22 @@ internal fun AnchoredGlassSheet(
         remember(contentWidthPx, measuredHeightPx) { Size(contentWidthPx, measuredHeightPx) }
 
     val placement =
-        remember(anchor, contentSize, windowSize, marginPx) {
-            AnchoredPlacement.solve(anchor.boundsInWindow, contentSize, windowSize, marginPx)
+        remember(boundsInWindow, contentSize, windowSize, marginPx) {
+            AnchoredPlacement.solve(boundsInWindow, contentSize, windowSize, marginPx)
         }
     val restingRect = placement.rect
     val collapsedRect =
-        remember(anchor, restingRect, placement.centered) {
+        remember(boundsInWindow, restingRect, placement.centered) {
             if (placement.centered) {
                 val center = restingRect.center
                 val w = restingRect.width * ANCHORED_COLLAPSE_FRACTION
                 val h = restingRect.height * ANCHORED_COLLAPSE_FRACTION
                 Rect(center.x - w / 2f, center.y - h / 2f, center.x + w / 2f, center.y + h / 2f)
             } else {
-                anchor.boundsInWindow
+                // Reached only when `!placement.centered`, which AnchoredPlacement.solve returns
+                // only for a non-null, on-window boundsInWindow — see its `anchor == null ||
+                // !anchor.overlaps(windowRect)` guard.
+                boundsInWindow!!
             }
         }
 

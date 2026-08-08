@@ -51,7 +51,6 @@ import com.jpishimwe.yatta.ui.designsystem.YattaIcons
 import com.jpishimwe.yatta.ui.designsystem.YattaShapes
 import com.jpishimwe.yatta.ui.designsystem.modalAnchor
 import com.jpishimwe.yatta.ui.designsystem.rememberHeroHeight
-import com.jpishimwe.yatta.ui.designsystem.requireGlassModalController
 
 /**
  * Loading's structural stand-in for the hero + grid it's about to become — a dim hero-height block
@@ -135,8 +134,6 @@ internal fun LibraryGrid(
     topPadding: Dp,
     modifier: Modifier = Modifier,
 ) {
-    val modalController = requireGlassModalController()
-
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = CoverCardMinWidth),
         modifier = modifier.fillMaxWidth(),
@@ -203,7 +200,7 @@ internal fun LibraryGrid(
                                     onLongClick = {
                                         onSeriesLongPress(
                                             series,
-                                            modalController.anchorFor(anchorKey),
+                                            ModalAnchor.Live(anchorKey),
                                         )
                                     },
                                     modifier =
@@ -265,7 +262,7 @@ internal fun LibraryGrid(
                     onLongClick = {
                         onSeriesLongPress(
                             series,
-                            modalController.anchorFor(anchorKey),
+                            ModalAnchor.Live(anchorKey),
                         )
                     },
                     modifier = Modifier.modalAnchor(anchorKey),

@@ -43,10 +43,16 @@ import com.jpishimwe.yatta.ui.theme.YattaTheme
  * near-full-height scrolling form). For the common icon-and-label action sheet, use
  * [YattaActionSheet], which adds the shared header and divider on top of this.
  *
- * [anchor] is the anchored-modals plan's Stage 2 plumbing — a snapshot of
- * [GlassModalController.anchorFor] the caller captured at press time, threaded straight through to
- * [GlassSheet]. Defaults to null, exactly today's edge-sheet presentation, so migrating a call site
- * to report an anchor is opt-in (Stage 4).
+ * [anchor] is the anchored-modals plan's Stage 2 plumbing, threaded straight through to [GlassSheet].
+ * A caller should pass [ModalAnchor.Live] wrapping the same key it registered with
+ * [Modifier.modalAnchor] — *not* a value resolved from [GlassModalController.anchorFor] at press
+ * time, which is a one-off snapshot that goes stale the moment the anchored element moves (a
+ * rotation, most commonly, since the manifest handles it in place rather than recreating the
+ * Activity). [AnchoredGlassSheet] re-resolves a `Live` anchor's bounds on every recomposition it's
+ * open for, which is what makes it track the element instead of the geometry it happened to be at
+ * when the modal opened. [ModalAnchor.Fixed] remains for the one caller with no element to key off of
+ * (the reader's page long-press, anchored to the touch point). Defaults to null, exactly today's
+ * edge-sheet presentation, so migrating a call site to report an anchor is opt-in (Stage 4).
  */
 @Composable
 fun YattaBottomSheet(

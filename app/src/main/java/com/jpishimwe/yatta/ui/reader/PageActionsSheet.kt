@@ -37,7 +37,6 @@ import com.jpishimwe.yatta.ui.designsystem.YattaIcons
 import com.jpishimwe.yatta.ui.designsystem.YattaShapes
 import com.jpishimwe.yatta.ui.designsystem.modalAnchor
 import com.jpishimwe.yatta.ui.designsystem.modalDismiss
-import com.jpishimwe.yatta.ui.designsystem.requireGlassModalController
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -84,7 +83,6 @@ fun PageActionsSheet(
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    val modalController = requireGlassModalController()
     val trayActions =
         pageActions(comicId).filter {
             it.action == PageAction.SetAsCover || it.action == PageAction.ComicInfo
@@ -196,7 +194,7 @@ fun PageActionsSheet(
                             enabled = item.enabled,
                             onClick = {
                                 onOpenComicInfo(
-                                    modalController.anchorFor(COMIC_INFO_ROW_ANCHOR_KEY),
+                                    ModalAnchor.Live(COMIC_INFO_ROW_ANCHOR_KEY),
                                 )
                                 dismiss()
                             },

@@ -42,7 +42,6 @@ import com.jpishimwe.yatta.ui.designsystem.Spacing
 import com.jpishimwe.yatta.ui.designsystem.YattaIcons
 import com.jpishimwe.yatta.ui.designsystem.YattaTonalButton
 import com.jpishimwe.yatta.ui.designsystem.modalAnchor
-import com.jpishimwe.yatta.ui.designsystem.requireGlassModalController
 import com.jpishimwe.yatta.ui.metadata.MatchDiffSheet
 import com.jpishimwe.yatta.ui.metadata.MatchMode
 import com.jpishimwe.yatta.ui.metadata.MatchModeCoverCard
@@ -75,7 +74,6 @@ internal fun SeriesDetailGrid(
 ) {
     val series = state.series
     val comics = state.comics
-    val modalController = requireGlassModalController()
     var actionsSheetComic by remember { mutableStateOf<ComicWithProgress?>(null) }
     var actionsSheetAnchor by remember { mutableStateOf<ModalAnchor?>(null) }
     var remapComicId by remember { mutableStateOf<Long?>(null) }
@@ -163,7 +161,7 @@ internal fun SeriesDetailGrid(
                     primaryAction = CoverPrimaryAction.Grid(onClick = { onComicGridTap(cwp) }),
                     onClick = { onComicTap(cwp) },
                     onLongClick = {
-                        actionsSheetAnchor = modalController.anchorFor(anchorKey)
+                        actionsSheetAnchor = ModalAnchor.Live(anchorKey)
                         actionsSheetComic = cwp
                     },
                     modifier = Modifier.modalAnchor(anchorKey),

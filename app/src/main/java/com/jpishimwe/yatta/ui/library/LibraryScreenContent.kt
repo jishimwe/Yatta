@@ -13,6 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -38,6 +39,21 @@ import com.jpishimwe.yatta.ui.designsystem.rememberHeroHeight
 import com.jpishimwe.yatta.ui.series.SeriesSheet
 import com.jpishimwe.yatta.ui.settings.SettingsSheet
 
+/**
+ * Saves only a [ModalAnchor.Live]'s key — a plain `String`, already saveable with no custom
+ * `Parcelable`/`@Serializable` wiring — so [manageLibrariesAnchor] and [settingsAnchor] survive
+ * process death on the same lifetime as their paired `rememberSaveable` open flag
+ * ([manageLibrariesOpen]/[settingsOpen]) instead of restoring open but anchorless and falling to the
+ * full-height edge-sheet presentation on a tablet. Neither button this backs ever opens with a
+ * [ModalAnchor.Fixed] (that variant has no key to save), so dropping one here on process death rather
+ * than restoring it is not a real loss.
+ */
+private val ModalAnchorKeySaver =
+    Saver<ModalAnchor?, String>(
+        save = { anchor -> (anchor as? ModalAnchor.Live)?.key as? String },
+        restore = { key -> ModalAnchor.Live(key) },
+    )
+
 @Composable
 fun LibraryScreenContent(
     uiState: LibraryUiState,
@@ -61,9 +77,11 @@ fun LibraryScreenContent(
     var actionsSheetComic by remember { mutableStateOf<ComicWithProgress?>(null) }
     var actionsSheetAnchor by remember { mutableStateOf<ModalAnchor?>(null) }
     var manageLibrariesOpen by rememberSaveable { mutableStateOf(false) }
-    var manageLibrariesAnchor by remember { mutableStateOf<ModalAnchor?>(null) }
+    var manageLibrariesAnchor by
+        rememberSaveable(stateSaver = ModalAnchorKeySaver) { mutableStateOf<ModalAnchor?>(null) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
-    var settingsAnchor by remember { mutableStateOf<ModalAnchor?>(null) }
+    var settingsAnchor by
+        rememberSaveable(stateSaver = ModalAnchorKeySaver) { mutableStateOf<ModalAnchor?>(null) }
 
     Box(modifier = modifier.fillMaxSize()) {
         // Keyed on the state's class, not the state itself, so a Loaded->Loaded refresh (a new

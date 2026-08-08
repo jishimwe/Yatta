@@ -40,7 +40,6 @@ import com.jpishimwe.yatta.ui.designsystem.clampSeedFill
 import com.jpishimwe.yatta.ui.designsystem.modalAnchor
 import com.jpishimwe.yatta.ui.designsystem.modalDismiss
 import com.jpishimwe.yatta.ui.designsystem.onSeedColor
-import com.jpishimwe.yatta.ui.designsystem.requireGlassModalController
 import com.jpishimwe.yatta.ui.theme.YattaTheme
 
 private const val PAGE_ACTIONS_ANCHOR_KEY = "reader-display-page-actions-button"
@@ -91,7 +90,6 @@ fun ReaderDisplayPanelContent(
     // pastel cover seed lands near 1.4:1).
     val seedFill = clampSeedFill(seedColor)
     val onSeedFill = onSeedColor(seedFill)
-    val modalController = requireGlassModalController()
     // Closes through the sheet's exit animation — see LocalModalDismissRequest.
     val dismiss = modalDismiss(onDismiss)
 
@@ -156,7 +154,7 @@ fun ReaderDisplayPanelContent(
                     icon = YattaIcons.Sliders,
                     contentDescription = stringResource(R.string.reader_filters_title),
                     onClick = {
-                        onOpenFilters(modalController.anchorFor(FILTERS_ANCHOR_KEY))
+                        onOpenFilters(ModalAnchor.Live(FILTERS_ANCHOR_KEY))
                         dismiss()
                     },
                     modifier = Modifier.modalAnchor(FILTERS_ANCHOR_KEY),
@@ -165,7 +163,7 @@ fun ReaderDisplayPanelContent(
                     icon = YattaIcons.MoreHoriz,
                     contentDescription = stringResource(R.string.reader_page_actions_open),
                     onClick = {
-                        onOpenPageActions(modalController.anchorFor(PAGE_ACTIONS_ANCHOR_KEY))
+                        onOpenPageActions(ModalAnchor.Live(PAGE_ACTIONS_ANCHOR_KEY))
                         dismiss()
                     },
                     modifier = Modifier.modalAnchor(PAGE_ACTIONS_ANCHOR_KEY),

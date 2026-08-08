@@ -41,7 +41,6 @@ import com.jpishimwe.yatta.ui.designsystem.Spacing
 import com.jpishimwe.yatta.ui.designsystem.YattaIcons
 import com.jpishimwe.yatta.ui.designsystem.YattaShapes
 import com.jpishimwe.yatta.ui.designsystem.modalAnchor
-import com.jpishimwe.yatta.ui.designsystem.requireGlassModalController
 
 /**
  * The library's top chrome. Two mutually-exclusive states share one [AnimatedContent] slot so they
@@ -130,7 +129,6 @@ private fun RestingCluster(
     onOpenSettings: (ModalAnchor?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val modalController = requireGlassModalController()
     val manageLibrariesAnchorKey = "manage-libraries-button"
     val settingsAnchorKey = "settings-button"
 
@@ -154,7 +152,7 @@ private fun RestingCluster(
         if (onManageLibraries != null) {
             FloatingGlassCircle(
                 onClick = {
-                    onManageLibraries(modalController.anchorFor(manageLibrariesAnchorKey))
+                    onManageLibraries(ModalAnchor.Live(manageLibrariesAnchorKey))
                 },
                 modifier = Modifier.modalAnchor(manageLibrariesAnchorKey),
             ) {
@@ -173,7 +171,7 @@ private fun RestingCluster(
             )
         }
         FloatingGlassCircle(
-            onClick = { onOpenSettings(modalController.anchorFor(settingsAnchorKey)) },
+            onClick = { onOpenSettings(ModalAnchor.Live(settingsAnchorKey)) },
             modifier = Modifier.modalAnchor(settingsAnchorKey),
         ) {
             Icon(

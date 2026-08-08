@@ -290,7 +290,9 @@ internal fun PageImageSurface(
                         // no persistent "row" to key off of.
                         val anchor =
                             pageCoordinates?.let { coordinates ->
-                                ModalAnchor(Rect(coordinates.localToWindow(clickedAt), Size.Zero))
+                                ModalAnchor.Fixed(
+                                    Rect(coordinates.localToWindow(clickedAt), Size.Zero),
+                                )
                             }
                         gestureState?.showPageActions(page.index, anchor)
                     },

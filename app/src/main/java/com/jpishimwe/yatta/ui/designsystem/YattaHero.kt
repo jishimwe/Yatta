@@ -133,7 +133,6 @@ fun YattaHero(
     sharedElementKey: String? = null,
     primaryEnabled: Boolean = true,
 ) {
-    val modalController = requireGlassModalController()
     val anchorKey = remember(subject.sharedElementKey) { "hero-info-${subject.sharedElementKey}" }
     val facts = remember(subject) { heroFactLines(subject) }
     val statusBarInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
@@ -198,7 +197,7 @@ fun YattaHero(
                 numeralDigitSize = (contentHeight.value * NUMERAL_HEIGHT_SHARE).sp,
                 showNumeral = contentHeight >= NumeralMinContentHeight,
                 onPrimaryClick = onPrimaryClick,
-                onInfoClick = { onInfoClick(modalController.anchorFor(anchorKey)) },
+                onInfoClick = { onInfoClick(ModalAnchor.Live(anchorKey)) },
             )
         }
     }

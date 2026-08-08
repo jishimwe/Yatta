@@ -34,7 +34,6 @@ import com.jpishimwe.yatta.ui.designsystem.ModalAnchor
 import com.jpishimwe.yatta.ui.designsystem.Motion
 import com.jpishimwe.yatta.ui.designsystem.YattaIcons
 import com.jpishimwe.yatta.ui.designsystem.modalAnchor
-import com.jpishimwe.yatta.ui.designsystem.requireGlassModalController
 import com.jpishimwe.yatta.ui.theme.YattaTheme
 import dev.chrisbanes.haze.HazeState
 
@@ -94,11 +93,6 @@ private fun TopBarContent(
     onEvent: (ReaderEvent) -> Unit,
     onOpenDisplay: (ModalAnchor?) -> Unit,
 ) {
-    // requireGlassModalController() stays here rather than moving into ReaderDisplayPanel: the
-    // panel's content only composes once open, so calling it there would change *when* the
-    // controller is required — and Modifier.modalAnchor below needs it during this composition
-    // regardless of whether the panel is open.
-    val modalController = requireGlassModalController()
     val overflowAnchorKey = "reader-chrome-overflow-button"
     val numericLabel =
         stringResource(R.string.reader_page_indicator, state.currentPage + 1, state.pageCount)
@@ -173,8 +167,11 @@ private fun TopBarContent(
             }
 
             FloatingGlassCircle(
-                onClick = { onOpenDisplay(modalController.anchorFor(overflowAnchorKey)) },
+                onClick = { onOpenDisplay(ModalAnchor.Live(overflowAnchorKey)) },
                 hazeState = hazeState,
+                // Modifier.modalAnchor lives on the button itself, not on the panel it opens: the
+                // panel's content only composes once open, and this button must already be reporting
+                // its bounds before the first tap that would need them.
                 modifier = Modifier.modalAnchor(overflowAnchorKey),
             ) {
                 Icon(
