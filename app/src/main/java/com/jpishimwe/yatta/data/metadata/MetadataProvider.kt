@@ -2,6 +2,7 @@ package com.jpishimwe.yatta.data.metadata
 
 import com.jpishimwe.yatta.model.SeriesAggregate
 import com.jpishimwe.yatta.model.SeriesMetadata
+import com.jpishimwe.yatta.model.TitleLanguage
 
 /**
  * A remote source of series metadata. [com.jpishimwe.yatta.data.metadata.remote.MangaDexProvider] is
@@ -10,8 +11,16 @@ import com.jpishimwe.yatta.model.SeriesMetadata
  * never know which provider answered.
  */
 interface MetadataProvider {
-    /** Free-text title search, ranked by the provider's own relevance. */
-    suspend fun search(query: String): Result<List<SeriesMetadata>>
+    /**
+     * Free-text title search, ranked by the provider's own relevance. [titleLanguage] decides which
+     * localized title lands on [SeriesMetadata.title] — the caller's job (typically the user's
+     * `AppSettingsStore` preference), never this interface's or its implementation's, so the
+     * provider stays stateless and testable.
+     */
+    suspend fun search(
+        query: String,
+        titleLanguage: TitleLanguage = TitleLanguage.English,
+    ): Result<List<SeriesMetadata>>
 
     /** The volume/chapter structure for a series id previously returned by [search]. */
     suspend fun aggregate(seriesId: String): Result<SeriesAggregate>

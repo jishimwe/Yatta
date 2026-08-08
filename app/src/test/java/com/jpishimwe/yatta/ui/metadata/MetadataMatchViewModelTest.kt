@@ -2,6 +2,7 @@ package com.jpishimwe.yatta.ui.metadata
 
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
+import com.jpishimwe.yatta.data.AppSettingsStore
 import com.jpishimwe.yatta.data.LibraryRepository
 import com.jpishimwe.yatta.data.MetadataWriteRepository
 import com.jpishimwe.yatta.data.metadata.MetadataProvider
@@ -9,6 +10,7 @@ import com.jpishimwe.yatta.data.metadata.write.MetadataWritePlan
 import com.jpishimwe.yatta.domain.comic.ComicDetailLoader
 import com.jpishimwe.yatta.domain.comic.ComicFileDetail
 import com.jpishimwe.yatta.model.AggregateVolume
+import com.jpishimwe.yatta.model.AppSettings
 import com.jpishimwe.yatta.model.Comic
 import com.jpishimwe.yatta.model.ComicWithProgress
 import com.jpishimwe.yatta.model.MetadataField
@@ -16,7 +18,9 @@ import com.jpishimwe.yatta.model.ReadingStatus
 import com.jpishimwe.yatta.model.Series
 import com.jpishimwe.yatta.model.SeriesAggregate
 import com.jpishimwe.yatta.model.SeriesMetadata
+import com.jpishimwe.yatta.model.TitleLanguage
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
@@ -45,6 +49,7 @@ class MetadataMatchViewModelTest {
     private val metadataProvider = mockk<MetadataProvider>()
     private val metadataWriteRepository = mockk<MetadataWriteRepository>()
     private val comicDetailLoader = mockk<ComicDetailLoader>()
+    private val appSettingsStore = mockk<AppSettingsStore>(relaxed = true)
 
     private val series =
         Series(
@@ -99,14 +104,13 @@ class MetadataMatchViewModelTest {
                 ),
             )
         coEvery { libraryRepository.getLockedFieldsForSeries(10L) } returns emptyMap()
+        every { appSettingsStore.settings } returns flowOf(AppSettings())
     }
 
     @AfterEach
     fun tearDown() {
         Dispatchers.resetMain()
     }
-
-    private val appSettingsStore = mockk<com.jpishimwe.yatta.data.AppSettingsStore>(relaxed = true)
 
     private fun viewModel() =
         MetadataMatchViewModel(
@@ -143,6 +147,23 @@ class MetadataMatchViewModelTest {
                 assertEquals("boom", state.error)
                 assertTrue(state.results.isEmpty())
             }
+        }
+
+    /** A1/D1: the injection this ViewModel held unused must actually reach the provider call. */
+    @Test
+    fun `search is run with the title language configured in settings`() =
+        runTest(dispatcher) {
+            every { appSettingsStore.settings } returns
+                flowOf(AppSettings(titleLanguage = TitleLanguage.Romaji))
+            coEvery { metadataProvider.search("Monster", TitleLanguage.Romaji) } returns
+                Result.success(listOf(searchResult))
+
+            viewModel().uiState.test {
+                val state = awaitItem() as MetadataMatchUiState.Search
+                assertEquals(listOf(searchResult), state.results)
+            }
+
+            coVerify { metadataProvider.search("Monster", TitleLanguage.Romaji) }
         }
 
     /** [MetadataMatchEvent.ResultSelected] emits an `isLoading = true` Review before the loaded one. */

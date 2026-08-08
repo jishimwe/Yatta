@@ -3,6 +3,7 @@ package com.jpishimwe.yatta.data.metadata.remote
 import com.jpishimwe.yatta.data.metadata.remote.dto.MangaDexAggregateResponseDto
 import com.jpishimwe.yatta.data.metadata.remote.dto.MangaDexSearchResponseDto
 import com.jpishimwe.yatta.model.ReadingDirection
+import com.jpishimwe.yatta.model.TitleLanguage
 import io.mockk.coEvery
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
@@ -114,6 +115,65 @@ class MangaDexProviderTest {
             val api = mockk<MangaDexApi>()
             coEvery { api.search(title = "Monster") } returns
                 json.decodeFromString(MangaDexSearchResponseDto.serializer(), altTitleJson)
+            val provider = MangaDexProvider(api)
+
+            val result = provider.search("Monster").getOrThrow().first()
+            assertEquals("Monster", result.title)
+        }
+
+    /** A1/D1: the same altTitles shape, but the caller asks for the romanization instead. */
+    @Test
+    fun `Romaji title language prefers the ja-ro title over the English alt title`() =
+        runTest {
+            val altTitleJson =
+                SEARCH_JSON
+                    .replace(
+                        "\"title\": { \"en\": \"Monster\" }",
+                        "\"title\": { \"ja-ro\": \"Kaibutsu\" }",
+                    ).replace(
+                        "\"description\": { \"en\": \"A gripping thriller.\" }",
+                        "\"altTitles\": [ { \"ja\": \"MONSTER\" }, { \"en\": \"Monster\" } ]," +
+                            "\"description\": { \"en\": \"A gripping thriller.\" }",
+                    )
+            val api = mockk<MangaDexApi>()
+            coEvery { api.search(title = "Monster") } returns
+                json.decodeFromString(MangaDexSearchResponseDto.serializer(), altTitleJson)
+            val provider = MangaDexProvider(api)
+
+            val result = provider.search("Monster", TitleLanguage.Romaji).getOrThrow().first()
+            assertEquals("Kaibutsu", result.title)
+        }
+
+    /** A1/D1: same shape again, this time asking for the original-script title. */
+    @Test
+    fun `Native title language prefers the ja title over the romanization and English`() =
+        runTest {
+            val altTitleJson =
+                SEARCH_JSON
+                    .replace(
+                        "\"title\": { \"en\": \"Monster\" }",
+                        "\"title\": { \"ja-ro\": \"Kaibutsu\" }",
+                    ).replace(
+                        "\"description\": { \"en\": \"A gripping thriller.\" }",
+                        "\"altTitles\": [ { \"ja\": \"MONSTER\" }, { \"en\": \"Monster\" } ]," +
+                            "\"description\": { \"en\": \"A gripping thriller.\" }",
+                    )
+            val api = mockk<MangaDexApi>()
+            coEvery { api.search(title = "Monster") } returns
+                json.decodeFromString(MangaDexSearchResponseDto.serializer(), altTitleJson)
+            val provider = MangaDexProvider(api)
+
+            val result = provider.search("Monster", TitleLanguage.Native).getOrThrow().first()
+            assertEquals("MONSTER", result.title)
+        }
+
+    /** No language passed at all — the default must keep behaving exactly as before this wire-up. */
+    @Test
+    fun `default title language is English when the caller doesn't specify`() =
+        runTest {
+            val api = mockk<MangaDexApi>()
+            coEvery { api.search(title = "Monster") } returns
+                json.decodeFromString(MangaDexSearchResponseDto.serializer(), SEARCH_JSON)
             val provider = MangaDexProvider(api)
 
             val result = provider.search("Monster").getOrThrow().first()

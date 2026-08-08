@@ -16,6 +16,7 @@ import com.jpishimwe.yatta.data.metadata.write.MetadataWriteItem
 import com.jpishimwe.yatta.data.metadata.write.MetadataWritePlan
 import com.jpishimwe.yatta.domain.comic.ComicDetailLoader
 import com.jpishimwe.yatta.model.SeriesMetadata
+import com.jpishimwe.yatta.model.TitleLanguage
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -51,6 +52,9 @@ class MetadataMatchViewModel
         private var libraryId: Long = -1L
         private var rawSeriesName: String = ""
 
+        /** Read once per sheet open (A1/D1) — matches the write-back worker's "once per run". */
+        private var titleLanguage: TitleLanguage = TitleLanguage.English
+
         /**
          * The edition qualifier parsed from the local series name (e.g. "Deluxe Edition"), or null.
          */
@@ -69,6 +73,7 @@ class MetadataMatchViewModel
                 libraryId = series?.libraryId ?: -1L
                 rawSeriesName = series?.name.orEmpty()
                 editionLabel = EditionDetector.detect(rawSeriesName)
+                titleLanguage = appSettingsStore.settings.first().titleLanguage
                 val query = SeriesQueryNormalizer.normalize(rawSeriesName)
                 _uiState.value = MetadataMatchUiState.Search(query = query)
                 if (query.isNotBlank()) runSearch(query)
@@ -107,7 +112,7 @@ class MetadataMatchViewModel
             val current = searchState() ?: return
             _uiState.value = current.copy(query = query, isSearching = true, error = null)
             viewModelScope.launch {
-                metadataProvider.search(query).fold(
+                metadataProvider.search(query, titleLanguage).fold(
                     onSuccess = { results ->
                         val latest = searchState() ?: return@fold
                         val (scoredResults, preselectedId) =

@@ -8,6 +8,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.jpishimwe.yatta.R
+import com.jpishimwe.yatta.data.AppSettingsStore
 import com.jpishimwe.yatta.data.LibraryRepository
 import com.jpishimwe.yatta.data.ScanRepository
 import com.jpishimwe.yatta.data.metadata.write.MetadataApplier
@@ -24,6 +25,7 @@ import com.jpishimwe.yatta.reader.ComicSourceFactory
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import java.io.File
@@ -50,6 +52,7 @@ class MetadataWriteWorker
         private val metadataWriter: MetadataWriter,
         private val comicSourceFactory: ComicSourceFactory,
         private val scanRepository: ScanRepository,
+        private val appSettingsStore: AppSettingsStore,
         @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     ) : CoroutineWorker(context, params) {
         companion object {
@@ -109,6 +112,10 @@ class MetadataWriteWorker
                     )
                 }
 
+                // Read once per run, not per item (A1/D1) — a preference changed mid-run shouldn't
+                // split one write-back across two languages.
+                val titleLanguage = appSettingsStore.settings.first().titleLanguage
+
                 var done = 0
                 var succeeded = 0
                 var failed = 0
@@ -131,6 +138,7 @@ class MetadataWriteWorker
                             plan.series,
                             item,
                             existing = readExistingMetadata(item),
+                            titleLanguage = titleLanguage,
                         )
                     // Deliberately no PageExtractionCache/PageThumbnailStore eviction here (unlike
                     // ConvertComicWorker's write-back): this only rewrites the ComicInfo.xml entry,

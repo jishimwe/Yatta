@@ -9,6 +9,7 @@ import androidx.work.ListenableWorker
 import androidx.work.WorkManager
 import androidx.work.testing.TestListenableWorkerBuilder
 import androidx.work.workDataOf
+import com.jpishimwe.yatta.data.AppSettingsStore
 import com.jpishimwe.yatta.data.LibraryRepository
 import com.jpishimwe.yatta.data.local.ComicDao
 import com.jpishimwe.yatta.data.local.LibraryDao
@@ -20,8 +21,11 @@ import com.jpishimwe.yatta.data.metadata.write.MetadataWritePlan
 import com.jpishimwe.yatta.di.DatabaseModule
 import com.jpishimwe.yatta.di.TestDatabaseSupport
 import com.jpishimwe.yatta.di.ThumbnailsDir
+import com.jpishimwe.yatta.model.LocalizedTitle
 import com.jpishimwe.yatta.model.MetadataField
 import com.jpishimwe.yatta.model.SeriesMetadata
+import com.jpishimwe.yatta.model.TitleLanguage
+import com.jpishimwe.yatta.model.TitleSet
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -107,6 +111,9 @@ class MetadataWriteWorkerTest {
 
     @Inject
     lateinit var libraryRepository: LibraryRepository
+
+    @Inject
+    lateinit var appSettingsStore: AppSettingsStore
 
     private lateinit var context: Context
 
@@ -236,6 +243,105 @@ class MetadataWriteWorkerTest {
             assertEquals(
                 setOf(MetadataField.Writer),
                 libraryRepository.getLockedFieldsForSeries(seriesId)[comicId],
+            )
+
+            comicFile.delete()
+        }
+
+    /**
+     * A1/D1: the worker must read `AppSettingsStore`'s `titleLanguage` once per run and pass it
+     * through to [MetadataApplier][com.jpishimwe.yatta.data.metadata.write.MetadataApplier] — proven
+     * here end to end via the actual `<Series>` bytes written to the archive, not by inspecting the
+     * call.
+     */
+    @Test
+    fun writeBack_usesTheConfiguredTitleLanguageForTheSeriesTitle() =
+        runTest {
+            appSettingsStore.setTitleLanguage(TitleLanguage.Romaji)
+
+            val libraryId = libraryRepository.addLibraryRoot("content://fk-only-lang", "FK Library")
+            val seriesId = libraryRepository.upsertSeries(libraryId, "Monster", null)
+
+            val comicFile = File(context.cacheDir, "write-worker-comic-lang.cbz")
+            buildCbzWithComicInfo(
+                comicFile,
+                "<ComicInfo><Series>Old Name</Series></ComicInfo>",
+            )
+            val comicUri = Uri.fromFile(comicFile).toString()
+
+            val comicId =
+                libraryRepository.upsertComic(
+                    seriesId = seriesId,
+                    fileUri = comicUri,
+                    comicHash = "hash-write-lang",
+                    format = "CBZ",
+                    pageCount = 2,
+                    title = null,
+                    seriesName = "Old Name",
+                    issueNumber = 1f,
+                    contentSignature = comicFile.length(),
+                )
+
+            val plan =
+                MetadataWritePlan(
+                    seriesId = seriesId,
+                    libraryId = 999_998L, // no matching row — see the class KDoc
+                    series =
+                        SeriesMetadata(
+                            id = "manga-2",
+                            title = "Monster",
+                            coverUrl = null,
+                            year = 1994,
+                            author = "Naoki Urasawa",
+                            artist = "Naoki Urasawa",
+                            status = "Completed",
+                            demographic = null,
+                            summary = null,
+                            genres = emptyList(),
+                            titles =
+                                TitleSet(
+                                    canonical = "Monster",
+                                    all =
+                                        listOf(
+                                            LocalizedTitle("en", "Monster"),
+                                            LocalizedTitle("ja-ro", "Monsutaa"),
+                                        ),
+                                ),
+                            originalLanguage = "ja",
+                        ),
+                    items =
+                        listOf(
+                            MetadataWriteItem(
+                                comicId = comicId,
+                                uri = comicUri,
+                                format = "CBZ",
+                                matchedVolume = "1",
+                            ),
+                        ),
+                )
+            val planFile = File(context.cacheDir, "write-plan-lang.json")
+            planFile.writeText(Json.encodeToString(MetadataWritePlan.serializer(), plan))
+
+            val worker =
+                TestListenableWorkerBuilder<MetadataWriteWorker>(context)
+                    .setInputData(
+                        workDataOf(
+                            MetadataWriteWorker.KEY_PLAN_PATH to planFile.absolutePath,
+                        ),
+                    ).setWorkerFactory(workerFactory)
+                    .build()
+
+            val result = worker.startWork().get()
+            assertTrue(
+                "expected Result.Success, got $result",
+                result is ListenableWorker.Result.Success,
+            )
+
+            val written = readComicInfo(comicFile)
+            assertEquals(
+                "The configured Romaji title language must reach buildComicMetadata",
+                "Monsutaa",
+                written?.series,
             )
 
             comicFile.delete()
