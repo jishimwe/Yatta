@@ -8,6 +8,7 @@ import com.jpishimwe.yatta.data.local.ReadProgressDao
 import com.jpishimwe.yatta.data.local.ReadProgressEntity
 import com.jpishimwe.yatta.data.local.SeriesDao
 import com.jpishimwe.yatta.data.local.SeriesEntity
+import com.jpishimwe.yatta.data.scan.CoverThumbnailStore
 import com.jpishimwe.yatta.model.RelinkResult
 import io.mockk.Ordering
 import io.mockk.coEvery
@@ -24,7 +25,9 @@ class LibraryRepositoryTest {
     private val seriesDao = mockk<SeriesDao>()
     private val comicDao = mockk<ComicDao>()
     private val readProgressDao = mockk<ReadProgressDao>()
-    private val repository = LibraryRepository(libraryDao, seriesDao, comicDao, readProgressDao)
+    private val coverThumbnailStore = mockk<CoverThumbnailStore>()
+    private val repository =
+        LibraryRepository(libraryDao, seriesDao, comicDao, readProgressDao, coverThumbnailStore)
 
     @Test
     fun `addLibraryRoot appends a new root rather than replacing an existing one`() =
@@ -312,6 +315,22 @@ class LibraryRepositoryTest {
                 readProgressDao.upsert(
                     match { it.direction == "Rtl" && it.directionPinned },
                 )
+            }
+        }
+
+    @Test
+    fun `clearCoverThumbnails deletes files before nulling the DB column`() =
+        runTest {
+            coEvery { coverThumbnailStore.clear() } returns Unit
+            coEvery { comicDao.clearAllCoverThumbPaths() } returns Unit
+
+            repository.clearCoverThumbnails()
+
+            // Files-then-column (D4/Risks): a mid-operation failure must never leave Room pointing
+            // at a file that's already gone.
+            coVerify(ordering = Ordering.ORDERED) {
+                coverThumbnailStore.clear()
+                comicDao.clearAllCoverThumbPaths()
             }
         }
 

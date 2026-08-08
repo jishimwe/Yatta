@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -26,11 +28,14 @@ import com.jpishimwe.yatta.ui.designsystem.GlassMutedColor
 import com.jpishimwe.yatta.ui.designsystem.SheetGroupLabel
 import com.jpishimwe.yatta.ui.designsystem.Spacing
 import com.jpishimwe.yatta.ui.designsystem.YattaSlidingPillToggle
-import com.jpishimwe.yatta.ui.designsystem.YattaTextButton
 import com.jpishimwe.yatta.ui.theme.YattaTheme
 
 /**
- * The settings sheet's groups.
+ * The settings sheet's groups. [modifier] is expected to carry `Modifier.weight(1f, fill = false)`
+ * from the caller's `ColumnScope` (D1/D7) — this composable's own root `Column` is the one that
+ * scrolls, so a tall sheet at large font scale reaches every group instead of being clipped to
+ * `AnchoredGlassSheet`'s 70% cap. See that file's KDoc for why an unconditional `verticalScroll`
+ * wrapper elsewhere would be wrong: this one is conditional on the caller supplying the weight.
  */
 @Composable
 fun SettingsSheetContent(
@@ -38,11 +43,18 @@ fun SettingsSheetContent(
     onEvent: (SettingsEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier.fillMaxWidth()) {
+    Column(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState()),
+    ) {
         SheetGroupLabel(stringResource(R.string.settings_section_storage))
-        StorageRow(
-            storageBytes = uiState.storageBytes,
-            onClear = { onEvent(SettingsEvent.ClearCaches) },
+        SettingsStorageSection(
+            pageCacheState = uiState.pageCacheState,
+            coverThumbnailState = uiState.coverThumbnailState,
+            onClearPageCache = { onEvent(SettingsEvent.ClearPageCache) },
+            onClearCoverThumbnails = { onEvent(SettingsEvent.ClearCoverThumbnails) },
         )
 
         SheetGroupLabel(
@@ -88,37 +100,6 @@ fun SettingsSheetContent(
 
         Spacer(Modifier.height(Spacing.sm))
     }
-}
-
-@Composable
-private fun StorageRow(
-    storageBytes: Long?,
-    onClear: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    ListItem(
-        colors =
-            ListItemDefaults.colors(
-                containerColor = Color.Transparent,
-                headlineColor = GlassContentColor,
-                supportingColor = GlassMutedColor,
-            ),
-        headlineContent = { Text(stringResource(R.string.settings_storage_cache_label)) },
-        supportingContent = {
-            Text(
-                storageBytes?.let { formatBytes(it) }
-                    ?: stringResource(R.string.settings_storage_calculating),
-            )
-        },
-        trailingContent = {
-            YattaTextButton(
-                text = stringResource(R.string.settings_storage_clear),
-                onClick = onClear,
-                enabled = storageBytes != null && storageBytes > 0L,
-            )
-        },
-        modifier = modifier,
-    )
 }
 
 @Composable
@@ -169,7 +150,8 @@ private fun SettingsSheetContentPreview() {
                         defaultReadingDirection = ReadingDirection.Ltr,
                         reduceMotion = true,
                         titleLanguage = TitleLanguage.English,
-                        storageBytes = 155_190_723L,
+                        pageCacheState = StorageState.Ready(155_190_723L),
+                        coverThumbnailState = StorageState.Ready(64_190_723L),
                     ),
                 onEvent = {},
             )

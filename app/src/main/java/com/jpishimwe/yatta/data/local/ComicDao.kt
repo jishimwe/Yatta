@@ -57,6 +57,14 @@ interface ComicDao {
         path: String,
     )
 
+    /** Nulls every comic's `cover_thumb_path` app-wide (settings-truth-plan D4, task 2) — pairs with
+     * [com.jpishimwe.yatta.data.scan.CoverThumbnailStore.clear] so a deleted thumbnail file can never
+     * leave a dangling path behind; the next scan re-extracts. App-wide rather than per-library:
+     * open question 2 in the plan defaults to app-wide, leaving a per-root variant for the Library
+     * group in a later pass if it's ever worth the extra query. */
+    @Query("UPDATE comics SET cover_thumb_path = NULL")
+    suspend fun clearAllCoverThumbPaths()
+
     /** All comics under [oldSeriesId] move to [newSeriesId] — used when a metadata write-back rename
      * collides with an existing series row (see `LibraryRepository.reconcileSeriesMetadata`). */
     @Query("UPDATE comics SET series_id = :newSeriesId WHERE series_id = :oldSeriesId")

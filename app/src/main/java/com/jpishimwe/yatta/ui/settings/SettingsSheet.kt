@@ -14,8 +14,9 @@ import com.jpishimwe.yatta.ui.designsystem.YattaActionSheet
  * The app's settings surface (polish-19) — a glass sheet (Variation A of the design study), not a
  * nav destination: the three groups here are far short of what would justify a full editorial
  * `SettingsScreen`. One instance's [SettingsViewModel] is shared with whatever else in the Activity
- * resolves the same [hiltViewModel] scope, so closing and reopening the sheet doesn't lose the
- * in-flight cache-size read.
+ * resolves the same [hiltViewModel] scope — but its two storage sizes are read from cold flows
+ * (settings-truth-plan D5), not cached in `init`, so closing and reopening the sheet re-runs the disk
+ * walk rather than showing a stale number from the first open.
  */
 @Composable
 fun SettingsSheet(
@@ -32,6 +33,12 @@ fun SettingsSheet(
         modifier = modifier,
         anchor = anchor,
     ) {
-        SettingsSheetContent(uiState = uiState, onEvent = viewModel::onEvent)
+        // weight(1f, fill = false) (D1/D7): the content column scrolls inside this rather than
+        // stretching to AnchoredGlassSheet's 70% cap or being silently clipped past it.
+        SettingsSheetContent(
+            uiState = uiState,
+            onEvent = viewModel::onEvent,
+            modifier = Modifier.weight(1f, fill = false),
+        )
     }
 }
