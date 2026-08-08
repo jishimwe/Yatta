@@ -1,10 +1,10 @@
 ---
 type: plan
 feature: settings-truth
-status: planned
+status: implemented
 tags:
   - type/plan
-  - status/planned
+  - status/implemented
   - feature/settings-truth
 ---
 

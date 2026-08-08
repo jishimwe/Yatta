@@ -452,9 +452,71 @@ Before marking any work complete:
   branches on `SecurityException` instead of falling through to the generic open-failed string.
   Health rides the per-root stats flow via a new `PerRootFacts` so the outer `combine` stays inside
   its 5-flow overload. **Not device-verified, and `ManageLibrariesSheetGoldenTest` has no recorded
-  golden yet** — see [[saf-grant-recovery-plan]].)
-- **Test layer** (2026-08-01/02, counts current as of 2026-08-07): three layers — **636 unit**,
-  **133 instrumented** (GMD + physical), **74 Roborazzi goldens**. Gradle Managed Devices mean instrumented suites no longer need a
+  golden yet** — see [[saf-grant-recovery-plan]]. **That golden was recorded 2026-08-08**, as a
+  by-product of the settings goldens below.)
+  **Settings surface audit + its two passes** (2026-08-08 — a static audit of `ui/settings/`, re-read
+  adversarially by a second pass, found 26 items; the artifact's own verdict on the surface's shape
+  is **settings stays a modal `GlassSheet`**. The hub/route propositions were argued down: a hub
+  triples the tap cost of the app's most-used setting, five of its six live previews can't be built,
+  and "never tall enough to scroll" is false (~500 dp against `AnchoredGlassSheet`'s 0.7 cap, ~252 dp
+  on a phone in landscape). The graduation trigger is **not** row count — it is Backup & restore (5e)
+  and Diagnostics (crash-visibility task 9) *specifically*, because a file picker and a stack trace
+  each want a full screen; those become routes the sheet hands off to. The work divided five ways,
+  and the two highest-consequence findings were **not in the settings package at all**:
+  **(1) Cache eviction** — `PageExtractionCache.evictComic`/`PageThumbnailStore.evictComic` had
+  **zero** production callers despite the latter's KDoc mandating one, so a file rewritten at the same
+  path served stale pages forever (identity is `comicIdFor(uri)` — location, not content). Now called
+  from `LibraryScanWorker` on a `content_signature` mismatch (**no schema change** — the column and
+  the branch already existed) and from `ConvertComicWorker` after `ArchiveWriteBack.replaceInPlace`,
+  which preserves URI/hash *on purpose* and is therefore the strongest case; its rescan enqueue is
+  guarded by `library != null` and silently no-ops. `MetadataWriteWorker` deliberately does **not**
+  evict (ComicInfo.xml-only rewrite, pages byte-identical) — commented so nobody "fixes" it. Plus two
+  latent bugs the wiring would have exposed: `clear()` reset the byte counter absolutely instead of by
+  delta (a racing evict drove it negative, which disables the Clear button), and both stores' `clear()`
+  walked raw `listFiles()` instead of the `.tmp`-filtering `entries()`.
+  **(2) Auto Backup** — the allowlist included `filesDir/datastore` wholesale, carrying the legacy
+  `comic_settings` store (still Room's lazy-migration fallback), so a restore resurrected pre-uninstall
+  read progress through the very door the DB exclusion exists to close. Now enumerated per file:
+  `app_settings` in; `comic_settings` and `filter_settings` out (the latter's per-comic keys are
+  URI-derived and orphan permanently). The comment's `series_settings` store never existed.
+  **(3) Modal anchors** resolve live: `ModalAnchor` became a sealed `Live(key)`/`Fixed(rect)`, and
+  `AnchoredGlassSheet` reads `GlassModalController.anchorFor` at *placement* time. Rotation doesn't
+  recreate the Activity, so a press-time `Rect` survived into a differently-shaped window and the panel
+  jumped to where the button used to be. Works because `anchors` is a `mutableStateMapOf`. `Fixed`
+  exists only for the reader's page long-press, which anchors on a touch point with no stable key.
+  **(4) settings-truth** — every control now tells the truth: title language was a **dead control**
+  (nothing read `title_language` back) and is wired at both sites, write-back *and* match candidates;
+  the storage row said "cover" and measured `cacheDir` only, now split into page-cache and
+  cover-thumbnail rows with a new `CoverThumbnailStore`, and clearing covers also nulls
+  `comics.cover_thumb_path` or every row points at a deleted file; sizes refresh per open via cold
+  flows (they were read once in `init` on a VM that outlives the sheet); the sheet **scrolls**; and
+  `SettingsFormat` is localised. `StorageState` (`Calculating`/`Ready`/`Failed`) replaces a
+  `Long?` that meant both "scanning" and "failed". Dead `canonicalTitle` deleted rather than invented.
+  **(5) settings-language** — both pills became `GlassSegmentedControl`; `YattaSlidingPillToggle` gains
+  `Role.RadioButton` + `selectableGroup()` + a required `groupName` (TalkBack previously never said
+  which option was selected, on either control) and so does `GlassSegmentedControl`, which the audit
+  had wrongly held up as the model; new `SheetToggleRow` announces as one `Role.Switch` node instead of
+  two; 5 new Phosphor glyphs; the page-cache Clear becomes tonal (a recovery tool, deliberately no
+  confirm gate — the strip stays on the expensive cover row). **GMD-verified 15/15** on the semantics
+  suite. See [[settings-truth-plan]] and [[settings-language-plan]]; the audit's Pass 3 is an
+  unstarted backlog. **No part of either pass has been seen on a device.**)
+  **Toolchain: AGP 9.1.0 · Gradle 9.3.1 · compileSdk 37** (2026-08-08 — forced, not chosen. A
+  dependabot batch merged `androidx.hilt` 1.4.0 + `hilt-navigation-compose` 1.4.0 onto master without
+  CI completing; both publish AAR metadata requiring compileSdk 37 and AGP 9.1.0, as does the
+  `lifecycle-runtime-compose` 2.11.0 the 1.4.0 line pulls in transitively, and AGP 9.1.0 then requires
+  Gradle 9.3.1 — so all three move together or the build stays down. Two traps, both now in
+  `docs/dependencies.md`: **compileSdk 37 is `release(37) { minorApiLevel = 0 }`**, because API 37
+  ships minor-versioned as `platforms/android-37.0` and a bare `release(37)` asks for a hash that does
+  not exist; and `concurrent-futures` needed a `constraints {}` block, since `work-runtime` puts 1.1.0
+  on `debugRuntimeClasspath` while the bumped `androidx.test.ext:junit` wants 1.2.0 on
+  `androidTestRuntimeClasspath` and AGP resolves the two consistently. That last one is invisible
+  locally unless you run `lintDebug` — `assembleDebug`, `testDebugUnitTest` and even
+  `compileDebugAndroidTestKotlin` all stay green. Equally, `lintDebug` does **not** compile androidTest
+  sources, so the full local gate is
+  `ktlintCheck assembleDebug testDebugUnitTest lintDebug compileDebugAndroidTestKotlin` — the two
+  catch different things and neither subsumes the other.)
+- **Test layer** (2026-08-01/02, counts current as of 2026-08-08): three layers — **729 unit**,
+  **147 instrumented** (GMD + physical), **76 Roborazzi goldens**. Gradle Managed Devices mean instrumented suites no longer need a
   hand-attached tablet; `verifyRoborazzi` is a blocking CI gate; goldens are recorded in CI only.
   **Every suite the plan named is built.** Found five real defects, incl. `MigrationTest` never
   having passed (schema assets unwired) and PNG point-sampling in the downscaler (**fixed** via
@@ -464,7 +526,11 @@ Before marking any work complete:
 - **Next**: Task 10 of Phase 4 — write `window-adaptivity-design.md`, run the Tab S11 verification
   matrix, flip the phase markers (see [[window-adaptivity-plan]]) — then the Phase 5 remainder below.
   Known gap carried forward: arrow-key grid traversal in the page grid, where focus lands on the
-  wrapping `Column` rather than a cell.
+  wrapping `Column` rather than a cell. **Device debt is the largest it has been in a while**: the
+  whole 2026-08-08 settings block (both passes), the SAF-grant-recovery flow and the reader
+  volume-switch fixes are all unverified on hardware. A single Tab S11 session could clear all three
+  at once, and it pairs naturally with Task 10's verification matrix.
+  Two design docs are owed: `settings-truth-design.md` and `settings-language-design.md`.
 - **After Phase 4**: rest of Phase 5 — breadth & power features. **Read [[phase5-remainder-plan]],
   not the four original sub-plans**: it re-baselines 5b/5c/5d/5e against the current codebase and
   **supersedes** [[page-filters-plan]], [[library-power-plan]], [[reader-power-plan]] and
@@ -485,6 +551,14 @@ Before marking any work complete:
   and `ConvertComicWorker` repacks on convert, so a byte-derived key would orphan progress during
   ordinary use) and [[audit-housekeeping-plan]]'s deferred `AnchoredGlassSheet` split.
   **Order: saf-grant-recovery → comic-identity → 5c-D.**
+  Also open, but a backlog rather than a plan: the **settings audit's Pass 3** — N7 (promote the
+  reader's direction pill to write the app default, the cheapest fix for the most-repeated annoyance),
+  D3 (show the global page-filter default read-only with a Reset, *not* a picker), the Library group
+  moving in and carrying health + Reconnect, a metadata write-consent toggle, a default reading mode,
+  About, and the small cleanups D4/D5/N10. Each is independently valuable; several are entry points
+  other plans already claim, so draw from it rather than treating it as one unit. **N1's own
+  follow-on is [[comic-identity-plan]]**: eviction-on-change is the right fix for a *known* comic,
+  but a content-derived key is what stops location-keyed caches going stale in the first place.
 
 ---
 

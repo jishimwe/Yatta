@@ -1,10 +1,10 @@
 ---
 type: plan
 feature: settings-language
-status: planned
+status: implemented
 tags:
   - type/plan
-  - status/planned
+  - status/implemented
   - feature/settings-language
 ---
 
