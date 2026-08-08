@@ -19,9 +19,23 @@
   Backing the DB up may become worth it once the re-link flow lands — see the plan's Open questions.
   Until then, restoring it is strictly harmful, so it stays out.
 
-  What IS backed up: `filesDir/datastore` — the Preferences DataStore files (app_settings,
-  comic_settings, filter_settings, series_settings). Genuine user preferences, all plain values,
-  no capability references, safe to carry to any device.
+  Every Preferences DataStore file under `filesDir/datastore` is enumerated below BY NAME, not as a
+  directory include — a directory include would opt every future DataStore in by default, which is
+  exactly the bug this file exists to prevent (`filter_settings` arrived after this file was first
+  written and would have been silently backed up under the old directory include). The standing
+  rule: a new DataStore is added to this file deliberately, or not at all.
+
+    - app_settings    (di/AppSettingsModule.kt)   → INCLUDE. Genuine user preferences, plain
+      values, no capability references, safe to carry to any device.
+    - comic_settings  (data/ComicSettingsStore.kt) → EXCLUDE. The legacy per-comic DataStore
+      (superseded by Room's `RoomComicSettingsStore`, kept only as its lazy-migration fallback)
+      holds `${comicId}_page`/`_mode`/`_dir`/`_fit` keyed on the URI-derived `comicHash`. Restoring
+      it is the same "strictly harmful" case as the DB above: Room comes back empty, `load()` falls
+      through to this store per comic, and every comic silently resumes at its pre-uninstall page.
+    - filter_settings (di/FilterSettingsModule.kt) → EXCLUDE. Its per-comic keys are also keyed on
+      the URI-derived comic id, so they orphan permanently on a restore to a different path and are
+      never collected — the payload would grow monotonically. Losing the global default filter spec
+      on restore is a trivial cost against that.
 
   Not listed, and therefore excluded: `databases/` (yatta.db), `files/thumbs2` (cover thumbnails,
   regenerate on scan). `cacheDir` (pages, page-thumbs) and `noBackupFilesDir` are excluded by the
@@ -29,12 +43,12 @@
 -->
 <data-extraction-rules>
     <cloud-backup>
-        <include domain="file" path="datastore" />
+        <include domain="file" path="datastore/app_settings.preferences_pb" />
     </cloud-backup>
     <device-transfer>
         <!-- Same reasoning as cloud-backup. D2D is a separate channel that is NOT gated on the
              user's cloud-backup toggle, so it must be scoped independently or a phone-to-phone
              migration reintroduces the same broken state. -->
-        <include domain="file" path="datastore" />
+        <include domain="file" path="datastore/app_settings.preferences_pb" />
     </device-transfer>
 </data-extraction-rules>
