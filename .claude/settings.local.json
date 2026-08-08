@@ -198,7 +198,31 @@
       "Read(//c/Users/ishim/.claude/**)",
       "PowerShell(& \"C:\\\\Users\\\\ishim\\\\AppData\\\\Local\\\\Android\\\\Sdk\\\\platform-tools\\\\adb.exe\" devices -l)",
       "Bash(gh pr *)",
-      "Bash(gh issue *)"
+      "Bash(gh issue *)",
+      "Bash(xargs wc -l)",
+      "Bash(awk '$1>300 && $2!=\"total\"')",
+      "Bash(awk '$1>400 && $2!=\"total\"')",
+      "PowerShell($adb = \"$env:LOCALAPPDATA\\\\Android\\\\Sdk\\\\platform-tools\\\\adb.exe\"; & $adb devices; & $adb shell wm size; & $adb shell dumpsys window displays | Select-String -Pattern \"cur=\" | Select-Object -First 2)",
+      "PowerShell($env:JAVA_HOME = \"C:\\\\Program Files\\\\Android\\\\Android Studio\\\\jbr\"; .\\\\gradlew.bat installDebug 2>&1 | Select-Object -Last 15)",
+      "PowerShell($adb = \"$env:LOCALAPPDATA\\\\Android\\\\Sdk\\\\platform-tools\\\\adb.exe\"; & $adb shell am force-stop com.jpishimwe.yatta; & $adb shell am start -n com.jpishimwe.yatta/.MainActivity; Start-Sleep -Seconds 6; & $adb shell wm size; & $adb shell wm density)",
+      "PowerShell($adb = \"$env:LOCALAPPDATA\\\\Android\\\\Sdk\\\\platform-tools\\\\adb.exe\"; $out = \"C:\\\\Users\\\\ishim\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\C--Users-ishim-AndroidStudioProjects-Yatta\\\\8bdd999a-be02-4709-85b2-1bd361e73aea\\\\scratchpad\"; & $adb exec-out screencap -p > \"$out\\\\00-library.png\"; \\(Get-Item \"$out\\\\00-library.png\"\\).Length)",
+      "PowerShell($adb = \"$env:LOCALAPPDATA\\\\Android\\\\Sdk\\\\platform-tools\\\\adb.exe\"; $out = \"C:\\\\Users\\\\ishim\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\C--Users-ishim-AndroidStudioProjects-Yatta\\\\8bdd999a-be02-4709-85b2-1bd361e73aea\\\\scratchpad\"; & $adb shell \"input tap 1397 2195\"; Start-Sleep -Seconds 7; & $adb shell \"input tap 924 1480; sleep 1; input tap 1778 113\"; Start-Sleep -Seconds 2; & $adb exec-out screencap -p > \"$out\\\\01-display-now.png\"; \\(Get-Item \"$out\\\\01-display-now.png\"\\).Length)",
+      "PowerShell($env:JAVA_HOME = \"C:\\\\Program Files\\\\Android\\\\Android Studio\\\\jbr\"; .\\\\gradlew.bat installDebug 2>&1 | Select-Object -Last 4; $adb = \"$env:LOCALAPPDATA\\\\Android\\\\Sdk\\\\platform-tools\\\\adb.exe\"; $out = \"C:\\\\Users\\\\ishim\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\C--Users-ishim-AndroidStudioProjects-Yatta\\\\8bdd999a-be02-4709-85b2-1bd361e73aea\\\\scratchpad\"; & $adb shell am force-stop com.jpishimwe.yatta; & $adb shell am start -n com.jpishimwe.yatta/.MainActivity; Start-Sleep -Seconds 7; & $adb shell \"input tap 1397 2195\"; Start-Sleep -Seconds 7; & $adb shell \"input tap 924 1480; sleep 1; input tap 1778 113\"; Start-Sleep -Seconds 2; & $adb exec-out screencap -p > \"$out\\\\02-cluster-v1.png\"; \\(Get-Item \"$out\\\\02-cluster-v1.png\"\\).Length)",
+      "PowerShell($env:JAVA_HOME = \"C:\\\\Program Files\\\\Android\\\\Android Studio\\\\jbr\"; .\\\\gradlew.bat ktlintFormat ktlintCheck installDebug 2>&1 | Select-Object -Last 6)",
+      "PowerShell(Set-Location C:\\\\Users\\\\ishim\\\\AndroidStudioProjects\\\\Yatta; $env:JAVA_HOME = \"C:\\\\Program Files\\\\Android\\\\Android Studio\\\\jbr\"; .\\\\gradlew.bat ktlintFormat ktlintCheck installDebug 2>&1 | Select-Object -Last 6)",
+      "Bash(gh workflow run record-goldens.yml*)",
+      "Bash(gh run list*)",
+      "Bash(gh run watch*)",
+      "Read(//tmp/**)",
+      "WebFetch(domain:services.gradle.org)",
+      "WebFetch(domain:downloads.gradle.org)",
+      "WebFetch(domain:issuetracker.google.com)",
+      "Bash(.\\\\gradlew.bat ktlintFormat)",
+      "Bash(mkdir -p docs/screenshots)",
+      "Bash(cp \"app/src/test/screenshots/com.jpishimwe.yatta.roborazzi.LibraryScreenGoldenTest.loaded_tabletLandscape.png\" \"docs/screenshots/library.png\")",
+      "Bash(cp \"app/src/test/screenshots/com.jpishimwe.yatta.roborazzi.SeriesDetailScreenGoldenTest.loaded_tabletLandscape.png\" \"docs/screenshots/series-detail.png\")",
+      "Bash(grep -n \"claude/settings.local.json\\\\|^/.claude/$\" .gitignore)",
+      "Bash(xxd)"
     ]
   }
 }
