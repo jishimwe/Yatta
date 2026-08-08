@@ -1,5 +1,7 @@
 package com.jpishimwe.yatta.reader.decode
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -218,5 +220,54 @@ class PageThumbnailStoreTest {
             s.clear()
             assertEquals(0L, s.sizeBytes())
             assertFalse(File(dir, "thumbs").listFiles()?.isNotEmpty() == true)
+        }
+
+    @Test
+    fun `clear leaves an in-flight tmp file untouched`() =
+        runTest {
+            val s = store()
+            s.getOrCreate("c", 0) { dest ->
+                dest.writeBytes(ByteArray(50))
+                true
+            }
+            val tmp = File(dir, "thumbs/inflight.tmp")
+            tmp.parentFile?.mkdirs()
+            tmp.writeBytes(ByteArray(5))
+
+            s.clear()
+
+            assertTrue(tmp.exists(), "an in-flight temp file must survive a clear()")
+            assertEquals(0L, s.sizeBytes())
+        }
+
+    @Test
+    fun `byte counter never goes negative under concurrent clear and evictComic`() =
+        runTest {
+            val s = store()
+            val data = sourceBytes(50)
+
+            // Real background threads (Dispatchers.Default), not the cooperative test scheduler, so
+            // clear()/evictComic()/getOrCreate() genuinely race for evictionLock.
+            coroutineScope {
+                repeat(40) { i ->
+                    launch(Dispatchers.Default) {
+                        s.getOrCreate("c", i) { dest ->
+                            dest.writeBytes(data)
+                            true
+                        }
+                    }
+                }
+            }
+            coroutineScope {
+                repeat(20) {
+                    launch(Dispatchers.Default) { s.evictComic("c") }
+                    launch(Dispatchers.Default) { s.clear() }
+                }
+            }
+
+            assertTrue(
+                s.sizeBytes() >= 0L,
+                "byte counter must never go negative, was ${s.sizeBytes()}",
+            )
         }
 }

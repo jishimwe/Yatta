@@ -100,12 +100,12 @@ class PageExtractionCache(
     /** Removes every entry for a comic (e.g. when its underlying files changed). */
     fun evictComic(comicId: String) {
         val prefix = "${comicId}_"
-        root.listFiles { f -> f.name.startsWith(prefix) }?.forEach { it.delete() }
+        entries().filter { it.name.startsWith(prefix) }.forEach { it.delete() }
     }
 
     /** Clears the whole cache. */
     fun clear() {
-        root.listFiles()?.forEach { it.delete() }
+        entries().forEach { it.delete() }
     }
 
     /**

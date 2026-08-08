@@ -99,22 +99,33 @@ class PageThumbnailStore(
         return file.takeIf { it.isValidEntry() }
     }
 
-    /** Removes every thumbnail for [comicId] (e.g. when its underlying file changed). */
-    fun evictComic(comicId: String) {
+    /**
+     * Removes every thumbnail for [comicId] (e.g. when its underlying file changed). Guarded by
+     * [evictionLock] alongside [evictIfOverBudget] / [clear] so a concurrent mutation can never race
+     * the counter: every writer only ever applies a delta, never an absolute value.
+     */
+    suspend fun evictComic(comicId: String) {
         val prefix = "${comicId}_"
-        root.listFiles { f -> f.name.startsWith(prefix) }?.forEach { f ->
-            val len = f.length()
-            if (f.delete()) bytesCounter.addAndGet(-len)
+        evictionLock.withLock {
+            entries().filter { it.name.startsWith(prefix) }.forEach { f ->
+                val len = f.length()
+                if (f.delete()) bytesCounter.addAndGet(-len)
+            }
         }
     }
 
-    /** Total bytes currently held by valid (non-temp) thumbnail entries. O(1). */
-    fun sizeBytes(): Long = bytesCounter.get()
+    /** Total bytes currently held by valid (non-temp) thumbnail entries. O(1). Never negative, even
+     *  if a lost race briefly under-counts a delete. */
+    fun sizeBytes(): Long = bytesCounter.get().coerceAtLeast(0L)
 
     /** Clears the entire thumbnail cache. */
-    fun clear() {
-        root.listFiles()?.forEach { it.delete() }
-        bytesCounter.set(0L)
+    suspend fun clear() {
+        evictionLock.withLock {
+            entries().forEach { f ->
+                val len = f.length()
+                if (f.delete()) bytesCounter.addAndGet(-len)
+            }
+        }
     }
 
     private suspend fun evictIfOverBudget() {

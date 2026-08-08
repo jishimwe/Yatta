@@ -16,6 +16,8 @@ import com.jpishimwe.yatta.data.local.YattaDatabase
 import com.jpishimwe.yatta.di.DatabaseModule
 import com.jpishimwe.yatta.di.TestDatabaseSupport
 import com.jpishimwe.yatta.di.ThumbnailsDir
+import com.jpishimwe.yatta.reader.decode.PageExtractionCache
+import com.jpishimwe.yatta.reader.decode.PageThumbnailStore
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -27,6 +29,7 @@ import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -94,6 +97,12 @@ class LibraryScanWorkerTest {
 
     @Inject
     lateinit var libraryRepository: LibraryRepository
+
+    @Inject
+    lateinit var pageExtractionCache: PageExtractionCache
+
+    @Inject
+    lateinit var pageThumbnailStore: PageThumbnailStore
 
     private lateinit var context: Context
 
@@ -190,5 +199,58 @@ class LibraryScanWorkerTest {
             assertEquals("Chapter", scanned?.numberKind)
             assertEquals(1999, scanned?.year)
             assertEquals("Omnibus", scanned?.edition)
+        }
+
+    @Test
+    fun changedContentSignature_evictsBothCachesForTheStoredHash() =
+        runTest {
+            val libraryId =
+                libraryRepository.addLibraryRoot(
+                    "content://evict-fixture",
+                    "Evict Library",
+                )
+            val seriesId = libraryRepository.upsertSeries(libraryId, "Naruto", null)
+            val comicUri = "content://evict-fixture/document/naruto-v01"
+            val comicHash = "hash-evict-me"
+            libraryRepository.upsertComic(
+                seriesId = seriesId,
+                fileUri = comicUri,
+                comicHash = comicHash,
+                format = "CBZ",
+                pageCount = 2,
+                title = null,
+                seriesName = "Naruto",
+                issueNumber = 1f,
+                contentSignature = 42L,
+                numberKind = null,
+                year = null,
+                edition = null,
+            )
+
+            // Seed both caches under this comic's hash before the file "changes".
+            pageExtractionCache.getOrPut(comicHash, 0) { it.writeBytes(ByteArray(10)) }
+            pageThumbnailStore.getOrCreate(comicHash, 0) { dest ->
+                dest.writeBytes(ByteArray(10))
+                true
+            }
+            assertNotNull(pageExtractionCache.get(comicHash, 0))
+            assertNotNull(pageThumbnailStore.getOrCreate(comicHash, 0) { false })
+
+            // Same URI, a different content signature — the "known comic, file changed" case.
+            val candidate =
+                ComicCandidate(
+                    uri = Uri.parse(comicUri),
+                    displayName = "Naruto (V01).cbz",
+                    contentSignature = 999L,
+                    isFolder = false,
+                )
+
+            // The fixture URI doesn't resolve to a real archive, so opening it for a full re-scan
+            // fails and collectMetadata returns null — irrelevant here, eviction happens before
+            // that open attempt is ever made.
+            buildWorker().collectMetadata(candidate)
+
+            assertNull(pageExtractionCache.get(comicHash, 0))
+            assertNull(pageThumbnailStore.getOrCreate(comicHash, 0) { false })
         }
 }

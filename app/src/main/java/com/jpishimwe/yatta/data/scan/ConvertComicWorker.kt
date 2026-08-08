@@ -18,6 +18,8 @@ import com.jpishimwe.yatta.data.LibraryRepository
 import com.jpishimwe.yatta.di.IoDispatcher
 import com.jpishimwe.yatta.reader.ArchiveFormat
 import com.jpishimwe.yatta.reader.archiveFormatFromMagic
+import com.jpishimwe.yatta.reader.decode.PageExtractionCache
+import com.jpishimwe.yatta.reader.decode.PageThumbnailStore
 import com.jpishimwe.yatta.reader.source.ChannelVolumeManager
 import com.jpishimwe.yatta.reader.source.SeekableChannelOpener
 import dagger.assisted.Assisted
@@ -60,6 +62,8 @@ class ConvertComicWorker
         @Assisted params: WorkerParameters,
         private val libraryRepository: LibraryRepository,
         private val workManager: WorkManager,
+        private val pageExtractionCache: PageExtractionCache,
+        private val pageThumbnailStore: PageThumbnailStore,
         @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     ) : CoroutineWorker(context, params) {
         companion object {
@@ -184,13 +188,23 @@ class ConvertComicWorker
                     )
                 }
 
+                // `replaceInPlace` above rewrote the archive under this comic's unchanged URI/hash
+                // (that's the whole point — user progress and bookmarks survive), so every extracted
+                // page and thumbnail cached under that hash is now stale. Evict both directly rather
+                // than relying on the rescan enqueued below, which silently no-ops when the library
+                // lookup fails.
+                val comic = runCatching { libraryRepository.getComicByUri(uriStr) }.getOrNull()
+                if (comic != null) {
+                    pageExtractionCache.evictComic(comic.comicHash)
+                    pageThumbnailStore.evictComic(comic.comicHash)
+                }
+
                 setProgress(workDataOf(KEY_PROGRESS to 90))
 
                 // Trigger re-scan so the *converted comic's own* root picks up the updated file —
                 // not necessarily the first-added root, now that a second one can exist.
                 val library =
                     runCatching {
-                        val comic = libraryRepository.getComicByUri(uriStr)
                         comic?.let { libraryRepository.getLibraryForSeries(it.seriesId) }
                     }.getOrNull()
                 if (library != null) {

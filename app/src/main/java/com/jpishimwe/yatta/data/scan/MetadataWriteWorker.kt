@@ -132,6 +132,10 @@ class MetadataWriteWorker
                             item,
                             existing = readExistingMetadata(item),
                         )
+                    // Deliberately no PageExtractionCache/PageThumbnailStore eviction here (unlike
+                    // ConvertComicWorker's write-back): this only rewrites the ComicInfo.xml entry,
+                    // the page images are byte-identical, so evicting would force a needless
+                    // full re-extract after every metadata write-back.
                     val writeResult =
                         runCatching {
                             metadataWriter.writeMetadata(Uri.parse(item.uri), item.format, metadata)

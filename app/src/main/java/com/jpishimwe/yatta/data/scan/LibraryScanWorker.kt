@@ -17,6 +17,8 @@ import com.jpishimwe.yatta.reader.ComicInput
 import com.jpishimwe.yatta.reader.ComicSourceFactory
 import com.jpishimwe.yatta.reader.UnsupportedComicFormatException
 import com.jpishimwe.yatta.reader.comicIdFor
+import com.jpishimwe.yatta.reader.decode.PageExtractionCache
+import com.jpishimwe.yatta.reader.decode.PageThumbnailStore
 import com.jpishimwe.yatta.reader.source.isImageName
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
@@ -42,6 +44,8 @@ class LibraryScanWorker
         private val coverExtractor: CoverThumbnailExtractor,
         private val filenameParser: FilenameParser,
         private val comicNameParser: ComicNameParser,
+        private val pageExtractionCache: PageExtractionCache,
+        private val pageThumbnailStore: PageThumbnailStore,
         @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     ) : CoroutineWorker(context, params) {
         companion object {
@@ -217,10 +221,15 @@ class LibraryScanWorker
 
             // Check if existing scan data is still valid (content unchanged)
             val existing = libraryRepository.getComicByUri(uri.toString())
+            val storedSignature =
+                existing?.let {
+                    libraryRepository.getContentSignatureFor(
+                        uri.toString(),
+                    )
+                }
             if (existing != null &&
                 existing.pageCount > 0 &&
-                libraryRepository.getContentSignatureFor(uri.toString()) ==
-                candidate.contentSignature
+                storedSignature == candidate.contentSignature
             ) {
                 // Reuse stored series name to preserve it in grouping
                 val sName =
@@ -256,6 +265,15 @@ class LibraryScanWorker
                     year = existing.year ?: healedParsedName.year,
                     edition = existing.edition ?: healedParsedName.edition,
                 )
+            }
+
+            // Known comic, but its file changed at this location (same URI, different content
+            // signature): the extracted pages and thumbnails cached under its unchanged comicHash
+            // are now stale. Evict both before re-extracting below. Not run for a brand-new comic
+            // (`existing == null`, nothing cached yet) or merely for `pageCount == 0`.
+            if (existing != null && storedSignature != candidate.contentSignature) {
+                pageExtractionCache.evictComic(existing.comicHash)
+                pageThumbnailStore.evictComic(existing.comicHash)
             }
 
             val source =

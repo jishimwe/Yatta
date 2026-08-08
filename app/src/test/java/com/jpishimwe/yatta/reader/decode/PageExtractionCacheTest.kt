@@ -84,4 +84,33 @@ class PageExtractionCacheTest {
             assertNull(cache.get("c", 1))
             assertFalse(cache.fileFor("c", 1).exists())
         }
+
+    @Test
+    fun `evictComic removes only that comic's entries`() =
+        runTest {
+            val cache = cache(maxBytes = 1_000_000)
+            cache.getOrPut("alpha", 0) { it.writeBytes(ByteArray(10)) }
+            cache.getOrPut("alpha", 1) { it.writeBytes(ByteArray(10)) }
+            cache.getOrPut("beta", 0) { it.writeBytes(ByteArray(10)) }
+
+            cache.evictComic("alpha")
+
+            assertNull(cache.get("alpha", 0))
+            assertNull(cache.get("alpha", 1))
+            assertTrue(cache.get("beta", 0)?.exists() == true)
+        }
+
+    @Test
+    fun `clear leaves an in-flight tmp file untouched`() =
+        runTest {
+            val cache = cache(maxBytes = 1_000_000)
+            cache.getOrPut("c", 0) { it.writeBytes(ByteArray(10)) }
+            val tmp = File(dir, "pages/inflight.tmp")
+            tmp.writeBytes(ByteArray(5))
+
+            cache.clear()
+
+            assertTrue(tmp.exists(), "an in-flight temp file must survive a clear()")
+            assertNull(cache.get("c", 0))
+        }
 }
