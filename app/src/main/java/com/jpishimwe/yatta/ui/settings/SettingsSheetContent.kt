@@ -1,6 +1,5 @@
 package com.jpishimwe.yatta.ui.settings
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -8,13 +7,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -23,10 +17,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.model.ReadingDirection
 import com.jpishimwe.yatta.model.TitleLanguage
-import com.jpishimwe.yatta.ui.designsystem.GlassContentColor
-import com.jpishimwe.yatta.ui.designsystem.GlassMutedColor
 import com.jpishimwe.yatta.ui.designsystem.GlassSegmentedControl
 import com.jpishimwe.yatta.ui.designsystem.SheetGroupLabel
+import com.jpishimwe.yatta.ui.designsystem.SheetToggleRow
 import com.jpishimwe.yatta.ui.designsystem.Spacing
 import com.jpishimwe.yatta.ui.theme.YattaTheme
 
@@ -95,50 +88,22 @@ fun SettingsSheetContent(
             title = stringResource(R.string.settings_section_appearance),
             modifier = Modifier.padding(top = Spacing.lg),
         )
-        ReduceMotionRow(
-            enabled = uiState.reduceMotion,
-            onToggle = { onEvent(SettingsEvent.SetReduceMotion(it)) },
+        SheetToggleRow(
+            label = stringResource(R.string.settings_reduce_motion_label),
+            supporting =
+                stringResource(
+                    if (uiState.reduceMotion) {
+                        R.string.settings_reduce_motion_on
+                    } else {
+                        R.string.settings_reduce_motion_off
+                    },
+                ),
+            checked = uiState.reduceMotion,
+            onCheckedChange = { onEvent(SettingsEvent.SetReduceMotion(it)) },
         )
 
         Spacer(Modifier.height(Spacing.sm))
     }
-}
-
-@Composable
-private fun ReduceMotionRow(
-    enabled: Boolean,
-    onToggle: (Boolean) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    ListItem(
-        colors =
-            ListItemDefaults.colors(
-                containerColor = Color.Transparent,
-                headlineColor = GlassContentColor,
-                supportingColor = GlassMutedColor,
-            ),
-        headlineContent = { Text(stringResource(R.string.settings_reduce_motion_label)) },
-        supportingContent = {
-            val subtitleRes =
-                if (enabled) {
-                    R.string.settings_reduce_motion_on
-                } else {
-                    R.string.settings_reduce_motion_off
-                }
-            Text(stringResource(subtitleRes))
-        },
-        trailingContent = {
-            Switch(
-                checked = enabled,
-                onCheckedChange = onToggle,
-                colors =
-                    SwitchDefaults.colors(
-                        checkedTrackColor = MaterialTheme.colorScheme.primary,
-                    ),
-            )
-        },
-        modifier = modifier.clickable { onToggle(!enabled) },
-    )
 }
 
 @Preview
