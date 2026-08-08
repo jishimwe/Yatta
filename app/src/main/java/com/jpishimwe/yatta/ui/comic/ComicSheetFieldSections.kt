@@ -164,6 +164,7 @@ internal fun ComicSheetReadingSection(
             options = DIRECTION_OPTIONS,
             selectedOption = DIRECTION_OPTIONS.first { it.direction == direction },
             onOptionSelected = { onDirectionSelected(it.direction) },
+            groupName = stringResource(R.string.metadata_edit_section_reading),
             labelProvider = { stringResource(it.labelRes) },
         )
     }

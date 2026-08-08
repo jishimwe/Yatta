@@ -65,6 +65,9 @@ fun SettingsSheetContent(
             options = listOf(ReadingDirection.Ltr, ReadingDirection.Rtl),
             selectedOption = uiState.defaultReadingDirection,
             onOptionSelected = { onEvent(SettingsEvent.SetDefaultReadingDirection(it)) },
+            // Transitional — this call site is replaced by a GlassSegmentedControl (task 2), which
+            // carries its own "Reading direction" string.
+            groupName = stringResource(R.string.settings_section_reading),
             labelProvider = {
                 stringResource(
                     if (it == ReadingDirection.Ltr) {
@@ -85,6 +88,9 @@ fun SettingsSheetContent(
             options = listOf(TitleLanguage.English, TitleLanguage.Romaji, TitleLanguage.Native),
             selectedOption = uiState.titleLanguage,
             onOptionSelected = { onEvent(SettingsEvent.SetTitleLanguage(it)) },
+            // Transitional — this call site is replaced by a GlassSegmentedControl with real
+            // strings (task 3); matches the group label above it, hardcoded there too until then.
+            groupName = "Title Language",
             labelProvider = { it.name },
             modifier = Modifier.padding(horizontal = Spacing.lg),
         )

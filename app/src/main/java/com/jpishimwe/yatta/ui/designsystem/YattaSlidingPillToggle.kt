@@ -4,7 +4,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -15,6 +14,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,6 +24,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -36,6 +40,11 @@ fun <T> YattaSlidingPillToggle(
     options: List<T>,
     selectedOption: T,
     onOptionSelected: (T) -> Unit,
+    /** The accessible name of the control as a whole ("Reading"), so TalkBack announces
+     * "Reading, LTR" rather than a bare "LTR" that names an option without naming what it sets
+     * (B1). Required rather than defaulted so no call site silently keeps the old, unannounced
+     * behaviour. */
+    groupName: String,
     labelProvider: @Composable (T) -> String,
     modifier: Modifier = Modifier,
     containerColor: Color = Color.White.copy(alpha = 0.04f),
@@ -82,20 +91,33 @@ fun <T> YattaSlidingPillToggle(
         )
 
         // Options text buttons
-        Row(modifier = Modifier.fillMaxSize()) {
+        Row(modifier = Modifier.fillMaxSize().selectableGroup()) {
             options.forEachIndexed { index, option ->
                 val isSelected = index == selectedIndex
+                val label = labelProvider(option)
                 Box(
                     modifier =
                         Modifier
                             .weight(1f)
                             .fillMaxHeight()
                             .clip(YattaShapes.button)
-                            .clickable { onOptionSelected(option) },
+                            .selectable(
+                                selected = isSelected,
+                                role = Role.RadioButton,
+                                onClick = { onOptionSelected(option) },
+                            )
+                            // One announcement per option ("Reading, LTR") rather than the label
+                            // alone — merged rather than clearAndSetSemantics (unlike
+                            // GlassSegmentedControl) because this component's only child is its
+                            // label, so merging keeps the text node alive for text-based test
+                            // finders on the comic sheet's surviving call site.
+                            .semantics(mergeDescendants = true) {
+                                contentDescription = "$groupName, $label"
+                            },
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        text = labelProvider(option),
+                        text = label,
                         style =
                             MaterialTheme.typography.bodyMedium.copy(
                                 fontWeight =
