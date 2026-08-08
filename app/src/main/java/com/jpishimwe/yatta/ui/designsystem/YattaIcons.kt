@@ -182,4 +182,16 @@ object YattaIcons {
      * that button is pressed — two identical glyphs meaning different things. */
     val MoreHoriz: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ph_dots_three)
+
+    // --- Settings display cluster (settings-language pass) ---
+
+    /** Settings' reading-direction segmented control · left-to-right. Never
+     * `android:autoMirrored` — the glyph denotes the *comic's* reading direction, not the layout's,
+     * so under an RTL system locale the arrow must keep pointing right for LTR. */
+    val DirectionLtr: ImageVector
+        @Composable get() = ImageVector.vectorResource(R.drawable.ph_arrow_line_right)
+
+    /** Settings' reading-direction segmented control · right-to-left. */
+    val DirectionRtl: ImageVector
+        @Composable get() = ImageVector.vectorResource(R.drawable.ph_arrow_line_left)
 }

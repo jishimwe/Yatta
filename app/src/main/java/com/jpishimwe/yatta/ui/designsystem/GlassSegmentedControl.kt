@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -26,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
@@ -56,9 +58,12 @@ private val ControlHeight = 44.dp
  * already-glass panel, and a shadowed pill inside a shadowed sheet reads as mush. The floating
  * treatment belongs to controls that sit directly on the page ([FloatingGlassPill]).
  *
- * [selectedColor] must be a **fill**-role seed (`clampSeedFill`) with [onSelectedColor] from
- * `onSeedColor` — the selected lozenge bears a glyph *and* a label, and §2's two-tier rule exists
- * because a pinned white label on a pastel cover seed lands near 1.4:1.
+ * On a **seeded surface**, [selectedColor] must be a **fill**-role seed (`clampSeedFill`) with
+ * [onSelectedColor] from `onSeedColor` — the selected lozenge bears a glyph *and* a label, and §2's
+ * two-tier rule exists because a pinned white label on a pastel cover seed lands near 1.4:1. On an
+ * **unseeded** surface (one that is about the app rather than about one cover) pass
+ * `MaterialTheme.colorScheme.primary`/`onPrimary` instead — the settings sheet's reading-direction
+ * and title-language controls are the one such caller, per §2's two-tier rule.
  *
  * [groupName] never renders. It is the accessible name of the control as a whole ("Reading mode"),
  * so TalkBack announces "Reading mode, Two-page spread" rather than a bare "Two-page spread" that
@@ -86,7 +91,8 @@ fun <T> GlassSegmentedControl(
                 .clip(shape)
                 .background(RecessFill)
                 .border(1.dp, RecessBorder, shape)
-                .padding(4.dp),
+                .padding(4.dp)
+                .selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -137,7 +143,7 @@ private fun Segment(
                 .clip(CircleShape)
                 .then(
                     if (selected) Modifier.background(selectedColor, CircleShape) else Modifier,
-                ).selectable(selected = selected, onClick = onClick)
+                ).selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
                 .padding(horizontal = if (selected) 10.dp else 0.dp)
                 // One announcement per segment, not "icon, label, selected" fragments — and the
                 // `selected` state still rides along because `selectable` sets it outside this

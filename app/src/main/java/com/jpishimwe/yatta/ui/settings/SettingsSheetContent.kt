@@ -25,6 +25,7 @@ import com.jpishimwe.yatta.model.ReadingDirection
 import com.jpishimwe.yatta.model.TitleLanguage
 import com.jpishimwe.yatta.ui.designsystem.GlassContentColor
 import com.jpishimwe.yatta.ui.designsystem.GlassMutedColor
+import com.jpishimwe.yatta.ui.designsystem.GlassSegmentedControl
 import com.jpishimwe.yatta.ui.designsystem.SheetGroupLabel
 import com.jpishimwe.yatta.ui.designsystem.Spacing
 import com.jpishimwe.yatta.ui.designsystem.YattaSlidingPillToggle
@@ -61,22 +62,16 @@ fun SettingsSheetContent(
             title = stringResource(R.string.settings_section_reading),
             modifier = Modifier.padding(top = Spacing.lg),
         )
-        YattaSlidingPillToggle(
-            options = listOf(ReadingDirection.Ltr, ReadingDirection.Rtl),
+        GlassSegmentedControl(
+            options = ReadingDirection.entries,
             selectedOption = uiState.defaultReadingDirection,
             onOptionSelected = { onEvent(SettingsEvent.SetDefaultReadingDirection(it)) },
-            // Transitional — this call site is replaced by a GlassSegmentedControl (task 2), which
-            // carries its own "Reading direction" string.
-            groupName = stringResource(R.string.settings_section_reading),
-            labelProvider = {
-                stringResource(
-                    if (it == ReadingDirection.Ltr) {
-                        R.string.reader_direction_ltr
-                    } else {
-                        R.string.reader_direction_rtl
-                    },
-                )
-            },
+            groupName = stringResource(R.string.settings_reading_direction),
+            iconProvider = { directionIcon(it) },
+            labelProvider = { directionShortName(it) },
+            nameProvider = { directionName(it) },
+            selectedColor = MaterialTheme.colorScheme.primary,
+            onSelectedColor = MaterialTheme.colorScheme.onPrimary,
             modifier = Modifier.padding(horizontal = Spacing.lg),
         )
 
