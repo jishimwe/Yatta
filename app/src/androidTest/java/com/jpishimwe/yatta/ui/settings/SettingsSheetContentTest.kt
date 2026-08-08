@@ -5,8 +5,13 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -15,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.model.ReadingDirection
+import com.jpishimwe.yatta.model.TitleLanguage
 import com.jpishimwe.yatta.ui.setYattaContent
 import com.jpishimwe.yatta.ui.string
 import org.junit.Assert.assertEquals
@@ -98,11 +104,18 @@ class SettingsSheetContentTest {
         )
     }
 
+    /** Since task 2 the reading-direction pill is a `GlassSegmentedControl`: an unselected segment
+     * renders no text at all, so this can no longer be found by its old short label — it announces
+     * as "Reading direction, Right to left" instead (B1/C1). */
     @Test
     fun pickingRtlEmitsTheDirectionChange() {
         setContent(SettingsUiState(defaultReadingDirection = ReadingDirection.Ltr))
 
-        compose.onNodeWithText(string(R.string.reader_direction_rtl)).performClick()
+        compose
+            .onNodeWithContentDescription(
+                "${string(R.string.settings_reading_direction)}, " +
+                    string(R.string.reader_direction_rtl_name),
+            ).performClick()
         compose.waitForIdle()
 
         val directions = events.filterIsInstance<SettingsEvent.SetDefaultReadingDirection>()
@@ -111,6 +124,73 @@ class SettingsSheetContentTest {
             ReadingDirection.Rtl,
             directions.lastOrNull()?.direction,
         )
+    }
+
+    @Test
+    fun selectedReadingDirectionSegmentReportsIsSelectedAndTheOtherDoesNot() {
+        setContent(SettingsUiState(defaultReadingDirection = ReadingDirection.Ltr))
+
+        compose
+            .onNodeWithContentDescription(
+                "${string(R.string.settings_reading_direction)}, " +
+                    string(R.string.reader_direction_ltr_name),
+            ).assertIsSelected()
+        compose
+            .onNodeWithContentDescription(
+                "${string(R.string.settings_reading_direction)}, " +
+                    string(R.string.reader_direction_rtl_name),
+            ).assertIsNotSelected()
+    }
+
+    @Test
+    fun pickingRomajiEmitsTheTitleLanguageChange() {
+        setContent(SettingsUiState(titleLanguage = TitleLanguage.English))
+
+        compose
+            .onNodeWithContentDescription(
+                "${string(R.string.settings_title_language)}, " +
+                    string(R.string.settings_title_language_romaji),
+            ).performClick()
+        compose.waitForIdle()
+
+        val languages = events.filterIsInstance<SettingsEvent.SetTitleLanguage>()
+        assertEquals(
+            "selecting Rōmaji should report exactly that, got $events",
+            TitleLanguage.Romaji,
+            languages.lastOrNull()?.language,
+        )
+    }
+
+    @Test
+    fun selectedTitleLanguageSegmentReportsIsSelectedAndTheOthersDoNot() {
+        setContent(SettingsUiState(titleLanguage = TitleLanguage.Romaji))
+
+        compose
+            .onNodeWithContentDescription(
+                "${string(R.string.settings_title_language)}, " +
+                    string(R.string.settings_title_language_romaji),
+            ).assertIsSelected()
+        compose
+            .onNodeWithContentDescription(
+                "${string(R.string.settings_title_language)}, " +
+                    string(R.string.settings_title_language_english),
+            ).assertIsNotSelected()
+    }
+
+    /** B2's regression guard: the reduce-motion row must be one node carrying `Role.Switch`'s
+     * on/off state, not a Button-shaped announcement whose state lives only in supporting prose. */
+    @Test
+    fun reduceMotionRowIsASingleSwitchNodeReportingOn() {
+        setContent(SettingsUiState(reduceMotion = true))
+
+        compose.onNodeWithText(string(R.string.settings_reduce_motion_label)).assertIsOn()
+    }
+
+    @Test
+    fun reduceMotionRowIsASingleSwitchNodeReportingOff() {
+        setContent(SettingsUiState(reduceMotion = false))
+
+        compose.onNodeWithText(string(R.string.settings_reduce_motion_label)).assertIsOff()
     }
 
     @Test
