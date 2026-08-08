@@ -6,7 +6,7 @@ import androidx.compose.ui.res.vectorResource
 import com.jpishimwe.yatta.R
 
 /**
- * The single place the app names an icon. Backed by 36 [Phosphor](https://phosphoricons.com)
+ * The single place the app names an icon. Backed by 43 [Phosphor](https://phosphoricons.com)
  * icons vendored as VectorDrawables (`res/drawable/ph_*.xml`), pinned from
  * [phosphor-icons/core](https://github.com/phosphor-icons/core) at commit
  * `2b75f3ad12b420c9504ef05df8d2564a28f8500e`, MIT-licensed (`licenses/phosphor-icons-MIT.txt`).
@@ -194,4 +194,16 @@ object YattaIcons {
     /** Settings' reading-direction segmented control · right-to-left. */
     val DirectionRtl: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ph_arrow_line_left)
+
+    /** Settings' title-language segmented control · English (Latin script). */
+    val LanguageLatin: ImageVector
+        @Composable get() = ImageVector.vectorResource(R.drawable.ph_text_aa)
+
+    /** Settings' title-language segmented control · Rōmaji (romanized). */
+    val LanguageRomanized: ImageVector
+        @Composable get() = ImageVector.vectorResource(R.drawable.ph_translate)
+
+    /** Settings' title-language segmented control · Original (native script). */
+    val LanguageOriginal: ImageVector
+        @Composable get() = ImageVector.vectorResource(R.drawable.ph_globe_hemisphere_east)
 }
