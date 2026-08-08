@@ -53,6 +53,9 @@ class SettingsSheetGoldenTest {
                             titleLanguage = TitleLanguage.English,
                             pageCacheState = StorageState.Ready(155_190_723L),
                             coverThumbnailState = StorageState.Ready(64_190_723L),
+                            // A4: pin the settled state, not the cold-start synthetic default —
+                            // key() is the only consumer, so this has no visual effect here.
+                            settingsLoaded = true,
                         ),
                     onEvent = {},
                 )

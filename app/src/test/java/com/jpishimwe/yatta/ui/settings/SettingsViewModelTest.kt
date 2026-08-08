@@ -25,6 +25,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -173,6 +174,39 @@ class SettingsViewModelTest {
             viewModel(coverThumbnailStore = brokenCoverStore).uiState.test {
                 val settled = awaitUntil { it.coverThumbnailState !is StorageState.Calculating }
                 assertEquals(StorageState.Failed, settled.coverThumbnailState)
+            }
+        }
+
+    /** A4: `stateIn`'s `initialValue = SettingsUiState()` is the synthetic cold-start default —
+     * pinned here as a plain data check, since `UnconfinedTestDispatcher` resolves this ViewModel's
+     * whole `combine` chain synchronously on first subscription (nothing here truly suspends), so no
+     * live subscriber in this harness ever observes that synthetic value on the wire — only real
+     * hardware, with a genuinely async DataStore read, has a window where it is live. */
+    @Test
+    fun `the synthetic cold-start default reports settingsLoaded false`() {
+        assertEquals(false, SettingsUiState().settingsLoaded)
+    }
+
+    /** The other half of A4: once a real `combine` emission has landed, `settingsLoaded` stays true
+     * — including across a later re-emission (a clear-and-reread cycle), which is what "never
+     * reverts" actually guards against. */
+    @Test
+    fun `settingsLoaded stays true across a later re-read`() =
+        runTest(dispatcher) {
+            pageExtractionCache.getOrPut("comic", 0) { it.writeBytes(ByteArray(100)) }
+            val vm = viewModel()
+
+            vm.uiState.test {
+                val settled = awaitSettled()
+                assertTrue(settled.settingsLoaded, "a real combine emission must report loaded")
+
+                vm.onEvent(SettingsEvent.ClearPageCache)
+
+                val afterClear = awaitUntil { it.pageCacheState == StorageState.Ready(0L) }
+                assertTrue(
+                    afterClear.settingsLoaded,
+                    "settingsLoaded must not revert to false on a later re-read",
+                )
             }
         }
 }

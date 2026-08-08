@@ -10,6 +10,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
@@ -42,67 +43,75 @@ fun SettingsSheetContent(
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState()),
     ) {
-        SheetGroupLabel(stringResource(R.string.settings_section_storage))
-        SettingsStorageSection(
-            pageCacheState = uiState.pageCacheState,
-            coverThumbnailState = uiState.coverThumbnailState,
-            onClearPageCache = { onEvent(SettingsEvent.ClearPageCache) },
-            onClearCoverThumbnails = { onEvent(SettingsEvent.ClearCoverThumbnails) },
-        )
+        // A4: settingsLoaded flips exactly once, from the synthetic cold-start default to the
+        // settled DataStore value. Keying on it forces this subtree to recompose fresh on that
+        // flip, so the segmented controls' AnimatedVisibility composes straight at its target and
+        // the Switch initialises at its value, instead of animating from the wrong default. Wraps
+        // the children, not the scrolling Column above — keying the scroll container itself would
+        // reset scroll position on the flip.
+        key(uiState.settingsLoaded) {
+            SheetGroupLabel(stringResource(R.string.settings_section_storage))
+            SettingsStorageSection(
+                pageCacheState = uiState.pageCacheState,
+                coverThumbnailState = uiState.coverThumbnailState,
+                onClearPageCache = { onEvent(SettingsEvent.ClearPageCache) },
+                onClearCoverThumbnails = { onEvent(SettingsEvent.ClearCoverThumbnails) },
+            )
 
-        SheetGroupLabel(
-            title = stringResource(R.string.settings_section_reading),
-            modifier = Modifier.padding(top = Spacing.lg),
-        )
-        GlassSegmentedControl(
-            options = ReadingDirection.entries,
-            selectedOption = uiState.defaultReadingDirection,
-            onOptionSelected = { onEvent(SettingsEvent.SetDefaultReadingDirection(it)) },
-            groupName = stringResource(R.string.settings_reading_direction),
-            iconProvider = { directionIcon(it) },
-            labelProvider = { directionShortName(it) },
-            nameProvider = { directionName(it) },
-            selectedColor = MaterialTheme.colorScheme.primary,
-            onSelectedColor = MaterialTheme.colorScheme.onPrimary,
-            modifier = Modifier.padding(horizontal = Spacing.lg),
-        )
+            SheetGroupLabel(
+                title = stringResource(R.string.settings_section_reading),
+                modifier = Modifier.padding(top = Spacing.lg),
+            )
+            GlassSegmentedControl(
+                options = ReadingDirection.entries,
+                selectedOption = uiState.defaultReadingDirection,
+                onOptionSelected = { onEvent(SettingsEvent.SetDefaultReadingDirection(it)) },
+                groupName = stringResource(R.string.settings_reading_direction),
+                iconProvider = { directionIcon(it) },
+                labelProvider = { directionShortName(it) },
+                nameProvider = { directionName(it) },
+                selectedColor = MaterialTheme.colorScheme.primary,
+                onSelectedColor = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier.padding(horizontal = Spacing.lg),
+            )
 
-        SheetGroupLabel(
-            title = stringResource(R.string.settings_title_language),
-            modifier = Modifier.padding(top = Spacing.lg),
-        )
-        GlassSegmentedControl(
-            options = listOf(TitleLanguage.English, TitleLanguage.Romaji, TitleLanguage.Native),
-            selectedOption = uiState.titleLanguage,
-            onOptionSelected = { onEvent(SettingsEvent.SetTitleLanguage(it)) },
-            groupName = stringResource(R.string.settings_title_language),
-            iconProvider = { titleLanguageIcon(it) },
-            labelProvider = { titleLanguageLabel(it) },
-            nameProvider = { titleLanguageLabel(it) },
-            selectedColor = MaterialTheme.colorScheme.primary,
-            onSelectedColor = MaterialTheme.colorScheme.onPrimary,
-            modifier = Modifier.padding(horizontal = Spacing.lg),
-        )
+            SheetGroupLabel(
+                title = stringResource(R.string.settings_title_language),
+                modifier = Modifier.padding(top = Spacing.lg),
+            )
+            GlassSegmentedControl(
+                options = listOf(TitleLanguage.English, TitleLanguage.Romaji, TitleLanguage.Native),
+                selectedOption = uiState.titleLanguage,
+                onOptionSelected = { onEvent(SettingsEvent.SetTitleLanguage(it)) },
+                groupName = stringResource(R.string.settings_title_language),
+                iconProvider = { titleLanguageIcon(it) },
+                labelProvider = { titleLanguageLabel(it) },
+                nameProvider = { titleLanguageLabel(it) },
+                selectedColor = MaterialTheme.colorScheme.primary,
+                onSelectedColor = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier.padding(horizontal = Spacing.lg),
+            )
 
-        SheetGroupLabel(
-            title = stringResource(R.string.settings_section_appearance),
-            modifier = Modifier.padding(top = Spacing.lg),
-        )
-        SheetToggleRow(
-            label = stringResource(R.string.settings_reduce_motion_label),
-            supporting =
-                stringResource(
-                    if (uiState.reduceMotion) {
-                        R.string.settings_reduce_motion_on
-                    } else {
-                        R.string.settings_reduce_motion_off
-                    },
-                ),
-            checked = uiState.reduceMotion,
-            onCheckedChange = { onEvent(SettingsEvent.SetReduceMotion(it)) },
-        )
+            SheetGroupLabel(
+                title = stringResource(R.string.settings_section_appearance),
+                modifier = Modifier.padding(top = Spacing.lg),
+            )
+            SheetToggleRow(
+                label = stringResource(R.string.settings_reduce_motion_label),
+                supporting =
+                    stringResource(
+                        if (uiState.reduceMotion) {
+                            R.string.settings_reduce_motion_on
+                        } else {
+                            R.string.settings_reduce_motion_off
+                        },
+                    ),
+                checked = uiState.reduceMotion,
+                onCheckedChange = { onEvent(SettingsEvent.SetReduceMotion(it)) },
+            )
 
-        Spacer(Modifier.height(Spacing.sm))
+            Spacer(Modifier.height(Spacing.sm))
+        }
     }
 }
 
@@ -119,6 +128,7 @@ private fun SettingsSheetContentPreview() {
                         titleLanguage = TitleLanguage.English,
                         pageCacheState = StorageState.Ready(155_190_723L),
                         coverThumbnailState = StorageState.Ready(64_190_723L),
+                        settingsLoaded = true,
                     ),
                 onEvent = {},
             )

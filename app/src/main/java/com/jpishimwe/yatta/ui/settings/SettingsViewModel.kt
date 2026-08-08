@@ -33,6 +33,11 @@ data class SettingsUiState(
     val titleLanguage: TitleLanguage = TitleLanguage.English,
     val pageCacheState: StorageState = StorageState.Calculating,
     val coverThumbnailState: StorageState = StorageState.Calculating,
+    /** False only for the synthetic `initialValue` `stateIn` emits before [uiState]'s `combine` has
+     * produced anything (A4) — every real emission from that `combine` sets this true, since it
+     * cannot run before `appSettingsStore.settings` has a real, persisted value. The sheet uses this
+     * to skip the cold-start animation from the synthetic default to the settled one. */
+    val settingsLoaded: Boolean = false,
 )
 
 sealed interface SettingsEvent {
@@ -104,6 +109,10 @@ class SettingsViewModel
                     titleLanguage = settings.titleLanguage,
                     pageCacheState = pageCacheState,
                     coverThumbnailState = coverThumbnailState,
+                    // A4: this combine cannot run before appSettingsStore.settings has a real
+                    // value, so every emission it produces carries real settings — only the
+                    // stateIn initialValue below is the synthetic, unloaded default.
+                    settingsLoaded = true,
                 )
             }.stateIn(
                 scope = viewModelScope,

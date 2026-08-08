@@ -35,7 +35,7 @@ class SettingsSheetContentTest {
 
     private val events = mutableListOf<SettingsEvent>()
 
-    private fun setContent(uiState: SettingsUiState = SettingsUiState()) {
+    private fun setContent(uiState: SettingsUiState = SettingsUiState(settingsLoaded = true)) {
         compose.setYattaContent {
             SettingsSheetContent(uiState = uiState, onEvent = { events += it })
         }
