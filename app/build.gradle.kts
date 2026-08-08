@@ -311,6 +311,19 @@ dependencies {
     testImplementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.androidx.compose.ui.test.junit4)
 
+    // androidx.concurrent:concurrent-futures — constraint, not a dependency. `work-runtime` puts
+    // 1.1.0 on debugRuntimeClasspath; `androidx.test.ext:junit` 1.3.0 and `work-testing` pull 1.2.0
+    // onto androidTestRuntimeClasspath. AGP resolves those two classpaths consistently, so the
+    // divergence fails the build ("Component is the target of multiple version constraints with
+    // conflicting requirements") on any task that resolves the androidTest runtime — which is why
+    // it surfaces at :generateDebugAndroidTestLintModel while assembleDebug and the unit tests are
+    // green. Raising both classpaths to 1.2.0 is what makes them agree; a constraint does that
+    // without adding a direct dependency on a module the app never calls.
+    constraints {
+        implementation(libs.androidx.concurrent.futures)
+        implementation(libs.androidx.concurrent.futures.ktx)
+    }
+
     // Instrumented tests
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.test.runner)
