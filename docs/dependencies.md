@@ -19,12 +19,17 @@ All dependencies are managed via the Gradle version catalog: `gradle/libs.versio
 
 | Library               | Version | Group ID                | Notes                  |
 |-----------------------|---------|-------------------------|------------------------|
-| Android Gradle Plugin | 9.0.1   | com.android.tools.build | Bundles Kotlin 2.2.10  |
+| Android Gradle Plugin | 9.1.0   | com.android.tools.build | Bundles Kotlin 2.2.10; **needs Gradle 9.3.1+** |
 | Kotlin                | 2.2.10  | org.jetbrains.kotlin    | Bundled by AGP 9       |
 | Kotlin Compose Plugin | 2.2.10  | org.jetbrains.kotlin.plugin.compose | Required alongside bundled Kotlin |
 | KSP                   | 2.3.5   | com.google.devtools.ksp | **Must be 2.3.4+ for AGP 9** |
 
-- **Min SDK**: 34 · **Target SDK**: 36 · **compileSdk**: 36 (minor API 1)
+- **Min SDK**: 34 · **Target SDK**: 36 · **compileSdk**: 37 (minor API 0) · **Gradle**: 9.3.1
+
+> **compileSdk 37 is spelled `release(37) { minorApiLevel = 0 }`, not `release(37)`.** API 37 ships
+> minor-versioned, so the SDK installs it as `platforms/android-37.0` and a bare `release(37)` asks
+> for the hash `android-37`, which does not exist — the build fails with *"Failed to find target with
+> hash string 'android-37'"* even though the platform is installed. Same convention as 36.1.
 
 ### UI & Compose
 
@@ -146,6 +151,14 @@ lives alongside the asset in `licenses/`, and there's nothing to bump in the ver
 ## AGP 9 Compatibility Notes
 
 ### Critical Requirements
+
+**androidx.hilt 1.4.0+ forces the whole toolchain up.** `hilt-navigation-compose:1.4.0`,
+`hilt-lifecycle-viewmodel-compose:1.4.0` (a new artifact in that line) and the
+`lifecycle-runtime-compose:2.11.0` it pulls in transitively all publish AAR metadata demanding
+**compileSdk ≥ 37 and AGP ≥ 9.1.0**, and AGP 9.1.0 in turn demands **Gradle ≥ 9.3.1**. A dependabot
+bump of `androidxHilt`/`hiltNavigationCompose` alone therefore breaks `checkDebugAarMetadata` with 8
+issues and takes the build down until all three move together. Landed 2026-08-08; see the compileSdk
+spelling note above, which is the second half of the same trap.
 
 **Hilt 2.59+ Required** — older Hilt fails with `BaseExtension not found in AGP 9`.
 

@@ -20,7 +20,7 @@ The most beautiful, fastest, highest-fidelity **local** comic reader on Android 
 - **Language**: Kotlin 2.2.10 (bundled by AGP 9)
 - **UI**: Jetpack Compose + Material 3 (Expressive) + Compose Adaptive
 - **Architecture**: MVVM, single Activity, package-by-feature
-- **Build**: AGP 9.0.1, Kotlin DSL, Gradle wrapper
+- **Build**: AGP 9.1.0, Gradle 9.3.1, compileSdk 37, Kotlin DSL, Gradle wrapper
 
 ## Core Tech Stack
 

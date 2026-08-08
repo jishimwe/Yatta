@@ -47,8 +47,8 @@ android {
     namespace = "com.jpishimwe.yatta"
     compileSdk {
         version =
-            release(36) {
-                minorApiLevel = 1
+            release(37) {
+                minorApiLevel = 0
             }
     }
 
