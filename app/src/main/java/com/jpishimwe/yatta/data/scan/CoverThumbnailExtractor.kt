@@ -1,6 +1,5 @@
 package com.jpishimwe.yatta.data.scan
 
-import com.jpishimwe.yatta.di.ThumbnailsDir
 import com.jpishimwe.yatta.reader.ComicSource
 import com.jpishimwe.yatta.reader.PageResult
 import com.jpishimwe.yatta.reader.decode.COVER_THUMB_TARGET_PX
@@ -14,13 +13,15 @@ import javax.inject.Singleton
  * Extracts a JPEG cover thumbnail from page 0 of a [ComicSource] and writes it to the thumbnails
  * directory. Uses the [PageExtractionCache] as the decode seam: after [ComicSource.openPage] runs,
  * the raw page bytes are in the cache file; we then downscale with two-pass [BitmapFactory] decode.
+ * Path logic (where a comic's thumbnail lives) is delegated to [CoverThumbnailStore] rather than
+ * duplicated here.
  */
 @Singleton
 class CoverThumbnailExtractor
     @Inject
     constructor(
         private val cache: PageExtractionCache,
-        @ThumbnailsDir private val thumbsDir: File,
+        private val coverThumbnailStore: CoverThumbnailStore,
     ) {
         /**
          * Extracts the cover from [source] page [pageIndex] (default 0) and writes a JPEG to
@@ -40,5 +41,5 @@ class CoverThumbnailExtractor
         }
 
         /** Returns the canonical thumbnail file path for a [comicHash]. */
-        fun thumbFileFor(comicHash: String): File = File(thumbsDir, "$comicHash.jpg")
+        fun thumbFileFor(comicHash: String): File = coverThumbnailStore.thumbFileFor(comicHash)
     }

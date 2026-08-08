@@ -9,6 +9,7 @@ import com.jpishimwe.yatta.data.local.ReadProgressDao
 import com.jpishimwe.yatta.data.local.ReadProgressEntity
 import com.jpishimwe.yatta.data.local.SeriesDao
 import com.jpishimwe.yatta.data.local.SeriesWithStats
+import com.jpishimwe.yatta.data.scan.CoverThumbnailStore
 import com.jpishimwe.yatta.model.Comic
 import com.jpishimwe.yatta.model.ComicWithProgress
 import com.jpishimwe.yatta.model.FitMode
@@ -47,6 +48,7 @@ class LibraryRepository
         private val seriesDao: SeriesDao,
         private val comicDao: ComicDao,
         private val readProgressDao: ReadProgressDao,
+        private val coverThumbnailStore: CoverThumbnailStore,
     ) {
         suspend fun addLibraryRoot(
             rootUri: String,
@@ -260,6 +262,19 @@ class LibraryRepository
             comicId: Long,
         ) {
             seriesDao.setCoverComicId(seriesId, comicId)
+        }
+
+        /**
+         * Settings' cover-thumbnail Clear (settings-truth-plan D4) — deletes every thumbnail file
+         * then nulls every comic's `cover_thumb_path`, in that order, so a mid-operation failure
+         * never leaves Room pointing at a file that's already gone (a rescan heals either ordering,
+         * but files-then-column is the one that can't produce a dangling reference). Paired here
+         * rather than left to two separate call sites so the wipe and the column reset can never
+         * drift apart.
+         */
+        suspend fun clearCoverThumbnails() {
+            coverThumbnailStore.clear()
+            comicDao.clearAllCoverThumbPaths()
         }
 
         /** Marks [comicHash] fully read (last page, completed) — preserves any existing reading
