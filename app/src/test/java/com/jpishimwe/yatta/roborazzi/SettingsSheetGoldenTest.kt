@@ -11,6 +11,7 @@ import com.jpishimwe.yatta.model.ReadingDirection
 import com.jpishimwe.yatta.model.TitleLanguage
 import com.jpishimwe.yatta.ui.settings.SettingsSheetContent
 import com.jpishimwe.yatta.ui.settings.SettingsUiState
+import com.jpishimwe.yatta.ui.settings.StorageState
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -50,7 +51,8 @@ class SettingsSheetGoldenTest {
                             defaultReadingDirection = ReadingDirection.Ltr,
                             reduceMotion = true,
                             titleLanguage = TitleLanguage.English,
-                            storageBytes = 155_190_723L,
+                            pageCacheState = StorageState.Ready(155_190_723L),
+                            coverThumbnailState = StorageState.Ready(64_190_723L),
                         ),
                     onEvent = {},
                 )
