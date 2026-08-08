@@ -148,21 +148,28 @@ left is a short list of secret-bearing or device-bound steps only the user can r
    `$env:RELEASE_KEYSTORE_PATH = "C:\path\to\yatta-release.jks"; $env:RELEASE_KEYSTORE_PASSWORD = "..."; $env:RELEASE_KEY_ALIAS = "yatta"; $env:RELEASE_KEY_PASSWORD = "..."`.
    They don't persist to the next session by design — see the env-var-vs-file tradeoff in
    **Design decisions** above.
-3. Bump `versionCode`/`versionName` in `app/build.gradle.kts`.
+3. *(2026-08-08: this step used to be "bump `versionCode`/`versionName` in
+   `app/build.gradle.kts`" — that file no longer carries version literals to bump.)* Set
+   `$env:VERSION_NAME` and `$env:VERSION_CODE` for that same shell session, computed the same way
+   `release.yml` does — PowerShell: `$env:VERSION_NAME = "1.0.6"; $env:VERSION_CODE = 1*1000000 + 0*1000 + 6`.
 4. `.\gradlew.bat assembleRelease`.
 5. `adb install -r app\build\outputs\apk\release\app-release.apk`.
 6. Keep `app/build/outputs/mapping/release/mapping.txt` for this exact build — see
    **Crash deobfuscation** below.
 
 **CI release loop (the normal path):**
-1. Bump the version in `app/build.gradle.kts`, commit.
-2. `git tag vX.Y.Z && git push --tags`.
-3. `release.yml` runs `assembleRelease` and attaches the APK + `mapping.txt` to a new GitHub
+1. *(2026-08-08: this step used to be "bump the version in `app/build.gradle.kts`, commit" +
+   "`git tag vX.Y.Z && git push --tags`" — collapsed into one script now that there's no
+   build-file commit to make.)* Run `.\release.ps1 X.Y.Z`, which validates HEAD matches
+   `origin/master`, tags `vX.Y.Z`, and pushes the tag on confirmation.
+2. `release.yml` runs `assembleRelease` and attaches the APK + `mapping.txt` to a new GitHub
    Release tagged `vX.Y.Z`. Download the APK from the Release page.
-4. **Version drift note:** `versionName` in `app/build.gradle.kts` and the pushed `v*` tag are two
-   separate places that can disagree — this phase keeps them in lockstep by convention (bump both
-   together) rather than deriving `versionName` from the tag in CI, to keep the workflow a single
-   plain job per the plan's scope.
+3. **Version drift note (2026-08-08, supersedes the original note):** `versionName`/`versionCode`
+   are no longer literals in `app/build.gradle.kts` at all — the pushed `v*` tag is now the sole
+   source of truth. `release.yml` derives both deterministically from the tag
+   (`major*1_000_000 + minor*1_000 + patch`) and refuses to publish a release whose computed
+   `versionCode` doesn't strictly exceed every prior tagged release's, so there is no longer a
+   "keep two places in lockstep by convention" risk to describe.
 
 **Regenerating the Baseline Profile** (after a meaningful change to the cold-start/library/reader
 path, on the physical tablet, with the app installed and at least one comic in the library):

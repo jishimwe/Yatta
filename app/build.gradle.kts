@@ -13,6 +13,11 @@ ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
 }
 
+// Local/dev fallback versionCode — must stay above the highest versionCode ever installed on a
+// dev device (currently 6, from the last committed literal) so `adb install -r` never gets
+// rejected for a numeric downgrade. See defaultConfig below for the full explanation.
+val devVersionCodeFallback = 1000
+
 // Profile generation only ever runs explicitly (./gradlew :baselineprofile:generateBaselineProfile
 // against the physical tablet) — never automatically as part of assembleRelease, since CI has no
 // connected device and the committed baseline-prof.txt is what release builds package as-is.
@@ -56,8 +61,16 @@ android {
         applicationId = "com.jpishimwe.yatta"
         minSdk = 34
         targetSdk = 36
-        versionCode = 6
-        versionName = "1.0.5"
+
+        // The pushed git tag is the sole source of truth for the release version — see
+        // release.ps1 / .github/workflows/release.yml, which compute VERSION_CODE/VERSION_NAME
+        // from the tag and pass them in as env vars. Neither is set for local assembleDebug /
+        // assembleRelease or CI's verify.yml, so devVersionCodeFallback is what those get.
+        // It must only ever increase, never decrease, if touched again later — it has to stay
+        // above the highest versionCode already installed on any dev device (an install with a
+        // lower versionCode is rejected without an uninstall, which loses local app data).
+        versionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: devVersionCodeFallback
+        versionName = System.getenv("VERSION_NAME") ?: "dev"
 
         // HiltTestRunner swaps in HiltTestApplication so @HiltAndroidTest suites can inject —
         // see the KDoc on HiltTestRunner for the WorkManager trap this runner does NOT solve.

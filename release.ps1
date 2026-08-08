@@ -1,7 +1,9 @@
 <#
 .SYNOPSIS
-    Bumps the release version, commits, tags, and (after confirmation) pushes — triggering
-    .github/workflows/release.yml.
+    Tags HEAD as vX.Y.Z and (after confirmation) pushes the tag — triggering
+    .github/workflows/release.yml, which derives versionCode/versionName from the tag itself.
+    No longer bumps app/build.gradle.kts or commits anything: the tag is the sole source of
+    truth for the release version.
 
 .EXAMPLE
     .\release.ps1 1.0.1
@@ -20,53 +22,40 @@ if ($Version -notmatch '^\d+\.\d+\.\d+$') {
 
 Set-Location $PSScriptRoot
 
-$status = git status --porcelain
-if ($status) {
-    Write-Error "Working tree isn't clean — commit or stash your other changes first, so they don't get swept into the version-bump commit:`n$status"
-    exit 1
-}
-
-# HEAD already tagged → a new release with no new commits. Catch it before mutating the build file,
-# so a stranded version-bump commit can't be left behind.
+# HEAD already tagged → a new release with no new commits. Still a real footgun even without a
+# version-bump commit: it would release the same commit under two version numbers.
 $headTags = git tag --points-at HEAD
 if ($headTags) {
     Write-Error "HEAD is already tagged ($($headTags -join ', ')) — make a commit before cutting a new release."
     exit 1
 }
 
-# Reject a duplicate target tag up front — 'git tag' would fail later, after the bump was committed.
+# Reject a duplicate target tag up front.
 if (git tag --list "v$Version") {
     Write-Error "Tag v$Version already exists. Pick a new version or delete the stale tag first."
     exit 1
 }
 
-$buildFile = "app/build.gradle.kts"
-$content = Get-Content $buildFile -Raw
-
-if ($content -notmatch 'versionCode = (\d+)') {
-    Write-Error "Couldn't find 'versionCode = N' in $buildFile."
+# There's no commit step anymore, so HEAD must already BE origin/master — otherwise a tag-only
+# push would succeed even for a stale/diverged local master, silently releasing a commit that was
+# never actually the published tip.
+git fetch origin master
+$localHead = git rev-parse HEAD
+$remoteHead = git rev-parse origin/master
+if ($localHead -ne $remoteHead) {
+    Write-Error "HEAD ($($localHead.Substring(0,7))) does not match origin/master ($($remoteHead.Substring(0,7))) — push your commits to master first, then re-run this script."
     exit 1
 }
-$nextVersionCode = [int]$Matches[1] + 1
 
-$content = $content -replace 'versionCode = \d+', "versionCode = $nextVersionCode"
-$content = $content -replace 'versionName = "[^"]*"', "versionName = `"$Version`""
-Set-Content -Path $buildFile -Value $content -NoNewline
-
-Write-Host "Bumped versionName to $Version, versionCode to $nextVersionCode."
-
-git add $buildFile
-git commit -m "chore(build): bump version to v$Version (versionCode $nextVersionCode)"
 git tag "v$Version"
 
 Write-Host ""
-Write-Host "Committed and tagged v$Version locally. Push now to trigger release.yml? [y/N]"
+Write-Host "Tagged v$Version locally at $($localHead.Substring(0,7)). Push now to trigger release.yml? [y/N]"
 $confirm = Read-Host
 if ($confirm -ne "y" -and $confirm -ne "Y") {
-    Write-Host "Not pushed. Run 'git push origin master && git push origin v$Version' yourself when ready."
+    Write-Host "Not pushed. Run 'git push origin v$Version' yourself when ready."
     exit 0
 }
 
-git push origin master
 git push origin "v$Version"
 Write-Host "Pushed. Check the Actions tab for the release.yml run."

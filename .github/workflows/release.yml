@@ -32,25 +32,60 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          # Full history + tags, not just the one being built — the version-code-must-increase
+          # check below needs to see every other v* tag in the repo, which a shallow (depth-1)
+          # checkout would silently hide.
+          fetch-depth: 0
 
-      # Fail fast, before the expensive keystore/build steps, if the tag and the APK's reported
-      # version would disagree. Closes the version-drift gap ship-to-device-design.md flagged.
-      - name: Verify tag matches versionName
+      # The tag is the sole source of truth for the release version now. Parse it, compute a
+      # versionCode from it, and refuse to publish if that versionCode wouldn't be a strict
+      # increase over every other release already tagged — Android's PackageManager rejects an
+      # in-place upgrade install whose versionCode doesn't strictly increase, and unlike the old
+      # single-committed-counter design, a tag-derived formula makes a non-increasing release
+      # (typo'd tag, tagging an old branch) numerically possible to publish by mistake.
+      - name: Compute and validate release version
         run: |
           tag="${GITHUB_REF_NAME#v}"
-          # POSIX sed, not grep -P: PCRE grep aborts on a non-UTF-8 runner locale and would
-          # silently yield an empty version, blocking every release with a confusing error.
-          name=$(sed -n 's/.*versionName[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' \
-            app/build.gradle.kts | head -n1)
-          echo "tag=$tag  versionName=$name"
-          if [ -z "$name" ]; then
-            echo "::error::Could not parse versionName from app/build.gradle.kts"
+
+          if ! [[ "$tag" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+            echo "::error::Tag v$tag is not of the form vMAJOR.MINOR.PATCH"
             exit 1
           fi
-          if [ "$tag" != "$name" ]; then
-            echo "::error::Tag v$tag does not match versionName $name in app/build.gradle.kts"
+          major="${BASH_REMATCH[1]}"
+          minor="${BASH_REMATCH[2]}"
+          patch="${BASH_REMATCH[3]}"
+          version_code=$((major * 1000000 + minor * 1000 + patch))
+          echo "tag=v$tag  version_name=$tag  version_code=$version_code"
+
+          highest_prior=0
+          for other in $(git tag --list 'v*'); do
+            # Skip the tag currently being released — it's already in `git tag --list`, and
+            # comparing it against itself would trivially satisfy "exceeds".
+            if [ "$other" = "v$tag" ]; then
+              continue
+            fi
+            other_version="${other#v}"
+            if ! [[ "$other_version" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+              continue
+            fi
+            om="${BASH_REMATCH[1]}"
+            on="${BASH_REMATCH[2]}"
+            op="${BASH_REMATCH[3]}"
+            other_code=$((om * 1000000 + on * 1000 + op))
+            if [ "$other_code" -gt "$highest_prior" ]; then
+              highest_prior="$other_code"
+            fi
+          done
+          echo "highest_prior_version_code=$highest_prior"
+
+          if [ "$version_code" -le "$highest_prior" ]; then
+            echo "::error::versionCode $version_code (from tag v$tag) does not exceed the highest prior release's versionCode $highest_prior — refusing to publish a non-increasing release."
             exit 1
           fi
+
+          echo "VERSION_NAME=$tag" >> "$GITHUB_ENV"
+          echo "VERSION_CODE=$version_code" >> "$GITHUB_ENV"
 
       - name: Set up JDK 21
         uses: actions/setup-java@v5.7.0

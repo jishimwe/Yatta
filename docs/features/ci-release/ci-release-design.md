@@ -46,9 +46,12 @@ is entirely `.github/`, `release.ps1`, and docs.
   and the four `RELEASE_*` secrets are unchanged.
 - `.github/dependabot.yml` (new): weekly `github-actions` and `gradle` update PRs
   (`open-pull-requests-limit: 5` on Gradle).
-- `release.ps1` (guarded): before mutating `app/build.gradle.kts`, it now aborts if `HEAD` is already
+- `release.ps1` (guarded): it now aborts if `HEAD` is already
   tagged (`git tag --points-at HEAD`) or if `v$Version` already exists — so a failed `git tag` can't
-  leave a stranded version-bump commit.
+  leave a stranded release under two version numbers.
+
+  > **2026-08-08 update**: `release.ps1` no longer mutates `app/build.gradle.kts` at all — see the
+  > superseding note on the "Version stays authoritative in `build.gradle.kts`" bullet below.
 
 ## Design decisions
 
@@ -83,6 +86,16 @@ is entirely `.github/`, `release.ps1`, and docs.
   drift gate — parse `versionName`, compare to `${GITHUB_REF_NAME#v}`, fail loudly on mismatch —
   closes the gap `ship-to-device-design.md` flagged without adding that divergence. `release.ps1`
   remains the thing that keeps `versionName`/`versionCode`/tag in lockstep locally.
+
+  > **Superseded 2026-08-08.** This decision was reversed: `app/build.gradle.kts` now reads
+  > `versionCode`/`versionName` from `VERSION_CODE`/`VERSION_NAME` env vars (falling back to dev
+  > literals), `release.yml` derives both deterministically from the pushed tag
+  > (`major*1_000_000 + minor*1_000 + patch`), and `release.ps1` only tags and pushes — it no
+  > longer touches the build file at all. The divergence risk this bullet worried about doesn't
+  > materialize because the derivation is a pure function of the tag: a local
+  > `assembleRelease` with the same `VERSION_CODE`/`VERSION_NAME` set reproduces the exact CI
+  > version. See `release.ps1`, `.github/workflows/release.yml`, and `app/build.gradle.kts`'s
+  > `defaultConfig` block.
 - **The parse is POSIX `sed`, not `grep -P`.** The first version used `grep -oP '…\K…'`; PCRE `grep`
   aborts with "supports only unibyte and UTF-8 locales" on a non-UTF-8 locale and returns an empty
   string — which would block *every* release with a confusing mismatch error if a runner ever came up
