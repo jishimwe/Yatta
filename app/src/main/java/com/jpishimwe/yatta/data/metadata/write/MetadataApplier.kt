@@ -8,13 +8,17 @@ import com.jpishimwe.yatta.model.TitleLanguage
 /**
  * Builds the `ComicInfo.xml` to write for one comic: the fetched series fields **overlaid onto what
  * the file already had**.
+ *
+ * `<Title>` is always `existing?.title` verbatim: it's a per-issue title, and MangaDex's series-level
+ * data carries no per-volume equivalent to overlay it with (this is also why [MetadataField.Title]
+ * is not among the fields gated by [MetadataWriteItem.lockedFields] below — a lock the field can
+ * never actually diverge from would be a lie of its own kind).
  */
 object MetadataApplier {
     fun buildComicMetadata(
         series: SeriesMetadata,
         item: MetadataWriteItem,
         existing: ComicMetadata? = null,
-        canonicalTitle: String? = null,
         titleLanguage: TitleLanguage = TitleLanguage.English,
     ): ComicMetadata {
         val locked = item.lockedFields
@@ -32,7 +36,6 @@ object MetadataApplier {
         val pencillerLocked = MetadataField.Penciller in locked
         val genreLocked = MetadataField.Genre in locked
         val yearLocked = MetadataField.Year in locked
-        val titleLocked = MetadataField.Title in locked
 
         val resolvedSeriesTitle =
             series.titles?.preferred(titleLanguage, series.originalLanguage) ?: series.title
@@ -65,7 +68,7 @@ object MetadataApplier {
             web = "https://mangadex.org/title/${series.id}",
             year = if (yearLocked) existing?.year else series.year ?: existing?.year,
             readingDirection = series.readingDirection ?: existing?.readingDirection,
-            title = if (titleLocked) existing?.title else (canonicalTitle ?: existing?.title),
+            title = existing?.title,
             publisher = existing?.publisher,
             ageRating = existing?.ageRating,
             languageIso = existing?.languageIso,

@@ -46,8 +46,11 @@ class MangaDexProvider
     constructor(
         private val api: MangaDexApi,
     ) : MetadataProvider {
-        override suspend fun search(query: String): Result<List<SeriesMetadata>> =
-            runCatching { api.search(title = query).data.map { it.toDomain() } }
+        override suspend fun search(
+            query: String,
+            titleLanguage: TitleLanguage,
+        ): Result<List<SeriesMetadata>> =
+            runCatching { api.search(title = query).data.map { it.toDomain(titleLanguage) } }
 
         override suspend fun aggregate(seriesId: String): Result<SeriesAggregate> =
             runCatching {
@@ -64,7 +67,7 @@ class MangaDexProvider
                 )
             }
 
-        private fun MangaDto.toDomain(): SeriesMetadata {
+        private fun MangaDto.toDomain(titleLanguage: TitleLanguage): SeriesMetadata {
             val coverFileName =
                 relationships.firstOrNull { it.type == "cover_art" }?.attributes?.fileName
             val coverUrl = coverFileName?.let { mangaDexCoverUrl(id, it) }
@@ -77,7 +80,7 @@ class MangaDexProvider
             val titleSet = attributes.toTitleSet()
             val resolvedTitle =
                 titleSet.preferred(
-                    TitleLanguage.English,
+                    titleLanguage,
                     attributes.originalLanguage,
                 )
             return SeriesMetadata(

@@ -1,9 +1,12 @@
 package com.jpishimwe.yatta.data.metadata.write
 
 import com.jpishimwe.yatta.model.ComicMetadata
+import com.jpishimwe.yatta.model.LocalizedTitle
 import com.jpishimwe.yatta.model.MetadataField
 import com.jpishimwe.yatta.model.ReadingDirection
 import com.jpishimwe.yatta.model.SeriesMetadata
+import com.jpishimwe.yatta.model.TitleLanguage
+import com.jpishimwe.yatta.model.TitleSet
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
@@ -52,6 +55,22 @@ class MetadataApplierTest {
             format = "CBZ",
             matchedVolume = "5",
             chapterCount = 8,
+        )
+
+    /** A series carrying the full localized-title spread, for the title-language tests below. */
+    private val seriesWithTitles =
+        series.copy(
+            titles =
+                TitleSet(
+                    canonical = "Monster",
+                    all =
+                        listOf(
+                            LocalizedTitle("en", "Monster"),
+                            LocalizedTitle("ja-ro", "Monsutaa"),
+                            LocalizedTitle("ja", "MONSTER"),
+                        ),
+                ),
+            originalLanguage = "ja",
         )
 
     /**
@@ -190,6 +209,69 @@ class MetadataApplierTest {
                 MetadataWriteItem(1, "x", "CBZ"),
             )
         assertNull(metadata.genre)
+    }
+
+    // --- title language (A1/D1) ---
+
+    @Test
+    fun `default title language writes the English series title`() {
+        val metadata = MetadataApplier.buildComicMetadata(seriesWithTitles, matched, existing)
+
+        assertEquals("Monster", metadata.series)
+    }
+
+    @Test
+    fun `Romaji title language writes the romanized series title`() {
+        val metadata =
+            MetadataApplier.buildComicMetadata(
+                seriesWithTitles,
+                matched,
+                existing,
+                titleLanguage = TitleLanguage.Romaji,
+            )
+
+        assertEquals("Monsutaa", metadata.series)
+    }
+
+    @Test
+    fun `Native title language writes the original-script series title`() {
+        val metadata =
+            MetadataApplier.buildComicMetadata(
+                seriesWithTitles,
+                matched,
+                existing,
+                titleLanguage = TitleLanguage.Native,
+            )
+
+        assertEquals("MONSTER", metadata.series)
+    }
+
+    @Test
+    fun `a locked Series field ignores title language entirely`() {
+        val locked = matched.copy(lockedFields = setOf(MetadataField.Series))
+
+        val metadata =
+            MetadataApplier.buildComicMetadata(
+                seriesWithTitles,
+                locked,
+                existing,
+                titleLanguage = TitleLanguage.Romaji,
+            )
+
+        assertEquals(existing.series, metadata.series)
+    }
+
+    @Test
+    fun `Title is always the file's existing value, never the resolved series title`() {
+        val metadata =
+            MetadataApplier.buildComicMetadata(
+                seriesWithTitles,
+                matched,
+                existing,
+                titleLanguage = TitleLanguage.Native,
+            )
+
+        assertEquals(existing.title, metadata.title)
     }
 
     // --- Per-field locks (D3/D5, unified-modals) ---
