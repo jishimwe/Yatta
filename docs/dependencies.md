@@ -19,12 +19,12 @@ All dependencies are managed via the Gradle version catalog: `gradle/libs.versio
 
 | Library               | Version | Group ID                | Notes                  |
 |-----------------------|---------|-------------------------|------------------------|
-| Android Gradle Plugin | 9.1.0   | com.android.tools.build | Bundles Kotlin 2.2.10; **needs Gradle 9.3.1+** |
+| Android Gradle Plugin | 9.3.1   | com.android.tools.build | Bundles Kotlin 2.2.10; **needs Gradle 9.3.1+**, project pins 9.5.0 |
 | Kotlin                | 2.2.10  | org.jetbrains.kotlin    | Bundled by AGP 9       |
 | Kotlin Compose Plugin | 2.2.10  | org.jetbrains.kotlin.plugin.compose | Required alongside bundled Kotlin |
-| KSP                   | 2.3.5   | com.google.devtools.ksp | **Must be 2.3.4+ for AGP 9** |
+| KSP                   | 2.3.6   | com.google.devtools.ksp | **Must be 2.3.4+ for AGP 9** |
 
-- **Min SDK**: 34 · **Target SDK**: 36 · **compileSdk**: 37 (minor API 0) · **Gradle**: 9.3.1
+- **Min SDK**: 34 · **Target SDK**: 36 · **compileSdk**: 37 (minor API 0) · **Gradle**: 9.5.0
 
 > **compileSdk 37 is spelled `release(37) { minorApiLevel = 0 }`, not `release(37)`.** API 37 ships
 > minor-versioned, so the SDK installs it as `platforms/android-37.0` and a bare `release(37)` asks
@@ -50,7 +50,7 @@ All dependencies are managed via the Gradle version catalog: `gradle/libs.versio
 | Library                 | Version | Group ID          | Notes                       |
 |-------------------------|---------|-------------------|-----------------------------|
 | Hilt                    | 2.60.1  | com.google.dagger | **Must be 2.59+ for AGP 9** (floor, not the pin)   |
-| Hilt Navigation Compose | 1.2.0   | androidx.hilt     | For `hiltViewModel()`       |
+| Hilt Navigation Compose | 1.4.0   | androidx.hilt     | For `hiltViewModel()`       |
 
 ### Persistence
 
@@ -306,7 +306,7 @@ dependencies {
 ## Adding / Updating Dependencies
 
 1. Search the web for the latest stable version.
-2. Verify compatibility with AGP 9.0.1, Kotlin 2.2.10, min SDK 34, correct group/artifact.
+2. Verify compatibility with AGP 9.3.1, Kotlin 2.2.10, min SDK 34, correct group/artifact.
 3. Add to `gradle/libs.versions.toml` (never hardcode).
 4. `.\gradlew.bat assembleDebug`, then `.\gradlew.bat test`. Fix issues before committing.
 5. Update this doc if compatibility notes change.
@@ -316,7 +316,7 @@ dependencies {
 | Symptom | Cause | Fix |
 |---------|-------|-----|
 | `BaseExtension not found` | Hilt < 2.59 with AGP 9 | Update Hilt to 2.59+ |
-| `kotlin.sourceSets DSL not supported` | KSP < 2.3.4 with AGP 9 | Update KSP to 2.3.5 |
+| `kotlin.sourceSets DSL not supported` | KSP < 2.3.4 with AGP 9 | Update KSP to 2.3.6 |
 | `No tests found` | Missing `junit-platform-launcher` | Add `testRuntimeOnly(libs.junit5.launcher)` |
 | Coil images not loading | Old `io.coil-kt` group | Use `io.coil-kt.coil3` |
 | Compose compiler errors | Using the old compiler dependency | Apply the `kotlin-compose` plugin instead |
