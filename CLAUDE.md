@@ -530,7 +530,8 @@ Before marking any work complete:
   whole 2026-08-08 settings block (both passes), the SAF-grant-recovery flow and the reader
   volume-switch fixes are all unverified on hardware. A single Tab S11 session could clear all three
   at once, and it pairs naturally with Task 10's verification matrix.
-  Two design docs are owed: `settings-truth-design.md` and `settings-language-design.md`.
+  Design docs for both settings passes are now written — see [[settings-truth-design]] and
+  [[settings-language-design]] — but neither pass has been seen on a device, same gap as above.
 - **After Phase 4**: rest of Phase 5 — breadth & power features. **Read [[phase5-remainder-plan]],
   not the four original sub-plans**: it re-baselines 5b/5c/5d/5e against the current codebase and
   **supersedes** [[page-filters-plan]], [[library-power-plan]], [[reader-power-plan]] and
