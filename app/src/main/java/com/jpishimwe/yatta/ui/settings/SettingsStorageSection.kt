@@ -24,6 +24,7 @@ import com.jpishimwe.yatta.ui.designsystem.GlassErrorColor
 import com.jpishimwe.yatta.ui.designsystem.GlassMutedColor
 import com.jpishimwe.yatta.ui.designsystem.Spacing
 import com.jpishimwe.yatta.ui.designsystem.YattaTextButton
+import com.jpishimwe.yatta.ui.designsystem.YattaTonalButton
 
 /**
  * The settings sheet's storage group (settings-truth-plan A2/D2): two independently sized, cleared
@@ -52,7 +53,10 @@ fun SettingsStorageSection(
             costLine = stringResource(R.string.settings_storage_page_cache_cost),
             state = pageCacheState,
         ) {
-            YattaTextButton(
+            // C4/N1: nothing else evicts a comic's page cache, so this is the app's one recovery
+            // tool for stale pages — it wants a tonal button's weight, and no confirm gate in front
+            // of it (unlike the cover-thumbnail row below, which is expensive to undo).
+            YattaTonalButton(
                 text = stringResource(R.string.settings_storage_clear),
                 onClick = onClearPageCache,
                 enabled = pageCacheState.isClearable(),
