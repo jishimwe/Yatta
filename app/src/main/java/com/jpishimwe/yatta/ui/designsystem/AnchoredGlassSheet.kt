@@ -45,7 +45,13 @@ import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.roundToInt
 
-private val AnchoredSheetMaxWidth = 620.dp
+/**
+ * The widest an anchored panel's content ever gets, on any window. `internal` rather than private
+ * because it is the **only** honest width to pin a settings/panel screenshot golden at — a golden
+ * that measures its content against the raw window records a layout the surface never has, which is
+ * exactly what `SettingsSheetGoldenTest` was doing before it referenced this.
+ */
+internal val AnchoredSheetMaxWidth = 620.dp
 private val AnchoredSheetMargin = 16.dp
 private val AnchoredDismissDistance = 140.dp
 private const val ANCHORED_SHEET_MAX_HEIGHT_FRACTION = 0.7f

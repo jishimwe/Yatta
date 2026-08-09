@@ -26,7 +26,18 @@ import com.jpishimwe.yatta.ui.theme.YattaTheme
  * the same family rather than as a stock Material control (Material's own default is 40dp).
  */
 internal val YattaButtonHeight = 44.dp
-private val ButtonPadding = PaddingValues(horizontal = 24.dp, vertical = 0.dp)
+
+/**
+ * The horizontal inset every *filled* Yatta button gives its label. [YattaTextButton] does **not**
+ * take it by default — a text button carries no container, so 24 dp of invisible inset would push
+ * its label a long way off the edge it is meant to sit against, and its 12 dp is what keeps a
+ * Cancel/Confirm pair compact.
+ *
+ * Pass it explicitly when a text button shares a right edge with a filled one and the two labels
+ * must line up: right-aligned containers with unequal insets leave the *words* misaligned, which is
+ * what the settings storage rows' two "Clear" buttons did.
+ */
+internal val ButtonPadding = PaddingValues(horizontal = 24.dp, vertical = 0.dp)
 
 /**
  * The app's primary call-to-action — a filled pill (Resume / Read / Save / Write back).
@@ -109,12 +120,14 @@ fun YattaTextButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     contentColor: Color = MaterialTheme.colorScheme.primary,
+    contentPadding: PaddingValues = ButtonDefaults.TextButtonContentPadding,
 ) {
     TextButton(
         onClick = onClick,
         enabled = enabled,
         shape = YattaShapes.button,
         colors = ButtonDefaults.textButtonColors(contentColor = contentColor),
+        contentPadding = contentPadding,
         modifier = modifier.heightIn(min = YattaButtonHeight),
     ) {
         Text(text = text, style = MaterialTheme.typography.labelLarge)

@@ -1,6 +1,7 @@
 package com.jpishimwe.yatta.roborazzi
 
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -9,6 +10,7 @@ import androidx.compose.ui.test.onRoot
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.jpishimwe.yatta.model.ReadingDirection
 import com.jpishimwe.yatta.model.TitleLanguage
+import com.jpishimwe.yatta.ui.designsystem.AnchoredSheetMaxWidth
 import com.jpishimwe.yatta.ui.settings.SettingsSheetContent
 import com.jpishimwe.yatta.ui.settings.SettingsUiState
 import com.jpishimwe.yatta.ui.settings.StorageState
@@ -21,11 +23,24 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * Hand-written screen golden for `SettingsSheetContent` (test-layer-plan.md Task 1) — same
- * rationale as `ComicSheetGoldenTest`: the sheet's content is intrinsically sized, so the preview
- * sweep's wrap-default golden is a reasonable proxy, but the enclosing `GlassSheet`'s
- * `MaxContentWidth` clamp still makes the real on-device width worth pinning at the primary
- * qualifier and at phone. Mirrors `SettingsSheetContentPreview`'s flat dark-background stand-in for
- * the live-glass fill and its exact fixture values.
+ * rationale as `ComicSheetGoldenTest`, and it exists to pin the surface at the **width it actually
+ * has**, which is why the content is measured against [AnchoredSheetMaxWidth] rather than the raw
+ * window.
+ *
+ * That clamp is load-bearing, not decorative. Settings opens as an `AnchoredGlassSheet` on every
+ * tablet and every phone in landscape (`GlassSheet` dispatches on `anchor != null && !COMPACT`), so
+ * its content is never wider than 620 dp. Left against the bare window, the tablet capture rendered
+ * at 1280 dp and stretched every control across an expanse of empty glass the real sheet has no
+ * room for — a golden pinning a layout that does not ship. It mattered little while each control
+ * sat under a stacked caption; it matters completely now that each control shares a row with its
+ * own label, where width is the layout.
+ *
+ * (This KDoc previously credited the clamp to `GlassSheet`'s `MaxContentWidth`. No such clamp was
+ * applied here, and `MaxContentWidth` is the library hero's 1800 dp cap — an unrelated constant.)
+ *
+ * Mirrors `SettingsSheetContentPreview`'s flat dark-background stand-in for the live-glass fill and
+ * its exact fixture values; the sheet's own chrome (header, glass, insets) is deliberately still out
+ * of frame.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -46,6 +61,7 @@ class SettingsSheetGoldenTest {
         composeTestRule.setYattaGoldenContent {
             Surface(color = Color(0xFF1A1B1F), modifier = Modifier.fillMaxSize()) {
                 SettingsSheetContent(
+                    modifier = Modifier.widthIn(max = AnchoredSheetMaxWidth),
                     uiState =
                         SettingsUiState(
                             defaultReadingDirection = ReadingDirection.Ltr,

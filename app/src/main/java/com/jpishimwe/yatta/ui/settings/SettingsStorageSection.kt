@@ -21,6 +21,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.jpishimwe.yatta.R
+import com.jpishimwe.yatta.ui.designsystem.ButtonPadding
 import com.jpishimwe.yatta.ui.designsystem.GlassContentColor
 import com.jpishimwe.yatta.ui.designsystem.GlassErrorColor
 import com.jpishimwe.yatta.ui.designsystem.GlassMutedColor
@@ -85,6 +86,10 @@ fun SettingsStorageSection(
                 text = stringResource(R.string.settings_storage_clear),
                 onClick = { confirmingCoverClear = true },
                 enabled = coverThumbnailState.isClearable(),
+                // Matches the tonal Clear above. Both buttons' containers right-align to the same
+                // ListItem edge, so unequal content insets (24 dp filled vs a text button's 12 dp)
+                // left the two identical words visibly out of line by 12 dp.
+                contentPadding = ButtonPadding,
                 modifier =
                     Modifier.semantics {
                         contentDescription = clearCoverThumbnailsDescription
