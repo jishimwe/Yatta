@@ -544,6 +544,13 @@ Before marking any work complete:
   **The next unit is 5c-A Search**, which owns `MIGRATION_6_7` (`comics.writer`/`penciller`/`genre`
   + a `comics_fts` FTS4 table) — the first migration to be written since Room reached v6. Nothing
   from 5c, 5d or 5e is started.
+- **⚠️ Start here for what is outstanding**: [[bug-tracking-plan]] (2026-08-09) carries the current
+  open-item list — code defects, the `needs-device` block, and the settings audit's Pass 3 — plus two
+  undecided questions: where outstanding work should live (GitHub Issues vs an in-repo backlog) and
+  whether in-app bug reporting folds into [[crash-visibility-plan]]. It also records what was
+  *verified* on 2026-08-09 so it is not re-investigated (modal anchoring is **not** broken). Its first
+  finding is that this Current Status section has drifted from the code — treat the section below as
+  orientation, not as state.
 - **Open plans with no implementation yet**: [[crash-visibility-plan]] (offline crash/ANR
   visibility), [[comic-identity-plan]] (content-derived `content_key` replacing URI-derived `comicHash` as the
   progress key — decided 2026-08-07 out of the recovery plan's Q1; **takes `MIGRATION_7_8`, leaving
