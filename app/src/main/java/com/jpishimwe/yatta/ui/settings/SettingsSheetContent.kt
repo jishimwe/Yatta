@@ -19,13 +19,20 @@ import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.model.ReadingDirection
 import com.jpishimwe.yatta.model.TitleLanguage
 import com.jpishimwe.yatta.ui.designsystem.GlassSegmentedControl
+import com.jpishimwe.yatta.ui.designsystem.SheetControlRow
 import com.jpishimwe.yatta.ui.designsystem.SheetGroupLabel
 import com.jpishimwe.yatta.ui.designsystem.SheetToggleRow
 import com.jpishimwe.yatta.ui.designsystem.Spacing
 import com.jpishimwe.yatta.ui.theme.YattaTheme
 
 /**
- * The settings sheet's groups. [modifier] is expected to carry `Modifier.weight(1f, fill = false)`
+ * The settings sheet's groups — **three** sections (Storage · Reading · Appearance), each holding
+ * rows that name themselves on their own line ([SheetControlRow] / [SheetToggleRow] / the storage
+ * rows). Title language previously carried a fourth [SheetGroupLabel] of its own, which made a
+ * caption for one control a structural peer of the real sections; it is a row under Reading now, and
+ * moves to a Metadata group when Pass 3 adds the write-consent toggle beside it.
+ *
+ * [modifier] is expected to carry `Modifier.weight(1f, fill = false)`
  * from the caller's `ColumnScope` (D1/D7) — this composable's own root `Column` is the one that
  * scrolls, so a tall sheet at large font scale reaches every group instead of being clipped to
  * `AnchoredGlassSheet`'s 70% cap. See that file's KDoc for why an unconditional `verticalScroll`
@@ -62,35 +69,33 @@ fun SettingsSheetContent(
                 title = stringResource(R.string.settings_section_reading),
                 modifier = Modifier.padding(top = Spacing.lg),
             )
-            GlassSegmentedControl(
-                options = ReadingDirection.entries,
-                selectedOption = uiState.defaultReadingDirection,
-                onOptionSelected = { onEvent(SettingsEvent.SetDefaultReadingDirection(it)) },
-                groupName = stringResource(R.string.settings_reading_direction),
-                iconProvider = { directionIcon(it) },
-                labelProvider = { directionShortName(it) },
-                nameProvider = { directionName(it) },
-                selectedColor = MaterialTheme.colorScheme.primary,
-                onSelectedColor = MaterialTheme.colorScheme.onPrimary,
-                modifier = Modifier.padding(horizontal = Spacing.lg),
-            )
-
-            SheetGroupLabel(
-                title = stringResource(R.string.settings_title_language),
-                modifier = Modifier.padding(top = Spacing.lg),
-            )
-            GlassSegmentedControl(
-                options = listOf(TitleLanguage.English, TitleLanguage.Romaji, TitleLanguage.Native),
-                selectedOption = uiState.titleLanguage,
-                onOptionSelected = { onEvent(SettingsEvent.SetTitleLanguage(it)) },
-                groupName = stringResource(R.string.settings_title_language),
-                iconProvider = { titleLanguageIcon(it) },
-                labelProvider = { titleLanguageLabel(it) },
-                nameProvider = { titleLanguageLabel(it) },
-                selectedColor = MaterialTheme.colorScheme.primary,
-                onSelectedColor = MaterialTheme.colorScheme.onPrimary,
-                modifier = Modifier.padding(horizontal = Spacing.lg),
-            )
+            SheetControlRow(label = stringResource(R.string.settings_reading_direction)) {
+                GlassSegmentedControl(
+                    options = ReadingDirection.entries,
+                    selectedOption = uiState.defaultReadingDirection,
+                    onOptionSelected = { onEvent(SettingsEvent.SetDefaultReadingDirection(it)) },
+                    groupName = stringResource(R.string.settings_reading_direction),
+                    iconProvider = { directionIcon(it) },
+                    labelProvider = { directionShortName(it) },
+                    nameProvider = { directionName(it) },
+                    selectedColor = MaterialTheme.colorScheme.primary,
+                    onSelectedColor = MaterialTheme.colorScheme.onPrimary,
+                )
+            }
+            SheetControlRow(label = stringResource(R.string.settings_title_language)) {
+                GlassSegmentedControl(
+                    options =
+                        listOf(TitleLanguage.English, TitleLanguage.Romaji, TitleLanguage.Native),
+                    selectedOption = uiState.titleLanguage,
+                    onOptionSelected = { onEvent(SettingsEvent.SetTitleLanguage(it)) },
+                    groupName = stringResource(R.string.settings_title_language),
+                    iconProvider = { titleLanguageIcon(it) },
+                    labelProvider = { titleLanguageLabel(it) },
+                    nameProvider = { titleLanguageLabel(it) },
+                    selectedColor = MaterialTheme.colorScheme.primary,
+                    onSelectedColor = MaterialTheme.colorScheme.onPrimary,
+                )
+            }
 
             SheetGroupLabel(
                 title = stringResource(R.string.settings_section_appearance),

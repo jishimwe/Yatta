@@ -9,8 +9,8 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -56,6 +56,29 @@ class SettingsSheetContentTest {
         compose.onNodeWithText(string(R.string.settings_section_appearance)).assertIsDisplayed()
     }
 
+    /** Title language used to carry a fourth [com.jpishimwe.yatta.ui.designsystem.SheetGroupLabel]
+     * of its own, at the same weight as the real sections. It is a row under Reading now — its name
+     * beside its control, not above it — so the sheet has exactly three section headings. */
+    @Test
+    fun titleLanguageIsARowUnderReadingNotASectionOfItsOwn() {
+        setContent()
+
+        assertEquals(
+            "the sheet should have exactly three section headings, not four",
+            3,
+            compose
+                .onAllNodes(
+                    hasText(string(R.string.settings_section_storage)) or
+                        hasText(string(R.string.settings_section_reading)) or
+                        hasText(string(R.string.settings_section_appearance)),
+                ).fetchSemanticsNodes()
+                .size,
+        )
+        // The row label is present and is the visible name of the control (previously this string
+        // rendered nowhere — it reached TalkBack only, as the segmented control's groupName).
+        compose.onNodeWithText(string(R.string.settings_reading_direction)).assertIsDisplayed()
+    }
+
     @Test
     fun clearingThePageCacheEmitsClearPageCache() {
         setContent(
@@ -65,14 +88,37 @@ class SettingsSheetContentTest {
             ),
         )
 
-        // Page cache is the first of the two rows sharing the generic "Clear" label.
-        compose.onAllNodesWithText(string(R.string.settings_storage_clear))[0].performClick()
+        compose
+            .onNodeWithContentDescription(
+                string(R.string.settings_storage_clear_page_cache_desc),
+            ).performClick()
         compose.waitForIdle()
 
         assertTrue(
             "Clearing the page cache row should emit ClearPageCache, got $events",
             events.contains(SettingsEvent.ClearPageCache),
         )
+    }
+
+    /** The two Clear buttons show the same word and must not announce the same thing — a screen
+     * reader hearing "Clear, button" twice cannot tell the free recovery tool from the one that
+     * blanks every cover in the library. */
+    @Test
+    fun theTwoClearButtonsAnnounceDistinctly() {
+        setContent(
+            SettingsUiState(
+                pageCacheState = StorageState.Ready(12L * 1024 * 1024),
+                coverThumbnailState = StorageState.Ready(64L * 1024 * 1024),
+            ),
+        )
+
+        compose
+            .onNodeWithContentDescription(string(R.string.settings_storage_clear_page_cache_desc))
+            .assertIsDisplayed()
+        compose
+            .onNodeWithContentDescription(
+                string(R.string.settings_storage_clear_cover_thumbnails_desc),
+            ).assertIsDisplayed()
     }
 
     @Test
@@ -84,8 +130,10 @@ class SettingsSheetContentTest {
             ),
         )
 
-        // Cover thumbnails is the second of the two rows sharing the generic "Clear" label.
-        compose.onAllNodesWithText(string(R.string.settings_storage_clear))[1].performClick()
+        compose
+            .onNodeWithContentDescription(
+                string(R.string.settings_storage_clear_cover_thumbnails_desc),
+            ).performClick()
         compose.waitForIdle()
 
         assertTrue(

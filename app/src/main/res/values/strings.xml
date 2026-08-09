@@ -309,10 +309,15 @@
     <string name="settings_storage_calculating">Calculating…</string>
     <string name="settings_storage_failed">Couldn\'t read</string>
     <string name="settings_storage_clear">Clear</string>
+    <!-- Both storage rows show the same short "Clear"; these give a screen reader the two apart. -->
+    <string name="settings_storage_clear_page_cache_desc">Clear page cache</string>
+    <string name="settings_storage_clear_cover_thumbnails_desc">Clear cover thumbnails</string>
+    <!-- One line per storage row: size, then what clearing it costs. -->
+    <string name="settings_storage_size_and_cost">%1$s · %2$s</string>
     <string name="settings_storage_page_cache_label">Page cache</string>
-    <string name="settings_storage_page_cache_cost">Regenerates automatically as you read</string>
+    <string name="settings_storage_page_cache_cost">rebuilds as you read</string>
     <string name="settings_storage_cover_thumbnails_label">Cover thumbnails</string>
-    <string name="settings_storage_cover_thumbnails_cost">Clearing re-extracts covers from your library on the next scan</string>
+    <string name="settings_storage_cover_thumbnails_cost">only a rescan rebuilds these</string>
     <string name="settings_storage_cover_thumbnails_confirm_body">Every cover goes blank until the next scan re-extracts it.</string>
     <string name="settings_storage_cover_thumbnails_confirm_action">Clear thumbnails</string>
     <string name="settings_storage_cover_thumbnails_cancel">Cancel</string>

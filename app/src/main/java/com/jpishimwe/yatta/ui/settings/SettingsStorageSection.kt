@@ -18,6 +18,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.ui.designsystem.GlassContentColor
 import com.jpishimwe.yatta.ui.designsystem.GlassErrorColor
@@ -46,11 +48,15 @@ fun SettingsStorageSection(
     modifier: Modifier = Modifier,
 ) {
     var confirmingCoverClear by remember { mutableStateOf(false) }
+    val clearPageCacheDescription =
+        stringResource(R.string.settings_storage_clear_page_cache_desc)
+    val clearCoverThumbnailsDescription =
+        stringResource(R.string.settings_storage_clear_cover_thumbnails_desc)
 
     Column(modifier = modifier.fillMaxWidth()) {
         StorageRow(
             label = stringResource(R.string.settings_storage_page_cache_label),
-            costLine = stringResource(R.string.settings_storage_page_cache_cost),
+            cost = stringResource(R.string.settings_storage_page_cache_cost),
             state = pageCacheState,
         ) {
             // C4/N1: nothing else evicts a comic's page cache, so this is the app's one recovery
@@ -60,18 +66,29 @@ fun SettingsStorageSection(
                 text = stringResource(R.string.settings_storage_clear),
                 onClick = onClearPageCache,
                 enabled = pageCacheState.isClearable(),
+                // Both rows' buttons read "Clear"; without this the two most different destructive
+                // actions on the surface announce identically ("Clear, button") to a screen reader.
+                // contentDescription wins over the merged Text, so the eye keeps the short word.
+                modifier =
+                    Modifier.semantics {
+                        contentDescription = clearPageCacheDescription
+                    },
             )
         }
 
         StorageRow(
             label = stringResource(R.string.settings_storage_cover_thumbnails_label),
-            costLine = stringResource(R.string.settings_storage_cover_thumbnails_cost),
+            cost = stringResource(R.string.settings_storage_cover_thumbnails_cost),
             state = coverThumbnailState,
         ) {
             YattaTextButton(
                 text = stringResource(R.string.settings_storage_clear),
                 onClick = { confirmingCoverClear = true },
                 enabled = coverThumbnailState.isClearable(),
+                modifier =
+                    Modifier.semantics {
+                        contentDescription = clearCoverThumbnailsDescription
+                    },
             )
         }
 
@@ -89,10 +106,18 @@ fun SettingsStorageSection(
 
 private fun StorageState.isClearable(): Boolean = this is StorageState.Ready && bytes > 0L
 
+/**
+ * Size and cost on **one** line — `148 MB · rebuilds as you read` — not a size line with a sentence
+ * of prose stacked under it. Two rows of three lines each made the storage group the wordiest block
+ * in the app's modals, in a surface whose whole complaint was that prose stands in for controls.
+ *
+ * [cost] is only appended to a real number: under `Calculating…` or `Couldn't read` there is nothing
+ * for it to qualify, and "Couldn't read · rebuilds as you read" reads as a contradiction.
+ */
 @Composable
 private fun StorageRow(
     label: String,
-    costLine: String,
+    cost: String,
     state: StorageState,
     modifier: Modifier = Modifier,
     trailingContent: @Composable () -> Unit,
@@ -104,11 +129,16 @@ private fun StorageRow(
             megabytes = stringResource(R.string.settings_storage_unit_megabytes),
             gigabytes = stringResource(R.string.settings_storage_unit_gigabytes),
         )
-    val sizeText =
+    val supportingText =
         when (state) {
             StorageState.Calculating -> stringResource(R.string.settings_storage_calculating)
-            is StorageState.Ready -> formatBytes(state.bytes, units)
             StorageState.Failed -> stringResource(R.string.settings_storage_failed)
+            is StorageState.Ready ->
+                stringResource(
+                    R.string.settings_storage_size_and_cost,
+                    formatBytes(state.bytes, units),
+                    cost,
+                )
         }
 
     ListItem(
@@ -119,12 +149,7 @@ private fun StorageRow(
                 supportingColor = GlassMutedColor,
             ),
         headlineContent = { Text(label) },
-        supportingContent = {
-            Column {
-                Text(sizeText)
-                Text(costLine, style = MaterialTheme.typography.bodySmall)
-            }
-        },
+        supportingContent = { Text(supportingText) },
         trailingContent = trailingContent,
         modifier = modifier,
     )

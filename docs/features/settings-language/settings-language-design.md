@@ -75,6 +75,46 @@ remaining call site, the comic sheet's reading-direction field.
   `.tabletLandscape`, and the `SettingsSheetContentPreview` sweep. A follow-up commit (`eeacb83`)
   removed a bad `assertExists` import the new pill test had picked up.
 
+## Correction — C1 was half-shipped (2026-08-09)
+
+A review of this pass against the audit artifact found **C1 closed at the container and left open at
+the caption**, which is the inversion of the lesson §6 was written from: the reader's display panel
+failed three times because the defect was the captions, and this pass changed the control and kept
+them. Three concrete symptoms, all now fixed:
+
+- **Four `SheetGroupLabel`s, not three.** "Title language" carried a section-weight label of its own,
+  making a caption for one control a structural peer of Storage / Reading / Appearance. The audit's
+  C1 fix was explicit that only the three real sections keep a label.
+- **The controls still did not state their subject.** `settings_reading_direction` ("Reading
+  direction") existed but **rendered nowhere** — it reached TalkBack only, as `groupName`. A sighted
+  user saw a section headed "Reading" over a segment reading `LTR`.
+- **The app's own precedent was already the answer.** `ui/reader/PageFilterSection.kt`, shipped four
+  days earlier, states it in its KDoc: "the label sits *beside* the control rather than stacked above
+  it… Stacked captions over full-width controls are what made this panel's parent read as a settings
+  form."
+
+The fix is a new `designsystem/SheetControlRow.kt` — label left, control right, one line, weighted
+1 : 1.5 so both rows share an internal column and the segmented control's width stays constant across
+selections (its KDoc's requirement). Title language became a row under Reading, so the sheet has three
+sections again; it moves to a Metadata group when Pass 3 adds the write-consent toggle beside it.
+`SheetGroupLabel` is now used only for real sections.
+
+Two further defects found in the same review, neither claimed by either design doc:
+
+- **Both storage rows' Clear buttons announced identically** ("Clear, button") — for the free page
+  recovery tool and for the one that blanks every cover. The old test admitted it, reaching them by
+  `onAllNodesWithText(...)[0]` / `[1]`. Both now carry a distinguishing `contentDescription`, which
+  wins over the merged `Text` so the eye keeps the short word.
+- **Storage rows ran to three lines each** — label, size, then a sentence of prose — where the
+  artifact drew one (`148 MB · rebuilds as you read`). Now one line, and the cost fragment is appended
+  only to a real number: "Couldn't read · rebuilds as you read" was a contradiction.
+
+Verified `ktlintCheck assembleDebug testDebugUnitTest lintDebug compileDebugAndroidTestKotlin` green
+and `SettingsSheetContentTest` **14/14 on `pixelTabletApi34`**, including two new cases (three section
+headings exactly; the two Clears announce distinctly) and the pre-existing `fontScale = 2.0` scroll
+case, which is the one that proves the label column wraps rather than clipping the group out of reach.
+**The three settings goldens are stale and must be re-recorded in CI.**
+
 ## Design decisions
 
 - **The seed question: settings passes the theme accent, not a cover seed.** `GlassSegmentedControl`
@@ -87,10 +127,13 @@ remaining call site, the comic sheet's reading-direction field.
   KDoc was amended to name settings as the one caller allowed to pass `primary`/`onPrimary` on an
   unseeded surface, correcting the audit's claim that this is the state `ReaderDisplayPanelContent`
   says "cannot happen in production" (that declaration is scoped to reader chrome, not the component).
-- **The "Title language" group label survives, deliberately, as the pass's one exception to "controls
-  state their own value."** No glyph vocabulary distinguishes English from Rōmaji from the original
-  script; with the label gone, a row reading `[Aa] [文] [globe]` under "Reading" would read as an
-  app-language switch — a different and more alarming setting than what it is.
+- **~~The "Title language" group label survives, deliberately, as the pass's one exception to
+  "controls state their own value."~~** *(Superseded by the correction above.)* The reasoning — no
+  glyph vocabulary distinguishes English from Rōmaji from the original script, so an uncaptioned
+  `[Aa] [文] [globe]` under "Reading" would read as an app-language switch — was **right about the
+  need for the words and wrong about where to put them**. The name is still there; it sits beside the
+  control on the same line instead of above it at section weight, which was the whole distinction §6
+  draws.
 - **`YattaSlidingPillToggle`'s two omissions relative to `GlassSegmentedControl`** — no `role` on its
   `.selectable`, no `selectableGroup()` on its `Row` — were fixed in task 1's own edit rather than
   copied forward, even though the audit cited `GlassSegmentedControl` as the model to follow.
