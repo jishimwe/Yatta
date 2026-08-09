@@ -1,5 +1,6 @@
 package com.jpishimwe.yatta.roborazzi
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Surface
@@ -60,21 +61,35 @@ class SettingsSheetGoldenTest {
     private fun capture() {
         composeTestRule.setYattaGoldenContent {
             Surface(color = Color(0xFF1A1B1F), modifier = Modifier.fillMaxSize()) {
-                SettingsSheetContent(
-                    modifier = Modifier.widthIn(max = AnchoredSheetMaxWidth),
-                    uiState =
-                        SettingsUiState(
-                            defaultReadingDirection = ReadingDirection.Ltr,
-                            reduceMotion = true,
-                            titleLanguage = TitleLanguage.English,
-                            pageCacheState = StorageState.Ready(155_190_723L),
-                            coverThumbnailState = StorageState.Ready(64_190_723L),
-                            // A4: pin the settled state, not the cold-start synthetic default —
-                            // key() is the only consumer, so this has no visual effect here.
-                            settingsLoaded = true,
-                        ),
-                    onEvent = {},
-                )
+                // This Box is load-bearing, not a wrapper. Material3's `Surface` lays its content
+                // out in a `Box(propagateMinConstraints = true)`, so a full-size Surface hands the
+                // content a **tight** width — and `widthIn(max = …)` coerces its ceiling into
+                // `[minWidth, maxWidth]`, i.e. into `[2560, 2560]`, and silently does nothing. The
+                // first attempt at this clamp was applied straight to the content and the recorded
+                // tablet golden came back byte-identical in width. A plain `Box` restores the
+                // default `propagateMinConstraints = false`, so the minimum is 0 again and the
+                // ceiling applies.
+                //
+                // `requiredWidthIn` would also defeat the tight minimum, but it ignores the
+                // *maximum* too — on the phone qualifier it would lay 620 dp of content out inside
+                // a 411 dp window. The clamp has to stay a ceiling, not a fixed width.
+                Box {
+                    SettingsSheetContent(
+                        modifier = Modifier.widthIn(max = AnchoredSheetMaxWidth),
+                        uiState =
+                            SettingsUiState(
+                                defaultReadingDirection = ReadingDirection.Ltr,
+                                reduceMotion = true,
+                                titleLanguage = TitleLanguage.English,
+                                pageCacheState = StorageState.Ready(155_190_723L),
+                                coverThumbnailState = StorageState.Ready(64_190_723L),
+                                // A4: pin the settled state, not the cold-start synthetic default —
+                                // key() is the only consumer, so this has no visual effect here.
+                                settingsLoaded = true,
+                            ),
+                        onEvent = {},
+                    )
+                }
             }
         }
         composeTestRule.onRoot().captureRoboImage()
