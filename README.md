@@ -126,7 +126,8 @@ point). Start with `CLAUDE.md` at the repo root for the quick-reference index, o
 - `docs/architecture.md` — MVVM + reader-engine pattern
 - `docs/dependencies.md` — tech stack and compatibility notes
 - `docs/style-guide.md` / `docs/coding-guidelines.md` — coding conventions
-- `docs/process.md` — implementation workflow for new features
+- `docs/process.md` — implementation workflow for new features, and how outstanding work is tracked
+- `docs/project-history.md` — what has shipped, phase by phase
 
 ## Status
 
@@ -135,8 +136,9 @@ release. Phase 4 (window adaptivity) is implementation-complete and device-verif
 S11 Ultra, with one task left open (a design-doc write-up and a final verification pass). Phase 5
 (breadth & power features) is in progress — archive formats, metadata fetch, and page filters/
 auto-crop are shipped; the next unit adds real full-text search (today's search is a substring
-filter). See the "Current Status" section of `CLAUDE.md` for the up-to-date phase-by-phase
-breakdown.
+filter). `docs/project-history.md` has the phase-by-phase breakdown of what shipped;
+`docs/project-state-2026-08-10.md` is the most recent audit; outstanding work is in
+[GitHub Issues](https://github.com/jishimwe/Yatta/issues).
 
 ## License
 

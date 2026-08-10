@@ -102,6 +102,7 @@ After implementation is complete and builds successfully:
 2. Follow the required sections: Overview, What was built, Design decisions, Known gaps (delete if none)
 3. Document what was **actually** built (may differ from plan)
 4. Include key design decisions and trade-offs
+5. **Open an issue for every entry under Known gaps**, and cite its number in the doc
 
 ### Step 5: Iterate if Needed
 
@@ -223,8 +224,37 @@ tags:
 - **Decision 1**: [What was chosen and why]
 
 ## Known gaps
-[Anything incomplete or deferred, or delete this section]
+- **#N — [gap]**: [why it is a gap, what would close it. Delete this section if none.]
 ```
+
+## Tracking Outstanding Work
+
+**GitHub Issues holds state; docs hold narrative.** The two do not compete, and neither restates the
+other.
+
+| Where | Holds | Rule |
+|---|---|---|
+| **Issues** | anything actionable and unfinished | the single source of truth for *state* |
+| **Design docs** | why it was built that way, what is known-broken | each gap cites its issue number |
+| **`CLAUDE.md`** | orientation only | never a backlog |
+
+The decisive property is that an issue closes **mechanically** — `Fixes #N` in a commit — so "open"
+means something. A markdown checklist, and plan frontmatter `status:`, both close only when a human
+remembers to edit a file; the `status:` field is already recorded as unreliable evidence of shipped
+state.
+
+Conventions:
+
+- **Labels**: `bug`, `polish`, `needs-device` (hardware verification, a genuinely different kind of
+  debt from a code defect), `audit-pass-3`, `question` (a design call, not a defect), `chore`.
+- **Close with the commit**, via `Fixes #N` — not by editing a doc afterwards.
+- **A design call is an issue too.** "Decide whether X is intended" is actionable and unfinished; it
+  is labelled `question`, not left in prose.
+- Feature-sized work stays a **plan doc** under `docs/features/`. Issues are for items smaller than a
+  plan, or for the residue a plan left behind.
+
+See [[bug-tracking-plan]] for the reasoning and the honest counter-argument (issues sit outside the
+Obsidian `[[wikilink]]` graph and need an explicit `gh` call).
 
 ## Anti-Patterns to Avoid
 
