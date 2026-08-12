@@ -6,6 +6,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
@@ -270,6 +271,79 @@ class ReaderScreenContentTest {
         compose.waitForIdle()
 
         pageGridCell(2).performKeyInput { pressKey(Key.Escape) }
+        compose.waitForIdle()
+
+        compose
+            .onNodeWithContentDescription(string(R.string.reader_page_grid_close))
+            .assertDoesNotExist()
+        compose.onNodeWithTag("reader_page").assertIsDisplayed()
+        assertTrue("Escape collapsing the grid must not also exit the reader", !backInvoked)
+    }
+
+    /**
+     * #43 follow-up (found in review of the fix above): confirms Escape still collapses the grid
+     * from a focus state none of the other tests in this class reach — real keyboard focus sitting
+     * directly on `pageGridKeyboard`'s *own* wrapping node, not on a cell. Tabbing once past the
+     * grid's last cell lands there (empirically verified: the resulting focused semantics node has
+     * no `ContentDescription`/`OnClick`, unlike every cell), which is also exactly where the #43
+     * safety net's `focusRequester.requestFocus()` reclaim puts focus after a cell loses it.
+     *
+     * This state is the one a first pass at this fix (found in review) got wrong: it placed
+     * `onFocusChanged` *after* `focusRequester`/`focusable`, so it listened to the state of the
+     * first `focusTarget` *following* it in the chain — a cell, reached only by walking down into
+     * descendants — and never saw the wrapper's *own* target transition at all (neither gaining nor
+     * losing focus), because that transition is only visible to an *ancestor* `onFocusChanged`.
+     * Fixed, `onFocusChanged` sits *before* `focusRequester`/`focusable`, so it reads `hasFocus`
+     * straight off this node's own target — which Compose already reports `true` for both direct
+     * focus (`Active`) and a focused descendant (`ActiveParent`), so cell-level tracking in
+     * [arrowKeyMovesFocusToTheNextCellInThePageGrid] is unaffected by the reorder.
+     *
+     * What this test can't do: reproduce the actual permanently-broken-Escape failure the first pass
+     * left behind. That needs focus to leave `pageGridKeyboard`'s subtree *twice* without ever
+     * landing back on a cell in between (the only transition the broken order can't recover from).
+     * Empirically (probed live against the reverted, pre-fix modifier order across three grid sizes
+     * and both 2D arrow search and Tab), this screen's focus topology never actually permits that:
+     * `DirectionUp`/`Down` search plateaus at the grid's own edges instead of leaving it, and `Tab`
+     * cycles in a closed loop through exactly {this wrapper, all cells} — it never reaches a true
+     * sibling like the page-tracker's grid-toggle button. So even under the broken order, this
+     * exact node — the one place the bug lived — is unreachable a second time without an
+     * intervening cell focus that re-synchronizes `hasFocusWithin` via the (always-correct) cell
+     * aggregation path. That's a property of *this* layout today, not a guarantee, which is why the
+     * reorder is still worth keeping defensively; see `ReaderKeyboard.kt`'s KDoc.
+     */
+    @Test
+    fun escapeReachesTheGridWrapperDirectlyAndEscapeStillCollapsesIt() {
+        val pageFile = DecodeCorpus.writePng(DecodeCorpus.solid(200, 300), File(temp.root, "p.png"))
+        var backInvoked = false
+        val pageCount = 20
+        setContent(
+            state =
+                ReaderUiState.Loaded(
+                    pageCount = pageCount,
+                    currentPage = 0,
+                    chromeVisible = true,
+                ),
+            loadPage = { index -> realImageResult(index, pageFile, 200, 300) },
+            thumbnailFile = { pageFile },
+            onBack = { backInvoked = true },
+        )
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("reader_page").performTouchInput { swipeUp() }
+        compose.waitForIdle()
+
+        // Tab from the initially-focused first cell through every remaining cell, then once more:
+        // that last press walks focus off the last cell and onto pageGridKeyboard's own node.
+        pageGridCell(1).performKeyInput { repeat(pageCount) { pressKey(Key.Tab) } }
+        compose.waitForIdle()
+
+        // Confirm focus really did leave every cell (not just the one this test started on) before
+        // treating the Escape press below as meaningful.
+        compose
+            .onAllNodes(isFocused() and hasClickAction())
+            .assertCountEquals(0)
+
+        compose.onNodeWithTag("reader_page").performKeyInput { pressKey(Key.Escape) }
         compose.waitForIdle()
 
         compose

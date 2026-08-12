@@ -80,6 +80,18 @@ internal fun Modifier.readerKeyboard(
  * still expanded), focus is reclaimed here — not on a cell, deliberately, since that guarantees a
  * live node in this subtree for the `Escape` handler below to fire on regardless of what the
  * cell-focus path is doing.
+ *
+ * `onFocusChanged` **must precede** `focusRequester`/`focusable` in the chain below: its own KDoc
+ * says it "listens to the state of the first `focusTarget` *following* this modifier", so it has to
+ * sit upstream of the focus target it means to observe. Placing it after (as a first pass at this
+ * fix once did — #43 follow-up review) makes this node's own focus target invisible to it: the
+ * wrapper's `hasFocus` transitions (exactly the ones this reclaim produces) go unheard, so once
+ * focus escapes a second time in the same grid-open session there is nothing left to flip
+ * `hasFocusWithin` back to `false` and re-trigger the `LaunchedEffect` above — the safety net fires
+ * once and goes permanently quiet. In the order below, `hasFocus` is read straight off this node's
+ * own `focusable()` target, which Compose already reports as `true` whenever *it* is focused *or* a
+ * descendant (a grid cell) is — an `ActiveParent` state — so cell-level focus is still observed
+ * exactly as before.
  */
 @Composable
 internal fun Modifier.pageGridKeyboard(onCollapse: () -> Unit): Modifier {
@@ -102,9 +114,9 @@ internal fun Modifier.pageGridKeyboard(onCollapse: () -> Unit): Modifier {
     }
 
     return this
+        .onFocusChanged { hasFocusWithin = it.hasFocus }
         .focusRequester(focusRequester)
         .focusable()
-        .onFocusChanged { hasFocusWithin = it.hasFocus }
         .onPreviewKeyEvent { event ->
             if (event.key == Key.Escape && event.type == KeyEventType.KeyDown) {
                 onCollapse()
