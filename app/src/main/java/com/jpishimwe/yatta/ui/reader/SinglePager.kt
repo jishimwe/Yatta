@@ -16,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -154,6 +155,7 @@ internal fun SpreadPager(
         }
     val scope = rememberCoroutineScope()
     val gestureState = LocalReaderGestureState.current
+    val currentPage by rememberUpdatedState(state.currentPage)
 
     LaunchedEffect(spreadLayout) {
         if (spreadLayout != null) {
@@ -165,7 +167,7 @@ internal fun SpreadPager(
     LaunchedEffect(pagerState, layout) {
         snapshotFlow { pagerState.settledPage }
             .collect { slotIdx ->
-                onEvent(ReaderEvent.PageChanged(layout.leadPageForSlot(slotIdx)))
+                onEvent(ReaderEvent.PageChanged(layout.pageForSlot(slotIdx, currentPage)))
             }
     }
 
@@ -176,7 +178,7 @@ internal fun SpreadPager(
 
     // currentPage in content-page space for the selector
     val contentPage by remember(pagerState, layout) {
-        derivedStateOf { layout.leadPageForSlot(pagerState.currentPage) }
+        derivedStateOf { layout.pageForSlot(pagerState.currentPage, currentPage) }
     }
 
     Box(

@@ -103,6 +103,29 @@ class SpreadLayoutTest {
     }
 
     @Test
+    fun `pageForSlot returns the current page when the slot still contains it`() {
+        // layout: Single(0), Single(1), Single(2), Pair(3,4)
+        val layout = buildSpreadLayout(listOf(false, false, true, false, false))
+        // regression: entering the (3,4) slot from page 4 must not walk progress back to 3
+        assertEquals(4, layout.pageForSlot(3, currentPage = 4))
+        assertEquals(3, layout.pageForSlot(3, currentPage = 3))
+    }
+
+    @Test
+    fun `pageForSlot returns the slot's lead page when the reader has moved to a different slot`() {
+        val layout = buildSpreadLayout(listOf(false, false, true, false, false))
+        assertEquals(3, layout.pageForSlot(3, currentPage = 0)) // was on slot 0, now viewing slot 3
+        assertEquals(2, layout.pageForSlot(2, currentPage = 4)) // was on slot 3, now viewing slot 2
+    }
+
+    @Test
+    fun `pageForSlot returns 0 for out-of-range slot index`() {
+        val layout = buildSpreadLayout(listOf(false, false))
+        assertEquals(0, layout.pageForSlot(99, currentPage = 1))
+        assertEquals(0, layout.pageForSlot(-1, currentPage = 1))
+    }
+
+    @Test
     fun `display indices put the lower page on the right for RTL pairs`() {
         val pair = SpreadSlot.Pair(3, 4)
         assertEquals(kotlin.Pair(3, 4), pair.displayIndices(ReadingDirection.Ltr))

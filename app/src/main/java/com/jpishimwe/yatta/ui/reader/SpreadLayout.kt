@@ -85,6 +85,20 @@ fun List<SpreadSlot>.slotIndexForPage(page: Int): Int =
 fun List<SpreadSlot>.leadPageForSlot(slotIdx: Int): Int = getOrNull(slotIdx)?.leadPage ?: 0
 
 /**
+ * The content page to report for a slot, given the page the reader is already on. A slot that still
+ * shows [currentPage] means the reader has not moved — reporting the slot's lead page there would
+ * silently walk progress back to the left page of a pair every time spread mode is entered. Any
+ * other slot is represented by its lead page, as before.
+ */
+fun List<SpreadSlot>.pageForSlot(
+    slotIdx: Int,
+    currentPage: Int,
+): Int {
+    val slot = getOrNull(slotIdx) ?: return 0
+    return if (slot.contains(currentPage)) currentPage else slot.leadPage
+}
+
+/**
  * The two display indices for this slot, accounting for reading direction. A [SpreadSlot.Single]
  * yields `(page, -1)` so the spread renderer shows one centred page; an RTL [SpreadSlot.Pair] swaps
  * sides so the lower page index sits on the right.

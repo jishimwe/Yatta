@@ -242,7 +242,8 @@ private fun LoadedReader(
     // isn't EXPANDED, so the width gate already excludes it. The resolver leaves a pinned/persisted
     // mode and continuous modes untouched; an auto switch neither pins nor persists. The current
     // content page is preserved automatically: the pagers re-init from state.currentPage (SinglePager
-    // directly, SpreadPager via slotIndexForPage), so a mid-read resize holds the reader's place.
+    // directly, SpreadPager via slotIndexForPage) and report it back through pageForSlot, so a slot
+    // that still holds the current page doesn't rewrite it — a mid-read resize holds the reader's place.
     val windowWidthSizeClass = currentWindowAdaptiveInfo().windowSizeClass.windowWidthSizeClass
     val windowSize = currentWindowSize()
     val windowIsLandscape = windowSize.width >= windowSize.height
