@@ -50,26 +50,31 @@ fun SettingsSheetContent(
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState()),
     ) {
-        // A4: settingsLoaded flips exactly once, from the synthetic cold-start default to the
-        // settled DataStore value. Keying on it forces this subtree to recompose fresh on that
-        // flip, so the segmented controls' AnimatedVisibility composes straight at its target and
-        // the Switch initialises at its value, instead of animating from the wrong default. Wraps
-        // the children, not the scrolling Column above — keying the scroll container itself would
-        // reset scroll position on the flip.
-        key(uiState.settingsLoaded) {
-            SheetGroupLabel(stringResource(R.string.settings_section_storage))
-            SettingsStorageSection(
-                pageCacheState = uiState.pageCacheState,
-                coverThumbnailState = uiState.coverThumbnailState,
-                onClearPageCache = { onEvent(SettingsEvent.ClearPageCache) },
-                onClearCoverThumbnails = { onEvent(SettingsEvent.ClearCoverThumbnails) },
-            )
+        SheetGroupLabel(stringResource(R.string.settings_section_storage))
+        // Deliberately outside any key() below — see the two comments further down. This section
+        // owns `confirmingCoverClear` remember state (#20) that must survive the settingsLoaded
+        // flip, not be silently reset by it.
+        SettingsStorageSection(
+            pageCacheState = uiState.pageCacheState,
+            coverThumbnailState = uiState.coverThumbnailState,
+            onClearPageCache = { onEvent(SettingsEvent.ClearPageCache) },
+            onClearCoverThumbnails = { onEvent(SettingsEvent.ClearCoverThumbnails) },
+        )
 
-            SheetGroupLabel(
-                title = stringResource(R.string.settings_section_reading),
-                modifier = Modifier.padding(top = Spacing.lg),
-            )
-            SheetControlRow(label = stringResource(R.string.settings_reading_direction)) {
+        SheetGroupLabel(
+            title = stringResource(R.string.settings_section_reading),
+            modifier = Modifier.padding(top = Spacing.lg),
+        )
+        SheetControlRow(label = stringResource(R.string.settings_reading_direction)) {
+            // A4/#20: settingsLoaded flips exactly once, from the synthetic cold-start default to
+            // the settled DataStore value, in the same recomposition that replaces the default
+            // selection with the real one — so a boolean threaded into the control's own enter/exit
+            // transitions would still animate (the flag and the value land together). Keying this
+            // one stateless leaf discards its AnimatedVisibility's Transition on that flip and
+            // rebuilds it already settled at the new selection, with no animation to suppress.
+            // Scoped to just this control, not the subtree, so nothing outside it — in particular
+            // SettingsStorageSection's confirmingCoverClear above — is reset by the same flip.
+            key(uiState.settingsLoaded) {
                 GlassSegmentedControl(
                     options = ReadingDirection.entries,
                     selectedOption = uiState.defaultReadingDirection,
@@ -82,7 +87,9 @@ fun SettingsSheetContent(
                     onSelectedColor = MaterialTheme.colorScheme.onPrimary,
                 )
             }
-            SheetControlRow(label = stringResource(R.string.settings_title_language)) {
+        }
+        SheetControlRow(label = stringResource(R.string.settings_title_language)) {
+            key(uiState.settingsLoaded) {
                 GlassSegmentedControl(
                     options =
                         listOf(TitleLanguage.English, TitleLanguage.Romaji, TitleLanguage.Native),
@@ -96,11 +103,16 @@ fun SettingsSheetContent(
                     onSelectedColor = MaterialTheme.colorScheme.onPrimary,
                 )
             }
+        }
 
-            SheetGroupLabel(
-                title = stringResource(R.string.settings_section_appearance),
-                modifier = Modifier.padding(top = Spacing.lg),
-            )
+        SheetGroupLabel(
+            title = stringResource(R.string.settings_section_appearance),
+            modifier = Modifier.padding(top = Spacing.lg),
+        )
+        // Same reasoning as the segmented controls above: the Switch is stock Material3 with no
+        // "don't animate this transition" parameter of its own, so keying it is the only way to
+        // stop it initialising with a thumb-slide from the synthetic default (#20).
+        key(uiState.settingsLoaded) {
             SheetToggleRow(
                 label = stringResource(R.string.settings_reduce_motion_label),
                 supporting =
@@ -114,9 +126,9 @@ fun SettingsSheetContent(
                 checked = uiState.reduceMotion,
                 onCheckedChange = { onEvent(SettingsEvent.SetReduceMotion(it)) },
             )
-
-            Spacer(Modifier.height(Spacing.sm))
         }
+
+        Spacer(Modifier.height(Spacing.sm))
     }
 }
 

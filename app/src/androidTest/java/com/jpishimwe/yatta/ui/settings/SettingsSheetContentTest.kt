@@ -2,6 +2,9 @@ package com.jpishimwe.yatta.ui.settings
 
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
@@ -150,6 +153,41 @@ class SettingsSheetContentTest {
             "Confirming should emit ClearCoverThumbnails, got $events",
             events.contains(SettingsEvent.ClearCoverThumbnails),
         )
+    }
+
+    /** #20: `settingsLoaded` flips exactly once, false→true, when the synthetic cold-start default
+     * is replaced by the settled DataStore value. The sheet used to key its *entire* subtree on
+     * that flip to suppress a control animation, which silently reset every child `remember` along
+     * with it — including this confirm strip's own open/closed state. Regression guard: open the
+     * strip, then drive the flip, and the strip must still be open on the other side of it. */
+    @Test
+    fun confirmStripStaysOpenAcrossTheSettingsLoadedFlip() {
+        var uiState by
+            mutableStateOf(
+                SettingsUiState(
+                    coverThumbnailState = StorageState.Ready(64L * 1024 * 1024),
+                    settingsLoaded = false,
+                ),
+            )
+        compose.setYattaContent {
+            SettingsSheetContent(uiState = uiState, onEvent = { events += it })
+        }
+
+        compose
+            .onNodeWithContentDescription(
+                string(R.string.settings_storage_clear_cover_thumbnails_desc),
+            ).performClick()
+        compose.waitForIdle()
+        compose
+            .onNodeWithText(string(R.string.settings_storage_cover_thumbnails_confirm_action))
+            .assertIsDisplayed()
+
+        uiState = uiState.copy(settingsLoaded = true)
+        compose.waitForIdle()
+
+        compose
+            .onNodeWithText(string(R.string.settings_storage_cover_thumbnails_confirm_action))
+            .assertIsDisplayed()
     }
 
     /** Since task 2 the reading-direction pill is a `GlassSegmentedControl`: an unselected segment
