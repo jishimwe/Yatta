@@ -6,11 +6,15 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -62,26 +66,45 @@ internal fun Modifier.readerKeyboard(
 
 /**
  * Claims keyboard focus for the expanded page-thumbnail grid once [readerKeyboard]'s `keysEnabled`
- * gate has released it. `Escape` collapses the grid via [onCollapse]; every other key is left
- * unhandled so arrows/Enter fall through to the grid's own native focus traversal and each cell's
- * `clickable`. Applied at the [PageSelector] call site only — not inside `PageThumbnailGrid`
- * itself, which is shared with `SeriesPageGridScreen` and must not get this behaviour.
+ * gate has released it, and keeps `Escape` reachable for the lifetime of the grid. Applied at the
+ * [PageSelector] call site only — not inside `PageThumbnailGrid` itself, which is shared with
+ * `SeriesPageGridScreen` and must not get this behaviour.
+ *
+ * Real, cell-level focus is put on the current page's thumbnail by `PageThumbnailGrid` itself (#22)
+ * — this modifier does not fight that by requesting focus up front. Its job is the #43 safety net:
+ * arrow-key 2D focus search can walk *out* of the grid entirely (there is no guarantee a directional
+ * search stays inside a lazily-composed subtree), which leaves nothing focused and, since
+ * `onPreviewKeyEvent` only fires for ancestors of the focused node, makes `Escape` unreachable.
+ * `hasFocusWithin` tracks whether *any* descendant (the wrapping node or a grid cell) currently
+ * holds focus; whenever that goes false while this modifier is still composed (i.e. the grid is
+ * still expanded), focus is reclaimed here — not on a cell, deliberately, since that guarantees a
+ * live node in this subtree for the `Escape` handler below to fire on regardless of what the
+ * cell-focus path is doing.
  */
 @Composable
 internal fun Modifier.pageGridKeyboard(onCollapse: () -> Unit): Modifier {
     val focusRequester = remember { FocusRequester() }
-    LaunchedEffect(Unit) {
-        // The pager's `readerKeyboard` disables its own focusable in this same recomposition
-        // (gridExpanded flips true), which synchronously clears its focus. That clear can land
-        // after this request fires, wiping it out and leaving nothing focused (found via
-        // on-device testing: opening the grid dropped focus entirely — no Escape-to-collapse, no
-        // arrow traversal). Waiting a frame guarantees this request is the last word.
-        withFrameNanos {}
-        focusRequester.requestFocus()
+    var hasFocusWithin by remember { mutableStateOf(false) }
+
+    LaunchedEffect(hasFocusWithin) {
+        if (!hasFocusWithin) {
+            // Give any concurrent, separately-timed cell-focus request (PageThumbnailGrid's own
+            // effect, or the pager's readerKeyboard releasing focus on the same recomposition that
+            // expanded the grid) a frame to land first, so this fallback doesn't fight and undo it —
+            // it only fires as a last resort, re-checked below.
+            withFrameNanos {}
+            if (!hasFocusWithin) {
+                // requestFocus() throws if this node's FocusRequester hasn't attached yet (e.g. the
+                // grid collapsed again inside that awaited frame).
+                runCatching { focusRequester.requestFocus() }
+            }
+        }
     }
+
     return this
         .focusRequester(focusRequester)
         .focusable()
+        .onFocusChanged { hasFocusWithin = it.hasFocus }
         .onPreviewKeyEvent { event ->
             if (event.key == Key.Escape && event.type == KeyEventType.KeyDown) {
                 onCollapse()

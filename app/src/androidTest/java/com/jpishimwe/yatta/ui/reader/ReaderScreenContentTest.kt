@@ -1,14 +1,26 @@
 package com.jpishimwe.yatta.ui.reader
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.model.CropBounds
@@ -43,6 +55,7 @@ import java.io.File
  * Not covered: some gestures are genuinely awkward to assert under Compose UI test (see the
  * drag-up test's own note) — covered what is assertable, documented what isn't.
  */
+@OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
 class ReaderScreenContentTest {
     @get:Rule
@@ -78,21 +91,41 @@ class ReaderScreenContentTest {
             PageResult.Failed(l.coerceAtLeast(0), PageError.MissingEntry)
         },
         spreadLayout: List<SpreadSlot>? = null,
+        thumbnailFile: suspend (Int) -> File? = { null },
+        onBack: () -> Unit = {},
+        // Overridden by the page-grid RTL traversal test only — every other test relies on the
+        // default Ltr ambient.
+        layoutDirection: LayoutDirection = LayoutDirection.Ltr,
     ) {
         compose.setYattaContent {
-            ReaderScreenContent(
-                state = state,
-                onEvent = onEvent,
-                loadPage = loadPage,
-                // Uncropped: these tests assert on decode and interaction, not crop geometry.
-                loadCropBounds = { CropBounds.Full },
-                loadSpread = loadSpread,
-                thumbnailFile = { null },
-                onBack = {},
-                spreadLayout = spreadLayout,
-            )
+            CompositionLocalProvider(LocalLayoutDirection provides layoutDirection) {
+                ReaderScreenContent(
+                    state = state,
+                    onEvent = onEvent,
+                    loadPage = loadPage,
+                    // Uncropped: these tests assert on decode and interaction, not crop geometry.
+                    loadCropBounds = { CropBounds.Full },
+                    loadSpread = loadSpread,
+                    thumbnailFile = thumbnailFile,
+                    onBack = onBack,
+                    spreadLayout = spreadLayout,
+                )
+            }
         }
     }
+
+    /**
+     * The page-grid tests below reuse `reader_page_content_description` for both the pager's own
+     * current-page image *and* the grid cell showing that same page — same string resource, so a
+     * plain [onNodeWithContentDescription] match is ambiguous whenever the grid is open over the
+     * pager. Only the grid cell has a semantics click action (the pager's page image is tapped via a
+     * raw pointer-input gesture, not `clickable`), so that disambiguates it.
+     */
+    private fun pageGridCell(page: Int): SemanticsNodeInteraction =
+        compose.onNode(
+            hasContentDescription(string(R.string.reader_page_content_description, page)) and
+                hasClickAction(),
+        )
 
     @Test
     fun pageRendersARealDecodableImageWithTheRightContentDescription() {
@@ -153,6 +186,97 @@ class ReaderScreenContentTest {
         compose
             .onNodeWithContentDescription(string(R.string.reader_page_grid_close))
             .assertIsDisplayed()
+    }
+
+    /**
+     * #22: opening the grid must land real keyboard focus on the current page's cell — not on the
+     * wrapping `Column` (the bug: a `Column`-level `focusRequester().focusable()` swallowed focus
+     * before any cell got it) — and an arrow key must then move that focus to a neighbouring cell.
+     * `thumbnailFile` returns a real file here (unlike most tests in this class) so each cell renders
+     * its `AsyncImage` and exposes the per-page content description used to target it.
+     */
+    @Test
+    fun arrowKeyMovesFocusToTheNextCellInThePageGrid() {
+        val pageFile = DecodeCorpus.writePng(DecodeCorpus.solid(200, 300), File(temp.root, "p.png"))
+        setContent(
+            state = ReaderUiState.Loaded(pageCount = 10, currentPage = 0, chromeVisible = true),
+            loadPage = { index -> realImageResult(index, pageFile, 200, 300) },
+            thumbnailFile = { pageFile },
+        )
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("reader_page").performTouchInput { swipeUp() }
+        compose.waitForIdle()
+
+        pageGridCell(1)
+            .assert(isFocused())
+            .performKeyInput { pressKey(Key.DirectionRight) }
+        compose.waitForIdle()
+
+        pageGridCell(2).assert(isFocused())
+    }
+
+    /**
+     * Same #22 traversal, mirrored: under RTL the grid lays page 1 (index 0) at the right edge and
+     * page 2 immediately to its *left*, so `DirectionLeft` — not `DirectionRight` — is what native
+     * 2D focus search resolves to page 2. This isn't reader-direction-aware production code (grid
+     * traversal only ever follows the ambient `LocalLayoutDirection`); the point of the test is that
+     * the fix doesn't hardcode an index order that breaks under mirroring.
+     */
+    @Test
+    fun arrowKeyMovesFocusBetweenCellsInThePageGridUnderRtl() {
+        val pageFile = DecodeCorpus.writePng(DecodeCorpus.solid(200, 300), File(temp.root, "p.png"))
+        setContent(
+            state = ReaderUiState.Loaded(pageCount = 10, currentPage = 0, chromeVisible = true),
+            loadPage = { index -> realImageResult(index, pageFile, 200, 300) },
+            thumbnailFile = { pageFile },
+            layoutDirection = LayoutDirection.Rtl,
+        )
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("reader_page").performTouchInput { swipeUp() }
+        compose.waitForIdle()
+
+        pageGridCell(1)
+            .assert(isFocused())
+            .performKeyInput { pressKey(Key.DirectionLeft) }
+        compose.waitForIdle()
+
+        pageGridCell(2).assert(isFocused())
+    }
+
+    /**
+     * #43's exact regression: Escape must still collapse the grid *after* an arrow key has already
+     * been pressed. A test that pressed Escape first with no arrow in between would have passed
+     * before this fix (the 2026-08-01 device sign-off did exactly that) and proves nothing — the bug
+     * only appears once directional focus search has had a chance to walk focus out of the grid.
+     */
+    @Test
+    fun pressingEscapeAfterAnArrowKeyStillCollapsesTheGridAndKeepsTheReaderOpen() {
+        val pageFile = DecodeCorpus.writePng(DecodeCorpus.solid(200, 300), File(temp.root, "p.png"))
+        var backInvoked = false
+        setContent(
+            state = ReaderUiState.Loaded(pageCount = 10, currentPage = 0, chromeVisible = true),
+            loadPage = { index -> realImageResult(index, pageFile, 200, 300) },
+            thumbnailFile = { pageFile },
+            onBack = { backInvoked = true },
+        )
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("reader_page").performTouchInput { swipeUp() }
+        compose.waitForIdle()
+
+        pageGridCell(1).performKeyInput { pressKey(Key.DirectionRight) }
+        compose.waitForIdle()
+
+        pageGridCell(2).performKeyInput { pressKey(Key.Escape) }
+        compose.waitForIdle()
+
+        compose
+            .onNodeWithContentDescription(string(R.string.reader_page_grid_close))
+            .assertDoesNotExist()
+        compose.onNodeWithTag("reader_page").assertIsDisplayed()
+        assertTrue("Escape collapsing the grid must not also exit the reader", !backInvoked)
     }
 
     /**
