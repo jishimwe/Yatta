@@ -473,6 +473,18 @@ class ReaderViewModel
         }
 
         private fun onPageChanged(index: Int) {
+            val before = _uiState.value as? ReaderUiState.Loaded ?: return
+            // A genuinely no-op page report must not write state, prefetch, or persist — every
+            // reading-mode flip destroys one pager and builds the other, and the fresh pager's
+            // settledPage collector emits on collection start, reporting the page the reader was
+            // already on (#44). The completed clause is load-bearing, not incidental: a same-page
+            // report still has to go through when it is the report that first sets completed (e.g.
+            // opening a comic directly onto its last page) — so the skip only applies when the
+            // completed latch would not flip, i.e. it's already latched or this isn't the last page.
+            if (before.currentPage == index && (before.completed || index < before.pageCount - 1)) {
+                return
+            }
+
             _uiState.update { state ->
                 if (state is ReaderUiState.Loaded) {
                     // Latch on the way up only — once true, completed must never flip back to

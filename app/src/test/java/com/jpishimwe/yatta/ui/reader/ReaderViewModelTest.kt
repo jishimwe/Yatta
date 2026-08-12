@@ -1264,6 +1264,81 @@ class ReaderViewModelTest {
             coVerify(exactly = 0) { filterSettingsStore.save(comicId, any()) }
         }
 
+    // -------------------------------------------------------------------------
+    // #44: a page-neutral rotation must not write progress
+    // -------------------------------------------------------------------------
+
+    @Test
+    fun `a PageChanged for the page already current does not call save`() =
+        runTest(dispatcher) {
+            coEvery { factory.open(input) } returns fakeSource(pages = 10)
+            val vm = viewModel()
+            vm.onEvent(ReaderEvent.Open(input))
+            // Freshly opened: currentPage is already 0.
+
+            vm.onEvent(ReaderEvent.PageChanged(0))
+
+            coVerify(exactly = 0) { settingsStore.save(any(), any()) }
+        }
+
+    @Test
+    fun `a PageChanged for a genuinely different page does call save`() =
+        runTest(dispatcher) {
+            coEvery { factory.open(input) } returns fakeSource(pages = 10)
+            val vm = viewModel()
+            vm.onEvent(ReaderEvent.Open(input))
+
+            vm.onEvent(ReaderEvent.PageChanged(3))
+
+            coVerify { settingsStore.save(any(), match { it.page == 3 }) }
+        }
+
+    @Test
+    fun `a same-page PageChanged on the last page still latches completed and persists`() =
+        runTest(dispatcher) {
+            // Opened directly onto its last page (page 9 of 10) with completed not yet latched —
+            // the guard's edge case: currentPage == index, but the latch would still flip.
+            coEvery { settingsStore.load(any()) } returns
+                ComicSettings(
+                    page = 9,
+                    readingMode = ReadingMode.Single,
+                    direction = ReadingDirection.Ltr,
+                    fitMode = FitMode.Screen,
+                    completed = false,
+                )
+            coEvery { factory.open(input) } returns fakeSource(pages = 10)
+            val vm = viewModel()
+            vm.onEvent(ReaderEvent.Open(input))
+
+            vm.onEvent(ReaderEvent.PageChanged(9))
+
+            val loaded = assertInstanceOf(ReaderUiState.Loaded::class.java, vm.uiState.value)
+            assertTrue(loaded.completed)
+            coVerify { settingsStore.save(any(), match { it.page == 9 && it.completed }) }
+        }
+
+    @Test
+    fun `an auto SetReadingMode followed by a same-page PageChanged results in no save call`() =
+        runTest(dispatcher) {
+            // The end-to-end rotation scenario: a window-width-driven mode switch is itself a no-op
+            // for settings (see the "auto SetReadingMode neither pins nor persists" test above), and
+            // the fresh pager it mounts reports the same page the reader was already on — that report
+            // must not persist either, or the rotation would still bump last_read_at.
+            coEvery { factory.open(input) } returns fakeSource(pages = 10)
+            val vm = viewModel()
+            vm.onEvent(ReaderEvent.Open(input))
+            // A genuine page turn to establish currentPage = 4; this legitimately persists once.
+            vm.onEvent(ReaderEvent.PageChanged(4))
+            coVerify(exactly = 1) { settingsStore.save(any(), any()) }
+
+            vm.onEvent(ReaderEvent.SetReadingMode(ReadingMode.Spread, auto = true))
+            // The fresh spread pager's settledPage collector reports the same page 4 on mount.
+            vm.onEvent(ReaderEvent.PageChanged(4))
+
+            // No additional save beyond the one genuine page turn above.
+            coVerify(exactly = 1) { settingsStore.save(any(), any()) }
+        }
+
     @Test
     fun `saving as default does not cancel the pending per-comic save`() =
         runTest(dispatcher) {
