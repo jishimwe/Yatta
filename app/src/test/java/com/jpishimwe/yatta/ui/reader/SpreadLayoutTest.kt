@@ -126,6 +126,35 @@ class SpreadLayoutTest {
     }
 
     @Test
+    fun `resolveSettledPage honours a seek target inside the settled slot`() {
+        // layout: Single(0), Single(1), Single(2), Pair(3,4)
+        val layout = buildSpreadLayout(listOf(false, false, true, false, false))
+        // seeking to page 4 (the companion of the lead page 3) must resolve to 4, not the slot's
+        // lead — this is the #42 fix: a seek names a content page, not a slot.
+        assertEquals(4, layout.resolveSettledPage(slotIdx = 3, seekTarget = 4, currentPage = 3))
+    }
+
+    @Test
+    fun `resolveSettledPage ignores a seek target not inside the settled slot`() {
+        val layout = buildSpreadLayout(listOf(false, false, true, false, false))
+        // seekTarget names a page in a different slot than the one that actually settled — a stale
+        // intent, so it must be ignored in favour of pageForSlot's regular resolution.
+        assertEquals(
+            2,
+            layout.resolveSettledPage(slotIdx = 2, seekTarget = 4, currentPage = 4),
+        )
+    }
+
+    @Test
+    fun `resolveSettledPage falls back to pageForSlot when there is no seek target`() {
+        // layout: Single(0), Single(1), Single(2), Pair(3,4)
+        val layout = buildSpreadLayout(listOf(false, false, true, false, false))
+        // regression guard on 958b04d: currentPage is still returned when the slot contains it.
+        assertEquals(4, layout.resolveSettledPage(slotIdx = 3, seekTarget = null, currentPage = 4))
+        assertEquals(3, layout.resolveSettledPage(slotIdx = 3, seekTarget = null, currentPage = 0))
+    }
+
+    @Test
     fun `display indices put the lower page on the right for RTL pairs`() {
         val pair = SpreadSlot.Pair(3, 4)
         assertEquals(kotlin.Pair(3, 4), pair.displayIndices(ReadingDirection.Ltr))

@@ -14,9 +14,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -157,6 +159,10 @@ internal fun SpreadPager(
     val gestureState = LocalReaderGestureState.current
     val currentPage by rememberUpdatedState(state.currentPage)
 
+    // A seek names a content page, but the pager only understands slots. Remember the page the
+    // seek asked for so the settle it triggers reports that page rather than the slot's lead (#42).
+    var seekTarget by remember(layout) { mutableStateOf<Int?>(null) }
+
     LaunchedEffect(spreadLayout) {
         if (spreadLayout != null) {
             val target = spreadLayout.slotIndexForPage(state.currentPage)
@@ -167,7 +173,15 @@ internal fun SpreadPager(
     LaunchedEffect(pagerState, layout) {
         snapshotFlow { pagerState.settledPage }
             .collect { slotIdx ->
-                onEvent(ReaderEvent.PageChanged(layout.pageForSlot(slotIdx, currentPage)))
+                // Clearing seekTarget on every settle — not only on a match — is deliberate: a stale
+                // intent from this seek must never leak into a later, unrelated page turn.
+                val intent = seekTarget
+                seekTarget = null
+                onEvent(
+                    ReaderEvent.PageChanged(
+                        layout.resolveSettledPage(slotIdx, intent, currentPage),
+                    ),
+                )
             }
     }
 
@@ -220,7 +234,16 @@ internal fun SpreadPager(
             pageCount = state.pageCount,
             currentPage = contentPage,
             onSeekTo = { contentIdx ->
-                scope.launch { pagerState.scrollToPage(layout.slotIndexForPage(contentIdx)) }
+                val target = layout.slotIndexForPage(contentIdx)
+                if (pagerState.currentPage == target) {
+                    // Same slot: scrollToPage is a no-op and settledPage never fires, so report the
+                    // page directly or the dock's committed hold never clears (#42).
+                    seekTarget = null
+                    onEvent(ReaderEvent.PageChanged(contentIdx))
+                } else {
+                    seekTarget = contentIdx
+                    scope.launch { pagerState.scrollToPage(target) }
+                }
             },
             thumbnailFile = thumbnailFile,
             chromeVisible = state.chromeVisible,

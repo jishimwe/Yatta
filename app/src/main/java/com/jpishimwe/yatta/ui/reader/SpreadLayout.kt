@@ -99,6 +99,22 @@ fun List<SpreadSlot>.pageForSlot(
 }
 
 /**
+ * The content page to report when the pager settles on [slotIdx], given a seek's intended target
+ * (if any) and the page the reader was already on. A seek names a content page, but the pager only
+ * understands slots — [seekTarget] recovers which half of the settled slot was actually asked for.
+ * It only wins when [slotIdx]'s slot still contains it (a stale intent from an unrelated, later
+ * settle must never be honoured); otherwise this defers to [pageForSlot].
+ */
+fun List<SpreadSlot>.resolveSettledPage(
+    slotIdx: Int,
+    seekTarget: Int?,
+    currentPage: Int,
+): Int {
+    val intent = seekTarget?.takeIf { getOrNull(slotIdx)?.contains(it) == true }
+    return intent ?: pageForSlot(slotIdx, currentPage)
+}
+
+/**
  * The two display indices for this slot, accounting for reading direction. A [SpreadSlot.Single]
  * yields `(page, -1)` so the spread renderer shows one centred page; an RTL [SpreadSlot.Pair] swaps
  * sides so the lower page index sits on the right.
