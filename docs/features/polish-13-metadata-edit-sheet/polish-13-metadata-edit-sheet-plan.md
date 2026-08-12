@@ -1,15 +1,19 @@
 ---
 type: plan
 feature: polish-13-metadata-edit-sheet
-status: implemented
+status: superseded
 tags:
   - type/plan
-  - status/implemented
+  - status/superseded
   - feature/polish-13-metadata-edit-sheet
   - polish-backlog
 ---
 
 # Metadata Edit Sheet — Plan
+
+> ⚠️ **Superseded (2026-07-18) by [[unified-modals-plan]].** `MetadataEditSheet` shipped, then was
+> deleted and folded into `ComicSheet`'s edit mode. Kept as history — nothing here describes code
+> that still exists.
 
 > Ad hoc (2026-07-06): a design-review pass proposed three modal treatments for `MetadataEditScreen`
 > (Grouped Sheet / Tabbed Editor / Property List + Micro-edit). **Option A, Grouped Sheet, was

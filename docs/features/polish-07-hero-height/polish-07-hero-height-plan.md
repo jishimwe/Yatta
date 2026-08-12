@@ -1,10 +1,10 @@
 ---
 type: plan
 feature: polish-07-hero-height
-status: complete
+status: implemented
 tags:
   - type/plan
-  - status/complete
+  - status/implemented
   - feature/polish-07-hero-height
   - polish-backlog
 ---

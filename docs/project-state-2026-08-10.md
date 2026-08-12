@@ -101,7 +101,8 @@ Mirroring [[bug-tracking-plan]]'s convention, everything below was **observed wo
 
 - **RTL boundary overpull → volume switch** (Vol. 09 p. 188 → Vol. 10): both 2026-08-07 reader
   fixes hold on device; progress persisted and consistent across reader chrome, library hero, and
-  series header ([[project-reader-volume-switch-bugs]]).
+  series header (the 2026-08-07 volume-switch fixes: the Activity-scoped reader VM plus pagers keyed
+  on the comic).
 - **Spread pair order is correct RTL** (later page left). An initial read of the artwork suggested
   otherwise; the chrome indicator + page-index dumps disproved it. The *position drift* (point 5)
   is the only real defect in this area.
@@ -129,7 +130,8 @@ Mirroring [[bug-tracking-plan]]'s convention, everything below was **observed wo
 
 - Release builds aren't debuggable: no `run-as`, so file-level assertions (cache dirs, DB, archive
   contents) were out of scope. UI + semantics + logcat only.
-- Taps were driven from uiautomator bounds, not screenshots (per [[feedback-ondevice-tap-coords]]);
+- Taps were driven from uiautomator bounds, not screenshots (standing rule: never eyeball tap
+  coordinates or focus state off a screenshot — dump the hierarchy and read `bounds`/`focused`);
   the one "missed" tap of the session was the reader's Back button *after chrome had auto-hidden* —
   explained, not a defect.
 - Device state perturbed and restored: font scale 2.0→1.0, forced rotations→auto-rotate restored,

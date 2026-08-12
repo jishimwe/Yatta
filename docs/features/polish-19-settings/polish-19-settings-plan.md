@@ -176,7 +176,7 @@ Two rules hold throughout, inherited from the modal work:
 ### Cross-cutting
 
 12. **Strings.** Every label, group header, and content-description into `strings.xml`
-    (`app/src/main/res/values/strings.xml`). No hardcoded UI text ([[polish-09-string-externalisation-design]]).
+    (`app/src/main/res/values/strings.xml`). No hardcoded UI text ([[polish-09-string-externalisation-plan]]).
 
 ## Open questions
 

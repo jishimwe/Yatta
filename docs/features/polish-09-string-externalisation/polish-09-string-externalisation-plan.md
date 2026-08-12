@@ -1,10 +1,10 @@
 ---
 type: plan
 feature: polish-09-string-externalisation
-status: complete
+status: implemented
 tags:
   - type/plan
-  - status/complete
+  - status/implemented
   - feature/polish-09-string-externalisation
   - polish-backlog
 ---

@@ -1,10 +1,10 @@
 ---
 type: design
 feature: polish-19-settings
-status: complete
+status: implemented
 tags:
   - type/design
-  - status/complete
+  - status/implemented
   - feature/polish-19-settings
   - polish-backlog
 ---

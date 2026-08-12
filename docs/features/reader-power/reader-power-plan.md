@@ -1,10 +1,10 @@
 ---
 type: plan
 feature: reader-power
-status: planned
+status: superseded
 tags:
   - type/plan
-  - status/planned
+  - status/superseded
   - feature/reader-power
 ---
 

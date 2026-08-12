@@ -19,7 +19,7 @@ tags:
 Yatta's *floating chrome* already speaks one confident language: `FloatingGlassCircle` /
 `FloatingGlassPill` / `FloatingGlassSearchField` (`ui/designsystem/FloatingGlass.kt`) — dark glass,
 a white-16% hairline, a soft shadow, `#F2F3F5` content. Every back-button screen uses it (see
-[[project-floating-glass-chrome]]).
+[[floating-glass-chrome-plan]]).
 
 That language **stops at the chrome**. One layer down, every push-button is stock Material styled
 ad-hoc at its call site:
@@ -136,7 +136,7 @@ the same reasoning that made `FloatingGlass.kt` and `SheetAction` work.
 2. ~~**`clampSeed` guardrail.** §2 mandates ≥4.5:1 for seed-backed fills; it was never implemented…~~
    **Wrong — corrected 2026-07-17.** `clampSeed` did exist (`78702ac`); it was simply applied by only
    1 of 4 seed consumers. `YattaPrimaryButton` did centralize the fix point, and the guardrail landed
-   in a follow-on pass: see [[unified-controls-seed-guardrail]].
+   in a follow-on pass: see [[unified-controls-seed-guardrail-design]].
 
 ## Verification
 

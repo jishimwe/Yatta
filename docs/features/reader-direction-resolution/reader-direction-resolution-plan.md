@@ -349,7 +349,7 @@ state explicitly — but run it if `assembleDebug` surfaces any recomposition-af
 - Trunk-based: commit straight to `master`. Stage **only** the files this plan names — the working
   tree carries unrelated in-progress changes from parallel sessions (`.claude/settings.local.json`,
   `.obsidian/workspace.json`, `ui/designsystem/HeroGround.kt`) that must not be swept in.
-- Commit format per [[CLAUDE]]: `fix(reader): resolve reading direction from series and ComicInfo`,
+- Commit format per [[../CLAUDE|CLAUDE.md]]: `fix(reader): resolve reading direction from series and ComicInfo`,
   with a body explaining the pinned-vs-persisted distinction and the v5→v6 migration.
 - Do not run `git push` — the pre-push hook runs `ktlintCheck`, and pushing is the user's call.
 - Piping `gradlew` output through `tail`/`head` masks a failed build as exit 0. Capture Gradle's own

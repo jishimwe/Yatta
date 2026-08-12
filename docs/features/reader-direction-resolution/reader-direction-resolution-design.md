@@ -1,10 +1,10 @@
 ---
 type: design
 feature: reader-direction-resolution
-status: complete
+status: implemented
 tags:
   - type/design
-  - status/complete
+  - status/implemented
   - feature/reader-direction-resolution
 ---
 

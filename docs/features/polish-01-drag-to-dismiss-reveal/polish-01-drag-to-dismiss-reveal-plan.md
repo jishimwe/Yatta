@@ -1,10 +1,10 @@
 ---
 type: plan
 feature: polish-01-drag-to-dismiss-reveal
-status: complete
+status: implemented
 tags:
   - type/plan
-  - status/complete
+  - status/implemented
   - feature/polish-01-drag-to-dismiss-reveal
   - polish-backlog
 ---

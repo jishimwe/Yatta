@@ -1,3 +1,9 @@
+---
+type: overview
+tags:
+  - type/overview
+---
+
 # Comic Reader for Android — Complete Build Plan
 
 *Working title: **Yatta** . Local-first comic reader, built around the art. **Target device: personal Samsung Galaxy Tab S11** (see §1a) — tablet-only for now.*
@@ -383,7 +389,11 @@ Phase 3 consolidated the system; this pass makes it feel *designed*. Specced in 
   `TarComicSource`, and `ConvertComicWorker` behind `ComicSource`, with RAR4/RAR5 byte-level discrimination
   and a RAR4 test fixture reverse-engineered from junrar internals. See [[archive-formats-design]].
 
-#### 5b — Page filter pipeline
+#### 5b — Page filter pipeline ✅ Complete
+
+> ✅ **Shipped** (page filters + auto-crop) — see [[page-filters-design]] and the reader display /
+> filter panel passes ([[reader-display-panel-design]]). The bullets below are the original spec;
+> [[phase5-remainder-plan]] §1 audits where they drifted.
 - **`PageFilterSpec`** model (grayscale, sepia, brightness, contrast, saturation, denoise, sharpen, autoCrop).
 - **Color-matrix filters** (grayscale/sepia/brightness/contrast/saturation) composed into a single
   `ColorMatrix` → `Modifier.graphicsLayer { colorFilter = ... }` on `PageImageSurface`. GPU-composited;
@@ -393,13 +403,16 @@ Phase 3 consolidated the system; this pass makes it feel *designed*. Specced in 
 - **Auto-crop**: fast 128-px-wide bitmap scan for content bounding box on first load; result cached in
   memory per `(comicId, pageIndex)`; applied via telephoto alignment/scale adjustment.
 - **`FilterSettingsStore`** (Preferences DataStore): global defaults + per-comic overrides, same pattern
-  as `ComicSettingsStore`. Filter sheet (`ModalBottomSheet`) opened from the reader chrome top bar.
+  as `ComicSettingsStore`. Filter panel opened from the reader chrome. (Not a Material
+  `ModalBottomSheet` — the in-window `GlassSheet` family replaced those in [[unified-modals-design]].)
 
 #### 5c — Library power features
 - **Multiple watched roots**: `LibraryViewModel` already observes all `getLibraries()` rows; the
   `firstOrNull()` simplification from Phase 2 is removed. "Remove root" action added.
 - **Collections** (user-defined groups of series): `CollectionEntity` + `CollectionComicCrossRef`;
-  collections rail on library home, context-menu picker, collection detail screen.
+  collections rail on library home, context-menu picker, collection detail screen. (The rail can no
+  longer "reuse `CoverRail`" — that composable was deleted in polish-10; see
+  [[phase5-remainder-plan]] §5.9.)
 - **Tags**: `TagEntity` + `ComicTagCrossRef`; populated from `ComicInfo.xml` `<Genre>/<Tags>` on scan
   and user-created; filter chips in the library search/filter sheet.
 - **Series metadata overrides**: new columns on `SeriesEntity` — `sort_name`, `custom_color`,
@@ -408,19 +421,24 @@ Phase 3 consolidated the system; this pass makes it feel *designed*. Specced in 
 - **Per-series settings** (Phase 4 D2 deferral): `SeriesSettingsStore` (DataStore). Load cascade in
   the reader: per-comic → per-series → window-derived default. "Apply to all issues?" prompt on manual
   mode change.
-- **FTS5 search**: `@Fts5` virtual table over series name, title, writer, penciller, summary. Rebuilt
-  at the end of each scan. `DockedSearchBar` wired to the FTS5 `MATCH` query.
+- **Full-text search**: ⚠️ *Superseded — see [[phase5-remainder-plan]] §5.3 for the live spec.* This
+  bullet originally specified an `@Fts5` virtual table wired to a `DockedSearchBar`. **Room has no
+  `@Fts5`** (only `Fts3`/`Fts4`), and `DockedSearchBar` was retired in polish-14. As built, 5c-A uses a
+  standalone `comics_fts` **FTS4** table plus persisted `comics.writer`/`penciller`/`genre` columns,
+  behind `MIGRATION_6_7`, replacing the `LIKE` query already backing `FloatingGlassSearchField`.
 - **Duplicate detection**: `SeriesDao` query for `(series_name, issue_number)` pairs with count > 1;
   "Duplicates" filter chip; "Remove from library" action (no file deletion).
 - **Backup/restore**: WAL checkpoint + ZIP of the Room db file + DataStore prefs files, written to a
   SAF URI. Restore copies the files back and restarts the process. Settings screen.
-- **Room migration v2 → v3**: all 5c non-optional additions in one explicit migration (SeriesEntity
-  new columns, CollectionEntity, TagEntity, cross-ref tables, FTS5 virtual table). `v2` is
-  [[metadata-fetch-plan]]'s post-`v1 → v2` state, since that feature shipped first.
+- **Room migration**: ⚠️ *Superseded — the schema has moved on.* This bullet assumed a single
+  `v2 → v3` migration off [[metadata-fetch-plan]]'s state. Room is now at **v6**, and 5c is split
+  across several migrations starting at `MIGRATION_6_7` (5c-A Search). See [[phase5-remainder-plan]]
+  §5.1 for the current migration ladder.
 
 #### 5d — Reader power features
 - **Bookmarks**: `BookmarkEntity` (comicHash, pageIndex, label, createdAt); bookmark icon in reader
-  chrome; `BookmarkSheet` listing bookmarks with tap-to-seek + swipe-to-delete. Room migration `v3 → v4`.
+  chrome; `BookmarkSheet` listing bookmarks with tap-to-seek + swipe-to-delete. (Migration number
+  stale — Room is at v6; see [[phase5-remainder-plan]] §5.1.)
 - **Volume-key paging** (Phase 4 D8 deferral): opt-in setting; `MainActivity.dispatchKeyEvent`
   intercept (outside Compose's key pipeline); `VOLUME_DOWN` = next, `VOLUME_UP` = prev; fires only
   when the reader is the foreground destination.
@@ -438,7 +456,8 @@ Phase 3 consolidated the system; this pass makes it feel *designed*. Specced in 
 #### 5e — S Pen annotation (optional, Tab S11)
 - **Annotation overlay** (`AnnotationCanvas`): transparent Compose Canvas above each page; captures
   `PointerType.Stylus` ink events while touch events pass through to telephoto zoom. Strokes stored as
-  normalized-coordinate point lists in `AnnotationEntity` (Room, v4→v5 migration — isolated and skippable).
+  normalized-coordinate point lists in `AnnotationEntity` (Room — isolated and skippable; migration
+  number stale, see [[phase5-remainder-plan]] §5.1).
 - **Hover preview**: stylus hover over a cover card or page thumbnail triggers a popup preview at the
   stylus position.
 - **Region-select zoom**: stylus long-press + drag draws a selection rectangle; on release, telephoto

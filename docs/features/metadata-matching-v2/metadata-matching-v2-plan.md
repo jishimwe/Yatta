@@ -1,19 +1,23 @@
 ---
 type: plan
 feature: metadata-matching-v2
-status: planned
+status: implemented
 tags:
   - type/plan
-  - status/planned
+  - status/implemented
   - feature/metadata-matching-v2
 ---
 
 # Metadata Matching v2 — Plan
 
+> ✅ **Implemented (2026-07-24, `494487a`)** — landed as a combined commit with chapter-aware matching
+> and the settings surface, which had become mutually entangled. No separate design doc; the matching
+> decisions are recorded in this plan. On-device verification is outstanding.
+
 ## Context
 
 The metadata-fetch feature ([[metadata-fetch-design]]) shipped a working MangaDex search →
-match-review → write-back pipeline, and [[polish-08-title-standardisation]] shipped a first-cut
+match-review → write-back pipeline, and [[polish-08-title-standardisation-plan]] shipped a first-cut
 display-name formatter. On-device use keeps hitting the edges of both. This pass tackles two related
 fronts under one plan — **finding the right series (provider matching)** and **rendering the right
 name (local naming/normalization)** — because they share the same normalization core.
@@ -49,7 +53,7 @@ name (local naming/normalization)** — because they share the same normalizatio
      word, natural number, year dropped)
    - `Absolute Batman 011 (2025) (Digital) (Shan-Empire)` → **`Absolute Batman Vol. 011 (2025)`**
      (Western issue: zero-padded, year kept)
-   This is [[polish-08-title-standardisation]]'s explicitly-deferred "Phase 2" (unit preservation +
+   This is [[polish-08-title-standardisation-plan]]'s explicitly-deferred "Phase 2" (unit preservation +
    a column) grown into a full medium-aware formatter, and it is the "name translation/normalization"
    the user is asking for on the *local* side.
 

@@ -73,7 +73,7 @@ is designed and tested against.
 - **No `ParsedComicName` / `ComicEntity` / Room schema change.** The model keeps a single
   `number`/`numberKind` pair. When two markers are present, only one is kept (see the precedence
   rule) — the other is discarded, matching today's behavior and `VolumeMatcher`'s existing
-  single-slot routing design (`[[chapter-aware-matching]]`). Storing both a volume *and* a chapter
+  single-slot routing design (`[[chapter-aware-matching-plan]]`). Storing both a volume *and* a chapter
   number per comic is a real, larger feature (new columns, a `VolumeMatcher` rework to consult both)
   — flagged as an open question, not decided here.
 - **No range-end storage.** `One Piece ch100-105.cbz` extracts `100` (the start) as the number; the
@@ -208,7 +208,7 @@ Layer 2 only (pure data/scan logic, no deps/DI/UI touched). `.\gradlew.bat assem
   `ParsedComicName`/`ComicEntity`/`VolumeMatcher` change. Matches the real-world `c1094 (v106)`
   scanlation convention; the volume half of a `v100 c1005`-style name is discarded, same as today.
   Dual storage (both numbers retrievable) stays a separate, larger future initiative if it turns out
-  to be needed — not scoped here. [[chapter-aware-matching]]
+  to be needed — not scoped here. [[chapter-aware-matching-plan]]
 - **Episode/`Ep.`/`SxxExx` → `NumberKind.Chapter`, no new enum value.** Webtoon episode numbers
   route through `VolumeMatcher`'s chapter-index lookup, consistent with how providers usually index
   webtoons.

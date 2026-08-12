@@ -18,7 +18,7 @@ see [Decisions](#decisions) D1, which that plan's C2 depends on.
 
 ## Context
 
-The settings sheet shipped in [[polish-19-settings]] as a `GlassSheet` with three groups. A static
+The settings sheet shipped in [[polish-19-settings-design]] as a `GlassSheet` with three groups. A static
 audit of the surface (2026-08-08, read at `2c067f0`, re-read adversarially by a second pass) found
 that of its four controls, **one does nothing at all and one measures the wrong directory while its
 label names the right one**. Those two are different in kind from everything else the audit found:
@@ -43,7 +43,7 @@ the rest is a surface that could be better, these are a surface telling the user
    (`SettingsViewModel.kt:73-75`) and the ViewModel outlives the sheet: `hiltViewModel()` inside
    `SettingsSheet.kt:26` resolves against the library's back-stack entry, which is the start
    destination and therefore permanent. Open settings, read twenty volumes, open settings again:
-   the same number. The [[polish-19-settings]] claim that "the cache-size read only happens while
+   the same number. The [[polish-19-settings-design]] claim that "the cache-size read only happens while
    the sheet is actually open" holds for the first open only.
 4. **The surface cannot scroll, and on a tablet it is capped at 70 % of the window (D1).**
    `SettingsSheetContent.kt:41` is a plain `Column`, and the sheet body it lands in

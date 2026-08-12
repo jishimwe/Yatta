@@ -1,10 +1,10 @@
 ---
 type: design
 feature: unified-controls
-status: complete
+status: implemented
 tags:
   - type/design
-  - status/complete
+  - status/implemented
   - feature/unified-controls
 ---
 

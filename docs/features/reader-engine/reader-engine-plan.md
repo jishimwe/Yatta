@@ -1,10 +1,10 @@
 ---
 type: plan
 feature: reader-engine
-status: complete
+status: implemented
 tags:
   - type/plan
-  - status/complete
+  - status/implemented
   - feature/reader-engine
 ---
 

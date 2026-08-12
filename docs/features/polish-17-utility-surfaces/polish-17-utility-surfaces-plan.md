@@ -1,10 +1,10 @@
 ---
 type: plan
 feature: polish-17-utility-surfaces
-status: complete
+status: implemented
 tags:
   - type/plan
-  - status/complete
+  - status/implemented
   - feature/polish-17-utility-surfaces
 ---
 
@@ -450,8 +450,7 @@ shippable groups.
   injection and `SetSeriesOnlyForAll`. Tasks 1–6, 8, 10 touch no tested logic (verified: no existing
   test references these composables).
 - **Task 1 regression check** — the point of a theme-level `Surface`:
-  - Reader still pure `#000000` (pixel-check a screenshot, do not eyeball — see
-    [[feedback-ondevice-tap-coords]]).
+  - Reader still pure `#000000` (pixel-check a screenshot, do not eyeball).
   - Library / series detail / hero unchanged.
   - Match screen shows its titles, on `#0B0C0F`.
 - **Task 6 regression check** — the split is a pure refactor: series detail must be pixel-identical

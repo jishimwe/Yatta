@@ -1,10 +1,10 @@
 ---
 type: plan
 feature: library-redesign
-status: complete
+status: implemented
 tags:
   - type/plan
-  - status/complete
+  - status/implemented
   - feature/library-redesign
 ---
 

@@ -1,10 +1,10 @@
 ---
 type: plan
 feature: motion-grounding
-status: complete
+status: implemented
 tags:
   - type/plan
-  - status/complete
+  - status/implemented
   - feature/motion-grounding
 ---
 

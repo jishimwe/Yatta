@@ -1,10 +1,10 @@
 ---
 type: design
 feature: match-review-diff
-status: complete
+status: implemented
 tags:
   - type/design
-  - status/complete
+  - status/implemented
   - feature/match-review-diff
 ---
 

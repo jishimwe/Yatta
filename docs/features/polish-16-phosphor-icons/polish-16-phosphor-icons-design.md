@@ -1,10 +1,10 @@
 ---
 type: design
 feature: polish-16-phosphor-icons
-status: complete
+status: implemented
 tags:
   - type/design
-  - status/complete
+  - status/implemented
   - feature/polish-16-phosphor-icons
 ---
 

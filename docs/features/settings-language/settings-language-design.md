@@ -1,10 +1,10 @@
 ---
 type: design
 feature: settings-language
-status: complete
+status: implemented
 tags:
   - type/design
-  - status/complete
+  - status/implemented
   - feature/settings-language
 ---
 
@@ -149,9 +149,8 @@ case, which is the one that proves the label column wraps rather than clipping t
 
 `SettingsSheetContentTest` (rewritten cases per task, listed above), new `YattaSlidingPillToggleTest`
 (3 cases), `SettingsViewModelTest`'s `settingsLoaded` cases (created by settings-truth's E1, consumed
-here). Three goldens re-recorded in CI — never recorded locally, per
-`[[reference-robolectric-pixel-sampling]]`'s standing warning that a Windows-recorded PNG poisons the
-committed set.
+here). Three goldens re-recorded in CI — never recorded locally: a Windows-recorded PNG poisons the
+committed set, since `verifyRoborazzi` compares against Linux-recorded goldens.
 
 ## Known gaps
 

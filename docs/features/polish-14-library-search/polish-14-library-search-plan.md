@@ -1,10 +1,10 @@
 ---
 type: plan
 feature: polish-14-library-search
-status: complete
+status: implemented
 tags:
   - type/plan
-  - status/complete
+  - status/implemented
   - feature/polish-14-library-search
   - polish-backlog
 ---

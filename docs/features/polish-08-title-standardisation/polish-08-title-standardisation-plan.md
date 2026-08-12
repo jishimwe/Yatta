@@ -62,7 +62,7 @@ Centralise the three ad-hoc expressions on this one function. Pure Kotlin → un
 `Vol.`, the unit must be persisted: extend `FilenameParser.parse` to also return the matched unit,
 add an `issue_unit` column to `ComicEntity`, and have the formatter pick the word from it (default
 `Vol.`). This needs an explicit Room `Migration` — **fold it into the next scheduled migration**
-(the Phase 5c v1→v2 migration, per [[library-power-plan]] / [[project-phase5-plan]]) rather than
+(the Phase 5c v1→v2 migration, per [[library-power-plan]] / [[phase5-remainder-plan]]) rather than
 adding a standalone one. Until then, Phase 1 renders `Vol. NN` universally.
 
 ## Tasks

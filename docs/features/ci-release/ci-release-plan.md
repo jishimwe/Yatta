@@ -25,8 +25,8 @@ a `release.ps1` bump/commit/tag/push helper. What it never built is the **contin
 half. Today:
 
 - **Nothing runs on push or PR.** The only workflow in `.github/workflows/` is `release.yml`, and it
-  only fires on a `v*` tag. Every commit to `master` (this repo is trunk-based — see
-  [[feedback-trunk-based]]) lands with **zero** automated verification. `ktlintCheck`, `assembleDebug`,
+  only fires on a `v*` tag. Every commit to `master` (this repo is trunk-based — work lands straight
+  on `master`, no feature branches) lands with **zero** automated verification. `ktlintCheck`, `assembleDebug`,
   and `test` are run by hand, or not at all.
 - **The release ships unverified.** `release.yml`'s job is checkout → build → publish. It never runs
   the unit suite or ktlint, so a red `master` can be tagged and shipped as a signed Release with a

@@ -205,10 +205,10 @@ tags:
 ---
 type: design
 feature: <feature-name>
-status: complete
+status: implemented
 tags:
   - type/design
-  - status/complete
+  - status/implemented
   - feature/<feature-name>
 ---
 
@@ -226,6 +226,10 @@ tags:
 ## Known gaps
 - **#N — [gap]**: [why it is a gap, what would close it. Delete this section if none.]
 ```
+
+`status:` takes exactly four values — `planned`, `in-progress`, `implemented`, `superseded` — defined
+in `CLAUDE.md` § *Obsidian Doc Format*, along with the filename rule for supplementary docs. Keep the
+`status/*` tag in step with the field.
 
 ## Tracking Outstanding Work
 
@@ -255,6 +259,22 @@ Conventions:
 
 See [[bug-tracking-plan]] for the reasoning and the honest counter-argument (issues sit outside the
 Obsidian `[[wikilink]]` graph and need an explicit `gh` call).
+
+## Working Efficiently with Claude Code
+
+Context is finite; when it fills, details get missed. These habits keep sessions lean.
+
+- **Be specific.** "Fix the EXIF rotation in `reader/decode/PageDecoder.kt` — pages shot in portrait
+  render sideways" reads one file. "Fix the reader" reads two whole packages.
+- **One layer per turn**, per the workflow above. Each layer touches only its own files.
+- **Reference, don't duplicate.** In plan/design docs, link instead of pasting — `[[architecture]]`
+  for the MVVM/`ComicSource` pattern, a real file path for an example of a pattern in use. A doc that
+  restates another doc is a doc that will disagree with it later.
+- **Paste the actual error**, not "figure out what's wrong" — a compiler message plus its file is a
+  targeted read; a vague symptom is a search.
+- **Start a new conversation** when a feature is done, when switching features, or when moving from
+  implementation to testing. Write the design doc *first* so the context lands in documentation
+  rather than dying with the session, then carry forward one paragraph — not the whole history.
 
 ## Anti-Patterns to Avoid
 

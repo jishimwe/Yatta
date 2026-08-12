@@ -16,7 +16,7 @@ tags:
 > combined object sheet). Design exploration lives in the "Yatta modals — six treatments" artifact;
 > the binding visual reference is [[design-language-plan]] and the shared-control rules are
 > [[unified-controls-plan]]. Motion obeys [[motion-grounding-design]] (the six-rule grammar). This
-> plan supersedes the standalone [[metadata-edit-sheet-design]] editor.
+> plan supersedes the standalone [[polish-13-metadata-edit-sheet-design]] editor.
 
 Get every pop-up **in line**. Two deliverables:
 

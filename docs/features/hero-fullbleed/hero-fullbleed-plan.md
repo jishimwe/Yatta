@@ -1,11 +1,11 @@
 ---
 type: plan
-feature: library-redesign
-status: complete
+feature: hero-fullbleed
+status: implemented
 tags:
   - type/plan
-  - status/complete
-  - feature/library-redesign
+  - status/implemented
+  - feature/hero-fullbleed
 ---
 
 # Hero Carousel — Full-Height Cover + Bottom-Edge CTA Strip

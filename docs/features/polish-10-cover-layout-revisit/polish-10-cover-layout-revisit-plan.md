@@ -1,10 +1,10 @@
 ---
 type: plan
 feature: polish-10-cover-layout-revisit
-status: complete
+status: implemented
 tags:
   - type/plan
-  - status/complete
+  - status/implemented
   - feature/polish-10-cover-layout-revisit
   - polish-backlog
 ---

@@ -1,10 +1,10 @@
 ---
 type: design
 feature: unified-controls
-status: complete
+status: implemented
 tags:
   - type/design
-  - status/complete
+  - status/implemented
   - feature/unified-controls
 ---
 
@@ -92,6 +92,6 @@ Verified on device (Samsung, R5GL12L4B2A):
 - ~~**`clampSeed` still unimplemented.**~~ **Corrected + closed 2026-07-17.** This claim was wrong:
   `clampSeed` shipped in `78702ac` and was applied by the reader. The real defect was that only
   1 of 4 seed consumers used it (polish-10 V5/I7) — the hero CTA passed the raw swatch. Fixed in
-  the follow-on seed-guardrail pass: see [[unified-controls-seed-guardrail]].
+  the follow-on seed-guardrail pass: see [[unified-controls-seed-guardrail-design]].
 - **Reader chrome untouched:** `PageTracker` and `BoundaryOverpull` remain bespoke hand-rolled glass
   (as does the concurrently-added `YattaShapes.panel` dock work). Out of scope here.

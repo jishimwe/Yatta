@@ -1,15 +1,19 @@
 ---
 type: design
 feature: polish-13-metadata-edit-sheet
-status: complete
+status: superseded
 tags:
   - type/design
-  - status/complete
+  - status/superseded
   - feature/polish-13-metadata-edit-sheet
   - polish-backlog
 ---
 
 # Metadata Edit Sheet — Design
+
+> ⚠️ **Superseded (2026-07-18) by [[unified-modals-design]].** The `MetadataEditSheet` described
+> below was deleted; its editor became `ComicSheet`'s edit mode (`ComicSheetEditBody`). Kept as
+> history — read it for *why* the editor became a sheet, not for what the code does now.
 
 ## Overview
 

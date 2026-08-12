@@ -154,7 +154,7 @@ readout, and the webtoon `VerticalTrack`'s edge placement.
 `ktlintCheck`, `assembleDebug`, and `test` (36 classes) green after each of the three commits.
 
 **Not verified on device** — no emulator or attached device was available in the implementing
-session, matching [[project-multiple-library-roots]] and [[project-metadata-edit-sheet]]. Every
+session, matching [[polish-12-multiple-library-roots-design]] and [[polish-13-metadata-edit-sheet-design]]. Every
 claim above is either arithmetic or a build result. The following need eyes on a screen:
 
 - the dock over a bright page and a dark page, and over a colour-heavy cover;

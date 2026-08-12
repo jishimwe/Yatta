@@ -1,10 +1,10 @@
 ---
 type: plan
 feature: polish-02-series-card-cover
-status: complete
+status: implemented
 tags:
   - type/plan
-  - status/complete
+  - status/implemented
   - feature/polish-02-series-card-cover
   - polish-backlog
 ---

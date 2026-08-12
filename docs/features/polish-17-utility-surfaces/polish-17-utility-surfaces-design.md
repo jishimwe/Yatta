@@ -1,10 +1,10 @@
 ---
 type: design
 feature: polish-17-utility-surfaces
-status: complete
+status: implemented
 tags:
   - type/design
-  - status/complete
+  - status/implemented
   - feature/polish-17-utility-surfaces
   - polish-backlog
 ---

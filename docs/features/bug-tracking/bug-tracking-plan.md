@@ -1,10 +1,10 @@
 ---
 type: plan
 feature: bug-tracking
-status: complete
+status: implemented
 tags:
   - type/plan
-  - status/complete
+  - status/implemented
   - feature/bug-tracking
 ---
 
@@ -26,9 +26,9 @@ The project had no single place where an unfinished problem lived. It had five, 
 1. `CLAUDE.md`'s **Current Status** — ~150 lines of hand-maintained prose, read into context every
    session.
 2. Per-feature **design docs**, each with a *Known gaps* section.
-3. Plan **frontmatter** `status:` — already recorded as unreliable (see
-   `[[project-polish-backlog-closures]]`: "Plan `status:` frontmatter is not reliable evidence of
-   shipped state").
+3. Plan **frontmatter** `status:` — already recorded as unreliable: it closes only when a human
+   remembers to edit a file, so it is not evidence of shipped state (the 2026-07-18 polish-backlog
+   pass found several plans whose `status:` had not tracked reality).
 4. **KDoc TODOs** in source (e.g. `AnchoredPlacement.kt:75-81`).
 5. A published **audit artifact** for the settings surface, whose 26 findings exist nowhere else.
 
@@ -109,7 +109,7 @@ There is one user, who is also the developer, so **transport is not the win** �
 the tablet already works. The win is **context capture**: comic and series, reading mode, page index,
 resolved reading direction, window size class, active `PageFilterSpec`, app version, last N log
 lines. That is exactly the data whose absence forced pulling the on-device Room DB over `adb` +
-`run-as` to debug `ComicNameParser` (see `[[project-comic-name-parser]]`).
+`run-as` to debug `ComicNameParser` (see [[comic-name-parser-design]]).
 
 **If it only moves text to GitHub, skip it.** If it captures state, it pays for itself on the first
 bug.

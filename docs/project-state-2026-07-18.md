@@ -6,6 +6,10 @@ tags:
 
 # Yatta — Project State Analysis (2026-07-18)
 
+> **Superseded 2026-08-10** by [[project-state-2026-08-10]], the third pass and the first with an
+> on-device leg (v1.0.6 on a Tab S11 Ultra). Read that one for current behaviour; this doc remains
+> the record of what was true mid-July and of the scorecard against the 07-05 pass.
+
 The second full-project audit, thirteen days after [[project-state-2026-07-05]]. Same method: what's complete, what's lacking, what's polishable, the blind spots the roadmap doesn't call out, and the amelioration paths that fall out — plus a scorecard against the previous audit's recommendations. Evidence gathered from the codebase, the plan/design docs, git history, the live GitHub Actions history, and a fresh full unit-test run in this session.
 
 ## Executive summary

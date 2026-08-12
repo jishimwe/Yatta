@@ -1,10 +1,10 @@
 ---
 type: design
 feature: polish-14-library-search
-status: complete
+status: implemented
 tags:
   - type/design
-  - status/complete
+  - status/implemented
   - feature/polish-14-library-search
   - polish-backlog
 ---

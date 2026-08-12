@@ -1,10 +1,10 @@
 ---
 type: design
 feature: comic-name-parser
-status: complete
+status: implemented
 tags:
   - type/design
-  - status/complete
+  - status/implemented
   - feature/comic-name-parser
 ---
 

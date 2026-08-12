@@ -1,18 +1,22 @@
 ---
 type: plan
 feature: chapter-aware-matching
-status: planned
+status: implemented
 tags:
   - type/plan
-  - status/planned
+  - status/implemented
   - feature/chapter-aware-matching
 ---
 
 # Chapter-Aware Matching — Plan
 
+> ✅ **Implemented (2026-07-24, `494487a`)** — landed as a combined commit with matching-v2 and the
+> settings surface, which had become mutually entangled. No separate design doc; the routing
+> decisions are recorded in this plan. On-device verification is outstanding.
+
 ## Context
 
-[[metadata-matching-v2]] shipped the parse side of the fix: `ComicNameParser` classifies a
+[[metadata-matching-v2-plan]] shipped the parse side of the fix: `ComicNameParser` classifies a
 filename's number as `NumberKind` (Volume / Issue / Chapter / Tome / Book / Part / Unknown), and
 Room **v5** persists it — `comics.number_kind` (`ComicEntity.kt:44`) flows through
 `LibraryRepository.toDomain()` (`LibraryRepository.kt:348`) into `Comic.numberKind`

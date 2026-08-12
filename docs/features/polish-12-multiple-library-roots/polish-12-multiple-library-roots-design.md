@@ -1,10 +1,10 @@
 ---
 type: design
 feature: polish-12-multiple-library-roots
-status: complete
+status: implemented
 tags:
   - type/design
-  - status/complete
+  - status/implemented
   - feature/polish-12-multiple-library-roots
   - polish-backlog
 ---

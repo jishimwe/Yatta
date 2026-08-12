@@ -18,8 +18,8 @@ tags:
 
 Yatta's visual language is deliberate everywhere except its icons. The typography is a curated
 dual-typeface pairing (Bricolage Grotesque + Hanken Grotesk, both vendored with their licences under
-`licenses/`), the chrome is a bespoke glass system ([[project-floating-glass-chrome]]), the shapes
-are tokenised in `YattaShapes`, and [[unified-controls]] is currently pulling buttons/sheets/dialogs
+`licenses/`), the chrome is a bespoke glass system ([[floating-glass-chrome-plan]]), the shapes
+are tokenised in `YattaShapes`, and [[unified-controls-plan]] is currently pulling buttons/sheets/dialogs
 into one set of primitives. The icons, meanwhile, are **stock Material Filled** — pulled ad-hoc from
 `material-icons-extended` at 22 call sites across 21 files, with no design-system indirection at all.
 
@@ -244,7 +244,7 @@ future re-import is reproducible.
 
 ## Open questions
 
-1. **Sequencing vs. [[unified-controls]].** That work is in-flight and uncommitted, and it touches
+1. **Sequencing vs. [[unified-controls-plan]].** That work is in-flight and uncommitted, and it touches
    ~10 of the same files (`SheetAction.kt`, `YattaBottomSheet.kt`, `CoverActionsSheet.kt`,
    `PageActionsSheet.kt`, `HeroCarousel.kt`, `SeriesDetailScreenContent.kt`, …). Doing both at once
    means avoidable conflicts. **Recommendation: land/commit unified-controls first, then this.**
@@ -261,7 +261,7 @@ future re-import is reproducible.
    So at an unchanged `Modifier.size()`, Phosphor will read **~6–12% larger**. On the 20dp glass
    chrome icons (`FloatingGlass.kt`) the back arrow goes from ~13.3dp of ink to ~15dp. That may well
    be *welcome* — heavier presence on glass over bright comic pages is the exact legibility problem
-   [[project-reader-bottom-chrome]] fought. This plan deliberately **changes no sizes**, so the swap
+   [[polish-15-reader-bottom-chrome-design]] fought. This plan deliberately **changes no sizes**, so the swap
    is judged on its own; trimming sizes is a follow-up once it's on screen.
 3. **Duotone `Book`** — the one weight choice wanting a human eye (see Weight strategy). One-line
    revert if it doesn't land.

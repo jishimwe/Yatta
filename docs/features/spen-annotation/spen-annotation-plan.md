@@ -1,10 +1,10 @@
 ---
 type: plan
 feature: spen-annotation
-status: planned
+status: superseded
 tags:
   - type/plan
-  - status/planned
+  - status/superseded
   - feature/spen-annotation
 ---
 

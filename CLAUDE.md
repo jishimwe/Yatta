@@ -160,16 +160,15 @@ docs(library): add SAF scanning feature plan
 ```
 CLAUDE.md              # This file
 docs/
-├── Home.md            # Obsidian vault entry point (links every working doc)
+├── Home.md            # Vault entry point + the feature index (every feature, by status)
 ├── comic-reader-android-plan.md   # The product plan (vision, market, phases)
-├── process.md         # Implementation workflow
+├── process.md         # Implementation workflow + working efficiently with Claude Code
 ├── architecture.md    # MVVM + reader-engine pattern details
 ├── dependencies.md    # Tech stack & compatibility
 ├── style-guide.md     # Coding conventions (project-specific)
 ├── coding-guidelines.md # Official Android/Compose/Kotlin guidelines
-├── token-optimization.md          # Working efficiently with Claude Code
 ├── project-history.md             # What has shipped, phase by phase (narrative, not state)
-├── project-state-<YYYY-MM-DD>.md  # Point-in-time audits (07-05, 07-18, 08-10)
+├── project-state-<YYYY-MM-DD>.md  # Point-in-time audits (07-05, 07-18, 08-10; newest is current)
 └── features/
     └── <feature-name>/
         ├── <feature-name>-plan.md    # Before implementation
@@ -194,7 +193,7 @@ tags:
 ---
 type: plan           # or: design
 feature: <feature-name>
-status: planned      # planned | in-progress | complete | implemented
+status: planned      # planned | in-progress | implemented | superseded
 tags:
   - type/plan
   - status/planned
@@ -202,9 +201,31 @@ tags:
 ---
 ```
 
+`status:` is exactly four values, each with one meaning — there is deliberately **no `complete`**
+(it was a synonym for `implemented`, and two words for one state is why the field drifted):
+
+| Value | Means |
+|---|---|
+| `planned` | written and approved, not yet built |
+| `in-progress` | partially built; some tasks remain |
+| `implemented` | built and in the tree — the terminal state for a plan *and* its design doc |
+| `superseded` | the code it describes was retired or the doc was re-baselined; kept as history |
+
+A `superseded` doc keeps a `> ⚠️ **Superseded by [[x]]**` banner under its `#` heading saying what
+replaced it. `status:` is **not** evidence of shipped state — GitHub Issues holds state (see
+`docs/process.md`); this field is a filing aid for the Obsidian graph.
+
+**Filenames.** `<feature-name>-plan.md` and `<feature-name>-design.md` are the pair. A feature that
+needs a follow-up plan or a supplementary design note adds a qualifier —
+`<feature-name>-<qualifier>-plan.md` / `-design.md` (e.g. `page-thumbnails-fix-plan.md`,
+`unified-controls-seed-guardrail-design.md`). Every file in `docs/features/<name>/` starts with
+`<name>`; a doc that doesn't belongs in its own directory.
+
 Cross-references inside docs:
 - **`.md` files** → use `[[wikilinks]]` (filename without extension). Obsidian resolves these; Claude reads by real path.
 - **Non-`.md` files** (`.kt`, `.toml`, `.kts`, etc.) → use backtick inline code (e.g., `` `app/build.gradle.kts` ``).
+- **Never link a Claude memory slug** (`[[project-*]]`, `[[feedback-*]]`, `[[reference-*]]`). Those
+  files live outside the vault and resolve for nobody — inline the fact as prose instead.
 
 ## AI Instructions
 

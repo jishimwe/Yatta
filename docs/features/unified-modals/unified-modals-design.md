@@ -1,10 +1,10 @@
 ---
 type: design
 feature: unified-modals
-status: complete
+status: implemented
 tags:
   - type/design
-  - status/complete
+  - status/implemented
   - feature/unified-modals
 ---
 

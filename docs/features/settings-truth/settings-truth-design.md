@@ -1,10 +1,10 @@
 ---
 type: design
 feature: settings-truth
-status: complete
+status: implemented
 tags:
   - type/design
-  - status/complete
+  - status/implemented
   - feature/settings-truth
 ---
 
@@ -84,7 +84,7 @@ rows that each measure and clear only what their label says.
   library. Left for the settings audit's Pass 3 (the Library group) if it turns out to matter.
 - **Open question 3 (should `filesDir/thumbs2` live under `filesDir`) left open, as scoped** — noted
   here rather than resolved: it's regenerable cache in the backed-up domain, kept out of Auto Backup
-  only by the allowlist from `df34b23` (see `[[project-auto-backup-zombie-library]]`).
+  only by the Auto Backup allowlist from `df34b23`.
 - **D5's refresh mechanism is structural, not event-based**, exactly as decided: the size reads live
   in cold `flow {}`s composed with `onStart` + a `MutableSharedFlow` refresh signal rather than a
   `SettingsEvent.Refresh` fired from a `LaunchedEffect`. This makes "read once per process" (A3)
@@ -95,7 +95,7 @@ rows that each measure and clear only what their label says.
   thing a later edit could silently "simplify" back into a bug.
 - **The `combine` stays at three flows, not five**, deliberately inside `kotlinx.coroutines`' typed
   overloads rather than the vararg one — the same constraint already documented in
-  `[[project-saf-grant-recovery]]`.
+  [[saf-grant-recovery-plan]].
 
 ## Tests
 
@@ -104,7 +104,8 @@ rows that each measure and clear only what their label says.
 `MetadataApplierTest`/`MangaDexProviderTest`/`MetadataMatchViewModelTest`/`MetadataWriteWorkerTest`
 additions, and the `SettingsSheetGoldenTest` two-config golden re-recorded in CI
 (`gh workflow run record-goldens.yml`, commit `2aebe2f`). `ktlintCheck assembleDebug testDebugUnitTest`
-green, captured via Gradle's own exit code per `[[reference-gradle-pipe-exit-code]]`.
+green, captured via Gradle's own exit code — piping `gradlew` through `tail`/`head` masks a failing
+build as exit 0, so read the exit status directly and the ktlint report file.
 
 ## Known gaps
 
@@ -118,5 +119,5 @@ green, captured via Gradle's own exit code per `[[reference-gradle-pipe-exit-cod
   mid-delete, DB write failure after files are gone) has no integration-level rehearsal beyond the
   `runCatching { }.isSuccess` → `StorageState.Failed` path.
 - Landed alongside an unrelated forced toolchain move (AGP 9.1.0 / Gradle 9.3.1 / compileSdk 37,
-  commit `649cf63`/`0258cd4`) that this plan did not request — see
-  `[[reference-yatta-local-toolchain]]`.
+  commit `649cf63`/`0258cd4`) that this plan did not request. See the Build Commands section of
+  `CLAUDE.md` for the JDK-21 `JAVA_HOME` requirement that move carries.

@@ -1,11 +1,11 @@
 ---
 type: design
-feature: library-redesign
+feature: hero-fullbleed
 status: implemented
 tags:
   - type/design
   - status/implemented
-  - feature/library-redesign
+  - feature/hero-fullbleed
 ---
 
 # Hero Carousel — Full-Height Cover + Bottom-Edge CTA Strip
