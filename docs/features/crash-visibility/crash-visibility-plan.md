@@ -10,6 +10,17 @@ tags:
 
 # Crash Visibility - Plan
 
+## Task board
+
+<!-- Tracked by docs/tools/track.py: check a box in the commit that lands the work.
+     The sections below stay authoritative for HOW; this board is the state. -->
+
+- [ ] Amend the plan to cover user-initiated bug reports rather than a second store/viewer (#41)
+- [ ] Tier 1: uncaught-exception handler writing a local crash record
+- [ ] Crash/ANR log viewer surface
+- [ ] Share/export path for a record
+- [ ] Settings entry point (Diagnostics)
+
 ## Context
 
 Yatta has **no `UncaughtExceptionHandler` and no crash/ANR log** (confirmed: nothing in the tree

@@ -242,6 +242,43 @@ other.
 | **Design docs** | why it was built that way, what is known-broken | each gap cites its issue number |
 | **`CLAUDE.md`** | orientation only | never a backlog |
 
+### The three scales
+
+Work is tracked at three sizes. Each has exactly one owner and a **mechanical** close, so nothing
+depends on someone remembering to edit a file:
+
+| Scale | Owner | Closes by |
+|---|---|---|
+| **Item** — a bug, chore, question, device check | a GitHub Issue | `Fixes #N` in the commit |
+| **Task** — one step inside a feature | a `- [ ]` line in the plan's **Task board** | checking the box in the commit that lands it |
+| **Feature** — a plan-sized unit | *derived*, never hand-typed | computed from the two above |
+
+Every active plan opens with a `## Task board` — a flat checklist that is the feature's state. The
+sections below it stay authoritative for *how*; the board is *what's left*. When a plan has no board,
+its progress is untrackable and `track.py check` says so.
+
+### `docs/tools/track.py`
+
+```bash
+python docs/tools/track.py board   # what's live: per-feature progress, open tasks, linked issues
+python docs/tools/track.py check   # exit 1 on drift — runs in pre-push
+python docs/tools/track.py fix     # repair the mechanical drift, regenerate the Home.md index
+```
+
+`check` enforces: frontmatter present and in-vocabulary, `status:` in step with its `status/*` tag,
+filenames matching their directory, every wikilink resolving, no links to Claude memory slugs, an
+active feature having a task board, the `Home.md` index being current — and the one that matters
+most, **declared status agreeing with the evidence**.
+
+Status is treated as a *claim to verify*, not a fact. A design doc proves the feature was built; a
+`> **Superseded**` banner proves a doc was retired; task boxes prove progress. Where the artefacts
+prove nothing, the declared value stands — absence of a design doc is not evidence of anything, since
+plenty of shipped features never got one. `fix` rewrites only what is proven; the rest it reports and
+leaves to a human.
+
+Issues roll up to features through a `feature/<name>` label. Issues without one are item-scale work
+and appear on the board under *not tied to a feature* — that is normal, not a defect.
+
 The decisive property is that an issue closes **mechanically** — `Fixes #N` in a commit — so "open"
 means something. A markdown checklist, and plan frontmatter `status:`, both close only when a human
 remembers to edit a file; the `status:` field is already recorded as unreliable evidence of shipped

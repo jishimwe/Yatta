@@ -16,6 +16,17 @@ tags:
 > inherits. Independent of both siblings; can land before or after either.
 > Review artifact: https://claude.ai/code/artifact/3b154840-f1ce-450f-abbc-1f9dcd5b69e2
 
+## Task board
+
+<!-- Tracked by docs/tools/track.py: check a box in the commit that lands the work.
+     The sections below stay authoritative for HOW; this board is the state. -->
+
+- [ ] `AnchoredGlassSheet` container-transform primitive extracted from the existing anchored path
+- [ ] Anchor registry / `Modifier.modalAnchor(key)` coverage audited across call sites
+- [ ] Object sheets (ComicSheet, SeriesSheet) migrated onto the primitive
+- [ ] Task panels migrated
+- [ ] Goldens re-recorded in CI for every migrated surface
+
 ## Context
 
 [[unified-modals-design]] moved every modal in-window so it could carry real Haze blur — the reader's

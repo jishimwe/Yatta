@@ -24,6 +24,21 @@ tags:
 > inside the `.yattabak` backup slice (D18); that slice now *consumes* this one instead. Amend there,
 > do not re-specify here.
 
+## Task board
+
+<!-- Tracked by docs/tools/track.py: check a box in the commit that lands the work.
+     The sections below stay authoritative for HOW; this board is the state. -->
+
+- [x] 1. `SafPermissions.hasReadGrant` + unit tests
+- [x] 2. Sentinel write/read helper in `noBackupFilesDir`, called from `YattaApplication`
+- [x] 3. `LibraryHealth` model + repository health flow into `LibraryUiState.Loaded`
+- [x] 4. `LibraryRepository.relinkLibrary(id, newRootUri)`
+- [x] 5. `ManageLibrariesSheet` health row + "Re-link folder"
+- [x] 6. Post-relink rescan of that root only
+- [x] 7. Reader `SecurityException` -> named error string
+- [x] 8. Library-level affordance for `GrantMissing`
+- [ ] Device: verify the `GrantMissing` -> Reconnect flow end to end (#30)
+
 ## Context
 
 A persisted SAF grant belongs to the *install*, not to the app's data. It is an entry in the system's

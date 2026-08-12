@@ -1,10 +1,10 @@
 ---
 type: plan
 feature: audit-housekeeping
-status: planned
+status: in-progress
 tags:
   - type/plan
-  - status/planned
+  - status/in-progress
   - feature/audit-housekeeping
 ---
 
@@ -16,6 +16,17 @@ plan — they are user-visible behaviour fixes and are tracked separately.
 
 Source: *Yatta — Full Audit, 1 Aug 2026* — F6, plus the two "Drift" rows in the Quality &
 hygiene ledger.
+
+## Task board
+
+<!-- Tracked by docs/tools/track.py: check a box in the commit that lands the work.
+     The sections below stay authoritative for HOW; this board is the state. -->
+
+- [x] Backfill `year` / `edition` in the rescan heal path + `MediumDetector` Volume rule (`9844666`)
+- [x] Correct the stale Phase 4 status block in `CLAUDE.md` (`8525577`)
+- [x] Split `LibraryScreenContent` and `ComicSheetContent` under the 300-line cap (`d4e4bf7`)
+- [ ] Device check: rescan actually populates the ~126 rows, and no label gains a year suffix
+- [ ] Deferred: the `AnchoredGlassSheet` split (tracked as its own feature, [[anchored-modals-plan]])
 
 ## Scope
 

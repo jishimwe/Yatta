@@ -17,6 +17,18 @@ tags:
 > preserve read progress until this lands. It does **not** block [[saf-grant-recovery-plan]], which
 > works today for the same-path case and should ship first.
 
+## Task board
+
+<!-- Tracked by docs/tools/track.py: check a box in the commit that lands the work.
+     The sections below stay authoritative for HOW; this board is the state. -->
+
+- [ ] `content_key` derived from a page-entry manifest, not container bytes
+- [ ] `MIGRATION_7_8` adding `content_key` beside the existing `comicHash`
+- [ ] Backfill pass computing keys for existing rows
+- [ ] `ReadProgress` re-keyed onto `content_key`; `comicHash` retained for lookup during transition
+- [ ] Verify a `CbzMetadataWriter` write-back and a `ConvertComicWorker` repack both preserve progress
+- [ ] Unblocks 5c-D restore ([[phase5-remainder-plan]])
+
 ## Context
 
 `comicHash` is SHA-256 of the document URI string, not of content:

@@ -201,6 +201,11 @@ tags:
 ---
 ```
 
+Every **active** plan (`planned` / `in-progress`) opens with a `## Task board` — a flat `- [ ]`
+checklist that is the feature's tracked state, checked off in the commit that lands each item.
+`python docs/tools/track.py board` renders it; `track.py check` runs in pre-push. See
+`docs/process.md` § *Tracking Outstanding Work* for the three-scale model.
+
 `status:` is exactly four values, each with one meaning — there is deliberately **no `complete`**
 (it was a synonym for `implemented`, and two words for one state is why the field drifted):
 
@@ -212,8 +217,8 @@ tags:
 | `superseded` | the code it describes was retired or the doc was re-baselined; kept as history |
 
 A `superseded` doc keeps a `> ⚠️ **Superseded by [[x]]**` banner under its `#` heading saying what
-replaced it. `status:` is **not** evidence of shipped state — GitHub Issues holds state (see
-`docs/process.md`); this field is a filing aid for the Obsidian graph.
+replaced it — `track.py check` fails a doc whose banner and `status:` disagree, which is how three
+plans drifted before. Don't hand-declare a status the artefacts already prove; run `track.py fix`.
 
 **Filenames.** `<feature-name>-plan.md` and `<feature-name>-design.md` are the pair. A feature that
 needs a follow-up plan or a supplementary design note adds a qualifier —
@@ -282,11 +287,14 @@ Issues** ([[bug-tracking-plan]], Decision 1).
 
 ### Where the build is
 
-- **Phase 4 (window adaptivity)** — implementation-complete and device-verified. **Task 10 is the only
-  thing open**: run the verification matrix, write `window-adaptivity-design.md`, flip the phase
-  markers (#31). Pillar B (the list-detail scaffold) was built and **rejected on device evidence** —
-  it crushed the editorial library into a narrow column beside an empty pane — so series detail stays
-  a pushed route.
+> For *live* state — which features are active, what's left in each, which issues attach — run
+> `python docs/tools/track.py board`. The notes below are orientation and the decisions behind it;
+> they are not a task list and must not grow into one.
+
+- **Phase 4 (window adaptivity)** — implementation-complete and device-verified; the remainder is
+  Task 10 (#31), tracked on [[window-adaptivity-plan]]'s task board. Pillar B (the list-detail
+  scaffold) was built and **rejected on device evidence** — it crushed the editorial library into a
+  narrow column beside an empty pane — so series detail stays a pushed route.
 - **Phase 6 (ship-to-device)** — complete, proven end-to-end through the CI/release pipeline. **v1.0.6**
   is the latest release and the build on the device; v1.0.7 is pending (#40).
 - **Phase 5** — 5a (archive formats), metadata fetch, 5c's multi-root slice, and 5b (page filters +

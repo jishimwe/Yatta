@@ -17,6 +17,22 @@ tags:
 
 # Hero Marquee - Plan
 
+## Task board
+
+<!-- Tracked by docs/tools/track.py: check a box in the commit that lands the work.
+     The sections below stay authoritative for HOW; this board is the state. -->
+
+Implementation is complete and green; the open boxes are the device checklist.
+
+- [x] Layers 2–4 built: `HeroSubject`, `HeroFacts`, `YattaHero`, numeral, fact line, action row, sheet wiring
+- [x] Device-verified items 1, 2, 3 (partly), 4, 9, 10 — five defects found on hardware, fixed and re-verified
+- [ ] Item 5 — unmatched series
+- [ ] Item 6 — phone / compact width
+- [ ] Item 7 — reduce motion
+- [ ] Item 8 — contrast across palettes
+- [ ] Item 11 — landscape not broken
+- [ ] Write `hero-marquee-design.md`
+
 ## Context
 
 Metadata fetch shipped. Every matched series carries an author, artist, year, demographic, status

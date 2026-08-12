@@ -96,6 +96,20 @@ spec), and §10 (the Tab S11 device matrix QA bar). The Phase 4 bullets themselv
 > constraint that shaped `pageGridKeyboard`'s design) — scoped out of this pass; Escape-to-collapse
 > and modal focus arbitration are the parts of Tasks 8a–8c this device pass actually verified.
 
+## Task board
+
+<!-- Tracked by docs/tools/track.py: check a box in the commit that lands the work.
+     The sections below stay authoritative for HOW; this board is the state. -->
+
+- [x] Task 0 — `configChanges` resize survival (2026-07-15, device-verified 07-18)
+- [x] Tasks 1–3 — Pillar A, window-aware reader
+- [x] Pillar B — built as `18b4135`, **rejected on device**, reverted as `ea79a33`; series detail
+      stays a pushed route
+- [x] Tasks 7–8c — Pillar C keyboard / DeX navigation + focus arbitration (`6430fe5`, `36a5e9a`)
+- [x] Tasks 9 / 9a — Pillar D immersion re-assert + max-content-width cap (`bfee0ef`, `8a72d56`)
+- [ ] Task 10 — Tab S11 verification matrix, write `window-adaptivity-design.md`, flip the phase
+      markers (#31). Closes Phase 4.
+
 ## Context
 
 Adaptivity is *partly* there already, and the gaps are specific:

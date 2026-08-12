@@ -15,4 +15,17 @@ if [ $? -ne 0 ]; then
     exit 1
 fi
 
+# Feature/task tracking consistency: status vs evidence, link integrity, generated index.
+# Cheap (no network, no Gradle) and catches the drift that a 2026-08-12 audit had to fix by hand.
+# Skipped rather than failed when python is unavailable — this must never block a code push.
+if command -v python >/dev/null 2>&1; then
+    echo "pre-push: running docs tracker check..."
+    python docs/tools/track.py check || {
+        echo ""
+        echo "pre-push: docs tracking is inconsistent — push blocked."
+        echo "Run 'python docs/tools/track.py fix' for the mechanical repairs, then review what's left."
+        exit 1
+    }
+fi
+
 exit 0

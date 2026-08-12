@@ -10,6 +10,22 @@ tags:
 
 # Floating Glass Chrome — Plan
 
+## Task board
+
+<!-- Tracked by docs/tools/track.py: check a box in the commit that lands the work.
+     The sections below stay authoritative for HOW; this board is the state. -->
+
+- [x] 1. `ui/designsystem/FloatingGlass.kt` — `FloatingGlassCircle` + `FloatingGlassPill`
+- [x] 2. `seriesVolumeLabel` on `ReaderUiState` / `ReaderViewModel`
+- [x] 3. `ReaderControlSurface` top cluster replaces the `TopAppBar`
+- [x] 4. `PageTracker` bottom chrome — shipped 2026-07-16, deliberately diverging from this task
+- [x] 5. `SeriesDetailScreenContent` haze source + swap
+- [ ] 6. `LibraryScreenContent` pinned cluster — **still open**; Library has no back button so it fell
+      outside the "every back-button screen" scope rule
+- [x] 7. `MetadataMatchScreenContent` back button swap
+- [x] 7a. `RecentlyAddedScreenContent`, `SeriesPageGridScreenContent`
+- [x] 8. Tests & previews updated
+
 ## Context
 
 Two rounds of visual exploration (see the shared artifact) landed on a direction: wherever the

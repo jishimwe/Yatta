@@ -27,6 +27,21 @@ audit of that drift — read it before trusting anything in the older docs.
 
 ---
 
+## Task board
+
+<!-- Tracked by docs/tools/track.py: check a box in the commit that lands the work.
+     The sections below stay authoritative for HOW; this board is the state. -->
+
+- [x] 5a — archive formats (CBR/CB7/CBT) — see [[archive-formats-design]]
+- [x] 5b — page filters + auto-crop — see [[page-filters-design]]
+- [x] 5c multi-root slice — see [[polish-12-multiple-library-roots-design]]
+- [ ] 5c-A — Search: `comics.writer`/`penciller`/`genre` + `comics_fts` FTS4, `MIGRATION_6_7`
+- [ ] 5c-B — Collections
+- [ ] 5c-C — Tags
+- [ ] 5c-D — Backup/restore (**blocked on** [[comic-identity-plan]])
+- [ ] 5d — Reader power (bookmarks, volume-key paging, incognito, app lock)
+- [ ] 5e — S Pen annotation (optional)
+
 ## Context
 
 ### Why one umbrella doc
