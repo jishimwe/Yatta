@@ -1,6 +1,8 @@
 package com.jpishimwe.yatta.ui.settings
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.snap
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,12 +13,16 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -25,9 +31,12 @@ import com.jpishimwe.yatta.ui.designsystem.ButtonPadding
 import com.jpishimwe.yatta.ui.designsystem.GlassContentColor
 import com.jpishimwe.yatta.ui.designsystem.GlassErrorColor
 import com.jpishimwe.yatta.ui.designsystem.GlassMutedColor
+import com.jpishimwe.yatta.ui.designsystem.LocalReducedMotion
+import com.jpishimwe.yatta.ui.designsystem.Motion
 import com.jpishimwe.yatta.ui.designsystem.Spacing
 import com.jpishimwe.yatta.ui.designsystem.YattaTextButton
 import com.jpishimwe.yatta.ui.designsystem.YattaTonalButton
+import kotlin.math.roundToInt
 
 /**
  * The settings sheet's storage group (settings-truth-plan A2/D2): two independently sized, cleared
@@ -39,6 +48,11 @@ import com.jpishimwe.yatta.ui.designsystem.YattaTonalButton
  *
  * Coil's own disk cache (fetched MangaDex art) is deliberately left out — small enough not to
  * warrant a third row.
+ *
+ * [scrollState] and [scrollContainerCoordinates] are [SettingsSheetContent]'s own scrolling
+ * `Column` — its `ScrollState` and its laid-out coordinates — threaded down so the confirm strip
+ * can scroll itself into view the moment it opens (#21). Against `AnchoredGlassSheet`'s 0.7 height
+ * cap the strip can land entirely below the fold with nothing else scrolling it into frame.
  */
 @Composable
 fun SettingsStorageSection(
@@ -46,6 +60,8 @@ fun SettingsStorageSection(
     coverThumbnailState: StorageState,
     onClearPageCache: () -> Unit,
     onClearCoverThumbnails: () -> Unit,
+    scrollState: ScrollState,
+    scrollContainerCoordinates: LayoutCoordinates?,
     modifier: Modifier = Modifier,
 ) {
     var confirmingCoverClear by remember { mutableStateOf(false) }
@@ -98,12 +114,34 @@ fun SettingsStorageSection(
         }
 
         AnimatedVisibility(visible = confirmingCoverClear) {
+            // Scoped inside the AnimatedVisibility content, not hoisted above it: the strip is
+            // fully removed from composition on close (default exit), so this state and effect are
+            // naturally fresh on every open rather than needing an explicit reset.
+            var stripCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
+            val reducedMotion = LocalReducedMotion.current
+            LaunchedEffect(stripCoordinates, scrollContainerCoordinates) {
+                val strip = stripCoordinates ?: return@LaunchedEffect
+                val container = scrollContainerCoordinates ?: return@LaunchedEffect
+                // The strip's top-left in the scroll container's own coordinate space already
+                // accounts for the current scroll offset (it's where the strip is drawn right
+                // now); adding the current scroll value converts that back to an absolute
+                // content-relative target scrollTo/animateScrollTo understands.
+                val target =
+                    (scrollState.value + container.localPositionOf(strip, Offset.Zero).y)
+                        .roundToInt()
+                // snap() mirrors the reduced-motion branch elsewhere (e.g. PageTrackerTrack) —
+                // the same call either way, differing only in whether it's animated. This is a
+                // move (motion-grounding §0), so the animated branch is Motion.spatial rather than
+                // a bespoke spring().
+                scrollState.animateScrollTo(target, if (reducedMotion) snap() else Motion.spatial)
+            }
             ConfirmClearCoverThumbnailsStrip(
                 onCancel = { confirmingCoverClear = false },
                 onConfirm = {
                     confirmingCoverClear = false
                     onClearCoverThumbnails()
                 },
+                modifier = Modifier.onGloballyPositioned { stripCoordinates = it },
             )
         }
     }

@@ -10,9 +10,15 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.jpishimwe.yatta.R
@@ -44,11 +50,17 @@ fun SettingsSheetContent(
     onEvent: (SettingsEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val scrollState = rememberScrollState()
+    // #21: the confirm strip needs to scroll itself into view against this exact viewport — the
+    // scrollable Column's own coordinates, captured once it's laid out — not the raw window, so the
+    // math holds even while AnchoredGlassSheet is mid-morph (it scales/translates its content).
+    var scrollContainerCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
     Column(
         modifier =
             modifier
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState()),
+                .onGloballyPositioned { scrollContainerCoordinates = it }
+                .verticalScroll(scrollState),
     ) {
         SheetGroupLabel(stringResource(R.string.settings_section_storage))
         // Deliberately outside any key() below — see the two comments further down. This section
@@ -59,6 +71,8 @@ fun SettingsSheetContent(
             coverThumbnailState = uiState.coverThumbnailState,
             onClearPageCache = { onEvent(SettingsEvent.ClearPageCache) },
             onClearCoverThumbnails = { onEvent(SettingsEvent.ClearCoverThumbnails) },
+            scrollState = scrollState,
+            scrollContainerCoordinates = scrollContainerCoordinates,
         )
 
         SheetGroupLabel(

@@ -319,4 +319,37 @@ class SettingsSheetContentTest {
             .performScrollTo()
             .assertIsDisplayed()
     }
+
+    /** #21: against `AnchoredGlassSheet`'s 0.7 height cap (~252 dp on a phone in landscape) the
+     * confirm strip used to render entirely below the fold with nothing scrolling it into view.
+     * 140 dp here — well short of that figure, not a roomy tablet window — is a deliberately
+     * tighter constraint verified empirically (by reverting the fix locally) to actually clip the
+     * strip on today's layout, where the two storage rows above it stay clear of that height so the
+     * Clear tap itself doesn't need a scroll first: at 252 dp exactly this content already fit
+     * without the fix, which would have made this test pass for the wrong reason. */
+    @Test
+    fun openingTheConfirmStripScrollsItIntoViewAtAConstrainedHeight() {
+        compose.setYattaContent {
+            SettingsSheetContent(
+                uiState =
+                    SettingsUiState(
+                        pageCacheState = StorageState.Ready(12L * 1024 * 1024),
+                        coverThumbnailState = StorageState.Ready(64L * 1024 * 1024),
+                        settingsLoaded = true,
+                    ),
+                onEvent = { events += it },
+                modifier = Modifier.height(140.dp),
+            )
+        }
+
+        compose
+            .onNodeWithContentDescription(
+                string(R.string.settings_storage_clear_cover_thumbnails_desc),
+            ).performClick()
+        compose.waitForIdle()
+
+        compose
+            .onNodeWithText(string(R.string.settings_storage_cover_thumbnails_confirm_action))
+            .assertIsDisplayed()
+    }
 }
