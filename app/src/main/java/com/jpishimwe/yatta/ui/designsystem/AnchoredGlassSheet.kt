@@ -10,9 +10,9 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.adaptive.currentWindowSize
 import androidx.compose.runtime.Composable
@@ -25,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -36,6 +37,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -57,6 +59,14 @@ private val AnchoredDismissDistance = 140.dp
 private const val ANCHORED_SHEET_MAX_HEIGHT_FRACTION = 0.7f
 private const val ANCHORED_COMMIT_FRACTION = 0.65f
 private const val ANCHORED_COLLAPSE_FRACTION = 0.6f
+
+/**
+ * The panel's own container — position and size, before any content-internal (start/end-aware)
+ * layout runs inside it. `internal` so a test can assert *placement* (this tag) independently of
+ * *content alignment* (which legitimately differs under RTL — Column's default `Alignment.Start`
+ * flips a child to the opposite physical edge, correctly, and is not part of what this tag proves).
+ */
+internal val AnchoredGlassSheetPanelTestTag = "anchored_glass_sheet_panel"
 
 // The two fades the container transform runs on one clock (see [revealFraction]). The container —
 // glass fill, border, shadow — is a plain rounded rect that reads fine at any size, so it fades in
@@ -352,9 +362,26 @@ internal fun AnchoredGlassSheet(
         Box(
             modifier =
                 Modifier
-                    .offset {
+                    // This Box's own placement within the outer, window-filling Box is *also*
+                    // direction-sensitive by default: an un-`align()`ed child there is positioned
+                    // by Box's default `contentAlignment` (Alignment.TopStart), and `BiasAlignment`
+                    // resolves `Start` against `layoutDirection` — under RTL it places the child
+                    // flush to the *right* edge, not the left, the same absolute-vs-relative
+                    // confusion `absoluteOffset` below exists to avoid. `AbsoluteAlignment.TopLeft`
+                    // is `BiasAbsoluteAlignment`, which (per its own KDoc) "will not be mirrored in
+                    // Rtl context" — pinning this Box to (0, 0) unconditionally, so the
+                    // `absoluteOffset` translate below is the *only* thing that moves it.
+                    .align(AbsoluteAlignment.TopLeft)
+                    .absoluteOffset {
                         // Translate is placement-time so Haze re-samples the backdrop under the
                         // panel every frame of the morph (see EdgeGlassSheet's offset comment).
+                        // Must be the *absolute* variant, not the layout-direction-aware `offset {}`:
+                        // `rect` comes from AnchoredPlacement.solve, which already works in absolute
+                        // window-space coordinates (matching the boundsInWindow anchors it's given,
+                        // which are themselves already RTL-correct — an anchor's own `left` legitimately
+                        // becomes its mirrored position once the surrounding layout mirrors). The
+                        // rtl-aware `offset {}` would place via `placeRelative`, mirroring that already-
+                        // correct absolute value a second time and detaching the panel from its anchor.
                         val rect = if (rectState.isIdle) restingRect else rectState.currentRect
                         IntOffset(rect.left.roundToInt(), rect.top.roundToInt())
                     }.layout { measurable, _ ->
@@ -434,7 +461,7 @@ internal fun AnchoredGlassSheet(
                                 collapsedRect,
                             )
                         }
-                    },
+                    }.testTag(AnchoredGlassSheetPanelTestTag),
         ) {
             CompositionLocalProvider(
                 LocalContentColor provides GlassContentColor,

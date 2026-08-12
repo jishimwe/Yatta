@@ -71,14 +71,25 @@ data class AnchoredPlacementResult(
  *    — the honest answer when there is no valid resting position, rather than a crash or an
  *    off-screen panel.
  *
- * LTR only: "leading edge" is the top-left corner, unconditionally. What this is *not* verified
- * against is an RTL **system locale** (a different thing from the app's reading-direction setting,
- * which is the only RTL support this codebase's tests actually exercise): under one, the library's
- * resting cluster mirrors and its buttons move to the window's visual left, while `solve` still
- * aligns top-**left** to the anchor regardless. Nothing has shown that produces a wrong on-screen
- * result — the clamp step keeps the panel on-window either way — so this is an unverified assumption,
- * not a confirmed guarantee. TODO: check on a device with an RTL system locale before relying on this
- * further, and mirror the alignment here (not just narrow this comment) if it turns out to matter.
+ * Direction-agnostic by design, and confirmed on a device with an RTL system locale (2026-08-12,
+ * Tab S11 Ultra — a different thing from the app's reading-direction setting, which is the only RTL
+ * support this codebase's tests otherwise exercise): "leading edge" here is the top-left corner,
+ * unconditionally, and that is correct as-is. [anchor] and [windowSize] are already absolute
+ * window-space (`boundsInWindow`), so under a mirrored layout the library's resting cluster moves to
+ * the window's visual left and the anchor's own `left` legitimately reports that mirrored position —
+ * `solve` aligning top-**left** to it needs no mirroring of its own.
+ *
+ * The bug this device check *did* find (#23) was not here: it was two direction-aware placements
+ * downstream, both re-mirroring an already-absolute result. First, `Modifier.offset {}` applying
+ * [AnchoredPlacementResult.rect] — `offset` is layout-direction-aware, so it mirrored x a second
+ * time under RTL. Second, and less obvious: an un-`align()`ed child of a `Box` is positioned by that
+ * `Box`'s default `contentAlignment` (`Alignment.TopStart`), which is *also* direction-aware and
+ * mirrors independently of the offset. Both had to be pinned to absolute-space for [solve]'s result
+ * to land correctly: `Modifier.absoluteOffset {}` in place of `Modifier.offset {}`, and
+ * `Modifier.align(AbsoluteAlignment.TopLeft)` on the placed child in place of its parent `Box`'s
+ * default alignment. The obligation on every caller of [solve]: apply [AnchoredPlacementResult.rect]
+ * through *both* of those absolute variants, never their layout-direction-aware counterparts — see
+ * [AnchoredGlassSheet]'s placement `Modifier` for the corrected call site.
  */
 object AnchoredPlacement {
     fun solve(
