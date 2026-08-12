@@ -85,9 +85,15 @@ fun ManageLibrariesSheet(
                 modifier = Modifier.fillMaxWidth(),
             )
         } else {
-            libraries.forEach { library ->
+            // Computed once for the whole list, not per row: disambiguation is a property of the
+            // set (issue #19) — a single root's URI can't know it collides with another root's.
+            val rootLabels =
+                remember(libraries) { ComicFilePath.rootLabels(libraries.map { it.rootUri }) }
+
+            libraries.zip(rootLabels).forEach { (library, rootLabel) ->
                 LibraryRow(
                     library = library,
+                    rootLabel = rootLabel,
                     stats = libraryStats[library.id],
                     health = libraryHealth[library.id],
                     isPendingRemoval = pendingRemovalId == library.id,
@@ -140,9 +146,33 @@ fun ManageLibrariesSheet(
     }
 }
 
+/** The SAF volume token for a device's own internal storage — every other token is a removable one. */
+private const val PRIMARY_VOLUME = "primary"
+
+/**
+ * [rootLabel]'s path, alone, unless its volume was set to disambiguate it from another root
+ * (see [ComicFilePath.rootLabels]) — then the volume prefixes it, translated to a display string
+ * for the one token ([PRIMARY_VOLUME]) that has a nicer name than its own raw form.
+ */
+@Composable
+private fun rootLabelText(
+    rootLabel: ComicFilePath.RootLabel?,
+    fallback: String,
+): String {
+    val label = rootLabel ?: return fallback
+    val volume =
+        when (label.volume) {
+            null -> return label.path
+            PRIMARY_VOLUME -> stringResource(R.string.manage_libraries_root_internal)
+            else -> label.volume
+        }
+    return stringResource(R.string.manage_libraries_root_volume, volume, label.path)
+}
+
 @Composable
 private fun LibraryRow(
     library: Library,
+    rootLabel: ComicFilePath.RootLabel?,
     stats: LibraryStats?,
     health: LibraryHealth?,
     isPendingRemoval: Boolean,
@@ -182,7 +212,7 @@ private fun LibraryRow(
                         )
                     }
                     Text(
-                        text = ComicFilePath.rootLabel(library.rootUri) ?: library.rootUri,
+                        text = rootLabelText(rootLabel, fallback = library.rootUri),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )

@@ -68,4 +68,81 @@ class ComicFilePathTest {
         assertNull(ComicFilePath.folderLabel("file:///storage/emulated/0/Books/v1.cbz"))
         assertNull(ComicFilePath.folderLabel(""))
     }
+
+    // -- rootLabels: set-aware disambiguation (issue #19) --------------------------------------
+
+    @Test
+    fun `disambiguates two roots at the volume root by volume, since there is no third segment`() {
+        val primary = "content://authority/tree/primary%3ABooks"
+        val sdCard = "content://authority/tree/1A2B-3C4D%3ABooks"
+
+        val labels = ComicFilePath.rootLabels(listOf(primary, sdCard))
+
+        assertEquals(ComicFilePath.RootLabel("Books", volume = "primary"), labels[0])
+        assertEquals(ComicFilePath.RootLabel("Books", volume = "1A2B-3C4D"), labels[1])
+    }
+
+    @Test
+    fun `resolves same-volume same-leaf roots with a third segment, no volume needed`() {
+        val shounen = "content://authority/tree/primary%3AX%2FAlpha%2FComics%2FBooks"
+        val seinen = "content://authority/tree/primary%3AX%2FBeta%2FComics%2FBooks"
+
+        val labels = ComicFilePath.rootLabels(listOf(shounen, seinen))
+
+        assertEquals(ComicFilePath.RootLabel("Alpha / Comics / Books", volume = null), labels[0])
+        assertEquals(ComicFilePath.RootLabel("Beta / Comics / Books", volume = null), labels[1])
+    }
+
+    @Test
+    fun `leaves a non-colliding set exactly as rootLabel would report each one`() {
+        val a = "content://authority/tree/primary%3ABooks%2FClaymore"
+        val b = "content://authority/tree/primary%3AManga%2FShounen%2FKingdom"
+
+        val labels = ComicFilePath.rootLabels(listOf(a, b))
+
+        assertEquals(
+            ComicFilePath.RootLabel(ComicFilePath.rootLabel(a)!!, volume = null),
+            labels[0],
+        )
+        assertEquals(
+            ComicFilePath.RootLabel(ComicFilePath.rootLabel(b)!!, volume = null),
+            labels[1],
+        )
+    }
+
+    @Test
+    fun `a single root is unchanged, no volume`() {
+        val uri = "content://authority/tree/primary%3ABooks%2FClaymore"
+
+        val labels = ComicFilePath.rootLabels(listOf(uri))
+
+        assertEquals(ComicFilePath.RootLabel("Books / Claymore", volume = null), labels[0])
+    }
+
+    @Test
+    fun `an unrelated root in the set is untouched by a collision elsewhere`() {
+        val primary = "content://authority/tree/primary%3ABooks"
+        val sdCard = "content://authority/tree/1A2B-3C4D%3ABooks"
+        val unrelated = "content://authority/tree/primary%3AManga%2FShounen%2FKingdom"
+
+        val labels = ComicFilePath.rootLabels(listOf(primary, sdCard, unrelated))
+
+        assertEquals(
+            ComicFilePath.RootLabel(ComicFilePath.rootLabel(unrelated)!!, volume = null),
+            labels[2],
+        )
+    }
+
+    @Test
+    fun `an unparseable uri in the set becomes a null entry without disturbing the rest`() {
+        val primary = "content://authority/tree/primary%3ABooks"
+        val sdCard = "content://authority/tree/1A2B-3C4D%3ABooks"
+        val unparseable = "file:///storage/emulated/0/Books"
+
+        val labels = ComicFilePath.rootLabels(listOf(primary, unparseable, sdCard))
+
+        assertNull(labels[1])
+        assertEquals(ComicFilePath.RootLabel("Books", volume = "primary"), labels[0])
+        assertEquals(ComicFilePath.RootLabel("Books", volume = "1A2B-3C4D"), labels[2])
+    }
 }
