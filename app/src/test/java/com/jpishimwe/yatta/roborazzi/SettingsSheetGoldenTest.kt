@@ -86,6 +86,15 @@ class SettingsSheetGoldenTest {
                                 // A4: pin the settled state, not the cold-start synthetic default —
                                 // key() is the only consumer, so this has no visual effect here.
                                 settingsLoaded = true,
+                                // Golden-stability discipline (settings-about-plan Approach): this
+                                // is a hand-written golden, not a @Preview, so it's easy to miss —
+                                // explicit literals here, never the live BuildConfig defaults,
+                                // stop this golden from re-rendering (and churning) the real git
+                                // SHA on every commit.
+                                versionName = "1.0.6",
+                                versionCode = 142,
+                                buildType = "release",
+                                gitSha = "a1b2c3d4",
                             ),
                         onEvent = {},
                     )

@@ -51,29 +51,32 @@ class SettingsSheetContentTest {
     }
 
     @Test
-    fun showsAllThreeSectionGroups() {
+    fun showsAllFourSectionGroups() {
         setContent()
 
         compose.onNodeWithText(string(R.string.settings_section_storage)).assertIsDisplayed()
         compose.onNodeWithText(string(R.string.settings_section_reading)).assertIsDisplayed()
         compose.onNodeWithText(string(R.string.settings_section_appearance)).assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.settings_section_about)).assertIsDisplayed()
     }
 
     /** Title language used to carry a fourth [com.jpishimwe.yatta.ui.designsystem.SheetGroupLabel]
      * of its own, at the same weight as the real sections. It is a row under Reading now — its name
-     * beside its control, not above it — so the sheet has exactly three section headings. */
+     * beside its control, not above it — so the sheet has exactly four section headings (Storage ·
+     * Reading · Appearance · About), not five. */
     @Test
     fun titleLanguageIsARowUnderReadingNotASectionOfItsOwn() {
         setContent()
 
         assertEquals(
-            "the sheet should have exactly three section headings, not four",
-            3,
+            "the sheet should have exactly four section headings, not five",
+            4,
             compose
                 .onAllNodes(
                     hasText(string(R.string.settings_section_storage)) or
                         hasText(string(R.string.settings_section_reading)) or
-                        hasText(string(R.string.settings_section_appearance)),
+                        hasText(string(R.string.settings_section_appearance)) or
+                        hasText(string(R.string.settings_section_about)),
                 ).fetchSemanticsNodes()
                 .size,
         )
@@ -298,6 +301,39 @@ class SettingsSheetContentTest {
         assertTrue("toggling should emit SetReduceMotion, got $events", toggles.isNotEmpty())
     }
 
+    /** The Licenses row is exactly the kind of control this suite exists to catch: a control that
+     * renders correctly but reports nothing is indistinguishable from a working one by eye. */
+    @Test
+    fun tappingLicensesEmitsOpenLicenses() {
+        setContent()
+
+        compose.onNodeWithText(string(R.string.settings_about_licenses_label)).performClick()
+        compose.waitForIdle()
+
+        assertTrue(
+            "tapping Licenses should emit OpenLicenses, got $events",
+            events.contains(SettingsEvent.OpenLicenses),
+        )
+    }
+
+    @Test
+    fun versionRowRendersTheComposedVersionString() {
+        setContent(
+            SettingsUiState(
+                settingsLoaded = true,
+                versionName = "1.0.6",
+                versionCode = 142,
+                buildType = "release",
+                gitSha = "a1b2c3d4",
+            ),
+        )
+
+        compose
+            .onNodeWithText(
+                string(R.string.settings_about_version_value, "1.0.6", 142, "release", "a1b2c3d4"),
+            ).assertIsDisplayed()
+    }
+
     /** finding D1/decision D7: the sheet must scroll, not clip, at large font scale. Constraining
      * the content to a short height stands in for `AnchoredGlassSheet`'s cap without needing a real
      * anchored/edge host in this test. */
@@ -315,7 +351,7 @@ class SettingsSheetContentTest {
         }
 
         compose
-            .onNodeWithText(string(R.string.settings_reduce_motion_label))
+            .onNodeWithText(string(R.string.settings_about_licenses_label))
             .performScrollTo()
             .assertIsDisplayed()
     }

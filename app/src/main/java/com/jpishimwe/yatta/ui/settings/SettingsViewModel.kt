@@ -2,6 +2,7 @@ package com.jpishimwe.yatta.ui.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.jpishimwe.yatta.BuildConfig
 import com.jpishimwe.yatta.data.AppSettingsStore
 import com.jpishimwe.yatta.data.LibraryRepository
 import com.jpishimwe.yatta.data.scan.CoverThumbnailStore
@@ -38,6 +39,15 @@ data class SettingsUiState(
      * cannot run before `appSettingsStore.settings` has a real, persisted value. The sheet uses this
      * to skip the cold-start animation from the synthetic default to the settled one. */
     val settingsLoaded: Boolean = false,
+    // Build identity (settings-about-plan) — compile-time constants, not combine() inputs: they
+    // cannot change while the process is alive, unlike the DataStore-backed fields above. Kotlin
+    // re-evaluates a default parameter value on every constructor call (not memoized), so every
+    // SettingsUiState(...) construction — both the real combine() output and the synthetic
+    // pre-stateIn initial value — carries the correct real build identity with no extra plumbing.
+    val versionName: String = BuildConfig.VERSION_NAME,
+    val versionCode: Int = BuildConfig.VERSION_CODE,
+    val buildType: String = BuildConfig.BUILD_TYPE,
+    val gitSha: String = BuildConfig.GIT_SHA,
 )
 
 sealed interface SettingsEvent {
@@ -61,6 +71,10 @@ sealed interface SettingsEvent {
      * a full re-extract across the library on the next scan; the sheet gates this behind a confirm
      * strip (D2). */
     data object ClearCoverThumbnails : SettingsEvent
+
+    /** Intercepted by [SettingsSheet] before reaching [SettingsViewModel.onEvent] — see that
+     * file's KDoc. Dismisses the sheet, then navigates to the licenses screen. */
+    data object OpenLicenses : SettingsEvent
 }
 
 /** Distinguishes a fresh read from a re-read forced by a clear that itself failed, so a half-failed
@@ -132,6 +146,8 @@ class SettingsViewModel
                     viewModelScope.launch { appSettingsStore.setTitleLanguage(event.language) }
                 SettingsEvent.ClearPageCache -> clearPageCache()
                 SettingsEvent.ClearCoverThumbnails -> clearCoverThumbnails()
+                // Intercepted by SettingsSheet before reaching here.
+                SettingsEvent.OpenLicenses -> Unit
             }
         }
 

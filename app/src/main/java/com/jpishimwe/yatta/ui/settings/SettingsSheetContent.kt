@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -24,19 +25,23 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.model.ReadingDirection
 import com.jpishimwe.yatta.model.TitleLanguage
+import com.jpishimwe.yatta.ui.designsystem.GlassMutedColor
 import com.jpishimwe.yatta.ui.designsystem.GlassSegmentedControl
 import com.jpishimwe.yatta.ui.designsystem.SheetControlRow
 import com.jpishimwe.yatta.ui.designsystem.SheetGroupLabel
+import com.jpishimwe.yatta.ui.designsystem.SheetInfoRow
 import com.jpishimwe.yatta.ui.designsystem.SheetToggleRow
 import com.jpishimwe.yatta.ui.designsystem.Spacing
+import com.jpishimwe.yatta.ui.designsystem.YattaIcons
 import com.jpishimwe.yatta.ui.theme.YattaTheme
 
 /**
- * The settings sheet's groups — **three** sections (Storage · Reading · Appearance), each holding
- * rows that name themselves on their own line ([SheetControlRow] / [SheetToggleRow] / the storage
- * rows). Title language previously carried a fourth [SheetGroupLabel] of its own, which made a
- * caption for one control a structural peer of the real sections; it is a row under Reading now, and
- * moves to a Metadata group when Pass 3 adds the write-consent toggle beside it.
+ * The settings sheet's groups — **four** sections (Storage · Reading · Appearance · About), each
+ * holding rows that name themselves on their own line ([SheetControlRow] / [SheetToggleRow] /
+ * [SheetInfoRow] / the storage rows). Title language previously carried a fourth [SheetGroupLabel]
+ * of its own, which made a caption for one control a structural peer of the real sections; it is a
+ * row under Reading now, and moves to a Metadata group when Pass 3 adds the write-consent toggle
+ * beside it.
  *
  * [modifier] is expected to carry `Modifier.weight(1f, fill = false)`
  * from the caller's `ColumnScope` (D1/D7) — this composable's own root `Column` is the one that
@@ -142,6 +147,32 @@ fun SettingsSheetContent(
             )
         }
 
+        SheetGroupLabel(
+            title = stringResource(R.string.settings_section_about),
+            modifier = Modifier.padding(top = Spacing.lg),
+        )
+        // No key(uiState.settingsLoaded) wrapper here — unlike the Reading/Appearance controls
+        // above, this group has no cold-start default-vs-settled animation to suppress: its values
+        // are compile-time constants, constant from the first frame.
+        SheetInfoRow(
+            label = stringResource(R.string.settings_about_version_label),
+            supporting =
+                stringResource(
+                    R.string.settings_about_version_value,
+                    uiState.versionName,
+                    uiState.versionCode,
+                    uiState.buildType,
+                    uiState.gitSha,
+                ),
+        )
+        SheetInfoRow(
+            label = stringResource(R.string.settings_about_licenses_label),
+            onClick = { onEvent(SettingsEvent.OpenLicenses) },
+            trailingContent = {
+                Icon(YattaIcons.CaretRight, contentDescription = null, tint = GlassMutedColor)
+            },
+        )
+
         Spacer(Modifier.height(Spacing.sm))
     }
 }
@@ -160,6 +191,13 @@ private fun SettingsSheetContentPreview() {
                         pageCacheState = StorageState.Ready(155_190_723L),
                         coverThumbnailState = StorageState.Ready(64_190_723L),
                         settingsLoaded = true,
+                        // Golden-stability discipline (settings-about-plan Approach): explicit
+                        // literals, never the live BuildConfig defaults, so this preview's
+                        // auto-generated Roborazzi golden doesn't churn on every commit's git SHA.
+                        versionName = "1.0.6",
+                        versionCode = 142,
+                        buildType = "release",
+                        gitSha = "a1b2c3d4",
                     ),
                 onEvent = {},
             )

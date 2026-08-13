@@ -70,6 +70,7 @@ fun LibraryScreenContent(
     onFindMetadata: (Long) -> Unit = {},
     onRescanLibrary: (Library) -> Unit = {},
     onRelinkLibrary: (Library) -> Unit = {},
+    onOpenLicenses: () -> Unit = {},
     relinkError: String? = null,
 ) {
     var searchActive by rememberSaveable { mutableStateOf(false) }
@@ -269,6 +270,7 @@ fun LibraryScreenContent(
         if (settingsOpen) {
             SettingsSheet(
                 onDismiss = { settingsOpen = false },
+                onOpenLicenses = onOpenLicenses,
                 anchor = settingsAnchor,
             )
         }

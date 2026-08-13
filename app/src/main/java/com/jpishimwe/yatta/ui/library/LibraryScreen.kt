@@ -25,6 +25,9 @@ fun LibraryScreen(
     onSeriesTap: (seriesId: Long) -> Unit,
     onComicTap: (com.jpishimwe.yatta.model.ComicWithProgress) -> Unit,
     onSeeAllRecentlyAdded: () -> Unit,
+    /** A real nav destination (settings-about-plan) — no default, unlike [onFindMetadata] below,
+     * since a real nav destination should never silently no-op. */
+    onOpenLicenses: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: LibraryViewModel = hiltViewModel(),
     /** Navigation is the caller's concern (task 16, polish-18) — a series long-pressed from the
@@ -88,6 +91,7 @@ fun LibraryScreen(
         onRescan = viewModel::onStartScan,
         onSearchQueryChanged = viewModel::onSearchQueryChanged,
         onSeeAllRecentlyAdded = onSeeAllRecentlyAdded,
+        onOpenLicenses = onOpenLicenses,
         onFindMetadata = onFindMetadata,
         onRescanLibrary = viewModel::rescanLibrary,
         onRelinkLibrary = { library ->

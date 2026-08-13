@@ -18,6 +18,27 @@ ksp {
 // rejected for a numeric downgrade. See defaultConfig below for the full explanation.
 val devVersionCodeFallback = 1000
 
+// A short git SHA, computed once at configuration time, exposed to app code as
+// BuildConfig.GIT_SHA (settings-about-plan.md) — About row + #41 (crash-visibility) both read it.
+// providers.exec runs the process when queried (i.e. at .get() below); isIgnoreExitValue avoids
+// throwing on a bad exit code (git writes errors to stderr, not stdout, so a bad exit still leaves
+// stdout empty — .ifEmpty { "unknown" } catches that). The outer try/catch is what actually catches
+// a missing `git` binary (the process failing to start) — a build in a `.git`-less tree falls back
+// to "unknown" either way.
+val gitSha: String =
+    try {
+        providers
+            .exec {
+                commandLine("git", "rev-parse", "--short=8", "HEAD")
+                isIgnoreExitValue = true
+            }.standardOutput.asText
+            .get()
+            .trim()
+            .ifEmpty { "unknown" }
+    } catch (e: Exception) {
+        "unknown"
+    }
+
 // Profile generation only ever runs explicitly (./gradlew :baselineprofile:generateBaselineProfile
 // against the physical tablet) — never automatically as part of assembleRelease, since CI has no
 // connected device and the committed baseline-prof.txt is what release builds package as-is.
@@ -79,6 +100,12 @@ android {
         // storage between them too, so Room DBs / DataStore files from one test can't leak
         // into the next.
         testInstrumentationRunnerArguments["clearPackageData"] = "true"
+
+        // Custom BuildConfig field alongside the VERSION_NAME/VERSION_CODE/BUILD_TYPE buildConfig
+        // already generates for free. Falls back to "unknown" when git is unavailable (see gitSha
+        // above) rather than failing the build — a build.gradle.kts change never depends on git
+        // being present. #41 (crash-visibility) also consumes this field once it lands Diagnostics.
+        buildConfigField("String", "GIT_SHA", "\"$gitSha\"")
     }
 
     signingConfigs {
@@ -109,6 +136,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     lint {
         abortOnError = false
@@ -182,7 +210,21 @@ android {
     // androidTest APK. Left unwired, every migration test fails at the first line with
     // `FileNotFoundException: Cannot find the schema file in the assets folder.` — this bit
     // real instrumented runs on-device before it was noticed.
+    //
+    // `android.sourceSets` is a plain NamedDomainObjectContainer<AndroidSourceSet>, not a Gradle
+    // extension, so the Kotlin DSL generates no type-safe `main { }` / `androidTest { }` accessor
+    // for it — both blocks below must use `getByName(...)` rather than a bare block.
     sourceSets {
+        // The repo-root `licenses/` directory (not an app-module copy) is the app's one
+        // established vendoring location (docs/dependencies.md) — wiring it in directly means a
+        // newly vendored license only ever needs adding in one place. AGP merges an assets
+        // source dir's *contents* at the assets root regardless of where the dir sits on disk
+        // (confirmed against this repo's own `schemas/` wiring below), so the three files land at
+        // runtime as `context.assets.open("bricolage-grotesque-OFL.txt")` etc. — no `licenses/`
+        // prefix.
+        getByName("main") {
+            assets.srcDirs(files("$rootDir/licenses"))
+        }
         getByName("androidTest") {
             assets.srcDirs(files("$projectDir/schemas"))
         }

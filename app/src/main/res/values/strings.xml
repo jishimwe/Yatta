@@ -330,5 +330,10 @@
     <string name="settings_reduce_motion_label">Reduce motion</string>
     <string name="settings_reduce_motion_on">On · always reduced</string>
     <string name="settings_reduce_motion_off">Following system</string>
+    <string name="settings_section_about">About</string>
+    <string name="settings_about_version_label">Version</string>
+    <!-- %1$s versionName, %2$d versionCode, %3$s buildType, %4$s gitSha -->
+    <string name="settings_about_version_value">%1$s (%2$d) · %3$s · %4$s</string>
+    <string name="settings_about_licenses_label">Licenses</string>
 </resources>
 

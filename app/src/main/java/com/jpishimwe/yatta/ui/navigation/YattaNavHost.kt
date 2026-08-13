@@ -31,6 +31,7 @@ import com.jpishimwe.yatta.ui.library.RecentlyAddedScreen
 import com.jpishimwe.yatta.ui.library.SeriesDetailScreen
 import com.jpishimwe.yatta.ui.library.SeriesPageGridScreen
 import com.jpishimwe.yatta.ui.reader.ReaderScreen
+import com.jpishimwe.yatta.ui.settings.AboutLicensesScreen
 
 private object Routes {
     const val LIBRARY = "library"
@@ -40,6 +41,10 @@ private object Routes {
     const val PAGES = "library/series/{seriesId}/pages/{comicId}"
     const val ARG_COMIC_ID = "comicId"
     const val RECENTLY_ADDED = "library/recently-added"
+
+    /** Reuses the "settings/..." prefix `crash-visibility-plan` already chose for its own
+     * settings-row destination (`Routes.CRASH_LOGS = "settings/crash-logs"`). */
+    const val ABOUT_LICENSES = "settings/licenses"
 
     /** [openMatch] opens series detail already in the "Find metadata" flow — the library grid's
      * "Match metadata…" row hoists the trigger this way rather than duplicating match-mode's
@@ -148,7 +153,16 @@ fun YattaNavHost(navController: NavHostController = rememberNavController()) {
                                         Routes.series(seriesId, openMatch = true),
                                     )
                                 },
+                                onOpenLicenses = {
+                                    navController.navigate(Routes.ABOUT_LICENSES)
+                                },
                             )
+                        }
+                    }
+
+                    composable(Routes.ABOUT_LICENSES) {
+                        CompositionLocalProvider(LocalAnimatedVisibilityScope provides this) {
+                            AboutLicensesScreen(onBack = { navController.popBackStack() })
                         }
                     }
 

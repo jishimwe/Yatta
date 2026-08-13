@@ -140,7 +140,12 @@ the app is untouched. Verify exact versions via web search when adding them.
 ## Vendored Assets (not Gradle dependencies)
 
 Some assets are checked into the repo rather than pulled as a Gradle dependency — the license
-lives alongside the asset in `licenses/`, and there's nothing to bump in the version catalog.
+lives alongside the asset in `licenses/`, and there's nothing to bump in the version catalog. The
+whole `licenses/` directory is wired into the app module's assets (`app/build.gradle.kts`'s
+`sourceSets { getByName("main") { assets.srcDirs(...) } }`) and read at runtime by the settings
+sheet's Licenses screen (`docs/features/settings-about/`) — a fourth vendored license must also be
+added to `ui/settings/AboutLicenses.kt`'s `BUNDLED_LICENSES`, or it packages into the APK without
+ever appearing there.
 
 | Asset | Where | License |
 |---|---|---|

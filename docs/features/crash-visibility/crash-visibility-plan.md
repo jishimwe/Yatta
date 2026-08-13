@@ -64,8 +64,10 @@ safety posture.
 - Native minidump capture beyond what `ApplicationExitInfo` surfaces.
 - A push-style "you crashed last time — send report?" dialog on next launch. The viewer is pull-only.
   (An optional "N new events" badge on the Diagnostics row is noted under Open questions, not built.)
-- Git SHA in the header (would need `buildConfig` + a build field; versionCode/Name already pins the
-  `mapping.txt`).
+- Git SHA in the header — `settings-about-plan` now enables `buildConfig` and adds
+  `BuildConfig.GIT_SHA` for its own About row, so the field exists as of that plan; this plan hasn't
+  wired it into the crash-report header, and versionCode/Name already pins the `mapping.txt`, so it
+  stays excluded here for that reason instead.
 
 ## Approach
 

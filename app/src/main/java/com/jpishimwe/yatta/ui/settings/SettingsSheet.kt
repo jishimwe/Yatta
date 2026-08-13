@@ -21,6 +21,12 @@ import com.jpishimwe.yatta.ui.designsystem.YattaActionSheet
 @Composable
 fun SettingsSheet(
     onDismiss: () -> Unit,
+    /** A real nav destination (settings-about-plan), reached via the About group's Licenses row.
+     * This composable intercepts [SettingsEvent.OpenLicenses] rather than forwarding it to
+     * [SettingsViewModel] — dismissing the sheet before navigating away is this sheet's own
+     * concern, not something the caller (`LibraryScreenContent`) should need to know implies
+     * dismissal of a modal underneath. */
+    onOpenLicenses: () -> Unit,
     modifier: Modifier = Modifier,
     anchor: ModalAnchor? = null,
 ) {
@@ -37,7 +43,14 @@ fun SettingsSheet(
         // stretching to AnchoredGlassSheet's 70% cap or being silently clipped past it.
         SettingsSheetContent(
             uiState = uiState,
-            onEvent = viewModel::onEvent,
+            onEvent = { event ->
+                if (event is SettingsEvent.OpenLicenses) {
+                    onDismiss()
+                    onOpenLicenses()
+                } else {
+                    viewModel.onEvent(event)
+                }
+            },
             modifier = Modifier.weight(1f, fill = false),
         )
     }
