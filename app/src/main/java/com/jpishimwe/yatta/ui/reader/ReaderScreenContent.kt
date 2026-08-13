@@ -204,6 +204,15 @@ private fun LoadedReader(
     // the top bar hides under an open panel and leaves it anchored to a button that is no longer on
     // screen (reader-display-panel plan task 8); showComicInfo had been missing from this list since
     // that sheet was added.
+    //
+    // Deliberately not keyed on window size, width class, or orientation. A rotation or DeX
+    // drag-resize must be a no-op for this countdown: it neither restarts it (chrome getting a fresh
+    // 3 seconds because the device turned) nor fires it early. Chrome that was visible before a
+    // config change stays visible after it purely because nothing here reacts to one — MainActivity
+    // already survives config changes without recreating (window-adaptivity Task 0), so there is no
+    // teardown/rebuild path that could reset `chromeVisible` either. Do not add windowSize /
+    // windowWidthSizeClass here to "fix" chrome hiding mid-rotation — that both reintroduces rotation
+    // as a reading interaction and, on a continuous DeX drag-resize, would restart on every frame.
     LaunchedEffect(
         state.chromeVisible,
         gridExpanded,

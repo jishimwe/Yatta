@@ -169,6 +169,28 @@ closes. Found and fixed the grid focus-drop bug above.
 - **Immersive bar leaks after a true multi-window enter/exit (D16)** were not exercised; rotation
   round-trips leaked nothing, which is weaker evidence than the plan asked for.
 
+### Chrome visibility across rotation
+
+The 2026-08-10 audit's one missed tap was Back auto-hiding across a rotation mid-read (#25).
+**Decision (2026-08-12): auto-hide stays — it is the immersion behaviour — but a rotation is not
+treated as a reading interaction.** The 3-second auto-hide `LaunchedEffect` in
+`ReaderScreenContent.kt` is deliberately *not* keyed on window size, width class, or orientation:
+`chromeVisible` is a ViewModel-owned boolean only flipped by a tap or by that countdown's own
+`delay(3_000)`, and Task 0's no-recreate guarantee means there is no teardown/rebuild path that
+could reset it either. A config change is therefore a structural no-op for the timer — it neither
+restarts it (rotation extending visible chrome) nor fires it early — so chrome visible before a
+rotation stays visible immediately after one. What is *not* solved, by design: if the countdown
+already had very little time left when the rotation started, it can still legitimately expire
+moments later, same as it would have with no rotation at all — that is the existing auto-hide
+behaviour working as intended, not a config-change regression. A `never auto-hide` setting was
+explicitly deferred as the follow-up if this still feels wrong in use.
+
+Not proven by an automated test: `currentWindowSize()`/`currentWindowAdaptiveInfo()` read the real
+hosting window, and `createComposeRule()`'s default test host doesn't declare `configChanges`, so a
+Robolectric `RuntimeEnvironment.setQualifiers()` mid-test would recreate that host — the opposite of
+what `MainActivity` actually does. Faithfully exercising this needs a real device or GMD rotation,
+not a bespoke unit-test seam; verification is on-device (adb) rotation, not yet re-run since #25.
+
 ## Known gaps
 
 None blocking the phase. The three items above are the honest remainder and want a DeX monitor and a
