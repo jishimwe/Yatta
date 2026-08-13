@@ -33,6 +33,8 @@ import com.jpishimwe.yatta.ui.designsystem.SheetInfoRow
 import com.jpishimwe.yatta.ui.designsystem.SheetToggleRow
 import com.jpishimwe.yatta.ui.designsystem.Spacing
 import com.jpishimwe.yatta.ui.designsystem.YattaIcons
+import com.jpishimwe.yatta.ui.designsystem.clampSeedFill
+import com.jpishimwe.yatta.ui.designsystem.onSeedColor
 import com.jpishimwe.yatta.ui.theme.YattaTheme
 
 /**
@@ -60,6 +62,12 @@ fun SettingsSheetContent(
     // scrollable Column's own coordinates, captured once it's laid out — not the raw window, so the
     // math holds even while AnchoredGlassSheet is mid-morph (it scales/translates its content).
     var scrollContainerCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    // #26: settings has no cover to seed from, so the segmented controls below run the fixed brand
+    // accent through the same clampSeedFill/onSeedColor pipeline every cover-seeded control uses,
+    // rather than reading `colorScheme.primary`/`onPrimary` directly — the exception is *where* the
+    // seed comes from, not whether it goes through the seed pipeline (design-language §2).
+    val seedFill = clampSeedFill(MaterialTheme.colorScheme.primary)
+    val onSeedFill = onSeedColor(seedFill)
     Column(
         modifier =
             modifier
@@ -102,8 +110,8 @@ fun SettingsSheetContent(
                     iconProvider = { directionIcon(it) },
                     labelProvider = { directionShortName(it) },
                     nameProvider = { directionName(it) },
-                    selectedColor = MaterialTheme.colorScheme.primary,
-                    onSelectedColor = MaterialTheme.colorScheme.onPrimary,
+                    selectedColor = seedFill,
+                    onSelectedColor = onSeedFill,
                 )
             }
         }
@@ -118,8 +126,8 @@ fun SettingsSheetContent(
                     iconProvider = { titleLanguageIcon(it) },
                     labelProvider = { titleLanguageLabel(it) },
                     nameProvider = { titleLanguageLabel(it) },
-                    selectedColor = MaterialTheme.colorScheme.primary,
-                    onSelectedColor = MaterialTheme.colorScheme.onPrimary,
+                    selectedColor = seedFill,
+                    onSelectedColor = onSeedFill,
                 )
             }
         }

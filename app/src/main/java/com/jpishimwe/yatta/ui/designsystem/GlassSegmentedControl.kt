@@ -58,12 +58,14 @@ private val ControlHeight = 44.dp
  * already-glass panel, and a shadowed pill inside a shadowed sheet reads as mush. The floating
  * treatment belongs to controls that sit directly on the page ([FloatingGlassPill]).
  *
- * On a **seeded surface**, [selectedColor] must be a **fill**-role seed (`clampSeedFill`) with
+ * [selectedColor] must always be a **fill**-role seed run through `clampSeedFill`, with
  * [onSelectedColor] from `onSeedColor` — the selected lozenge bears a glyph *and* a label, and §2's
- * two-tier rule exists because a pinned white label on a pastel cover seed lands near 1.4:1. On an
- * **unseeded** surface (one that is about the app rather than about one cover) pass
- * `MaterialTheme.colorScheme.primary`/`onPrimary` instead — the settings sheet's reading-direction
- * and title-language controls are the one such caller, per §2's two-tier rule.
+ * two-tier rule exists because a pinned white label on a pastel cover seed lands near 1.4:1. Seeded
+ * everywhere is the rule; the two-tier split (design-language §2) is only about *where the seed
+ * color comes from* — per-cover on a single-cover surface, the fixed brand accent on a surface with
+ * no cover (the settings sheet's reading-direction and title-language controls are that case, #26).
+ * Never pass `MaterialTheme.colorScheme.primary`/`onPrimary` straight through: that skips the clamp
+ * and the guaranteed-contrast pairing, pinning a hand-picked on-color instead.
  *
  * [groupName] never renders. It is the accessible name of the control as a whole ("Reading mode"),
  * so TalkBack announces "Reading mode, Two-page spread" rather than a bare "Two-page spread" that

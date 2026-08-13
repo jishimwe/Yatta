@@ -117,16 +117,23 @@ case, which is the one that proves the label column wraps rather than clipping t
 
 ## Design decisions
 
-- **The seed question: settings passes the theme accent, not a cover seed.** `GlassSegmentedControl`
-  requires `selectedColor`/`onSelectedColor` with no default, and settings has no cover to seed from.
-  Both segmented controls in `SettingsSheetContent` pass `MaterialTheme.colorScheme.primary` /
-  `colorScheme.onPrimary` — not `clampSeedFill`/`onSeedColor`, which exist only because a *seed* has no
-  fixed on-color. This isn't a new visual: `YattaSlidingPillToggle`'s `indicatorColor` already
-  defaulted to `colorScheme.primary` and settings passed no override, so the selected pill was already
-  brand orange before this pass — the migration changed the shape, not the fill. `GlassSegmentedControl`'s
-  KDoc was amended to name settings as the one caller allowed to pass `primary`/`onPrimary` on an
-  unseeded surface, correcting the audit's claim that this is the state `ReaderDisplayPanelContent`
-  says "cannot happen in production" (that declaration is scoped to reader chrome, not the component).
+- **~~The seed question: settings passes the theme accent, not a cover seed.~~** *(Revisited by #26
+  — see below.)* `GlassSegmentedControl` requires `selectedColor`/`onSelectedColor` with no default,
+  and settings has no cover to seed from. Both segmented controls in `SettingsSheetContent` pass
+  `MaterialTheme.colorScheme.primary` / `colorScheme.onPrimary` — not `clampSeedFill`/`onSeedColor`,
+  which exist only because a *seed* has no fixed on-color. This isn't a new visual:
+  `YattaSlidingPillToggle`'s `indicatorColor` already defaulted to `colorScheme.primary` and settings
+  passed no override, so the selected pill was already brand orange before this pass — the migration
+  changed the shape, not the fill. `GlassSegmentedControl`'s KDoc was amended to name settings as the
+  one caller allowed to pass `primary`/`onPrimary` on an unseeded surface, correcting the audit's
+  claim that this is the state `ReaderDisplayPanelContent` says "cannot happen in production" (that
+  declaration is scoped to reader chrome, not the component).
+  **Decided 2026-08-12, fixed 2026-08-13 (#26):** passing `primary`/`onPrimary` straight through was
+  the defect, not a sanctioned exception — it put a raw, unclamped fill under a hand-tuned label color
+  instead of the guaranteed-contrast pair every other seeded control gets. `SettingsSheetContent` now
+  runs the fixed brand accent through `clampSeedFill`/`onSeedColor` like every cover-seeded caller;
+  see [[design-language-plan]] §2 for the corrected rule (seeded everywhere, the two-tier split is only
+  about where the seed color comes from).
 - **~~The "Title language" group label survives, deliberately, as the pass's one exception to
   "controls state their own value."~~** *(Superseded by the correction above.)* The reasoning — no
   glyph vocabulary distinguishes English from Rōmaji from the original script, so an uncaptioned

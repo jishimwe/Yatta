@@ -94,6 +94,18 @@ All three clamp saturation/lightness into a tasteful band (no neon, no mud).
 > that can never fall below WCAG AA for any opaque fill. Pinning a label and bending the fill can,
 > and did.
 
+**Seeded everywhere, sourced differently (decided 2026-08-13, #26).** The table above says *where
+the seed color comes from* per surface; it does not license skipping the seed pipeline on the fixed
+side of that split. Every fill-role control — `GlassSegmentedControl`'s selected lozenge included —
+runs its seed through `clampSeedFill` + `onSeedColor`, never a bare `colorScheme.primary`/`onPrimary`
+read straight off the theme. Settings has no cover, so its segmented controls seed from the fixed
+brand accent rather than a per-cover palette color, but they go through the same clamp-and-pair
+pipeline as `ReaderDisplayPanelContent`'s cover-seeded ones — that is what let the settings sheet
+match a fixed accent chip when this issue was filed. The reading-direction and title-language
+controls in `SettingsSheetContent` were the one caller reading `primary`/`onPrimary` directly, which
+put a raw, unclamped fill under a hand-tuned label color instead of the guaranteed-contrast pair
+every other seeded control gets; fixed in the same pass that recorded this rule.
+
 ---
 
 ## 3. Typography
@@ -362,3 +374,6 @@ backgrounds, Kavita "Colorscape", Readwise Reader typography.
 - **Fixed accent:** `#FF6B35` (kept). ✔
 - **Dark-only browsing** for now; light variant deferred. ✔
 - **Cover-seeded accent** scoped to single-cover surfaces with a clamp guardrail. ✔
+- **Seeded everywhere; settings' fixed seed is the stated exception to *where the seed comes from*,
+  not to *whether there is one*** — settings' segmented controls now run the fixed brand accent
+  through `clampSeedFill`/`onSeedColor` like every other seeded control (#26). ✔
