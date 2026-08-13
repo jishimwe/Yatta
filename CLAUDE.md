@@ -291,10 +291,11 @@ Issues** ([[bug-tracking-plan]], Decision 1).
 > `python docs/tools/track.py board`. The notes below are orientation and the decisions behind it;
 > they are not a task list and must not grow into one.
 
-- **Phase 4 (window adaptivity)** — implementation-complete and device-verified; the remainder is
-  Task 10 (#31), tracked on [[window-adaptivity-plan]]'s task board. Pillar B (the list-detail
-  scaffold) was built and **rejected on device evidence** — it crushed the editorial library into a
-  narrow column beside an empty pane — so series detail stays a pushed route.
+- **Phase 4 (window adaptivity)** — **complete** (2026-08-13). The full Tab S11 matrix ran on device
+  and [[window-adaptivity-design]] records it; three cells still want a real DeX monitor / split-screen
+  session and are named there rather than left implicit. Pillar B (the list-detail scaffold) was built
+  and **rejected on device evidence** — it crushed the editorial library into a narrow column beside an
+  empty pane — so series detail stays a pushed route.
 - **Phase 6 (ship-to-device)** — complete, proven end-to-end through the CI/release pipeline. **v1.0.6**
   is the latest release and the build on the device; v1.0.7 is pending (#40).
 - **Phase 5** — 5a (archive formats), metadata fetch, 5c's multi-root slice, and 5b (page filters +
@@ -306,17 +307,19 @@ Issues** ([[bug-tracking-plan]], Decision 1).
 
 ### Next
 
-1. **Task 10** closes Phase 4 (#31). It pairs with the whole `needs-device` block (#27–#30) — one Tab
-   S11 session clears the lot.
-2. **5c-A Search** is the next feature unit. It owns `MIGRATION_6_7` (`comics.writer`/`penciller`/
-   `genre` + a `comics_fts` FTS4 table) — the first migration written since Room reached v6.
-3. Then [[comic-identity-plan]]: a content-derived `content_key` replacing the URI-derived `comicHash`
+1. **5c-A Search** is the next feature unit. It owns `MIGRATION_6_7` (`comics.writer`/`penciller`/
+   `genre` + a `comics_fts` FTS4 table) — the first migration written since Room reached v6. Fold #45
+   (untrimmed MangaDex author names) in with it: `comics.writer` is fed from exactly that field.
+2. Then [[comic-identity-plan]]: a content-derived `content_key` replacing the URI-derived `comicHash`
    as the progress key. It takes `MIGRATION_7_8` and **blocks 5c-D restore**. The key must derive from
    a page-entry manifest, *not* container bytes — `CbzMetadataWriter` rewrites archives in place on
    every write-back and `ConvertComicWorker` repacks on convert, so a byte-derived key would orphan
    progress during ordinary use.
 
-**Order: saf-grant-recovery verification (#30) → comic-identity → 5c-D.**
+**Order: 5c-A Search → comic-identity → 5c-D.** saf-grant-recovery is no longer a verification task
+but a **fix** task: the 2026-08-13 device pass showed an unmounted volume never reaches `GrantMissing`
+at all (#47), so the Reconnect flow's own checklist (#30) is still unexercised and needs a forced
+`GrantMissing` to test against.
 
 ### Open plans with no implementation yet
 

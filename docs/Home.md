@@ -167,7 +167,6 @@ Kept for the reasoning, not for what the code does now. Each carries a banner na
 | hero-marquee | [[hero-marquee-plan]] |
 | phase5-remainder | [[phase5-remainder-plan]] |
 | saf-grant-recovery | [[saf-grant-recovery-plan]] |
-| window-adaptivity | [[window-adaptivity-plan]] |
 
 ## Implemented
 
@@ -203,6 +202,7 @@ Kept for the reasoning, not for what the code does now. Each carries a banner na
 | test-layer | [[test-layer-design]] · [[test-layer-plan]] |
 | unified-controls | [[unified-controls-design]] · [[unified-controls-plan]] · [[unified-controls-seed-guardrail-design]] |
 | unified-modals | [[unified-modals-design]] · [[unified-modals-plan]] |
+| window-adaptivity | [[window-adaptivity-design]] · [[window-adaptivity-plan]] |
 
 ### Polish backlog (closed scheme)
 

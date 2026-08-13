@@ -1,10 +1,10 @@
 ---
 type: plan
 feature: window-adaptivity
-status: in-progress
+status: implemented
 tags:
   - type/plan
-  - status/in-progress
+  - status/implemented
   - feature/window-adaptivity
 ---
 
@@ -107,8 +107,10 @@ spec), and §10 (the Tab S11 device matrix QA bar). The Phase 4 bullets themselv
       stays a pushed route
 - [x] Tasks 7–8c — Pillar C keyboard / DeX navigation + focus arbitration (`6430fe5`, `36a5e9a`)
 - [x] Tasks 9 / 9a — Pillar D immersion re-assert + max-content-width cap (`bfee0ef`, `8a72d56`)
-- [ ] Task 10 — Tab S11 verification matrix, write `window-adaptivity-design.md`, flip the phase
-      markers (#31). Closes Phase 4.
+- [x] Task 10 — Tab S11 verification matrix, write `window-adaptivity-design.md`, flip the phase
+      markers (#31). Closes Phase 4. Device-verified 2026-08-13; see [[window-adaptivity-design]]
+      §Device verification for the matrix and for the three cells that still want a real DeX monitor
+      / split-screen session.
 
 ## Context
 
