@@ -10,6 +10,7 @@ import com.jpishimwe.yatta.data.ComicSettingsStore
 import com.jpishimwe.yatta.data.FilterSettingsStore
 import com.jpishimwe.yatta.data.LibraryRepository
 import com.jpishimwe.yatta.data.scan.CoverThumbnailExtractor
+import com.jpishimwe.yatta.data.scan.VolumeAvailability
 import com.jpishimwe.yatta.model.AppSettings
 import com.jpishimwe.yatta.model.Comic
 import com.jpishimwe.yatta.model.ComicMetadata
@@ -68,6 +69,10 @@ class ReaderViewModelTest {
     private val filterSettingsStore = mockk<FilterSettingsStore>(relaxed = true)
     private val libraryRepository = mockk<LibraryRepository>(relaxed = true)
     private val coverExtractor = mockk<CoverThumbnailExtractor>(relaxed = true)
+
+    // Default: the volume is present, so a failed open is never attributed to a missing drive.
+    private val volumeAvailability =
+        mockk<VolumeAvailability> { every { isMounted(any()) } returns true }
     private val paletteCache = mockk<CoverPaletteCache>(relaxed = true)
     private val sharpenShader = mockk<SharpenShader>(relaxed = true)
     private val input = ComicInput.Archive(mockk<Uri>())
@@ -121,6 +126,7 @@ class ReaderViewModelTest {
             filterSettingsStore,
             libraryRepository,
             coverExtractor,
+            volumeAvailability,
             paletteCache,
             sharpenShader,
             dispatcher,

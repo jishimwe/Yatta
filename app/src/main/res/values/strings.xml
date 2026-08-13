@@ -17,6 +17,8 @@
     <string name="reader_error_unsupported">This format isn\'t supported yet</string>
     <string name="reader_error_rar5">RAR5 is not supported — convert externally (7-Zip or WinRAR), then re-scan</string>
     <string name="reader_error_no_access">Yatta lost access to this folder — reconnect it from Manage libraries</string>
+    <string name="reader_error_volume_gone">Yatta can\'t reach this file — the drive it\'s on isn\'t connected</string>
+    <string name="reader_error_unreachable">Yatta can\'t reach this file — it may have been moved or deleted</string>
 
     <!-- Archive conversion (series detail context menu) -->
     <string name="convert_to_cbz">Convert to CBZ</string>
@@ -227,6 +229,7 @@
     <string name="manage_libraries_relink_desc">Reconnect this folder</string>
     <string name="manage_libraries_health_restored">Restored from a backup. Folder permissions can\'t be restored, so Yatta lost access to your files — reconnect this folder to open them again.</string>
     <string name="manage_libraries_health_unknown">Yatta can\'t reach this folder. It may have been moved or renamed, its drive unplugged, or its permission revoked.</string>
+    <string name="manage_libraries_health_unmounted">The drive holding this folder isn\'t connected. Plug it back in and Yatta will pick this library up again — nothing here needs re-adding.</string>
     <string name="manage_libraries_relink_clash">That folder is already watched as \"%1$s\".</string>
     <string name="manage_libraries_root_internal">Internal storage</string>
     <string name="manage_libraries_root_volume">%1$s / %2$s</string>

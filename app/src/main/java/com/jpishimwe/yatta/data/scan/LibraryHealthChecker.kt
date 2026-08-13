@@ -15,7 +15,8 @@ import javax.inject.Singleton
  * only after a detected restore, because the two most common causes — the user revoking the grant
  * in system Settings, and a volume being unmounted — leave nothing to detect afterwards.
  *
- * Cheap enough to do inline: `persistedUriPermissions` is an in-memory system call, not IO.
+ * Cheap enough to do inline: both `persistedUriPermissions` and `StorageManager.storageVolumes` are
+ * in-memory system calls, not IO.
  */
 @Singleton
 class LibraryHealthChecker
@@ -23,14 +24,17 @@ class LibraryHealthChecker
     constructor(
         @param:ApplicationContext private val context: Context,
         private val restoreDetector: RestoreDetector,
+        private val volumeAvailability: VolumeAvailability,
     ) {
         suspend fun health(rootUri: String): LibraryHealth {
             val uri = runCatching { rootUri.toUri() }.getOrNull() ?: return grantMissing()
-            return if (SafPermissions.hasReadGrant(context.contentResolver, uri)) {
-                LibraryHealth.Healthy
-            } else {
-                grantMissing()
+            if (!SafPermissions.hasReadGrant(context.contentResolver, uri)) return grantMissing()
+            // A grant survives its volume being ejected, so the check above passes for a card that
+            // is physically out and the root would report healthy while opening nothing (#47).
+            if (!volumeAvailability.isMounted(uri)) {
+                return LibraryHealth.GrantMissing(GrantLossCause.VolumeUnmounted)
             }
+            return LibraryHealth.Healthy
         }
 
         private suspend fun grantMissing(): LibraryHealth.GrantMissing =

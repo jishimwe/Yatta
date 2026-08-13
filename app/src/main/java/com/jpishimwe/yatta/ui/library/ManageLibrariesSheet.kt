@@ -183,6 +183,10 @@ private fun LibraryRow(
     onConfirmRemove: () -> Unit,
 ) {
     val grantMissing = health as? LibraryHealth.GrantMissing
+    // An unmounted volume is the one unreachable cause with no user action behind it: its folder
+    // cannot appear in the picker, and the root heals itself when the drive comes back. Offering
+    // Reconnect there would be a dead end, so that case keeps Rescan and gets only the notice.
+    val canRelink = grantMissing != null && grantMissing.cause != GrantLossCause.VolumeUnmounted
 
     Column {
         ListItem(
@@ -222,7 +226,7 @@ private fun LibraryRow(
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                     // Rescanning a root with no grant just fails — offer the only action that can
                     // actually change the situation instead.
-                    if (grantMissing != null) {
+                    if (canRelink) {
                         SheetIconButton(
                             icon = YattaIcons.FolderOpen,
                             contentDescription =
@@ -258,6 +262,8 @@ private fun LibraryRow(
                             when (grantMissing.cause) {
                                 GrantLossCause.RestoredFromBackup ->
                                     R.string.manage_libraries_health_restored
+                                GrantLossCause.VolumeUnmounted ->
+                                    R.string.manage_libraries_health_unmounted
                                 GrantLossCause.Unknown ->
                                     R.string.manage_libraries_health_unknown
                             },
@@ -265,14 +271,16 @@ private fun LibraryRow(
                     style = MaterialTheme.typography.bodySmall,
                     color = GlassErrorColor,
                 )
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = Spacing.sm),
-                    horizontalArrangement = Arrangement.End,
-                ) {
-                    YattaTonalButton(
-                        text = stringResource(R.string.manage_libraries_relink),
-                        onClick = onRelink,
-                    )
+                if (canRelink) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(top = Spacing.sm),
+                        horizontalArrangement = Arrangement.End,
+                    ) {
+                        YattaTonalButton(
+                            text = stringResource(R.string.manage_libraries_relink),
+                            onClick = onRelink,
+                        )
+                    }
                 }
             }
         }
