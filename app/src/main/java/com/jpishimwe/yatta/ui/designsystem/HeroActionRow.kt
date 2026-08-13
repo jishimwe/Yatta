@@ -112,7 +112,9 @@ private fun heroPrimaryLabel(subject: HeroSubject): String {
     val page = target.progress?.page ?: 0
     val started = page > 0 && target.progress?.completed != true
     return if (started) {
-        stringResource(R.string.hero_cta_resume_page, page + 1)
+        // Isolated whole: the trailing page number is a neutral, and an RTL container otherwise
+        // renders this as "٥ .Resume · p" (#46).
+        bidiIsolate(stringResource(R.string.hero_cta_resume_page, page + 1))
     } else {
         stringResource(R.string.series_featured_start)
     }

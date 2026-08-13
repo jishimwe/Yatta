@@ -38,6 +38,7 @@ import com.jpishimwe.yatta.ui.designsystem.YattaActionSheet
 import com.jpishimwe.yatta.ui.designsystem.YattaIcons
 import com.jpishimwe.yatta.ui.designsystem.YattaTextButton
 import com.jpishimwe.yatta.ui.designsystem.YattaTonalButton
+import com.jpishimwe.yatta.ui.designsystem.bidiIsolate
 import com.jpishimwe.yatta.ui.designsystem.modalDismiss
 
 /**
@@ -166,7 +167,13 @@ private fun rootLabelText(
             PRIMARY_VOLUME -> stringResource(R.string.manage_libraries_root_internal)
             else -> label.volume
         }
-    return stringResource(R.string.manage_libraries_root_volume, volume, label.path)
+    // Both halves isolated: a volume name and a path are values, and the "/" between them is a
+    // neutral that an RTL paragraph would otherwise be free to reorder around them (#46).
+    return stringResource(
+        R.string.manage_libraries_root_volume,
+        bidiIsolate(volume),
+        bidiIsolate(label.path),
+    )
 }
 
 @Composable
@@ -207,10 +214,16 @@ private fun LibraryRow(
                                     R.string.manage_libraries_stats,
                                     stats.comicCount,
                                     stats.seriesCount,
-                                    DateUtils.getRelativeTimeSpanString(
-                                        library.addedAt,
-                                        System.currentTimeMillis(),
-                                        DateUtils.DAY_IN_MILLIS,
+                                    // Isolated for the same reason as the storage sizes (#46): a
+                                    // relative-time phrase dropped into an RTL paragraph otherwise
+                                    // comes apart from the "added" it belongs to.
+                                    bidiIsolate(
+                                        DateUtils
+                                            .getRelativeTimeSpanString(
+                                                library.addedAt,
+                                                System.currentTimeMillis(),
+                                                DateUtils.DAY_IN_MILLIS,
+                                            ).toString(),
                                     ),
                                 ),
                         )

@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.ui.designsystem.YattaIcons
+import com.jpishimwe.yatta.ui.designsystem.bidiIsolate
 
 /**
  * One [SheetAction][com.jpishimwe.yatta.ui.designsystem.SheetAction] row in the sheet's
@@ -114,6 +115,8 @@ internal fun comicSheetReadLabel(readState: ComicSheetReadState): String =
     when (readState) {
         ComicSheetReadState.Read -> stringResource(R.string.comic_sheet_read)
         is ComicSheetReadState.Continue ->
-            stringResource(R.string.comic_sheet_continue_page, readState.page)
+            // Isolated whole, same as the hero's resume label — a trailing page number is a neutral
+            // an RTL container will otherwise reorder away from its words (#46).
+            bidiIsolate(stringResource(R.string.comic_sheet_continue_page, readState.page))
         ComicSheetReadState.ReadAgain -> stringResource(R.string.comic_sheet_read_again)
     }

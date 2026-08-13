@@ -36,6 +36,7 @@ import com.jpishimwe.yatta.ui.designsystem.Motion
 import com.jpishimwe.yatta.ui.designsystem.Spacing
 import com.jpishimwe.yatta.ui.designsystem.YattaTextButton
 import com.jpishimwe.yatta.ui.designsystem.YattaTonalButton
+import com.jpishimwe.yatta.ui.designsystem.bidiIsolate
 import kotlin.math.roundToInt
 
 /**
@@ -179,7 +180,9 @@ private fun StorageRow(
             is StorageState.Ready ->
                 stringResource(
                     R.string.settings_storage_size_and_cost,
-                    formatBytes(state.bytes, units),
+                    // Isolated so the number stays welded to its unit under an RTL layout
+                    // direction, instead of being flung to the far margin on its own (#46).
+                    bidiIsolate(formatBytes(state.bytes, units)),
                     cost,
                 )
         }

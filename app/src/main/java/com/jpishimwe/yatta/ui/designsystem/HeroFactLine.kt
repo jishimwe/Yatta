@@ -103,7 +103,14 @@ private fun factText(fact: HeroFactLine): String =
             if (fact.isTome) {
                 if (fact.read > 0) {
                     // +1: progress is a zero-based page index, the readout is one-based.
-                    stringResource(R.string.reader_page_indicator_short, fact.read + 1, fact.total)
+                    // Isolated whole so "p. 5/188" survives an RTL container intact (#46).
+                    bidiIsolate(
+                        stringResource(
+                            R.string.reader_page_indicator_short,
+                            fact.read + 1,
+                            fact.total,
+                        ),
+                    )
                 } else {
                     pluralStringResource(R.plurals.library_page_count_badge, fact.total, fact.total)
                 }
