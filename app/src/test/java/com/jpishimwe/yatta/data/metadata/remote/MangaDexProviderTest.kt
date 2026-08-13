@@ -257,6 +257,66 @@ class MangaDexProviderTest {
             assert(result.isFailure)
         }
 
+    /**
+     * #45: MangaDex returns human-entered strings with their padding intact — the live API really
+     * does serve `"Ookubo Atsushi "` — and it was reaching users' `ComicInfo.xml` untouched. These
+     * values are what `comics.writer` and the `comics_fts` index will compare on, where a trailing
+     * space makes two identical names different strings.
+     */
+    @Test
+    fun `padded remote strings are trimmed at the provider boundary`() =
+        runTest {
+            val paddedJson =
+                SEARCH_JSON
+                    .replace("\"name\": \"Naoki Urasawa\"", "\"name\": \"  Naoki Urasawa \"")
+                    .replace(
+                        "\"title\": { \"en\": \"Monster\" }",
+                        "\"title\": { \"en\": \" Monster \" }",
+                    ).replace(
+                        "\"name\": { \"en\": \"Psychological\" }",
+                        "\"name\": { \"en\": \"Psychological \" }",
+                    ).replace(
+                        "\"description\": { \"en\": \"A gripping thriller.\" }",
+                        "\"description\": { \"en\": \" A gripping thriller. \" }",
+                    ).replace("\"status\": \"completed\"", "\"status\": \" completed \"")
+            val api = mockk<MangaDexApi>()
+            coEvery { api.search(title = "Monster") } returns
+                json.decodeFromString(MangaDexSearchResponseDto.serializer(), paddedJson)
+            val provider = MangaDexProvider(api)
+
+            val result = provider.search("Monster").getOrThrow().first()
+
+            assertEquals("Naoki Urasawa", result.author)
+            assertEquals("Naoki Urasawa", result.artist)
+            assertEquals("Monster", result.title)
+            assertEquals(listOf("Psychological"), result.genres)
+            assertEquals("A gripping thriller.", result.summary)
+            assertEquals("completed", result.status)
+        }
+
+    /** A value that is nothing but padding is absent, not an empty string. */
+    @Test
+    fun `whitespace-only remote strings become null rather than blank`() =
+        runTest {
+            val blankJson =
+                SEARCH_JSON
+                    .replace("\"name\": \"Naoki Urasawa\"", "\"name\": \"   \"")
+                    .replace(
+                        "\"description\": { \"en\": \"A gripping thriller.\" }",
+                        "\"description\": { \"en\": \"  \" }",
+                    )
+            val api = mockk<MangaDexApi>()
+            coEvery { api.search(title = "Monster") } returns
+                json.decodeFromString(MangaDexSearchResponseDto.serializer(), blankJson)
+            val provider = MangaDexProvider(api)
+
+            val result = provider.search("Monster").getOrThrow().first()
+
+            assertNull(result.author)
+            assertNull(result.artist)
+            assertNull(result.summary)
+        }
+
     @Test
     fun `mangaDexCoverUrl builds the sized thumbnail URL`() {
         assertEquals(

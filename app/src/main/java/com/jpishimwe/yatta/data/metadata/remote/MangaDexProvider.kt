@@ -15,17 +15,30 @@ import javax.inject.Singleton
 
 private const val TAG_GROUP_GENRE = "genre"
 
+/**
+ * Trims a value MangaDex returns verbatim, and treats a now-empty one as absent.
+ *
+ * Its strings are human-entered and arrive with their padding intact — `"Ookubo Atsushi "` is a real
+ * author name from the live API, and it was reaching users' `ComicInfo.xml` with the trailing space
+ * still on it (#45). This boundary is the only place that should have to know: everything downstream
+ * compares these values (`comics.writer` and the `comics_fts` index in 5c-A most of all), and
+ * `"Ookubo Atsushi "` and `"Ookubo Atsushi"` are different strings to all of it.
+ */
+private fun String?.tidy(): String? = this?.trim()?.takeIf { it.isNotEmpty() }
+
 private fun MangaAttributesDto.toTitleSet(): TitleSet {
-    val canonical = title.values.firstOrNull() ?: ""
+    val canonical = title.values.firstNotNullOfOrNull { it.tidy() } ?: ""
     val allTitles = mutableListOf<LocalizedTitle>()
-    title.forEach { (lang, value) ->
-        allTitles.add(LocalizedTitle(lang, value))
+
+    fun collect(
+        lang: String,
+        value: String,
+    ) {
+        val cleaned = value.tidy() ?: return
+        allTitles.add(LocalizedTitle(lang.trim(), cleaned))
     }
-    altTitles.forEach { altMap ->
-        altMap.forEach { (lang, value) ->
-            allTitles.add(LocalizedTitle(lang, value))
-        }
-    }
+    title.forEach { (lang, value) -> collect(lang, value) }
+    altTitles.forEach { altMap -> altMap.forEach { (lang, value) -> collect(lang, value) } }
     return TitleSet(canonical = canonical, all = allTitles)
 }
 
@@ -71,12 +84,22 @@ class MangaDexProvider
             val coverFileName =
                 relationships.firstOrNull { it.type == "cover_art" }?.attributes?.fileName
             val coverUrl = coverFileName?.let { mangaDexCoverUrl(id, it) }
-            val author = relationships.firstOrNull { it.type == "author" }?.attributes?.name
-            val artist = relationships.firstOrNull { it.type == "artist" }?.attributes?.name
+            val author =
+                relationships
+                    .firstOrNull { it.type == "author" }
+                    ?.attributes
+                    ?.name
+                    .tidy()
+            val artist =
+                relationships
+                    .firstOrNull { it.type == "artist" }
+                    ?.attributes
+                    ?.name
+                    .tidy()
             val genres =
                 attributes.tags
                     .filter { it.attributes.group == TAG_GROUP_GENRE }
-                    .mapNotNull { it.attributes.name["en"] }
+                    .mapNotNull { it.attributes.name["en"].tidy() }
             val titleSet = attributes.toTitleSet()
             val resolvedTitle =
                 titleSet.preferred(
@@ -90,10 +113,11 @@ class MangaDexProvider
                 year = attributes.year,
                 author = author,
                 artist = artist,
-                status = attributes.status,
-                demographic = attributes.publicationDemographic,
+                status = attributes.status.tidy(),
+                demographic = attributes.publicationDemographic.tidy(),
                 summary =
-                    attributes.description["en"] ?: attributes.description.values.firstOrNull(),
+                    attributes.description["en"].tidy()
+                        ?: attributes.description.values.firstNotNullOfOrNull { it.tidy() },
                 genres = genres,
                 readingDirection =
                     if (attributes.originalLanguage == "ja") {
