@@ -68,6 +68,11 @@
     <string name="reader_overpull_next">NEXT</string>
     <string name="reader_overpull_previous">PREVIOUS</string>
 
+    <!-- Volume-switch resume prompt (over-pull into a volume with saved progress; #24) -->
+    <string name="reader_volume_switch_title">%1$s has progress</string>
+    <string name="reader_volume_switch_body">You already read up to page %1$d. Start over, or pick up where you left off?</string>
+    <string name="reader_volume_switch_start_over">Start over</string>
+
     <!-- Page actions sheet (long-press) -->
     <string name="reader_page_actions_title">Page %1$d</string>
     <string name="reader_page_actions_share">Share page</string>

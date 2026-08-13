@@ -17,6 +17,16 @@ data class NeighbourComic(
 enum class AdjacentDirection { Previous, Next }
 
 /**
+ * Surfaced when a `Next` over-pull targets a volume that already has saved progress (#24): rather
+ * than silently resuming there, the reader asks. [title] is the neighbour's display title (already
+ * resolved in [NeighbourComic]); [savedPage] is zero-indexed, matching [ReaderUiState.Loaded.currentPage].
+ */
+data class PendingVolumeSwitch(
+    val title: String,
+    val savedPage: Int,
+)
+
+/**
  * Reads a raw scroll delta on the reading axis as a reading-order direction — null for a zero
  * delta, which is neither. [isRtl] flips the mapping: in a right-to-left (or webtoon-reversed)
  * pager, a pull *towards* the next volume is a **positive** delta, not a negative one.

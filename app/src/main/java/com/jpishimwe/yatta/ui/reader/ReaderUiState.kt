@@ -48,6 +48,16 @@ sealed interface ReaderUiState {
         /** UI descriptor for the next volume in series order; null at a series boundary. */
         val next: NeighbourComic? = null,
         /**
+         * Set by [ReaderViewModel.openAdjacent] instead of opening immediately, when a `Next`
+         * over-pull targets a volume whose saved page is > 0 (#24) — the gesture alone is ambiguous
+         * between "resume where I left off" and "I just finished the previous volume, start this one
+         * fresh." Cleared implicitly on the next [open][ReaderViewModel] (a fresh [Loading] state
+         * carries no [pendingVolumeSwitch]) or explicitly once [ReaderEvent.ResolveVolumeSwitch] is
+         * dispatched. A `Previous` over-pull never sets this — resuming a volume you're stepping back
+         * into has no such ambiguity.
+         */
+        val pendingVolumeSwitch: PendingVolumeSwitch? = null,
+        /**
          * Stable identity key for the open comic (derived from URI). Used to re-key thumbnail
          * [androidx.compose.runtime.produceState] calls on in-place adjacent-volume reopens so
          * stale thumbnails from the previous comic never linger in the grid.
@@ -122,9 +132,17 @@ sealed interface ReaderEvent {
         val mode: FitMode,
     ) : ReaderEvent
 
-    /** Over-pull boundary gesture: close the current source and open the adjacent volume in-place. */
+    /** Over-pull boundary gesture: close the current source and open the adjacent volume in-place.
+     * When the target is `Next` and it has saved progress, this surfaces
+     * [ReaderUiState.Loaded.pendingVolumeSwitch] instead of opening — see its KDoc. */
     data class OpenAdjacent(
         val direction: AdjacentDirection,
+    ) : ReaderEvent
+
+    /** The user's answer to [ReaderUiState.Loaded.pendingVolumeSwitch]'s prompt: `true` opens the
+     * pending next volume at page 0, `false` opens it at its saved page (the pre-#24 default). */
+    data class ResolveVolumeSwitch(
+        val startFromBeginning: Boolean,
     ) : ReaderEvent
 
     /** Long-press page action: regenerate this comic's cover thumbnail from the given page. */

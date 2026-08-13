@@ -82,6 +82,38 @@ platform APIs; 8 unit tests in `AdjacentComicsTest`.
 - `closeSource()` resets `prevInput`/`nextInput` to null on each open, so stale neighbours from
   the previous comic are never acted on.
 
+### Amendment (2026-08-13, #24) — volume-switch resume prompt
+
+[[reader-immersion-plan]]'s Pillar B originally specified: "a `Next` open lands on its resume/first
+page … resume already does the right thing." A 2026-08-10 device audit
+([[project-state-2026-08-10]] P1 §7) found this silently wrong for the common case: over-pulling
+past Vol. 09's last page landed on Vol. 10 at its *saved* progress rather than page 1, because the
+next volume's saved page may be genuine resume state, but it may equally be a volume the reader
+never actually started. Finishing one volume and continuing usually means "start the next one," so
+the gesture alone is ambiguous — the 2026-08-12 decision on #24 was to ask rather than assume, only
+for that ambiguous case:
+
+- A `Next` over-pull into a volume whose saved page is **> 0** now surfaces
+  `Loaded.pendingVolumeSwitch` (`PendingVolumeSwitch(title, savedPage)`, in `AdjacentComics.kt`)
+  instead of opening immediately. `resolveNeighbours` captures `nextSavedPage` — the next volume's
+  `ComicWithProgress.progress?.page` — alongside `nextInput`; unlike `nextInput` it needs no
+  `Uri.parse`, so it's set unconditionally, not wrapped in the `runCatching` that guards
+  `toReaderInput()`.
+- The reader renders a `YattaDialog` for the prompt: confirm = "Start over," dismiss = "Resume · p.
+  N" (reusing `hero_cta_resume_page`, the same string the library hero uses). Dismiss also covers
+  the scrim tap and predictive-back paths (`GlassDialog`'s single `onDismiss`), so an unanswered
+  prompt defaults to the pre-#24 behaviour rather than to a silent page-1 reset.
+- `ReaderEvent.ResolveVolumeSwitch(startFromBeginning)` resolves the choice through the *existing*
+  `open(input, startPage)` override that `ReaderEvent.Open` already exposed — `startPage = 0` for
+  "start over," `null` to fall through to `saved?.page ?: 0` for "resume." No new open path.
+- **Unchanged:** a `Previous` over-pull never prompts — stepping back into a volume you're
+  revisiting has no such ambiguity — and a `Next` over-pull into a volume with no progress (or
+  `page == 0`) still opens straight to page 1, exactly as before.
+- **Not addressed here:** the stale-row audit named in the same issue — some mid-book progress on
+  unread-looking volumes may be rows written by the pre-2026-08-07 volume-switch bug, not genuine
+  reading — needs a debug build with `run-as` DB access and stays `needs-device` (#24 tracks it
+  separately from this UI change).
+
 ### BoundaryOverpull — `ui/reader/BoundaryOverpull.kt`
 
 A `NestedScrollConnection` wrapper composable that captures leftover scroll at the boundary and
@@ -172,6 +204,7 @@ reported here.
 | `AdjacentComicsTest` | 8 | `selectAdjacentComics` — empty, not-found, single, first, last, middle, cover path, title fallback |
 | `ReaderViewModelTest` | 5 | Neighbours populated after open; null when not in DB; `OpenAdjacent` re-opens in-place (turbine); no-op with no neighbour; `thumbnailFile` null with no source |
 | `SpreadLayoutTest` | 2 | `leadPageForSlot` — in-range and out-of-range |
+| `ReaderViewModelTest` (#24 amendment) | 4 | `Next` over-pull into saved progress surfaces the prompt without opening; `ResolveVolumeSwitch(true)` opens at page 0; `ResolveVolumeSwitch(false)` opens at the saved page; `Next` over-pull with no progress still opens immediately |
 
 **Key test decisions:**
 

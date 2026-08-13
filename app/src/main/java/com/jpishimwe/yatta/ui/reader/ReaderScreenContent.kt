@@ -40,6 +40,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import coil3.compose.AsyncImage
+import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.model.CropBounds
 import com.jpishimwe.yatta.model.ReadingMode
 import com.jpishimwe.yatta.reader.PageError
@@ -49,6 +50,7 @@ import com.jpishimwe.yatta.ui.designsystem.GlassModalHost
 import com.jpishimwe.yatta.ui.designsystem.LocalReducedMotion
 import com.jpishimwe.yatta.ui.designsystem.ModalAnchor
 import com.jpishimwe.yatta.ui.designsystem.Motion
+import com.jpishimwe.yatta.ui.designsystem.YattaDialog
 import com.jpishimwe.yatta.ui.designsystem.coverSharedElement
 import com.jpishimwe.yatta.ui.theme.YattaTheme
 import dev.chrisbanes.haze.rememberHazeState
@@ -197,11 +199,11 @@ private fun LoadedReader(
     val pageActionsIndex by gestureState.pageActionsIndex
     val pageActionsAnchor by gestureState.pageActionsAnchor
 
-    // Suspend the 3-second chrome auto-hide while the grid, any open sheet, the Display panel, or
-    // trackbar scrubbing has the user's attention. Without showDisplay here, the top bar hides under
-    // an open panel and leaves it anchored to a button that is no longer on screen
-    // (reader-display-panel plan task 8); showComicInfo had been missing from this list since that
-    // sheet was added.
+    // Suspend the 3-second chrome auto-hide while the grid, any open sheet, the Display panel, the
+    // volume-switch prompt, or trackbar scrubbing has the user's attention. Without showDisplay here,
+    // the top bar hides under an open panel and leaves it anchored to a button that is no longer on
+    // screen (reader-display-panel plan task 8); showComicInfo had been missing from this list since
+    // that sheet was added.
     LaunchedEffect(
         state.chromeVisible,
         gridExpanded,
@@ -209,6 +211,7 @@ private fun LoadedReader(
         showDisplay,
         showFilters,
         showComicInfo,
+        state.pendingVolumeSwitch,
         gestureState.isScrubbing,
     ) {
         if (state.chromeVisible &&
@@ -217,6 +220,7 @@ private fun LoadedReader(
             !showDisplay &&
             !showFilters &&
             !showComicInfo &&
+            state.pendingVolumeSwitch == null &&
             !gestureState.isScrubbing
         ) {
             delay(3_000)
@@ -273,14 +277,16 @@ private fun LoadedReader(
     // visual as the in-content drag-down gesture (one exit, two triggers). Disabled while the grid
     // or any sheet owns back, so back dismisses those instead of the reader. `showComicInfo` joins
     // the list here: it had been in neither guard list since the sheet was added, so back over an
-    // open comic sheet receded the whole reader.
+    // open comic sheet receded the whole reader. The volume-switch dialog owns back the same way —
+    // its own GlassDialog PredictiveBackHandler resolves to "Resume" (see YattaDialog's onDismiss).
     PredictiveBackHandler(
         enabled =
             !gridExpanded &&
                 pageActionsIndex == null &&
                 !showDisplay &&
                 !showFilters &&
-                !showComicInfo,
+                !showComicInfo &&
+                state.pendingVolumeSwitch == null,
     ) { progressFlow ->
         try {
             progressFlow.collect { backEvent ->
@@ -448,6 +454,36 @@ private fun LoadedReader(
                 onOpenSeries = { seriesId ->
                     showComicInfo = false
                     onOpenSeries?.invoke(seriesId)
+                },
+            )
+        }
+
+        // Volume-switch resume prompt (#24) — a `Next` over-pull into a volume with saved progress
+        // asks rather than silently resuming there; see ReaderUiState.Loaded.pendingVolumeSwitch.
+        val pendingVolumeSwitch = state.pendingVolumeSwitch
+        if (pendingVolumeSwitch != null) {
+            YattaDialog(
+                title =
+                    stringResource(
+                        R.string.reader_volume_switch_title,
+                        pendingVolumeSwitch.title,
+                    ),
+                body =
+                    stringResource(
+                        R.string.reader_volume_switch_body,
+                        pendingVolumeSwitch.savedPage + 1,
+                    ),
+                confirmLabel = stringResource(R.string.reader_volume_switch_start_over),
+                onConfirm = { onEvent(ReaderEvent.ResolveVolumeSwitch(startFromBeginning = true)) },
+                dismissLabel =
+                    stringResource(
+                        R.string.hero_cta_resume_page,
+                        pendingVolumeSwitch.savedPage + 1,
+                    ),
+                onDismiss = {
+                    onEvent(
+                        ReaderEvent.ResolveVolumeSwitch(startFromBeginning = false),
+                    )
                 },
             )
         }

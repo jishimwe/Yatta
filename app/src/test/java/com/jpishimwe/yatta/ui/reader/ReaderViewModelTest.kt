@@ -18,6 +18,7 @@ import com.jpishimwe.yatta.model.ComicWithProgress
 import com.jpishimwe.yatta.model.FitMode
 import com.jpishimwe.yatta.model.PageFilterSpec
 import com.jpishimwe.yatta.model.PageImage
+import com.jpishimwe.yatta.model.ReadProgress
 import com.jpishimwe.yatta.model.ReadingDirection
 import com.jpishimwe.yatta.model.ReadingMode
 import com.jpishimwe.yatta.reader.ComicInput
@@ -824,6 +825,7 @@ class ReaderViewModelTest {
         id: Long,
         hash: String,
         seriesId: Long = 99L,
+        progress: ReadProgress? = null,
     ) = ComicWithProgress(
         comic =
             Comic(
@@ -839,7 +841,20 @@ class ReaderViewModelTest {
                 issueNumber = id.toFloat(),
                 addedAt = id,
             ),
-        progress = null,
+        progress = progress,
+    )
+
+    private fun readProgress(
+        hash: String,
+        page: Int,
+    ) = ReadProgress(
+        comicHash = hash,
+        page = page,
+        readingMode = ReadingMode.Single,
+        direction = ReadingDirection.Ltr,
+        fitMode = FitMode.Screen,
+        completed = false,
+        lastReadAt = 0L,
     )
 
     @Test
@@ -958,6 +973,169 @@ class ReaderViewModelTest {
                 // No neighbour → no state change
                 vm.onEvent(ReaderEvent.OpenAdjacent(AdjacentDirection.Next))
                 expectNoEvents()
+            }
+        }
+
+    // -------------------------------------------------------------------------
+    // #24: OpenAdjacent(Next) into a volume with saved progress prompts instead
+    // of silently resuming there.
+    // -------------------------------------------------------------------------
+
+    @Test
+    fun `OpenAdjacent next with saved progress surfaces a prompt instead of opening`() =
+        runTest(dispatcher) {
+            val uri = mockk<Uri>()
+            val archiveInput = ComicInput.Archive(uri)
+            coEvery { factory.open(archiveInput) } returns fakeSource(pages = 5)
+            coEvery { libraryRepository.getComicByUri(any()) } returns
+                fakeComicRecord(hash = "current")
+            every { libraryRepository.getComicsForSeries(99L) } returns
+                flowOf(
+                    listOf(
+                        cwp(1, "prev"),
+                        cwp(2, "current"),
+                        cwp(3, "next", progress = readProgress("next", page = 41)),
+                    ),
+                )
+
+            val vm = viewModel()
+            vm.onEvent(ReaderEvent.Open(archiveInput))
+            dispatcher.scheduler.advanceUntilIdle()
+
+            // Uri.parse is unavailable in JVM unit tests, so resolveNeighbours' toReaderInput()
+            // silently fails to populate nextInput (see OpenAdjacent's own test above for the same
+            // caveat) — inject it directly. nextSavedPage has no such dependency: it reads
+            // ComicWithProgress.progress.page directly, so it's already populated for real above.
+            val nextUri = mockk<Uri>(relaxed = true)
+            vm.javaClass.getDeclaredField("nextInput").apply {
+                isAccessible = true
+                set(vm, ComicInput.Archive(nextUri))
+            }
+
+            vm.onEvent(ReaderEvent.OpenAdjacent(AdjacentDirection.Next))
+
+            // Still Loaded (not Loading) — the prompt doesn't open a new source.
+            val prompted = assertInstanceOf(ReaderUiState.Loaded::class.java, vm.uiState.value)
+            assertEquals("Issue 3", prompted.pendingVolumeSwitch?.title)
+            assertEquals(41, prompted.pendingVolumeSwitch?.savedPage)
+            coVerify(exactly = 1) { factory.open(any()) }
+        }
+
+    @Test
+    fun `ResolveVolumeSwitch startFromBeginning opens the pending volume at page 0`() =
+        runTest(dispatcher) {
+            coEvery { factory.open(any()) } returnsMany
+                listOf(fakeSource(pages = 5), fakeSource(pages = 8))
+            coEvery { libraryRepository.getComicByUri(any()) } returns
+                fakeComicRecord(hash = "current")
+            every { libraryRepository.getComicsForSeries(99L) } returns
+                flowOf(
+                    listOf(
+                        cwp(2, "current"),
+                        cwp(3, "next", progress = readProgress("next", page = 41)),
+                    ),
+                )
+
+            val vm = viewModel()
+            vm.onEvent(ReaderEvent.Open(input))
+            dispatcher.scheduler.advanceUntilIdle()
+
+            val nextUri = mockk<Uri>(relaxed = true)
+            vm.javaClass.getDeclaredField("nextInput").apply {
+                isAccessible = true
+                set(vm, ComicInput.Archive(nextUri))
+            }
+
+            vm.uiState.test {
+                skipItems(1) // the Loaded state from Open, above
+                vm.onEvent(ReaderEvent.OpenAdjacent(AdjacentDirection.Next))
+                assertNotNull(
+                    (awaitItem() as ReaderUiState.Loaded).pendingVolumeSwitch,
+                )
+
+                vm.onEvent(ReaderEvent.ResolveVolumeSwitch(startFromBeginning = true))
+                val loading = assertInstanceOf(ReaderUiState.Loading::class.java, awaitItem())
+                assertTrue(loading.isReopening)
+                val opened = assertInstanceOf(ReaderUiState.Loaded::class.java, awaitItem())
+                assertEquals(0, opened.currentPage)
+                assertNull(opened.pendingVolumeSwitch)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `ResolveVolumeSwitch resume opens the pending volume at its saved page`() =
+        runTest(dispatcher) {
+            coEvery { factory.open(any()) } returnsMany
+                listOf(fakeSource(pages = 5), fakeSource(pages = 8))
+            coEvery { libraryRepository.getComicByUri(any()) } returns
+                fakeComicRecord(hash = "current")
+            every { libraryRepository.getComicsForSeries(99L) } returns
+                flowOf(
+                    listOf(
+                        cwp(2, "current"),
+                        cwp(3, "next", progress = readProgress("next", page = 41)),
+                    ),
+                )
+            // The re-opened comic's own saved page (a separate store from ComicWithProgress.progress
+            // in production too — see ReaderViewModel.open, which loads via ComicSettingsStore).
+            coEvery { settingsStore.load(any()) } returns
+                ComicSettings(
+                    page = 41,
+                    readingMode = ReadingMode.Single,
+                    direction = ReadingDirection.Ltr,
+                    fitMode = FitMode.Screen,
+                )
+
+            val vm = viewModel()
+            vm.onEvent(ReaderEvent.Open(input))
+            dispatcher.scheduler.advanceUntilIdle()
+
+            val nextUri = mockk<Uri>(relaxed = true)
+            vm.javaClass.getDeclaredField("nextInput").apply {
+                isAccessible = true
+                set(vm, ComicInput.Archive(nextUri))
+            }
+
+            vm.onEvent(ReaderEvent.OpenAdjacent(AdjacentDirection.Next))
+            assertNotNull(
+                (vm.uiState.value as ReaderUiState.Loaded).pendingVolumeSwitch,
+            )
+
+            vm.onEvent(ReaderEvent.ResolveVolumeSwitch(startFromBeginning = false))
+            val loaded = assertInstanceOf(ReaderUiState.Loaded::class.java, vm.uiState.value)
+            assertEquals(41, loaded.currentPage)
+            assertNull(loaded.pendingVolumeSwitch)
+        }
+
+    @Test
+    fun `OpenAdjacent next with no saved progress opens immediately without prompting`() =
+        runTest(dispatcher) {
+            coEvery { factory.open(any()) } returnsMany
+                listOf(fakeSource(pages = 5), fakeSource(pages = 8))
+            coEvery { libraryRepository.getComicByUri(any()) } returns
+                fakeComicRecord(hash = "current")
+            every { libraryRepository.getComicsForSeries(99L) } returns
+                flowOf(listOf(cwp(2, "current"), cwp(3, "next"))) // progress = null
+
+            val vm = viewModel()
+            vm.onEvent(ReaderEvent.Open(input))
+            dispatcher.scheduler.advanceUntilIdle()
+
+            val nextUri = mockk<Uri>(relaxed = true)
+            vm.javaClass.getDeclaredField("nextInput").apply {
+                isAccessible = true
+                set(vm, ComicInput.Archive(nextUri))
+            }
+
+            vm.uiState.test {
+                skipItems(1) // the Loaded state from Open, above
+                vm.onEvent(ReaderEvent.OpenAdjacent(AdjacentDirection.Next))
+                val loading = assertInstanceOf(ReaderUiState.Loading::class.java, awaitItem())
+                assertTrue(loading.isReopening)
+                val opened = assertInstanceOf(ReaderUiState.Loaded::class.java, awaitItem())
+                assertEquals(8, opened.pageCount)
+                cancelAndIgnoreRemainingEvents()
             }
         }
 

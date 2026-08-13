@@ -93,6 +93,11 @@ class ReaderViewModel
         private var prevInput: ComicInput? = null
         private var nextInput: ComicInput? = null
 
+        /** The next volume's saved page, resolved alongside [nextInput] — null when it has no
+         * progress row. Drives the [openAdjacent] `Next` prompt (#24); [prevInput] has no equivalent
+         * because a `Previous` over-pull never prompts (see [ReaderUiState.Loaded.pendingVolumeSwitch]). */
+        private var nextSavedPage: Int? = null
+
         /**
          * Which rung of [resolveReadingDirection] supplied [ReaderUiState.Loaded.direction],
          * assigned on every [open]. VM-private (same idiom as [prevInput]/[nextInput]) — the UI
@@ -150,6 +155,7 @@ class ReaderViewModel
                 is ReaderEvent.SetDirection -> setDirection(event.direction)
                 is ReaderEvent.SetFitMode -> setFitMode(event.mode)
                 is ReaderEvent.OpenAdjacent -> openAdjacent(event.direction)
+                is ReaderEvent.ResolveVolumeSwitch -> resolveVolumeSwitch(event.startFromBeginning)
                 is ReaderEvent.SetCoverFromPage -> setCoverFromPage(event.pageIndex)
                 is ReaderEvent.SetFilter -> setFilter(event.spec)
                 ReaderEvent.ResetFilter -> setFilter(PageFilterSpec.None)
@@ -365,14 +371,41 @@ class ReaderViewModel
             }
         }
 
-        /** Re-opens the adjacent volume in-place without a nav round-trip. */
+        /**
+         * Re-opens the adjacent volume in-place without a nav round-trip. A `Next` target with a
+         * saved page > 0 (#24) doesn't open immediately — it publishes
+         * [ReaderUiState.Loaded.pendingVolumeSwitch] and waits for [resolveVolumeSwitch] instead, so
+         * finishing a volume and continuing into one that's genuinely part-read asks rather than
+         * silently resuming there. `Previous`, and a `Next` with no progress, are unaffected.
+         */
         private fun openAdjacent(direction: AdjacentDirection) {
             val input =
                 when (direction) {
                     AdjacentDirection.Previous -> prevInput
                     AdjacentDirection.Next -> nextInput
                 } ?: return
+
+            val savedPage = nextSavedPage
+            if (direction == AdjacentDirection.Next && savedPage != null && savedPage > 0) {
+                val title = (_uiState.value as? ReaderUiState.Loaded)?.next?.title ?: return
+                _uiState.update { state ->
+                    if (state is ReaderUiState.Loaded) {
+                        state.copy(pendingVolumeSwitch = PendingVolumeSwitch(title, savedPage))
+                    } else {
+                        state
+                    }
+                }
+                return
+            }
             open(input, isReopening = true)
+        }
+
+        /** The user's answer to [ReaderUiState.Loaded.pendingVolumeSwitch] — opens the pending next
+         * volume at page 0 or its saved page. A stale/absent [nextInput] (e.g. the comic was closed
+         * before answering) is a silent no-op, matching [openAdjacent]. */
+        private fun resolveVolumeSwitch(startFromBeginning: Boolean) {
+            val input = nextInput ?: return
+            open(input, isReopening = true, startPage = if (startFromBeginning) 0 else null)
         }
 
         /** Regenerates this comic's cover thumbnail from [pageIndex] and writes it to the DB. */
@@ -433,8 +466,9 @@ class ReaderViewModel
                 if (idx >= 0) {
                     prevInput =
                         runCatching { ordered.getOrNull(idx - 1)?.toReaderInput() }.getOrNull()
-                    nextInput =
-                        runCatching { ordered.getOrNull(idx + 1)?.toReaderInput() }.getOrNull()
+                    val nextComic = ordered.getOrNull(idx + 1)
+                    nextInput = runCatching { nextComic?.toReaderInput() }.getOrNull()
+                    nextSavedPage = nextComic?.progress?.page
                 }
             }
         }
@@ -612,6 +646,7 @@ class ReaderViewModel
             _spreadLayout.value = null
             prevInput = null
             nextInput = null
+            nextSavedPage = null
             currentComicDbId = null
             currentSeriesId = null
             source?.close()
