@@ -18,6 +18,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.ui.designsystem.GlassContentColor
@@ -44,6 +45,7 @@ private const val SECTION_STAGGER_MS = 40L
 @Composable
 internal fun ComicSheetEditBody(
     state: ComicSheetUiState.Loaded,
+    seedColor: Color,
     onEvent: (ComicSheetEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -99,6 +101,7 @@ internal fun ComicSheetEditBody(
                 ComicSheetReadingSection(
                     direction = state.form.readingDirection,
                     onDirectionSelected = { onEvent(ComicSheetEvent.ReadingDirectionSelected(it)) },
+                    seedColor = seedColor,
                     modifier = Modifier.padding(top = Spacing.lg, bottom = Spacing.lg),
                 )
             }

@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.jpishimwe.yatta.R
@@ -26,6 +27,8 @@ import com.jpishimwe.yatta.ui.designsystem.Spacing
 import com.jpishimwe.yatta.ui.designsystem.YattaField
 import com.jpishimwe.yatta.ui.designsystem.YattaIcons
 import com.jpishimwe.yatta.ui.designsystem.YattaSlidingPillToggle
+import com.jpishimwe.yatta.ui.designsystem.clampSeedFill
+import com.jpishimwe.yatta.ui.designsystem.onSeedColor
 
 /**
  * The per-field decorations every [YattaField] in edit mode carries, bundled so section composables
@@ -152,12 +155,19 @@ private val DIRECTION_OPTIONS =
         DirectionOption(ReadingDirection.Rtl, R.string.metadata_edit_direction_rtl),
     )
 
+/**
+ * [seedColor] is the same cover seed [ComicSheetHeader] and the view-mode primary button already
+ * carry (#50) — run through [clampSeedFill]/[onSeedColor] here rather than passed pre-clamped, since
+ * [ComicSheetEditBody]'s other sections have no fill of their own to share the computation with.
+ */
 @Composable
 internal fun ComicSheetReadingSection(
     direction: ReadingDirection?,
     onDirectionSelected: (ReadingDirection?) -> Unit,
+    seedColor: Color,
     modifier: Modifier = Modifier,
 ) {
+    val fill = clampSeedFill(seedColor)
     Column(modifier) {
         ComicSheetSectionHeader(stringResource(R.string.metadata_edit_section_reading))
         YattaSlidingPillToggle(
@@ -166,6 +176,8 @@ internal fun ComicSheetReadingSection(
             onOptionSelected = { onDirectionSelected(it.direction) },
             groupName = stringResource(R.string.metadata_edit_section_reading),
             labelProvider = { stringResource(it.labelRes) },
+            indicatorColor = fill,
+            onIndicatorColor = onSeedColor(fill),
         )
     }
 }

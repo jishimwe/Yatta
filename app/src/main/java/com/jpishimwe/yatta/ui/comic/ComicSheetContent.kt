@@ -138,6 +138,7 @@ private fun ComicSheetBody(
             if (mode == ComicSheetMode.Edit) {
                 ComicSheetEditBody(
                     state = state,
+                    seedColor = seedColor,
                     onEvent = onEvent,
                     modifier = Modifier.fillMaxWidth(),
                 )
