@@ -9,5 +9,4 @@ data class AppSettings(
     /** App-level override; ORs with the system "remove animations" read — see `effectiveReducedMotion`. */
     val reduceMotion: Boolean = false,
     val titleLanguage: TitleLanguage = TitleLanguage.English,
-    val seriesRenormalized: Boolean = false,
 )

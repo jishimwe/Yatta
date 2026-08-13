@@ -55,11 +55,11 @@ class AppSettingsStoreAndroidTest {
             assertEquals(ReadingDirection.Ltr, settings.defaultReadingDirection)
             assertFalse(settings.reduceMotion)
             assertEquals(TitleLanguage.English, settings.titleLanguage)
-            assertFalse(settings.seriesRenormalized)
+            assertFalse(appSettingsStore.isSeriesRenormalized())
         }
 
     @Test
-    fun writeThenReadBack_allFourSettings() =
+    fun writeThenReadBack_allSettings() =
         runTest {
             appSettingsStore.setDefaultReadingDirection(ReadingDirection.Rtl)
             appSettingsStore.setReduceMotion(true)
@@ -70,7 +70,7 @@ class AppSettingsStoreAndroidTest {
             assertEquals(ReadingDirection.Rtl, settings.defaultReadingDirection)
             assertEquals(true, settings.reduceMotion)
             assertEquals(TitleLanguage.Romaji, settings.titleLanguage)
-            assertEquals(true, settings.seriesRenormalized)
+            // Not a field on AppSettings (D5) — read back through its own accessor.
             assertEquals(true, appSettingsStore.isSeriesRenormalized())
         }
 

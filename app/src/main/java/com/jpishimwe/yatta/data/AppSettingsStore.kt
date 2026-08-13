@@ -47,7 +47,6 @@ class AppSettingsStore
                             prefs[KEY_TITLE_LANGUAGE]
                                 ?.let { runCatching { TitleLanguage.valueOf(it) }.getOrNull() }
                                 ?: TitleLanguage.English,
-                        seriesRenormalized = prefs[KEY_SERIES_RENORMALIZED] ?: false,
                     )
                 }
 
@@ -63,6 +62,8 @@ class AppSettingsStore
             dataStore.edit { it[KEY_TITLE_LANGUAGE] = language.name }
         }
 
+        /** [SeriesRenormalizer]'s one-shot marker — deliberately not a field on [AppSettings]: that
+         * model is user-facing preferences the settings UI binds to, and no user ever sets this. */
         suspend fun setSeriesRenormalized(renormalized: Boolean) {
             dataStore.edit { it[KEY_SERIES_RENORMALIZED] = renormalized }
         }
