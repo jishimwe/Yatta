@@ -2,6 +2,8 @@ package com.jpishimwe.yatta.data.crash
 
 import com.jpishimwe.yatta.model.CrashLogEntry
 import com.jpishimwe.yatta.model.CrashLogKind
+import com.jpishimwe.yatta.model.ReportContext
+import com.jpishimwe.yatta.model.toReportSection
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -67,6 +69,57 @@ class CrashLogStore(
         )
         trim()
         return file
+    }
+
+    /**
+     * Runs on a live, healthy process from `IoDispatcher` — ordinary suspend I/O, **not** subject
+     * to [writeCrash]'s allocation-light/synchronous discipline (crash-visibility-plan Approach:
+     * that discipline exists for a *dying* process; a report is composed from a live UI on a
+     * coroutine, same as `PageThumbnailStore` or `CbzMetadataWriter`).
+     *
+     * Builds the same shared [header] as [writeCrash] (`Kind: UserReport`, `Title:` = [title],
+     * `Subtitle:` = [description]'s first line via [sanitizeHeaderLine]), then a body of
+     * [description], a `## Context` section only when [context] is non-null, and a `## Recent log
+     * lines` section only when [logTail] is non-null. Writes `report-<timestamp>.txt` — unless
+     * [file] is supplied, in which case that exact path is overwritten instead of a fresh one
+     * being created, which is what lets `ReportProblemViewModel` (task 18) make a second exit
+     * (Share, then Open on GitHub, or vice versa) overwrite the same on-disk report with
+     * then-current text rather than writing a second one. Either way, [trim] runs after — without
+     * this call, a report-only device that never crashes would never trim the ring buffer at all
+     * (Approach: "the whole point of #41's amendment").
+     */
+    fun writeReport(
+        title: String,
+        description: String,
+        context: ReportContext?,
+        logTail: String?,
+        file: File? = null,
+    ): File {
+        val timestamp = clock()
+        val body =
+            buildString {
+                append(description)
+                if (context != null) {
+                    append("\n\n## Context\n")
+                    append(context.toReportSection())
+                }
+                if (logTail != null) {
+                    append("\n\n## Recent log lines\n")
+                    append(logTail)
+                }
+            }
+        val target = file ?: File(crashDir, "report-$timestamp.txt")
+        target.writeText(
+            header(
+                kind = CrashLogKind.UserReport,
+                title = title,
+                subtitle = description,
+                timestamp = timestamp,
+            ) +
+                body,
+        )
+        trim()
+        return target
     }
 
     /** Parses every diagnostic file's header into a [CrashLogEntry] — the body is never read here
@@ -172,8 +225,12 @@ class CrashLogStore(
     private fun diagnosticFiles(): List<File> =
         crashDir.listFiles { f -> f.isFile && isDiagnosticFile(f.name) }?.toList() ?: emptyList()
 
+    /** Matches both [writeCrash]'s `crash-*.txt` and [writeReport]'s `report-*.txt` — broadened
+     * from `crash-` only (task 16) so `trim()`/`list()`/`sizeBytes()`/`deleteAll()` all pick up
+     * the report population automatically, with no second retention counter or subdirectory (the
+     * whole point of #41's amendment reusing this one store — see [writeReport]'s doc). */
     private fun isDiagnosticFile(name: String): Boolean =
-        name.startsWith("crash-") && name.endsWith(".txt")
+        (name.startsWith("crash-") || name.startsWith("report-")) && name.endsWith(".txt")
 
     private fun header(
         kind: CrashLogKind,

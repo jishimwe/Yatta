@@ -47,6 +47,19 @@ data class PageFilterSpec(
     }
 }
 
+/** [PageFilterSpec.toString], except [PageFilterSpec.None] — formatted as `"None"` rather than its
+ * own ~130-char all-defaults `toString()` — used by the user-report context block
+ * (crash-visibility-plan task 15, #41): pure noise on an unfiltered comic, and it eats into the
+ * GitHub `ACTION_VIEW` URL's ~8 KB ceiling (task 18's length guard). */
+fun PageFilterSpec.toReportString(): String =
+    if (this ==
+        PageFilterSpec.None
+    ) {
+        "None"
+    } else {
+        toString()
+    }
+
 /** True when [PageFilterSpec] needs a `graphicsLayer` `RenderEffect` (denoise and/or sharpen).
  * Colour-matrix filters never need this — they go through telephoto's own `colorFilter` parameter,
  * applied per tile with no offscreen compositing. */
