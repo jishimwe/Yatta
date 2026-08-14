@@ -80,7 +80,7 @@ coroutinesTest = "1.10.2"
 # 4.16 adds SDK 36 support and requires JDK 21 to target it. Roborazzi 1.70.0 (2026-07-20) supports
 # AGP 9 as of its PR #782 (migrated to HasUnitTest/CommonExtension, merged 2026-01-07).
 robolectric = "4.16.1"
-roborazzi = "1.70.0"
+roborazzi = "1.71.0"
 composablePreviewScanner = "0.9.1"
 
 # ExifInterface — androidTest-only, writes genuine EXIF orientation into a real JPEG for
