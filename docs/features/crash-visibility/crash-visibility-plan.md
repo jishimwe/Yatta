@@ -1,10 +1,10 @@
 ---
 type: plan
 feature: crash-visibility
-status: in-progress
+status: implemented
 tags:
   - type/plan
-  - status/in-progress
+  - status/implemented
   - feature/crash-visibility
 ---
 
@@ -22,7 +22,7 @@ tags:
 - [x] Settings entry point (Diagnostics)
 - [x] User-initiated report capture: title/description over an auto-captured context block + best-effort log tail
 - [x] Report entry points: reader `PageActionsSheet` and the Diagnostics screen
-- [ ] Two report exits: Share, and a pre-filled GitHub `issues/new` `ACTION_VIEW`
+- [x] Two report exits: Share, and a pre-filled GitHub `issues/new` `ACTION_VIEW`
 
 ## Context
 

@@ -1,18 +1,14 @@
 ---
 type: design
 feature: crash-visibility
-status: in-progress
+status: implemented
 tags:
   - type/design
-  - status/in-progress
+  - status/implemented
   - feature/crash-visibility
 ---
 
 # Crash Visibility - Design
-
-> This doc covers **Layers 1–5 only** — the crash/ANR/viewer foundation. Layers 6–8 (the
-> user-initiated bug-report sheet, #41's Tier 1) are a separate, later implementation pass; the plan
-> itself stays `status: in-progress` until they land, and so does this doc.
 
 ## Overview
 
@@ -24,6 +20,12 @@ synchronous crash ring-buffer (`CrashLogStore`, plain JVM, one file per event in
 a full-screen Diagnostics viewer reachable from a new row in the existing Settings sheet's About
 group. Every crash/ANR/native/low-memory event is expandable to its full trace, individually
 shareable (file-backed entries only), and clearable as one ring buffer.
+
+Layers 6–8 (#41's Tier 1) fold a user-initiated bug-report sheet into the same store rather than
+building a second one: a report sheet (title/description over an auto-captured, read-only context
+block) reachable from the reader's `PageActionsSheet` (a live context snapshot) and from the
+Diagnostics screen (no context), with two exits — Share (the full report, including a best-effort
+log tail) and a pre-filled GitHub `issues/new` `ACTION_VIEW` (context only, never the log tail).
 
 ## What was built
 
@@ -64,6 +66,56 @@ shareable (file-backed entries only), and clearable as one ring buffer.
   watermark through to a `since`-respecting fake, Delete/Share/Expand). 24 new tests, all green.
   `SettingsSheetContentTest.kt` gained `tappingDiagnosticsEmitsOpenCrashLogs`, mirroring the existing
   Licenses-row test.
+
+### Layers 6–8 — user-initiated reports (#41)
+
+- `model/ReportContext.kt`: a plain data class (no Android deps) capturing "what I was looking at
+  when I noticed the bug" — comic label, reading mode, page index/count, direction, window width
+  size class, filter spec — plus `toReportSection()`, the one formatter both the persisted report
+  and the GitHub URL builder share.
+- `model/PageFilterSpec.kt`: `toReportString()` — `PageFilterSpec.toString()`, except `None`
+  (formatted as `"None"` rather than its own ~130-char all-defaults `toString()`).
+- `data/crash/CrashLogStore.kt`: `writeReport(title, description, context, logTail, file =
+  null)` — the same shared header/body convention `writeCrash` uses, an optional `file` param that
+  lets a second exit overwrite the first exit's report instead of writing a second one, and a call
+  into the same private `trim()`. The diagnostic-file predicate broadened from `crash-*.txt` only to
+  `(crash-|report-)*.txt`, so `list()`/`trim()`/`sizeBytes()`/`deleteAll()` all pick up the report
+  population automatically.
+- `data/crash/LogTailReader.kt`: a best-effort, timeout-guarded tail of this process's own recent
+  logcat output. Its process-launch seam is on an `internal`, non-`@Inject` primary constructor,
+  with the real `@Inject constructor()` a zero-arg secondary constructor delegating to it — Dagger
+  does not honor Kotlin default parameter values on an `@Inject` constructor, so a defaulted seam
+  parameter there would fail the graph rather than degrade quietly.
+- `ui/settings/ReportProblemViewModel.kt` (`@HiltViewModel(assistedFactory = ...)`, assisted on
+  `ReportContext?`, the same shape `ComicSheetViewModel` uses): title/description state, `Share`/
+  `OpenGithub` events, both writing through `CrashLogStore.writeReport` with the written `File`
+  memoized by path (not content) so a second exit overwrites rather than duplicates. `OpenGithub`
+  builds a `URLEncoder`-encoded `issues/new` URL from title + description + the context block
+  (never the log tail) and falls back to the `Share` path when that URL is over a safety-margin
+  length guard.
+- `ui/settings/ReportProblemSheet.kt` / `ReportProblemSheetContent.kt`: a task-panel-family sheet
+  (`YattaActionSheet`) with two `YattaField`s, a read-only context block when non-null, and Share /
+  Open-on-GitHub actions — neither dismisses the sheet, so a Share → fix a typo → Open-on-GitHub
+  sequence stays on one sheet. The ViewModel is scoped to a fresh `remember { Any() }` token via
+  `rememberScopedViewModelStoreOwner`, not to `context` itself (which is nullable).
+- Two entry points wired: `ui/reader/GestureDecisions.kt` gained `PageAction.ReportProblem`
+  (unconditional, unlike `ComicInfo` — a `ReportContext` needs only `ReaderUiState.Loaded`, not a
+  library record); `ui/reader/PageActionsSheet.kt` gained an `onReportProblem` callback and tray
+  row; `ui/reader/ReaderScreenContent.kt`'s `LoadedReader` builds the `ReportContext` from
+  `state.currentPage` (not the sheet's own `pageIndex` param) at the moment the row is tapped, and
+  joins `showReportProblem` to the existing chrome-auto-hide-suppression and
+  `PredictiveBackHandler`-disable lists. `ui/settings/CrashLogScreen.kt` / `CrashLogScreenContent.kt`
+  gained a **Report a problem** floating-glass circle opening the same sheet with `context = null`.
+- Tests: `data/crash/CrashLogStoreTest.kt` gained six `writeReport` cases (header/body content,
+  section omission when `context`/`logTail` are both null, the `list()` merge, path-reuse
+  overwriting, and the shared-trim proof two ways — a mixed crash/report population, and a
+  report-only population that never calls `writeCrash` at all). `data/crash/LogTailReaderTest.kt`
+  (3 tests: success, a forced throw, and a `waitFor` timeout that destroys the process and returns
+  `null` — exercised with a short test-only timeout, never the real 2s default).
+  `ui/settings/ReportProblemViewModelTest.kt` (5 tests: Share emits its file, OpenGithub emits a
+  `URLEncoder`-encoded URL, the URL never carries the log tail even when one is available, an
+  oversized description falls back to Share, and a Share→retitle→OpenGithub sequence writes the
+  *same* file with the corrected title). 14 new tests, all green (822 total).
 
 ## Design decisions
 
@@ -106,6 +158,37 @@ shareable (file-backed entries only), and clearable as one ring buffer.
   and a crash report with no indication of which thread died is a real gap in a "rich, human-readable
   crash report" (Approach's own framing) — a one-line addition with no cost to the allocation-light
   discipline.
+- **`writeReport` takes an optional `file: File?` param rather than always minting a fresh
+  `report-<clock()>.txt`.** Task 18's memoize-by-path requirement ("a second tap of the *other*
+  action re-runs `writeReport` and overwrites that same file") can't be satisfied by relying on two
+  calls landing on the same `clock()` millisecond — a realistic Share → notice a typo → fix it →
+  Open-on-GitHub sequence spans real wall-clock time. The ViewModel passes back the `File` it
+  remembered from the first write; the store overwrites that exact path on the second call instead
+  of generating a new name. This is a one-parameter addition to task 16's literal signature, not a
+  deviation from its intent.
+- **`LogTailReader`'s process-launch seam lives on an `internal`, non-`@Inject` primary
+  constructor**, with the real `@Inject constructor()` (zero args) a secondary constructor
+  delegating to it. Dagger's annotation processor does not understand Kotlin default parameter
+  values on an `@Inject`-annotated constructor — it would treat a defaulted seam parameter there as
+  an unsatisfiable binding and fail the graph, not fall back to the default. This mirrors
+  `CrashLogStore`'s own "plain class + `@Provides`" split in spirit (a real seam for tests, kept out
+  of Dagger's view) but via a different mechanism, since `LogTailReader` needs no `Context` and a
+  `@Provides` method would be pure boilerplate for a zero-arg real constructor.
+- **The report's context block uses plain enum `.name`/`WindowWidthSizeClass.toString()` values**
+  (`"Single"`, `"Ltr"`, `"EXPANDED"`), not `stringResource`-translated labels, for the same reason
+  `AppExitReader`'s `titleFor(kind)` does (Design decisions, above): this is a technical debug
+  context block read by whoever triages the report, not end-user UI copy. The sheet's own read-only
+  rendering (`ReportProblemSheetContent`) labels each row with a translated `stringResource`, but the
+  *value* stays the raw technical token both there and in the persisted/shared report.
+- **The "Report a problem" tray row (`PageActionsSheet`) and the Diagnostics-screen entry point both
+  reuse `YattaIcons.Info`, no new glyph vendored.** Open Question 4 left this open; per Layers 1-5's
+  own precedent (no icon for the Diagnostics *row*, since `SheetInfoRow` has no icon slot), the
+  bar for vendoring a `ph_bug` glyph is "a role no existing icon can honestly stand in for" — `Info`
+  ("something worth flagging") reads acceptably for both new surfaces, so nothing new was added.
+- **Neither Share nor Open-on-GitHub dismisses `ReportProblemSheet`.** Task 23's own test scenario
+  (Share, then edit the title, then Open on GitHub) implies the sheet must survive a Share tap, so
+  this was a description-driven inference rather than an explicit plan instruction — flagged here in
+  case it reads as a missed dismiss-after-action call rather than a deliberate one.
 
 ## Known gaps
 
@@ -124,3 +207,16 @@ shareable (file-backed entries only), and clearable as one ring buffer.
   watermark holding after a real Clear-all + relaunch, "Clear caches" not deleting `crash-logs/`, and
   an obfuscated release trace deobfuscating with `retrace`. None of this was attempted in this pass —
   it needs a physical device.
+- **Layers 6-8 device verification pending** (Open Question 5 + the plan's Verification section,
+  report rows): the reader entry point's context block on a real comic, both exits' chooser/browser
+  intents actually firing, and — the one genuinely device-dependent unknown —
+  `LogTailReader.tail()` actually returning real log lines on the developer's own Tab S11 rather than
+  degrading to `null`. The unit tests prove the timeout guard and the fallback-to-`null` path exercise
+  correctly against a fake process; they cannot prove whether stock/OEM `logcat`/`ProcessBuilder`
+  access behaves as expected on that specific device. None of this was attempted in this pass.
+- **The `ACTION_VIEW`/`ACTION_SEND` intents themselves are unverified beyond compiling.** `context
+  .startActivity(...)` in `ReportProblemSheet.kt` has no `runCatching` guard around it (unlike
+  `showComicInFiles` in `ComicSheetActions.kt`, which does, because no file-manager resolution is
+  guaranteed). A browser and a share target are near-universally present on a real device, so this
+  wasn't treated as needing the same defensive wrap — flagged here since it's a judgment call, not
+  something the plan specified either way.

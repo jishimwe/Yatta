@@ -167,7 +167,6 @@ Kept for the reasoning, not for what the code does now. Each carries a banner na
 | Feature | Docs |
 |---|---|
 | audit-housekeeping | [[audit-housekeeping-plan]] |
-| crash-visibility | [[crash-visibility-design]] · [[crash-visibility-plan]] |
 | floating-glass-chrome | [[floating-glass-chrome-plan]] |
 | hero-marquee | [[hero-marquee-plan]] |
 | phase5-remainder | [[phase5-remainder-plan]] |
@@ -183,6 +182,7 @@ Kept for the reasoning, not for what the code does now. Each carries a banner na
 | ci-release | [[ci-release-design]] · [[ci-release-plan]] |
 | comic-name-parser | [[comic-name-parser-design]] · [[comic-name-parser-plan]] |
 | cover-resolution | [[cover-resolution-design]] · [[cover-resolution-plan]] |
+| crash-visibility | [[crash-visibility-design]] · [[crash-visibility-plan]] |
 | design-language | [[design-language-plan]] |
 | design-motion | [[design-motion-design]] · [[design-motion-plan]] |
 | global-filter-default | [[global-filter-default-design]] · [[global-filter-default-plan]] |
