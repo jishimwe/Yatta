@@ -16,7 +16,7 @@ tags:
      The sections below stay authoritative for HOW; this board is the state. -->
 
 - [x] Amend the plan to cover user-initiated bug reports rather than a second store/viewer (#41)
-- [ ] Uncaught-exception handler writing a local crash record
+- [x] Uncaught-exception handler writing a local crash record
 - [ ] Crash/ANR log viewer surface
 - [ ] Share/export path for a record
 - [ ] Settings entry point (Diagnostics)
