@@ -25,6 +25,10 @@ Point-in-time snapshots of actual behaviour. Only the newest is current:
 - [[project-state-2026-07-18]] — superseded
 - [[project-state-2026-07-05]] — superseded
 
+Feature-scoped audits, narrower than a full project-state pass:
+- [[settings-audit-2026-08-08]] — the settings sheet, read statically then adversarially; 26 findings.
+  Narrative only — current status per finding lives in issues, not this doc (see the doc's own banner).
+
 ## Outstanding Work
 **GitHub Issues is the source of truth for state** — `gh issue list`, or
 [github.com/jishimwe/Yatta/issues](https://github.com/jishimwe/Yatta/issues). Labels: `bug`,
@@ -157,6 +161,7 @@ Kept for the reasoning, not for what the code does now. Each carries a banner na
 | anchored-modals | [[anchored-modals-plan]] |
 | comic-identity | [[comic-identity-plan]] |
 | crash-visibility | [[crash-visibility-plan]] |
+| reader-direction-default-promote | [[reader-direction-default-promote-plan]] |
 
 ## Open — in progress
 
@@ -180,6 +185,7 @@ Kept for the reasoning, not for what the code does now. Each carries a banner na
 | cover-resolution | [[cover-resolution-design]] · [[cover-resolution-plan]] |
 | design-language | [[design-language-plan]] |
 | design-motion | [[design-motion-design]] · [[design-motion-plan]] |
+| global-filter-default | [[global-filter-default-design]] · [[global-filter-default-plan]] |
 | hero-fullbleed | [[hero-fullbleed-design]] · [[hero-fullbleed-plan]] |
 | library | [[library-design]] · [[library-plan]] |
 | library-redesign | [[library-redesign-design]] · [[library-redesign-plan]] |

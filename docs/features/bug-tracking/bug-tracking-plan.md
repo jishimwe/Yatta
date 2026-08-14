@@ -222,9 +222,14 @@ are now comments in `SettingsSheetGoldenTest`.
 
 ## Open questions — resolved
 
-1. **Does the settings audit artifact get mirrored into the repo?** *Still open, but now tracked* —
-   #39. Its actionable findings are issues (#32–#38); the reasoning still lives only at a URL that
-   nothing in git references, and #38 cannot even be written without it.
+1. **Does the settings audit artifact get mirrored into the repo?** *Resolved 2026-08-14, closes
+   #39.* Mirrored, not just pointed at — [[settings-audit-2026-08-08]]. A reference-doc pointer would
+   have kept the same failure mode this plan's Decision 1 exists to fix: a claim nothing in git
+   verifies, sitting behind an account-gated URL. The mirrored doc is explicit that it is narrative
+   only — current status per finding still lives in issues (#23, #32–#38 open; the rest closed via
+   the settings-truth/settings-language passes and three cross-cutting commits, per the *Verified
+   during the 2026-08-09 session* section above) — so it doesn't reopen the state-lives-in-docs
+   problem Decision 1 already closed.
 2. **Do closed issues need a docs echo?** *No.* GitHub shows the closing commit on the issue, which
    is stronger evidence than a doc sentence. The rule that keeps this honest is the other direction:
    when work closes a gap a design doc names, **the design doc's Known gaps entry is edited in the
