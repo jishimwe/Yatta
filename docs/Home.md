@@ -167,7 +167,7 @@ Kept for the reasoning, not for what the code does now. Each carries a banner na
 | Feature | Docs |
 |---|---|
 | audit-housekeeping | [[audit-housekeeping-plan]] |
-| crash-visibility | [[crash-visibility-plan]] |
+| crash-visibility | [[crash-visibility-design]] · [[crash-visibility-plan]] |
 | floating-glass-chrome | [[floating-glass-chrome-plan]] |
 | hero-marquee | [[hero-marquee-plan]] |
 | phase5-remainder | [[phase5-remainder-plan]] |
