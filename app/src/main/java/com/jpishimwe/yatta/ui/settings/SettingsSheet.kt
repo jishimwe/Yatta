@@ -27,6 +27,11 @@ fun SettingsSheet(
      * concern, not something the caller (`LibraryScreenContent`) should need to know implies
      * dismissal of a modal underneath. */
     onOpenLicenses: () -> Unit,
+    /** A real nav destination (crash-visibility-plan) — intercepted here the same way as
+     * [onOpenLicenses]: dismissing this sheet before navigating away is this composable's own
+     * concern, not something the caller (`LibraryScreenContent`) should need to know implies
+     * dismissal of a modal underneath. */
+    onOpenCrashLogs: () -> Unit,
     modifier: Modifier = Modifier,
     anchor: ModalAnchor? = null,
 ) {
@@ -44,11 +49,16 @@ fun SettingsSheet(
         SettingsSheetContent(
             uiState = uiState,
             onEvent = { event ->
-                if (event is SettingsEvent.OpenLicenses) {
-                    onDismiss()
-                    onOpenLicenses()
-                } else {
-                    viewModel.onEvent(event)
+                when (event) {
+                    is SettingsEvent.OpenLicenses -> {
+                        onDismiss()
+                        onOpenLicenses()
+                    }
+                    is SettingsEvent.OpenCrashLogs -> {
+                        onDismiss()
+                        onOpenCrashLogs()
+                    }
+                    else -> viewModel.onEvent(event)
                 }
             },
             modifier = Modifier.weight(1f, fill = false),

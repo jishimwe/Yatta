@@ -346,5 +346,22 @@
     <!-- %1$s versionName, %2$d versionCode, %3$s buildType, %4$s gitSha -->
     <string name="settings_about_version_value">%1$s (%2$d) · %3$s · %4$s</string>
     <string name="settings_about_licenses_label">Licenses</string>
+    <string name="settings_about_diagnostics_label">Diagnostics</string>
+
+    <!-- Diagnostics viewer (crash-visibility-plan) -->
+    <string name="crash_log_title">Diagnostics</string>
+    <string name="crash_log_empty_title">No crashes yet</string>
+    <string name="crash_log_empty_subtitle">Crash and ANR events will appear here.</string>
+    <string name="crash_log_clear_all_desc">Clear all</string>
+    <string name="crash_log_share_desc">Share</string>
+    <string name="crash_log_delete_desc">Delete</string>
+    <string name="crash_log_loading_trace">Loading…</string>
+    <string name="crash_log_kind_uncaught">Crash</string>
+    <string name="crash_log_kind_anr">ANR</string>
+    <string name="crash_log_kind_native_crash">Native crash</string>
+    <string name="crash_log_kind_low_memory">Low memory</string>
+    <string name="crash_log_kind_excessive_resource">Excessive resource use</string>
+    <!-- Reserved for the user-initiated report sheet (crash-visibility-plan Layer 6+, not built yet). -->
+    <string name="crash_log_kind_user_report">Report</string>
 </resources>
 

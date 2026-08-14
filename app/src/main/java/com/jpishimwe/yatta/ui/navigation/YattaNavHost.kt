@@ -32,6 +32,7 @@ import com.jpishimwe.yatta.ui.library.SeriesDetailScreen
 import com.jpishimwe.yatta.ui.library.SeriesPageGridScreen
 import com.jpishimwe.yatta.ui.reader.ReaderScreen
 import com.jpishimwe.yatta.ui.settings.AboutLicensesScreen
+import com.jpishimwe.yatta.ui.settings.CrashLogScreen
 
 private object Routes {
     const val LIBRARY = "library"
@@ -45,6 +46,7 @@ private object Routes {
     /** Reuses the "settings/..." prefix `crash-visibility-plan` already chose for its own
      * settings-row destination (`Routes.CRASH_LOGS = "settings/crash-logs"`). */
     const val ABOUT_LICENSES = "settings/licenses"
+    const val CRASH_LOGS = "settings/crash-logs"
 
     /** [openMatch] opens series detail already in the "Find metadata" flow — the library grid's
      * "Match metadata…" row hoists the trigger this way rather than duplicating match-mode's
@@ -156,6 +158,9 @@ fun YattaNavHost(navController: NavHostController = rememberNavController()) {
                                 onOpenLicenses = {
                                     navController.navigate(Routes.ABOUT_LICENSES)
                                 },
+                                onOpenCrashLogs = {
+                                    navController.navigate(Routes.CRASH_LOGS)
+                                },
                             )
                         }
                     }
@@ -163,6 +168,12 @@ fun YattaNavHost(navController: NavHostController = rememberNavController()) {
                     composable(Routes.ABOUT_LICENSES) {
                         CompositionLocalProvider(LocalAnimatedVisibilityScope provides this) {
                             AboutLicensesScreen(onBack = { navController.popBackStack() })
+                        }
+                    }
+
+                    composable(Routes.CRASH_LOGS) {
+                        CompositionLocalProvider(LocalAnimatedVisibilityScope provides this) {
+                            CrashLogScreen(onBack = { navController.popBackStack() })
                         }
                     }
 

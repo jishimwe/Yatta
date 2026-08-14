@@ -83,6 +83,10 @@ sealed interface SettingsEvent {
     /** Intercepted by [SettingsSheet] before reaching [SettingsViewModel.onEvent] — see that
      * file's KDoc. Dismisses the sheet, then navigates to the licenses screen. */
     data object OpenLicenses : SettingsEvent
+
+    /** Intercepted by [SettingsSheet] the same way as [OpenLicenses] (crash-visibility-plan task 9)
+     * — dismisses the sheet, then navigates to the Diagnostics viewer. */
+    data object OpenCrashLogs : SettingsEvent
 }
 
 /** Distinguishes a fresh read from a re-read forced by a clear that itself failed, so a half-failed
@@ -161,6 +165,8 @@ class SettingsViewModel
                     viewModelScope.launch { filterSettingsStore.save(null, PageFilterSpec.None) }
                 // Intercepted by SettingsSheet before reaching here.
                 SettingsEvent.OpenLicenses -> Unit
+                // Intercepted by SettingsSheet before reaching here.
+                SettingsEvent.OpenCrashLogs -> Unit
             }
         }
 

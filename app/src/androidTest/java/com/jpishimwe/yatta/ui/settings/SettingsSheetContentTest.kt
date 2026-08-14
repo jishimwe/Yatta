@@ -372,6 +372,21 @@ class SettingsSheetContentTest {
         )
     }
 
+    /** crash-visibility-plan task 9: the Diagnostics row is a peer of Licenses under the same About
+     * group — not a fifth section (see [showsAllFourSectionGroups] above, unchanged by this row). */
+    @Test
+    fun tappingDiagnosticsEmitsOpenCrashLogs() {
+        setContent()
+
+        compose.onNodeWithText(string(R.string.settings_about_diagnostics_label)).performClick()
+        compose.waitForIdle()
+
+        assertTrue(
+            "tapping Diagnostics should emit OpenCrashLogs, got $events",
+            events.contains(SettingsEvent.OpenCrashLogs),
+        )
+    }
+
     @Test
     fun versionRowRendersTheComposedVersionString() {
         setContent(

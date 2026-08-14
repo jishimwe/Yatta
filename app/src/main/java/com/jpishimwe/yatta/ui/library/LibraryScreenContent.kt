@@ -71,6 +71,7 @@ fun LibraryScreenContent(
     onRescanLibrary: (Library) -> Unit = {},
     onRelinkLibrary: (Library) -> Unit = {},
     onOpenLicenses: () -> Unit = {},
+    onOpenCrashLogs: () -> Unit = {},
     relinkError: String? = null,
 ) {
     var searchActive by rememberSaveable { mutableStateOf(false) }
@@ -271,6 +272,7 @@ fun LibraryScreenContent(
             SettingsSheet(
                 onDismiss = { settingsOpen = false },
                 onOpenLicenses = onOpenLicenses,
+                onOpenCrashLogs = onOpenCrashLogs,
                 anchor = settingsAnchor,
             )
         }

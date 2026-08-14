@@ -17,9 +17,9 @@ tags:
 
 - [x] Amend the plan to cover user-initiated bug reports rather than a second store/viewer (#41)
 - [x] Uncaught-exception handler writing a local crash record
-- [ ] Crash/ANR log viewer surface
-- [ ] Share/export path for a record
-- [ ] Settings entry point (Diagnostics)
+- [x] Crash/ANR log viewer surface
+- [x] Share/export path for a record
+- [x] Settings entry point (Diagnostics)
 - [ ] User-initiated report capture: title/description over an auto-captured context block + best-effort log tail
 - [ ] Report entry points: reader `PageActionsSheet` and the Diagnostics screen
 - [ ] Two report exits: Share, and a pre-filled GitHub `issues/new` `ACTION_VIEW`

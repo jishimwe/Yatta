@@ -28,6 +28,9 @@ fun LibraryScreen(
     /** A real nav destination (settings-about-plan) — no default, unlike [onFindMetadata] below,
      * since a real nav destination should never silently no-op. */
     onOpenLicenses: () -> Unit,
+    /** A real nav destination (crash-visibility-plan) — no default, same reasoning as
+     * [onOpenLicenses] above. */
+    onOpenCrashLogs: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: LibraryViewModel = hiltViewModel(),
     /** Navigation is the caller's concern (task 16, polish-18) — a series long-pressed from the
@@ -92,6 +95,7 @@ fun LibraryScreen(
         onSearchQueryChanged = viewModel::onSearchQueryChanged,
         onSeeAllRecentlyAdded = onSeeAllRecentlyAdded,
         onOpenLicenses = onOpenLicenses,
+        onOpenCrashLogs = onOpenCrashLogs,
         onFindMetadata = onFindMetadata,
         onRescanLibrary = viewModel::rescanLibrary,
         onRelinkLibrary = { library ->

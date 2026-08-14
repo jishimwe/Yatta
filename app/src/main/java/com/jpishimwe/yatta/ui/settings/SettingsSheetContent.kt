@@ -199,6 +199,15 @@ fun SettingsSheetContent(
                 Icon(YattaIcons.CaretRight, contentDescription = null, tint = GlassMutedColor)
             },
         )
+        // crash-visibility-plan task 9: a row under the existing About group, not a fifth section —
+        // SettingsSheetContentTest hard-asserts exactly four section headings.
+        SheetInfoRow(
+            label = stringResource(R.string.settings_about_diagnostics_label),
+            onClick = { onEvent(SettingsEvent.OpenCrashLogs) },
+            trailingContent = {
+                Icon(YattaIcons.CaretRight, contentDescription = null, tint = GlassMutedColor)
+            },
+        )
 
         Spacer(Modifier.height(Spacing.sm))
     }
