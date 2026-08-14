@@ -23,6 +23,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.jpishimwe.yatta.R
+import com.jpishimwe.yatta.model.PageFilterSpec
 import com.jpishimwe.yatta.model.ReadingDirection
 import com.jpishimwe.yatta.model.TitleLanguage
 import com.jpishimwe.yatta.ui.designsystem.GlassMutedColor
@@ -33,6 +34,7 @@ import com.jpishimwe.yatta.ui.designsystem.SheetInfoRow
 import com.jpishimwe.yatta.ui.designsystem.SheetToggleRow
 import com.jpishimwe.yatta.ui.designsystem.Spacing
 import com.jpishimwe.yatta.ui.designsystem.YattaIcons
+import com.jpishimwe.yatta.ui.designsystem.YattaTonalButton
 import com.jpishimwe.yatta.ui.designsystem.clampSeedFill
 import com.jpishimwe.yatta.ui.designsystem.onSeedColor
 import com.jpishimwe.yatta.ui.theme.YattaTheme
@@ -131,6 +133,23 @@ fun SettingsSheetContent(
                 )
             }
         }
+        // A4/#20 applies here too: the synthetic cold-start default (PageFilterSpec.None, disabled
+        // Reset) flips to the real settled value in the same recomposition settingsLoaded flips, and
+        // YattaTonalButton animates its own enabled/disabled color — same treatment as the two
+        // segmented controls above, so this doesn't need a fourth cold-start flash chased down later.
+        key(uiState.settingsLoaded) {
+            SheetInfoRow(
+                label = stringResource(R.string.settings_filter_default_label),
+                supporting = pageFilterDefaultSummary(uiState.globalFilterDefault),
+                trailingContent = {
+                    YattaTonalButton(
+                        text = stringResource(R.string.settings_filter_default_reset),
+                        onClick = { onEvent(SettingsEvent.ResetGlobalFilterDefault) },
+                        enabled = uiState.globalFilterDefault != PageFilterSpec.None,
+                    )
+                },
+            )
+        }
 
         SheetGroupLabel(
             title = stringResource(R.string.settings_section_appearance),
@@ -198,6 +217,7 @@ private fun SettingsSheetContentPreview() {
                         titleLanguage = TitleLanguage.English,
                         pageCacheState = StorageState.Ready(155_190_723L),
                         coverThumbnailState = StorageState.Ready(64_190_723L),
+                        globalFilterDefault = PageFilterSpec(brightness = 0.15f, sharpen = true),
                         settingsLoaded = true,
                         // Golden-stability discipline (settings-about-plan Approach): explicit
                         // literals, never the live BuildConfig defaults, so this preview's

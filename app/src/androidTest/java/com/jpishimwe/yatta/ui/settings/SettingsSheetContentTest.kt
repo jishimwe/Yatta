@@ -8,6 +8,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -22,6 +24,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jpishimwe.yatta.R
+import com.jpishimwe.yatta.model.PageFilterSpec
 import com.jpishimwe.yatta.model.ReadingDirection
 import com.jpishimwe.yatta.model.TitleLanguage
 import com.jpishimwe.yatta.ui.setYattaContent
@@ -264,6 +267,59 @@ class SettingsSheetContentTest {
                 "${string(R.string.settings_title_language)}, " +
                     string(R.string.settings_title_language_english),
             ).assertIsNotSelected()
+    }
+
+    /** D3/#33: read-only summary of the global page-filter default, plus a Reset button — this
+     * suite only exercises the row's wiring (summary text, enabled state, Reset emits the event);
+     * [pageFilterDefaultSummary]'s own field-by-field formatting is covered by its own unit tests. */
+    @Test
+    fun globalFilterDefaultRowShowsNoAdjustmentsWhenTheDefaultIsIdentity() {
+        setContent(
+            SettingsUiState(globalFilterDefault = PageFilterSpec.None, settingsLoaded = true),
+        )
+
+        compose
+            .onNodeWithText(string(R.string.settings_filter_default_none))
+            .assertIsDisplayed()
+        compose
+            .onNodeWithText(string(R.string.settings_filter_default_reset))
+            .assertIsNotEnabled()
+    }
+
+    @Test
+    fun globalFilterDefaultRowShowsTheActiveFieldsAndEnablesReset() {
+        setContent(
+            SettingsUiState(
+                globalFilterDefault = PageFilterSpec(brightness = 0.2f, sharpen = true),
+                settingsLoaded = true,
+            ),
+        )
+
+        compose
+            .onNodeWithText(
+                "${string(R.string.filter_brightness)} +20%, ${string(R.string.filter_sharpen)}",
+            ).assertIsDisplayed()
+        compose
+            .onNodeWithText(string(R.string.settings_filter_default_reset))
+            .assertIsEnabled()
+    }
+
+    @Test
+    fun tappingResetEmitsResetGlobalFilterDefault() {
+        setContent(
+            SettingsUiState(
+                globalFilterDefault = PageFilterSpec(sepia = true),
+                settingsLoaded = true,
+            ),
+        )
+
+        compose.onNodeWithText(string(R.string.settings_filter_default_reset)).performClick()
+        compose.waitForIdle()
+
+        assertTrue(
+            "tapping Reset should emit ResetGlobalFilterDefault, got $events",
+            events.contains(SettingsEvent.ResetGlobalFilterDefault),
+        )
     }
 
     /** B2's regression guard: the reduce-motion row must be one node carrying `Role.Switch`'s

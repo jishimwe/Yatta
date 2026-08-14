@@ -3,6 +3,7 @@ package com.jpishimwe.yatta.data
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.mutablePreferencesOf
 import com.jpishimwe.yatta.model.PageFilterSpec
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -55,6 +56,22 @@ class FilterSettingsStoreTest {
             assertEquals(CUSTOM_SPEC, store.load("comic-without-override"))
         }
 
+    @Test
+    fun `globalDefault reflects a saved global spec`() =
+        runTest {
+            val store = store()
+            store.save(null, CUSTOM_SPEC)
+            assertEquals(CUSTOM_SPEC, store.globalDefault.first())
+        }
+
+    @Test
+    fun `globalDefault is unaffected by a per-comic save`() =
+        runTest {
+            val store = store()
+            store.save("comic-1", CUSTOM_SPEC)
+            assertEquals(PageFilterSpec.None, store.globalDefault.first())
+        }
+
     // -------------------------------------------------------------------------------------------
     // Pure precedence logic — seeded via an in-memory Preferences object, no DataStore file I/O,
     // so these can freely combine multiple scopes in one test without the Windows flakiness above.
@@ -64,6 +81,20 @@ class FilterSettingsStoreTest {
     fun `specFor is null for a scope that was never written`() {
         val prefs = mutablePreferencesOf()
         assertNull(specFor(prefs, "comic-1"))
+    }
+
+    @Test
+    fun `resolveGlobalSpec falls back to None when the global scope was never written`() {
+        val prefs = mutablePreferencesOf()
+        assertEquals(PageFilterSpec.None, resolveGlobalSpec(prefs))
+    }
+
+    @Test
+    fun `resolveGlobalSpec returns the saved spec once the global scope is written`() {
+        val globalSpec = PageFilterSpec(contrast = 0.3f)
+        val prefs = mutablePreferencesOf()
+        writeFilterSpec(prefs, "global", globalSpec)
+        assertEquals(globalSpec, resolveGlobalSpec(prefs))
     }
 
     @Test

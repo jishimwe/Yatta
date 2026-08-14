@@ -3,6 +3,7 @@ package com.jpishimwe.yatta.ui.settings
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import com.jpishimwe.yatta.data.AppSettingsStore
+import com.jpishimwe.yatta.data.FilterSettingsStore
 import com.jpishimwe.yatta.data.LibraryRepository
 import com.jpishimwe.yatta.data.local.ComicDao
 import com.jpishimwe.yatta.data.local.LibraryDao
@@ -10,6 +11,7 @@ import com.jpishimwe.yatta.data.local.ReadProgressDao
 import com.jpishimwe.yatta.data.local.SeriesDao
 import com.jpishimwe.yatta.data.scan.CoverThumbnailStore
 import com.jpishimwe.yatta.model.AppSettings
+import com.jpishimwe.yatta.model.PageFilterSpec
 import com.jpishimwe.yatta.reader.decode.PageExtractionCache
 import com.jpishimwe.yatta.reader.decode.PageThumbnailStore
 import io.mockk.coEvery
@@ -48,6 +50,7 @@ class SettingsViewModelTest {
     private val comicDao = mockk<ComicDao>(relaxed = true)
     private val readProgressDao = mockk<ReadProgressDao>(relaxed = true)
     private val appSettingsStore = mockk<AppSettingsStore>(relaxed = true)
+    private val filterSettingsStore = mockk<FilterSettingsStore>(relaxed = true)
 
     private lateinit var pageExtractionCache: PageExtractionCache
     private lateinit var pageThumbnailStore: PageThumbnailStore
@@ -58,6 +61,7 @@ class SettingsViewModelTest {
     fun setUp() {
         Dispatchers.setMain(dispatcher)
         every { appSettingsStore.settings } returns MutableStateFlow(AppSettings())
+        every { filterSettingsStore.globalDefault } returns MutableStateFlow(PageFilterSpec.None)
         pageExtractionCache = PageExtractionCache(root = File(dir, "pages"), maxBytes = 10_000_000)
         pageThumbnailStore =
             PageThumbnailStore(root = File(dir, "page-thumbs"), maxBytes = 10_000_000)
@@ -81,6 +85,7 @@ class SettingsViewModelTest {
         pageExtractionCache = pageExtractionCache,
         pageThumbnailStore = pageThumbnailStore,
         coverThumbnailStore = coverThumbnailStore,
+        filterSettingsStore = filterSettingsStore,
         ioDispatcher = dispatcher,
     )
 
@@ -145,6 +150,28 @@ class SettingsViewModelTest {
                 assertEquals(StorageState.Ready(0L), afterClear.coverThumbnailState)
             }
             coVerify { comicDao.clearAllCoverThumbPaths() }
+        }
+
+    @Test
+    fun `uiState surfaces the global filter default from FilterSettingsStore`() =
+        runTest(dispatcher) {
+            val savedSpec = PageFilterSpec(brightness = 0.2f, sharpen = true)
+            every { filterSettingsStore.globalDefault } returns MutableStateFlow(savedSpec)
+
+            viewModel().uiState.test {
+                val settled = awaitSettled()
+                assertEquals(savedSpec, settled.globalFilterDefault)
+            }
+        }
+
+    @Test
+    fun `ResetGlobalFilterDefault saves PageFilterSpec-None to the global scope`() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+
+            vm.onEvent(SettingsEvent.ResetGlobalFilterDefault)
+
+            coVerify { filterSettingsStore.save(null, PageFilterSpec.None) }
         }
 
     @Test

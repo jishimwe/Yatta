@@ -9,8 +9,10 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.floatPreferencesKey
 import com.jpishimwe.yatta.di.FilterSettings
 import com.jpishimwe.yatta.model.PageFilterSpec
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -32,6 +34,14 @@ class FilterSettingsStore
     constructor(
         @param:FilterSettings private val dataStore: DataStore<Preferences>,
     ) {
+        /** The global scope alone, never resolved through a per-comic override — [load] can't be
+         * used for this since it always resolves *through* the per-comic scope first (D3, #33). */
+        val globalDefault: Flow<PageFilterSpec> =
+            dataStore.data
+                .catch { error ->
+                    if (error is IOException) emit(emptyPreferences()) else throw error
+                }.map(::resolveGlobalSpec)
+
         suspend fun load(comicId: String): PageFilterSpec {
             val prefs =
                 dataStore.data
@@ -56,6 +66,11 @@ internal fun resolveFilterSpec(
     prefs: Preferences,
     comicId: String,
 ): PageFilterSpec = specFor(prefs, comicId) ?: specFor(prefs, GLOBAL_SCOPE) ?: PageFilterSpec.None
+
+/** The global scope alone, with no per-comic fall-through — factored out the same way as
+ * [resolveFilterSpec] so it's testable against a plain in-memory [Preferences] instance. */
+internal fun resolveGlobalSpec(prefs: Preferences): PageFilterSpec =
+    specFor(prefs, GLOBAL_SCOPE) ?: PageFilterSpec.None
 
 /** Null when [scope] was never [writeFilterSpec]-written — the "set" sentinel distinguishes "never
  * saved" from "saved as all-default", which would otherwise both read back as every key missing. */

@@ -4,9 +4,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jpishimwe.yatta.BuildConfig
 import com.jpishimwe.yatta.data.AppSettingsStore
+import com.jpishimwe.yatta.data.FilterSettingsStore
 import com.jpishimwe.yatta.data.LibraryRepository
 import com.jpishimwe.yatta.data.scan.CoverThumbnailStore
 import com.jpishimwe.yatta.di.IoDispatcher
+import com.jpishimwe.yatta.model.PageFilterSpec
 import com.jpishimwe.yatta.model.ReadingDirection
 import com.jpishimwe.yatta.model.TitleLanguage
 import com.jpishimwe.yatta.reader.decode.PageExtractionCache
@@ -34,6 +36,7 @@ data class SettingsUiState(
     val titleLanguage: TitleLanguage = TitleLanguage.English,
     val pageCacheState: StorageState = StorageState.Calculating,
     val coverThumbnailState: StorageState = StorageState.Calculating,
+    val globalFilterDefault: PageFilterSpec = PageFilterSpec.None,
     /** False only for the synthetic `initialValue` `stateIn` emits before [uiState]'s `combine` has
      * produced anything (A4) — every real emission from that `combine` sets this true, since it
      * cannot run before `appSettingsStore.settings` has a real, persisted value. The sheet uses this
@@ -72,6 +75,11 @@ sealed interface SettingsEvent {
      * strip (D2). */
     data object ClearCoverThumbnails : SettingsEvent
 
+    /** Clears the reader's global page-filter default back to [PageFilterSpec.None] (D3, #33) — the
+     * same write `ReaderEvent.SaveFilterAsDefault` makes when the on-screen spec is already identity.
+     * Per-comic filter overrides are untouched. */
+    data object ResetGlobalFilterDefault : SettingsEvent
+
     /** Intercepted by [SettingsSheet] before reaching [SettingsViewModel.onEvent] — see that
      * file's KDoc. Dismisses the sheet, then navigates to the licenses screen. */
     data object OpenLicenses : SettingsEvent
@@ -101,6 +109,7 @@ class SettingsViewModel
         private val pageExtractionCache: PageExtractionCache,
         private val pageThumbnailStore: PageThumbnailStore,
         private val coverThumbnailStore: CoverThumbnailStore,
+        private val filterSettingsStore: FilterSettingsStore,
         @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     ) : ViewModel() {
         private val pageCacheRefresh =
@@ -108,7 +117,7 @@ class SettingsViewModel
         private val coverThumbnailRefresh =
             MutableSharedFlow<StorageRefreshSignal>(extraBufferCapacity = 1)
 
-        // Three flows, not five — stays inside kotlinx.coroutines' typed combine overloads rather
+        // Four flows, not five — stays inside kotlinx.coroutines' typed combine overloads rather
         // than the vararg one, which loses type safety across differently-typed flows (a real
         // constraint elsewhere in this codebase, see saf-grant-recovery-plan).
         val uiState: StateFlow<SettingsUiState> =
@@ -116,13 +125,15 @@ class SettingsViewModel
                 appSettingsStore.settings,
                 pageCacheSizeFlow(),
                 coverThumbnailSizeFlow(),
-            ) { settings, pageCacheState, coverThumbnailState ->
+                filterSettingsStore.globalDefault,
+            ) { settings, pageCacheState, coverThumbnailState, globalFilterDefault ->
                 SettingsUiState(
                     defaultReadingDirection = settings.defaultReadingDirection,
                     reduceMotion = settings.reduceMotion,
                     titleLanguage = settings.titleLanguage,
                     pageCacheState = pageCacheState,
                     coverThumbnailState = coverThumbnailState,
+                    globalFilterDefault = globalFilterDefault,
                     // A4: this combine cannot run before appSettingsStore.settings has a real
                     // value, so every emission it produces carries real settings — only the
                     // stateIn initialValue below is the synthetic, unloaded default.
@@ -146,6 +157,8 @@ class SettingsViewModel
                     viewModelScope.launch { appSettingsStore.setTitleLanguage(event.language) }
                 SettingsEvent.ClearPageCache -> clearPageCache()
                 SettingsEvent.ClearCoverThumbnails -> clearCoverThumbnails()
+                SettingsEvent.ResetGlobalFilterDefault ->
+                    viewModelScope.launch { filterSettingsStore.save(null, PageFilterSpec.None) }
                 // Intercepted by SettingsSheet before reaching here.
                 SettingsEvent.OpenLicenses -> Unit
             }
