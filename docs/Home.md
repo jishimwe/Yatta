@@ -160,7 +160,6 @@ Kept for the reasoning, not for what the code does now. Each carries a banner na
 |---|---|
 | anchored-modals | [[anchored-modals-plan]] |
 | comic-identity | [[comic-identity-plan]] |
-| crash-visibility | [[crash-visibility-plan]] |
 | reader-direction-default-promote | [[reader-direction-default-promote-plan]] |
 
 ## Open — in progress
@@ -168,6 +167,7 @@ Kept for the reasoning, not for what the code does now. Each carries a banner na
 | Feature | Docs |
 |---|---|
 | audit-housekeeping | [[audit-housekeeping-plan]] |
+| crash-visibility | [[crash-visibility-plan]] |
 | floating-glass-chrome | [[floating-glass-chrome-plan]] |
 | hero-marquee | [[hero-marquee-plan]] |
 | phase5-remainder | [[phase5-remainder-plan]] |
