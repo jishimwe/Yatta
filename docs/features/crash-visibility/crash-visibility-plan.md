@@ -20,8 +20,8 @@ tags:
 - [x] Crash/ANR log viewer surface
 - [x] Share/export path for a record
 - [x] Settings entry point (Diagnostics)
-- [ ] User-initiated report capture: title/description over an auto-captured context block + best-effort log tail
-- [ ] Report entry points: reader `PageActionsSheet` and the Diagnostics screen
+- [x] User-initiated report capture: title/description over an auto-captured context block + best-effort log tail
+- [x] Report entry points: reader `PageActionsSheet` and the Diagnostics screen
 - [ ] Two report exits: Share, and a pre-filled GitHub `issues/new` `ACTION_VIEW`
 
 ## Context

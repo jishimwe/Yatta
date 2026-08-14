@@ -5,6 +5,9 @@ import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.FileProvider
@@ -19,6 +22,10 @@ import java.io.File
  * delegating all state + rendering to [CrashLogScreenContent]. Collects
  * [CrashLogViewModel.shareFile] here — platform `Intent`s stay in the composable, never the
  * ViewModel (style-guide's Context-free-ViewModels rule).
+ *
+ * Also owns the **Report a problem** entry point (crash-visibility-plan Layer 7, #41) — the
+ * Diagnostics-screen route into [ReportProblemSheet], opened with `context = null` since there is
+ * no comic open here (the reader's own entry point is `PageActionsSheet`'s row instead).
  */
 @Composable
 fun CrashLogScreen(
@@ -28,6 +35,7 @@ fun CrashLogScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    var showReportProblem by remember { mutableStateOf(false) }
 
     LaunchedEffect(viewModel, context) {
         viewModel.shareFile.collect { file -> shareDiagnosticFile(context, file) }
@@ -37,8 +45,16 @@ fun CrashLogScreen(
         uiState = uiState,
         onEvent = viewModel::onEvent,
         onBack = onBack,
+        onReportProblem = { showReportProblem = true },
         modifier = modifier,
     )
+
+    if (showReportProblem) {
+        ReportProblemSheet(
+            context = null,
+            onDismiss = { showReportProblem = false },
+        )
+    }
 }
 
 /**

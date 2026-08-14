@@ -41,6 +41,7 @@ import kotlinx.coroutines.launch
 import java.io.File
 
 private const val COMIC_INFO_ROW_ANCHOR_KEY = "page-actions-comic-info-row"
+private const val REPORT_PROBLEM_ROW_ANCHOR_KEY = "page-actions-report-problem-row"
 
 /**
  * Page-actions bottom sheet opened by long-pressing a page (anchored to the touch point) or the
@@ -59,10 +60,13 @@ private const val COMIC_INFO_ROW_ANCHOR_KEY = "page-actions-comic-info-row"
  * Hand-offs sit exactly where the rest of the object-sheet family keeps them (`ComicSheet`): Share /
  * Save to gallery / Copy image are OS-trained glyphs, so they live in the header's trailing cluster —
  * left of the close ✕, as [SheetIconButton]s — the family's one home for hand-offs, rather than a
- * separate divided cluster at the tray's foot. [PageAction.SetAsCover]/[PageAction.ComicInfo] are
- * in-app decisions with no settled glyph, so they stay labelled rows in a [SheetTray].
- * [onOpenComicInfo] opens the combined comic sheet (D8, unified-modals stage 6), anchored to this row
- * (chained anchoring, task 15), omitted entirely when [comicId] is null (task 14).
+ * separate divided cluster at the tray's foot. [PageAction.SetAsCover]/[PageAction.ComicInfo]/
+ * [PageAction.ReportProblem] are in-app decisions with no settled glyph, so they stay labelled
+ * rows in a [SheetTray]. [onOpenComicInfo] opens the combined comic sheet (D8, unified-modals
+ * stage 6), anchored to this row (chained anchoring, task 15), omitted entirely when [comicId] is
+ * null (task 14). [onReportProblem] opens the user-initiated bug-report sheet
+ * (crash-visibility-plan Layer 7, #41) the same anchored way, always present regardless of
+ * [comicId] (a `ReportContext` needs only the reader's own state).
  */
 @Composable
 fun PageActionsSheet(
@@ -77,6 +81,7 @@ fun PageActionsSheet(
     onDismiss: () -> Unit,
     onEvent: (ReaderEvent) -> Unit,
     onOpenComicInfo: (ModalAnchor?) -> Unit,
+    onReportProblem: (ModalAnchor?) -> Unit,
     getPageFile: suspend (Int) -> File?,
     modifier: Modifier = Modifier,
     anchor: ModalAnchor? = null,
@@ -85,7 +90,9 @@ fun PageActionsSheet(
     val context = LocalContext.current
     val trayActions =
         pageActions(comicId).filter {
-            it.action == PageAction.SetAsCover || it.action == PageAction.ComicInfo
+            it.action == PageAction.SetAsCover ||
+                it.action == PageAction.ComicInfo ||
+                it.action == PageAction.ReportProblem
         }
 
     YattaBottomSheet(
@@ -199,6 +206,20 @@ fun PageActionsSheet(
                                 dismiss()
                             },
                             modifier = Modifier.modalAnchor(COMIC_INFO_ROW_ANCHOR_KEY),
+                            dense = true,
+                        )
+                    PageAction.ReportProblem ->
+                        SheetAction(
+                            icon = YattaIcons.Info,
+                            label = stringResource(R.string.reader_page_actions_report_problem),
+                            enabled = item.enabled,
+                            onClick = {
+                                onReportProblem(
+                                    ModalAnchor.Live(REPORT_PROBLEM_ROW_ANCHOR_KEY),
+                                )
+                                dismiss()
+                            },
+                            modifier = Modifier.modalAnchor(REPORT_PROBLEM_ROW_ANCHOR_KEY),
                             dense = true,
                         )
                     else -> {}

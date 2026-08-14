@@ -83,6 +83,7 @@
     <string name="reader_page_actions_info_detail">Page %1$d of %2$d</string>
     <string name="reader_page_actions_save_gallery">Save to gallery</string>
     <string name="reader_page_actions_copy_image">Copy image</string>
+    <string name="reader_page_actions_report_problem">Report a problem…</string>
 
     <!-- Page filters (5b) -->
     <string name="filter_grayscale">Grayscale</string>
@@ -361,7 +362,22 @@
     <string name="crash_log_kind_native_crash">Native crash</string>
     <string name="crash_log_kind_low_memory">Low memory</string>
     <string name="crash_log_kind_excessive_resource">Excessive resource use</string>
-    <!-- Reserved for the user-initiated report sheet (crash-visibility-plan Layer 6+, not built yet). -->
     <string name="crash_log_kind_user_report">Report</string>
+    <string name="crash_log_report_problem_desc">Report a problem</string>
+
+    <!-- User-initiated report sheet (crash-visibility-plan Layer 7, #41) -->
+    <string name="report_problem_title">Report a problem</string>
+    <string name="report_problem_title_label">Title</string>
+    <string name="report_problem_description_label">What happened?</string>
+    <string name="report_problem_share">Share</string>
+    <string name="report_problem_open_github">Open on GitHub</string>
+    <string name="report_problem_context_title">Context</string>
+    <string name="report_problem_context_comic">Comic</string>
+    <string name="report_problem_context_comic_none">None</string>
+    <string name="report_problem_context_reading_mode">Reading mode</string>
+    <string name="report_problem_context_page">Page</string>
+    <string name="report_problem_context_direction">Direction</string>
+    <string name="report_problem_context_window_width">Window width</string>
+    <string name="report_problem_context_filters">Filters</string>
 </resources>
 

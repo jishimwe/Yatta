@@ -43,6 +43,8 @@ import coil3.compose.AsyncImage
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.model.CropBounds
 import com.jpishimwe.yatta.model.ReadingMode
+import com.jpishimwe.yatta.model.ReportContext
+import com.jpishimwe.yatta.model.toReportString
 import com.jpishimwe.yatta.reader.PageError
 import com.jpishimwe.yatta.reader.PageResult
 import com.jpishimwe.yatta.ui.comic.ComicSheet
@@ -52,6 +54,7 @@ import com.jpishimwe.yatta.ui.designsystem.ModalAnchor
 import com.jpishimwe.yatta.ui.designsystem.Motion
 import com.jpishimwe.yatta.ui.designsystem.YattaDialog
 import com.jpishimwe.yatta.ui.designsystem.coverSharedElement
+import com.jpishimwe.yatta.ui.settings.ReportProblemSheet
 import com.jpishimwe.yatta.ui.theme.YattaTheme
 import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.CancellationException
@@ -180,6 +183,9 @@ private fun LoadedReader(
     var displayAnchor by remember { mutableStateOf<ModalAnchor?>(null) }
     var showFilters by remember { mutableStateOf(false) }
     var filtersAnchor by remember { mutableStateOf<ModalAnchor?>(null) }
+    var showReportProblem by remember { mutableStateOf(false) }
+    var reportProblemAnchor by remember { mutableStateOf<ModalAnchor?>(null) }
+    var reportContext by remember { mutableStateOf<ReportContext?>(null) }
     val isPagedMode = state.readingMode != ReadingMode.WebtoonVertical
 
     // Gesture state — recreated when the paged/webtoon mode boundary changes.
@@ -203,7 +209,8 @@ private fun LoadedReader(
     // volume-switch prompt, or trackbar scrubbing has the user's attention. Without showDisplay here,
     // the top bar hides under an open panel and leaves it anchored to a button that is no longer on
     // screen (reader-display-panel plan task 8); showComicInfo had been missing from this list since
-    // that sheet was added.
+    // that sheet was added. showReportProblem joins proactively (crash-visibility-plan task 20)
+    // rather than repeating that same omission a second time.
     //
     // Deliberately not keyed on window size, width class, or orientation. A rotation or DeX
     // drag-resize must be a no-op for this countdown: it neither restarts it (chrome getting a fresh
@@ -220,6 +227,7 @@ private fun LoadedReader(
         showDisplay,
         showFilters,
         showComicInfo,
+        showReportProblem,
         state.pendingVolumeSwitch,
         gestureState.isScrubbing,
     ) {
@@ -229,6 +237,7 @@ private fun LoadedReader(
             !showDisplay &&
             !showFilters &&
             !showComicInfo &&
+            !showReportProblem &&
             state.pendingVolumeSwitch == null &&
             !gestureState.isScrubbing
         ) {
@@ -286,8 +295,9 @@ private fun LoadedReader(
     // visual as the in-content drag-down gesture (one exit, two triggers). Disabled while the grid
     // or any sheet owns back, so back dismisses those instead of the reader. `showComicInfo` joins
     // the list here: it had been in neither guard list since the sheet was added, so back over an
-    // open comic sheet receded the whole reader. The volume-switch dialog owns back the same way —
-    // its own GlassDialog PredictiveBackHandler resolves to "Resume" (see YattaDialog's onDismiss).
+    // open comic sheet receded the whole reader. `showReportProblem` joins for the same reason
+    // (crash-visibility-plan task 20). The volume-switch dialog owns back the same way — its own
+    // GlassDialog PredictiveBackHandler resolves to "Resume" (see YattaDialog's onDismiss).
     PredictiveBackHandler(
         enabled =
             !gridExpanded &&
@@ -295,6 +305,7 @@ private fun LoadedReader(
                 !showDisplay &&
                 !showFilters &&
                 !showComicInfo &&
+                !showReportProblem &&
                 state.pendingVolumeSwitch == null,
     ) { progressFlow ->
         try {
@@ -438,6 +449,24 @@ private fun LoadedReader(
                     comicInfoAnchor = anchor
                     showComicInfo = true
                 },
+                onReportProblem = { anchor ->
+                    reportProblemAnchor = anchor
+                    // Captured now, from state.currentPage — not this sheet's own pageIndex param,
+                    // which can differ when opened from the page grid on a different page than the
+                    // one currently being read (task 20: "what I was looking at when I noticed the
+                    // bug" means the latter).
+                    reportContext =
+                        ReportContext(
+                            comicLabel = state.seriesVolumeLabel,
+                            readingMode = state.readingMode.name,
+                            pageIndex = state.currentPage,
+                            pageCount = state.pageCount,
+                            direction = state.direction.name,
+                            windowWidthSizeClass = windowWidthSizeClass.toString(),
+                            filterSpec = state.filterSpec.toReportString(),
+                        )
+                    showReportProblem = true
+                },
                 getPageFile = getPageFile,
                 anchor = pageActionsAnchor,
             )
@@ -464,6 +493,18 @@ private fun LoadedReader(
                     showComicInfo = false
                     onOpenSeries?.invoke(seriesId)
                 },
+            )
+        }
+
+        // The user-initiated bug-report sheet (crash-visibility-plan Layer 7, #41) — "Report a
+        // problem" from the page actions sheet above, chained-anchored to that row (anchored-modals
+        // plan, Stage 4). reportContext is a frozen snapshot built at tap time (Approach: "the
+        // context snapshot is captured at the call site, not read live by the sheet").
+        if (showReportProblem) {
+            ReportProblemSheet(
+                context = reportContext,
+                onDismiss = { showReportProblem = false },
+                anchor = reportProblemAnchor,
             )
         }
 

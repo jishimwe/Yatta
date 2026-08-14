@@ -29,6 +29,10 @@ sealed interface PageAction {
 
     /** Opens the combined comic sheet (D8, unified-modals stage 6) for the comic being read. */
     data object ComicInfo : PageAction
+
+    /** Opens the user-initiated bug-report sheet (crash-visibility-plan Layer 7, #41), pre-filled
+     * with a live context snapshot of the page currently being read. */
+    data object ReportProblem : PageAction
 }
 
 /** A [PageAction] paired with its availability. */
@@ -50,6 +54,9 @@ fun pageActions(comicId: Long?): List<PageActionItem> =
         add(PageActionItem(PageAction.CopyImage, enabled = true))
         add(PageActionItem(PageAction.SetAsCover, enabled = true))
         if (comicId != null) add(PageActionItem(PageAction.ComicInfo, enabled = true))
+        // Unlike ComicInfo, not gated on comicId — a ReportContext needs only ReaderUiState.Loaded
+        // (always present here), not a library record (crash-visibility-plan task 20).
+        add(PageActionItem(PageAction.ReportProblem, enabled = true))
     }
 
 /**

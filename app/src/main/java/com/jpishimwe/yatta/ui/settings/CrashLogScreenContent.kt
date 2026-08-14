@@ -58,6 +58,7 @@ fun CrashLogScreenContent(
     uiState: CrashLogUiState,
     onEvent: (CrashLogEvent) -> Unit,
     onBack: () -> Unit,
+    onReportProblem: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val hazeState = rememberHazeState()
@@ -156,16 +157,29 @@ fun CrashLogScreenContent(
             }
         }
 
-        if (uiState is CrashLogUiState.Loaded && uiState.entries.isNotEmpty()) {
-            FloatingGlassCircle(
-                onClick = { onEvent(CrashLogEvent.ClearAll) },
-                hazeState = hazeState,
-                modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(Spacing.lg),
-            ) {
+        Row(
+            modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(Spacing.lg),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            // Report a problem (crash-visibility-plan Layer 7, #41) — reachable with no comic open
+            // and regardless of whether the list has any entries, unlike Clear-all below.
+            FloatingGlassCircle(onClick = onReportProblem, hazeState = hazeState) {
                 Icon(
-                    imageVector = YattaIcons.Delete,
-                    contentDescription = stringResource(R.string.crash_log_clear_all_desc),
+                    imageVector = YattaIcons.Info,
+                    contentDescription = stringResource(R.string.crash_log_report_problem_desc),
                 )
+            }
+            if (uiState is CrashLogUiState.Loaded && uiState.entries.isNotEmpty()) {
+                FloatingGlassCircle(
+                    onClick = { onEvent(CrashLogEvent.ClearAll) },
+                    hazeState = hazeState,
+                ) {
+                    Icon(
+                        imageVector = YattaIcons.Delete,
+                        contentDescription = stringResource(R.string.crash_log_clear_all_desc),
+                    )
+                }
             }
         }
     }
@@ -298,6 +312,7 @@ private fun CrashLogScreenContentLoadedPreview() {
                 ),
             onEvent = {},
             onBack = {},
+            onReportProblem = {},
         )
     }
 }
@@ -306,6 +321,11 @@ private fun CrashLogScreenContentLoadedPreview() {
 @Composable
 private fun CrashLogScreenContentEmptyPreview() {
     YattaTheme {
-        CrashLogScreenContent(uiState = CrashLogUiState.Empty, onEvent = {}, onBack = {})
+        CrashLogScreenContent(
+            uiState = CrashLogUiState.Empty,
+            onEvent = {},
+            onBack = {},
+            onReportProblem = {},
+        )
     }
 }
