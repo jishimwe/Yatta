@@ -2,4 +2,7 @@
 <paths>
     <!-- Full-res extracted pages live in cacheDir/pages — shared via FileProvider for the share action -->
     <cache-path name="reader_pages" path="pages/" />
+    <!-- Crash/ANR/report records live in filesDir/crash-logs — filesDir (not cacheDir) so they
+         survive Settings' "Clear caches" action and OS cache eviction (crash-visibility-plan). -->
+    <files-path name="crash_logs" path="crash-logs/" />
 </paths>
