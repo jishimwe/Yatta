@@ -10,7 +10,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.Preview
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.model.ReportContext
 import com.jpishimwe.yatta.ui.designsystem.GlassContentColor
@@ -21,7 +20,6 @@ import com.jpishimwe.yatta.ui.designsystem.YattaActionSheet
 import com.jpishimwe.yatta.ui.designsystem.YattaField
 import com.jpishimwe.yatta.ui.designsystem.YattaTextButton
 import com.jpishimwe.yatta.ui.designsystem.YattaTonalButton
-import com.jpishimwe.yatta.ui.theme.YattaTheme
 
 /**
  * The report sheet's content (crash-visibility-plan Layer 7, #41) — a task-panel-family sheet
@@ -30,6 +28,11 @@ import com.jpishimwe.yatta.ui.theme.YattaTheme
  * off to the OS chooser while this sheet stays open behind it, and a user may reasonably Share,
  * notice a typo, fix it, then also Open on GitHub — both writes land on the same on-disk report
  * (`ReportProblemViewModel`'s memoize-by-path note).
+ *
+ * Deliberately has no `@Preview`: it calls [YattaActionSheet] directly, which needs a real
+ * `GlassModalController`/host and throws in a bare preview — the same reason `SettingsSheet` and
+ * `ManageLibrariesSheet` have none either (see `YattaActionSheetPreview`'s KDoc in
+ * `YattaBottomSheet.kt`).
  */
 @Composable
 fun ReportProblemSheetContent(
@@ -126,43 +129,5 @@ private fun ContextRow(
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
         Text(text = label, style = MaterialTheme.typography.bodySmall, color = GlassMutedColor)
         Text(text = value, style = MaterialTheme.typography.bodySmall, color = GlassContentColor)
-    }
-}
-
-@Preview
-@Composable
-private fun ReportProblemSheetContentWithContextPreview() {
-    YattaTheme {
-        ReportProblemSheetContent(
-            uiState =
-                ReportProblemUiState(
-                    title = "Pages don't turn on double-tap",
-                    description = "Tapping twice near the right edge does nothing.",
-                    context =
-                        ReportContext(
-                            comicLabel = "Claymore — Vol. 02",
-                            readingMode = "Single",
-                            pageIndex = 3,
-                            pageCount = 20,
-                            direction = "Ltr",
-                            windowWidthSizeClass = "EXPANDED",
-                            filterSpec = "None",
-                        ),
-                ),
-            onEvent = {},
-            onDismiss = {},
-        )
-    }
-}
-
-@Preview
-@Composable
-private fun ReportProblemSheetContentNoContextPreview() {
-    YattaTheme {
-        ReportProblemSheetContent(
-            uiState = ReportProblemUiState(),
-            onEvent = {},
-            onDismiss = {},
-        )
     }
 }
