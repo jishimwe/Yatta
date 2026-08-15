@@ -202,18 +202,17 @@ log tail) and a pre-filled GitHub `issues/new` `ACTION_VIEW` (context only, neve
   `SettingsSheetContentTest.kt` addition (`tappingDiagnosticsEmitsOpenCrashLogs`) could not be run —
   it mirrors the existing, passing `tappingLicensesEmitsOpenLicenses` test exactly, but is unverified
   until #56 closes.
-- **Device verification pending** (not a defect — see the plan's own Verification section): crash
-  dialog chaining, `ApplicationExitInfo` ANR/native detection against real OS-retained history, the
-  watermark holding after a real Clear-all + relaunch, "Clear caches" not deleting `crash-logs/`, and
-  an obfuscated release trace deobfuscating with `retrace`. None of this was attempted in this pass —
-  it needs a physical device.
-- **Layers 6-8 device verification pending** (Open Question 5 + the plan's Verification section,
-  report rows): the reader entry point's context block on a real comic, both exits' chooser/browser
-  intents actually firing, and — the one genuinely device-dependent unknown —
-  `LogTailReader.tail()` actually returning real log lines on the developer's own Tab S11 rather than
-  degrading to `null`. The unit tests prove the timeout guard and the fallback-to-`null` path exercise
-  correctly against a fake process; they cannot prove whether stock/OEM `logcat`/`ProcessBuilder`
-  access behaves as expected on that specific device. None of this was attempted in this pass.
+- **#57 — device verification pending, both Layers 1-5 and 6-8** (not a defect — see the plan's own
+  Verification section): crash dialog chaining, `ApplicationExitInfo` ANR/native detection against
+  real OS-retained history, the watermark holding after a real Clear-all + relaunch, "Clear caches"
+  not deleting `crash-logs/`, an obfuscated release trace deobfuscating with `retrace`, the reader
+  entry point's context block on a real comic, both report exits' chooser/browser intents actually
+  firing, and — the one genuinely device-dependent unknown — `LogTailReader.tail()` actually
+  returning real log lines on the developer's own Tab S11 rather than degrading to `null`. The unit
+  tests prove the timeout guard and the fallback-to-`null` path exercise correctly against a fake
+  process; they cannot prove whether stock/OEM `logcat`/`ProcessBuilder` access behaves as expected
+  on that specific device. None of this was attempted in either implementation pass — it needs a
+  physical device.
 - **The `ACTION_VIEW`/`ACTION_SEND` intents themselves are unverified beyond compiling.** `context
   .startActivity(...)` in `ReportProblemSheet.kt` has no `runCatching` guard around it (unlike
   `showComicInFiles` in `ComicSheetActions.kt`, which does, because no file-manager resolution is
