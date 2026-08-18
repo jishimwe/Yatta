@@ -54,38 +54,39 @@ class SettingsSheetContentTest {
     }
 
     @Test
-    fun showsAllFourSectionGroups() {
+    fun showsAllFiveSectionGroups() {
         setContent()
 
         compose.onNodeWithText(string(R.string.settings_section_storage)).assertIsDisplayed()
         compose.onNodeWithText(string(R.string.settings_section_reading)).assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.settings_section_metadata)).assertIsDisplayed()
         compose.onNodeWithText(string(R.string.settings_section_appearance)).assertIsDisplayed()
         compose.onNodeWithText(string(R.string.settings_section_about)).assertIsDisplayed()
     }
 
-    /** Title language used to carry a fourth [com.jpishimwe.yatta.ui.designsystem.SheetGroupLabel]
-     * of its own, at the same weight as the real sections. It is a row under Reading now — its name
-     * beside its control, not above it — so the sheet has exactly four section headings (Storage ·
-     * Reading · Appearance · About), not five. */
+    /** Title language used to carry a section-sized [com.jpishimwe.yatta.ui.designsystem.SheetGroupLabel]
+     * of its own, then moved to a row under Reading. #35 gives it a real section again — Metadata —
+     * shared with the write-consent toggle, since both describe how Yatta treats your metadata. */
     @Test
-    fun titleLanguageIsARowUnderReadingNotASectionOfItsOwn() {
+    fun titleLanguageIsARowUnderMetadataNotReading() {
         setContent()
 
         assertEquals(
-            "the sheet should have exactly four section headings, not five",
-            4,
+            "the sheet should have exactly five section headings",
+            5,
             compose
                 .onAllNodes(
                     hasText(string(R.string.settings_section_storage)) or
                         hasText(string(R.string.settings_section_reading)) or
+                        hasText(string(R.string.settings_section_metadata)) or
                         hasText(string(R.string.settings_section_appearance)) or
                         hasText(string(R.string.settings_section_about)),
                 ).fetchSemanticsNodes()
                 .size,
         )
-        // The row label is present and is the visible name of the control (previously this string
-        // rendered nowhere — it reached TalkBack only, as the segmented control's groupName).
-        compose.onNodeWithText(string(R.string.settings_reading_direction)).assertIsDisplayed()
+        // The row label is present and is the visible name of the control (it reaches TalkBack too,
+        // as the segmented control's groupName).
+        compose.onNodeWithText(string(R.string.settings_title_language)).assertIsDisplayed()
     }
 
     @Test
@@ -355,6 +356,44 @@ class SettingsSheetContentTest {
 
         val toggles = events.filterIsInstance<SettingsEvent.SetReduceMotion>()
         assertTrue("toggling should emit SetReduceMotion, got $events", toggles.isNotEmpty())
+    }
+
+    /** #35's regression guard, mirroring [reduceMotionRowIsASingleSwitchNodeReportingOn]: the
+     * write-consent row must be one node carrying `Role.Switch`'s on/off state. */
+    @Test
+    fun writeMetadataRowIsASingleSwitchNodeReportingOn() {
+        setContent(SettingsUiState(writeMetadataToFiles = true))
+
+        compose.onNodeWithText(string(R.string.settings_write_metadata_label)).assertIsOn()
+    }
+
+    @Test
+    fun writeMetadataRowIsASingleSwitchNodeReportingOff() {
+        setContent(SettingsUiState(writeMetadataToFiles = false))
+
+        compose.onNodeWithText(string(R.string.settings_write_metadata_label)).assertIsOff()
+    }
+
+    @Test
+    fun writeMetadataRowReflectsItsCurrentState() {
+        setContent(SettingsUiState(writeMetadataToFiles = false))
+
+        compose.onNodeWithText(string(R.string.settings_write_metadata_label)).assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.settings_write_metadata_off)).assertIsDisplayed()
+    }
+
+    @Test
+    fun togglingWriteMetadataEmitsTheNewValue() {
+        setContent(SettingsUiState(writeMetadataToFiles = true))
+
+        compose.onNodeWithText(string(R.string.settings_write_metadata_label)).performClick()
+        compose.waitForIdle()
+
+        val toggles = events.filterIsInstance<SettingsEvent.SetWriteMetadataToFiles>()
+        assertTrue(
+            "toggling should emit SetWriteMetadataToFiles, got $events",
+            toggles.isNotEmpty(),
+        )
     }
 
     /** The Licenses row is exactly the kind of control this suite exists to catch: a control that

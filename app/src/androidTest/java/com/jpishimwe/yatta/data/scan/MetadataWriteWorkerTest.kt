@@ -346,4 +346,99 @@ class MetadataWriteWorkerTest {
 
             comicFile.delete()
         }
+
+    /**
+     * #35: withheld write consent (`AppSettingsStore.setWriteMetadataToFiles(false)`) must reach
+     * `GatingMetadataWriter` — the same `AppSettingsStore` binding the worker itself reads for
+     * title language, proving the gate sits below `MetadataWriteWorker` in the real DI graph rather
+     * than needing its own wiring. The archive's bytes must be untouched while Room still reflects
+     * the edit and the worker still reports success.
+     */
+    @Test
+    fun writeBack_leavesTheArchiveUntouchedWhenWriteConsentIsWithdrawn() =
+        runTest {
+            appSettingsStore.setWriteMetadataToFiles(false)
+
+            val libraryId = libraryRepository.addLibraryRoot("content://fk-only-gate", "FK Library")
+            val seriesId = libraryRepository.upsertSeries(libraryId, "Monster", null)
+
+            val comicFile = File(context.cacheDir, "write-worker-comic-gate.cbz")
+            buildCbzWithComicInfo(
+                comicFile,
+                "<ComicInfo><Series>Old Name</Series><Writer>Original Writer</Writer></ComicInfo>",
+            )
+            val comicUri = Uri.fromFile(comicFile).toString()
+            val originalBytes = comicFile.readBytes()
+
+            val comicId =
+                libraryRepository.upsertComic(
+                    seriesId = seriesId,
+                    fileUri = comicUri,
+                    comicHash = "hash-write-gate",
+                    format = "CBZ",
+                    pageCount = 2,
+                    title = null,
+                    seriesName = "Old Name",
+                    issueNumber = 1f,
+                    contentSignature = comicFile.length(),
+                )
+
+            val plan =
+                MetadataWritePlan(
+                    seriesId = seriesId,
+                    libraryId = 999_997L, // no matching row — see the class KDoc
+                    series =
+                        SeriesMetadata(
+                            id = "manga-3",
+                            title = "Monster (2026 Digital)",
+                            coverUrl = null,
+                            year = 1994,
+                            author = "Naoki Urasawa",
+                            artist = "Naoki Urasawa",
+                            status = "Completed",
+                            demographic = null,
+                            summary = null,
+                            genres = emptyList(),
+                        ),
+                    items =
+                        listOf(
+                            MetadataWriteItem(
+                                comicId = comicId,
+                                uri = comicUri,
+                                format = "CBZ",
+                                matchedVolume = "1",
+                            ),
+                        ),
+                )
+            val planFile = File(context.cacheDir, "write-plan-gate.json")
+            planFile.writeText(Json.encodeToString(MetadataWritePlan.serializer(), plan))
+
+            val worker =
+                TestListenableWorkerBuilder<MetadataWriteWorker>(context)
+                    .setInputData(
+                        workDataOf(
+                            MetadataWriteWorker.KEY_PLAN_PATH to planFile.absolutePath,
+                        ),
+                    ).setWorkerFactory(workerFactory)
+                    .build()
+
+            val result = worker.startWork().get()
+            assertTrue(
+                "expected Result.Success even though the write was skipped, got $result",
+                result is ListenableWorker.Result.Success,
+            )
+
+            assertTrue(
+                "the archive's bytes must be untouched when write consent is withdrawn",
+                originalBytes.contentEquals(comicFile.readBytes()),
+            )
+            assertEquals(
+                "Room must still reflect the edit — only the file write is withheld",
+                "Monster (2026 Digital)",
+                libraryRepository.getComicByUri(comicUri)?.seriesName,
+            )
+            assertTrue("plan file should be deleted after a successful run", !planFile.exists())
+
+            comicFile.delete()
+        }
 }

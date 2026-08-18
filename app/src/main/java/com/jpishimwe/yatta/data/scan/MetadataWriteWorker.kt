@@ -152,7 +152,11 @@ class MetadataWriteWorker
                             MetadataWriteResult.Failed(e.message ?: "error")
                         }
 
-                    if (writeResult is MetadataWriteResult.Success) {
+                    // SkippedByPreference (#35) counts as applied for Room's purposes — the user
+                    // withheld consent for the file, not for the edit itself.
+                    if (writeResult is MetadataWriteResult.Success ||
+                        writeResult is MetadataWriteResult.SkippedByPreference
+                    ) {
                         succeeded++
                         val issueNumber =
                             if (item.applySeriesOnly) {

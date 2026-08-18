@@ -304,7 +304,9 @@ class ComicSheetViewModel
                         metadata,
                     )
                 when (result) {
-                    MetadataWriteResult.Success -> {
+                    // SkippedByPreference (#35) is treated the same as Success: the user withheld
+                    // consent for the file, not for the edit — it still lands in Room.
+                    MetadataWriteResult.Success, MetadataWriteResult.SkippedByPreference -> {
                         libraryRepository.updateComicAfterMetadataWriteBack(
                             comicId = state.cwp.comic.id,
                             seriesName = form.series.ifBlank { state.cwp.comic.seriesName ?: "" },

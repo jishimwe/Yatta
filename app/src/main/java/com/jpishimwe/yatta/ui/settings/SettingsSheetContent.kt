@@ -40,12 +40,12 @@ import com.jpishimwe.yatta.ui.designsystem.onSeedColor
 import com.jpishimwe.yatta.ui.theme.YattaTheme
 
 /**
- * The settings sheet's groups — **four** sections (Storage · Reading · Appearance · About), each
- * holding rows that name themselves on their own line ([SheetControlRow] / [SheetToggleRow] /
- * [SheetInfoRow] / the storage rows). Title language previously carried a fourth [SheetGroupLabel]
- * of its own, which made a caption for one control a structural peer of the real sections; it is a
- * row under Reading now, and moves to a Metadata group when Pass 3 adds the write-consent toggle
- * beside it.
+ * The settings sheet's groups — **five** sections (Storage · Reading · Metadata · Appearance ·
+ * About), each holding rows that name themselves on their own line ([SheetControlRow] /
+ * [SheetToggleRow] / [SheetInfoRow] / the storage rows). Title language previously carried a
+ * fourth [SheetGroupLabel] of its own, which made a caption for one control a structural peer of
+ * the real sections; then it was a row under Reading; now (#35) it shares a Metadata group with
+ * the write-consent toggle, since both are "how Yatta treats your metadata."
  *
  * [modifier] is expected to carry `Modifier.weight(1f, fill = false)`
  * from the caller's `ColumnScope` (D1/D7) — this composable's own root `Column` is the one that
@@ -117,6 +117,28 @@ fun SettingsSheetContent(
                 )
             }
         }
+        // A4/#20 applies here too: the synthetic cold-start default (PageFilterSpec.None, disabled
+        // Reset) flips to the real settled value in the same recomposition settingsLoaded flips, and
+        // YattaTonalButton animates its own enabled/disabled color — same treatment as the two
+        // segmented controls above, so this doesn't need a fourth cold-start flash chased down later.
+        key(uiState.settingsLoaded) {
+            SheetInfoRow(
+                label = stringResource(R.string.settings_filter_default_label),
+                supporting = pageFilterDefaultSummary(uiState.globalFilterDefault),
+                trailingContent = {
+                    YattaTonalButton(
+                        text = stringResource(R.string.settings_filter_default_reset),
+                        onClick = { onEvent(SettingsEvent.ResetGlobalFilterDefault) },
+                        enabled = uiState.globalFilterDefault != PageFilterSpec.None,
+                    )
+                },
+            )
+        }
+
+        SheetGroupLabel(
+            title = stringResource(R.string.settings_section_metadata),
+            modifier = Modifier.padding(top = Spacing.lg),
+        )
         SheetControlRow(label = stringResource(R.string.settings_title_language)) {
             key(uiState.settingsLoaded) {
                 GlassSegmentedControl(
@@ -133,21 +155,21 @@ fun SettingsSheetContent(
                 )
             }
         }
-        // A4/#20 applies here too: the synthetic cold-start default (PageFilterSpec.None, disabled
-        // Reset) flips to the real settled value in the same recomposition settingsLoaded flips, and
-        // YattaTonalButton animates its own enabled/disabled color — same treatment as the two
-        // segmented controls above, so this doesn't need a fourth cold-start flash chased down later.
+        // #35: the consent gate every MetadataWriter call passes through (GatingMetadataWriter) —
+        // same cold-start-flash treatment as Reduce motion below.
         key(uiState.settingsLoaded) {
-            SheetInfoRow(
-                label = stringResource(R.string.settings_filter_default_label),
-                supporting = pageFilterDefaultSummary(uiState.globalFilterDefault),
-                trailingContent = {
-                    YattaTonalButton(
-                        text = stringResource(R.string.settings_filter_default_reset),
-                        onClick = { onEvent(SettingsEvent.ResetGlobalFilterDefault) },
-                        enabled = uiState.globalFilterDefault != PageFilterSpec.None,
-                    )
-                },
+            SheetToggleRow(
+                label = stringResource(R.string.settings_write_metadata_label),
+                supporting =
+                    stringResource(
+                        if (uiState.writeMetadataToFiles) {
+                            R.string.settings_write_metadata_on
+                        } else {
+                            R.string.settings_write_metadata_off
+                        },
+                    ),
+                checked = uiState.writeMetadataToFiles,
+                onCheckedChange = { onEvent(SettingsEvent.SetWriteMetadataToFiles(it)) },
             )
         }
 
@@ -224,6 +246,7 @@ private fun SettingsSheetContentPreview() {
                         defaultReadingDirection = ReadingDirection.Ltr,
                         reduceMotion = true,
                         titleLanguage = TitleLanguage.English,
+                        writeMetadataToFiles = true,
                         pageCacheState = StorageState.Ready(155_190_723L),
                         coverThumbnailState = StorageState.Ready(64_190_723L),
                         globalFilterDefault = PageFilterSpec(brightness = 0.15f, sharpen = true),

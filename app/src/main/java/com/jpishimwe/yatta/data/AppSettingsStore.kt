@@ -21,6 +21,7 @@ private val KEY_DEFAULT_READING_DIRECTION = stringPreferencesKey("default_readin
 private val KEY_REDUCE_MOTION = booleanPreferencesKey("reduce_motion")
 private val KEY_TITLE_LANGUAGE = stringPreferencesKey("title_language")
 private val KEY_SERIES_RENORMALIZED = booleanPreferencesKey("series_renormalized")
+private val KEY_WRITE_METADATA_TO_FILES = booleanPreferencesKey("write_metadata_to_files")
 
 /**
  * App-wide preferences (Preferences DataStore, `app_settings`) — distinct from
@@ -47,6 +48,7 @@ class AppSettingsStore
                             prefs[KEY_TITLE_LANGUAGE]
                                 ?.let { runCatching { TitleLanguage.valueOf(it) }.getOrNull() }
                                 ?: TitleLanguage.English,
+                        writeMetadataToFiles = prefs[KEY_WRITE_METADATA_TO_FILES] ?: true,
                     )
                 }
 
@@ -60,6 +62,10 @@ class AppSettingsStore
 
         suspend fun setTitleLanguage(language: TitleLanguage) {
             dataStore.edit { it[KEY_TITLE_LANGUAGE] = language.name }
+        }
+
+        suspend fun setWriteMetadataToFiles(enabled: Boolean) {
+            dataStore.edit { it[KEY_WRITE_METADATA_TO_FILES] = enabled }
         }
 
         /** [SeriesRenormalizer]'s one-shot marker — deliberately not a field on [AppSettings]: that

@@ -34,6 +34,8 @@ data class SettingsUiState(
     val defaultReadingDirection: ReadingDirection = ReadingDirection.Ltr,
     val reduceMotion: Boolean = false,
     val titleLanguage: TitleLanguage = TitleLanguage.English,
+    /** Consent gate for `MetadataWriter` (#35) — see `AppSettings.writeMetadataToFiles`. */
+    val writeMetadataToFiles: Boolean = true,
     val pageCacheState: StorageState = StorageState.Calculating,
     val coverThumbnailState: StorageState = StorageState.Calculating,
     val globalFilterDefault: PageFilterSpec = PageFilterSpec.None,
@@ -64,6 +66,11 @@ sealed interface SettingsEvent {
 
     data class SetTitleLanguage(
         val language: TitleLanguage,
+    ) : SettingsEvent
+
+    /** The write-consent toggle (#35) — see `AppSettings.writeMetadataToFiles`. */
+    data class SetWriteMetadataToFiles(
+        val enabled: Boolean,
     ) : SettingsEvent
 
     /** Clears `PageExtractionCache` + `PageThumbnailStore` — cheap to clear, both regenerate on the
@@ -135,6 +142,7 @@ class SettingsViewModel
                     defaultReadingDirection = settings.defaultReadingDirection,
                     reduceMotion = settings.reduceMotion,
                     titleLanguage = settings.titleLanguage,
+                    writeMetadataToFiles = settings.writeMetadataToFiles,
                     pageCacheState = pageCacheState,
                     coverThumbnailState = coverThumbnailState,
                     globalFilterDefault = globalFilterDefault,
@@ -159,6 +167,10 @@ class SettingsViewModel
                     viewModelScope.launch { appSettingsStore.setReduceMotion(event.enabled) }
                 is SettingsEvent.SetTitleLanguage ->
                     viewModelScope.launch { appSettingsStore.setTitleLanguage(event.language) }
+                is SettingsEvent.SetWriteMetadataToFiles ->
+                    viewModelScope.launch {
+                        appSettingsStore.setWriteMetadataToFiles(event.enabled)
+                    }
                 SettingsEvent.ClearPageCache -> clearPageCache()
                 SettingsEvent.ClearCoverThumbnails -> clearCoverThumbnails()
                 SettingsEvent.ResetGlobalFilterDefault ->

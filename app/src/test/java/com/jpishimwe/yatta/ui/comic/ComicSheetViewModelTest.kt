@@ -380,6 +380,43 @@ class ComicSheetViewModelTest {
             coVerify { libraryRepository.setLockedFields(1L, "Writer") }
         }
 
+    /** #35: withheld write consent still lands the edit in Room — [GatingMetadataWriter] returns
+     * this instead of [MetadataWriteResult.Success] when the archive was deliberately not touched,
+     * and the ViewModel must treat the two identically. */
+    @Test
+    fun `save treats SkippedByPreference the same as Success`() =
+        runTest(dispatcher) {
+            val source = mockk<ComicSource>(relaxed = true)
+            coEvery { comicSourceFactory.open(any()) } returns source
+            coEvery { source.metadata() } returns null
+            coEvery { metadataWriter.writeMetadata(any(), any(), any()) } returns
+                MetadataWriteResult.SkippedByPreference
+            coEvery {
+                libraryRepository.updateComicAfterMetadataWriteBack(any(), any(), any())
+            } returns Unit
+            coEvery { libraryRepository.setLockedFields(1L, any()) } returns Unit
+            coEvery { libraryRepository.getLibraryForSeries(10L) } returns
+                Library(id = 1L, rootUri = "content://root", displayName = "Library", addedAt = 0)
+
+            val vm = viewModel()
+            vm.uiState.test {
+                awaitItem()
+                vm.onEvent(ComicSheetEvent.EnterEdit)
+                awaitItem()
+                vm.onEvent(ComicSheetEvent.FieldChanged(MetadataField.Series, "Berserk"))
+                awaitItem()
+
+                vm.onEvent(ComicSheetEvent.Save)
+                awaitItem() // isSaving = true
+                val saved = assertInstanceOf(ComicSheetUiState.Loaded::class.java, awaitItem())
+                assertEquals(ComicSheetMode.View, saved.mode)
+                assertNull(saved.error)
+            }
+            coVerify {
+                libraryRepository.updateComicAfterMetadataWriteBack(1L, "Berserk", any())
+            }
+        }
+
     @Test
     fun `save carries through the fields the form does not model`() =
         runTest(dispatcher) {

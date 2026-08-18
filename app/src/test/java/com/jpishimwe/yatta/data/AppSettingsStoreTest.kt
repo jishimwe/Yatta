@@ -47,6 +47,20 @@ class AppSettingsStoreTest {
         }
 
     @Test
+    fun `write metadata to files defaults to true`() =
+        runTest {
+            assertEquals(true, store().settings.first().writeMetadataToFiles)
+        }
+
+    @Test
+    fun `withdrawing write-metadata consent persists and reads back`() =
+        runTest {
+            val store = store()
+            store.setWriteMetadataToFiles(false)
+            assertEquals(false, store.settings.first().writeMetadataToFiles)
+        }
+
+    @Test
     fun `a corrupt preferences file falls back to defaults`() =
         runTest {
             val file = File(dir, "corrupt.preferences_pb")
