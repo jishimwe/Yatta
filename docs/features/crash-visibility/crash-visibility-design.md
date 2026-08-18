@@ -202,17 +202,56 @@ log tail) and a pre-filled GitHub `issues/new` `ACTION_VIEW` (context only, neve
   `SettingsSheetContentTest.kt` addition (`tappingDiagnosticsEmitsOpenCrashLogs`) could not be run —
   it mirrors the existing, passing `tappingLicensesEmitsOpenLicenses` test exactly, but is unverified
   until #56 closes.
-- **#57 — device verification pending, both Layers 1-5 and 6-8** (not a defect — see the plan's own
-  Verification section): crash dialog chaining, `ApplicationExitInfo` ANR/native detection against
-  real OS-retained history, the watermark holding after a real Clear-all + relaunch, "Clear caches"
-  not deleting `crash-logs/`, an obfuscated release trace deobfuscating with `retrace`, the reader
-  entry point's context block on a real comic, both report exits' chooser/browser intents actually
-  firing, and — the one genuinely device-dependent unknown — `LogTailReader.tail()` actually
-  returning real log lines on the developer's own Tab S11 rather than degrading to `null`. The unit
-  tests prove the timeout guard and the fallback-to-`null` path exercise correctly against a fake
-  process; they cannot prove whether stock/OEM `logcat`/`ProcessBuilder` access behaves as expected
-  on that specific device. None of this was attempted in either implementation pass — it needs a
-  physical device.
+- **#57 — device verification complete (2026-08-18, Tab S11 Ultra SM-X930, Android 16).** All items in
+  the plan's Verification section were exercised on real hardware via a temporary, never-committed
+  debug-only `BroadcastReceiver` trigger (adb `am broadcast`) plus a locally-signed release build.
+  Results:
+  - Crash dialog chaining: confirmed — Samsung/OneUI shows "*App* keeps stopping" (not a per-crash
+    dialog) roughly 10-15s after a crash, not immediately; this is OEM dialog-batching behavior, not a
+    regression.
+  - `crash-*.txt` written to `filesDir/crash-logs/`, listed/expandable/shareable in the Diagnostics
+    viewer, survives both Storage cache-clear actions, removed by Clear-all: all confirmed (verified
+    the on-disk file content directly via `run-as cat`, not just the UI).
+  - ANR via `ApplicationExitInfo`: confirmed — a foreground broadcast blocking the main thread ~12s
+    produced a real OS "isn't responding" dialog and a `REASON_ANR` entry with a full native thread
+    dump (`DALVIK THREADS`, the blocked `main` thread's stack pointing at the exact blocking call).
+    Ordinary (non-foreground) broadcasts did **not** reliably trigger this on this device/Android
+    version — worth knowing for any future manual repro, though it doesn't affect real-world ANRs
+    (those aren't artificially triggered via a background broadcast).
+  - Clear-watermark: confirmed — Clear-all + force-stop + relaunch did not resurface the cleared ANR
+    (or the pre-existing 3-day-old low-memory entry), proving `since` filters against real
+    `getHistoricalProcessExitReasons()` history, not just the unit-test mock.
+  - Release sanity: confirmed — a locally-signed (`assembleRelease` with a throwaway keystore, no CI
+    secrets needed), minified release build's crash trace read `CrashTriggerReceiver.onReceive(Unknown
+    Source:55)` in logcat's `AndroidRuntime` tag; running it through the SDK's bundled
+    `cmdline-tools/latest/bin/retrace.bat` against that build's `mapping.txt` correctly resolved it
+    back to `CrashTriggerReceiver.onReceive(CrashTriggerReceiver.kt:17)`.
+  - Report sheet, Diagnostics entry point (`context = null`): confirmed — context section correctly
+    absent, title/description typing works, Share opens the chooser with a well-formed `report-*.txt`
+    (header + title + description + log tail), Open on GitHub opens a correctly pre-filled Create
+    Issue form. **One sub-finding:** the `labels=bug` query param is silently ignored by the native
+    GitHub Android app's own issue-composer deep-link handler (title/body prefill correctly; the label
+    picker shows "No labels selected") — this is GitHub's app behavior, not something Yatta's URL
+    construction can control, and the label still defaults correctly when the same URL is opened in a
+    plain browser instead of the GitHub app's own handler.
+  - Report sheet, reader entry point: context block confirmed **accurate** (comic/series label, reading
+    mode, page index/count, direction, window width size class, filter spec all correct against the
+    actual open comic/page) — but seed **#58**: the sheet cannot actually be interacted with there at
+    all (see below).
+  - Merged store: confirmed — crash/ANR/report entries merge into one time-sorted list, independently
+    expandable/shareable/deletable, cleared together by Clear-all.
+  - `LogTailReader` (the one previously-unknown item): confirmed **working** on this device — a
+    Share'd report's `## Recent log lines` section contained real, current logcat output for this
+    process, not the fallback-to-`null` omission path.
+- **#58 — `ReportProblemSheet` consumes no taps when opened from the reader; every tap passes through
+  to the page underneath.** Found during the #57 device pass: at the reader entry point specifically
+  (not the Diagnostics entry point, which works correctly), tapping anywhere inside the sheet —
+  the Title field, the description field, or even its own non-interactive header text — immediately
+  dismisses the sheet and toggles the reader's chrome, identical to a tap landing directly on the
+  comic page. Reproduced 100% of the time across 5 attempts. This makes the reader entry point
+  unusable for actually filing a report today; the context capture itself is correct, only the
+  sheet's own touch handling is broken. Likely a z-order/pointer-input-consumption gap specific to
+  anchoring this sheet over the reader's gesture-detecting page surface.
 - **The `ACTION_VIEW`/`ACTION_SEND` intents themselves are unverified beyond compiling.** `context
   .startActivity(...)` in `ReportProblemSheet.kt` has no `runCatching` guard around it (unlike
   `showComicInFiles` in `ComicSheetActions.kt`, which does, because no file-manager resolution is
