@@ -109,12 +109,29 @@ broken CI — `sourceSets { main { ... } }` doesn't compile via the Kotlin DSL's
 needed the same explicit-literal treatment as the `@Preview` — plus the row-alignment issue and a
 misattributed citation of `crash-visibility-plan`'s threading pattern, both fixed above.
 
+## Device verification (2026-08-18)
+
+Closes #48. Checked on a real Tab S11 Ultra (adb, debug build at commit `199892d`):
+
+- About group renders correctly at the bottom of the scrollable Settings sheet; the version row
+  reads `dev (1000) · debug · 199892d6` — confirms `BuildConfig.GIT_SHA` is wired to the real HEAD
+  commit, not a stale/placeholder value.
+- Licenses row navigates to `AboutLicensesScreen`; all three bundled texts (Bricolage Grotesque,
+  Hanken Grotesk, Phosphor Icons) render completely and legibly, full body included.
+- Back button returns to the library with the Settings sheet closed (not re-opened) — the
+  `SettingsSheet`-intercepts-`OpenLicenses` design above behaves as intended.
+
+**Found + fixed**: the bundled `.txt` files are pre-wrapped plain text (lines up to 98 chars), so
+the body `Text` — never given `fillMaxWidth()` — sized itself to its widest existing line (~576dp)
+and rendered flush-left, leaving roughly the right half of the tablet's screen empty. Legible, but
+not the "full-screen" feel the destination is meant to have, and inconsistent with how the rest of
+the app fills tablet width. Fixed by capping the header + body at `LicenseColumnMaxWidth = 640.dp`
+and centering via the `LazyColumn`'s `horizontalAlignment` — same `widthIn(max).fillMaxWidth()`
+pattern `GlassSheet.kt` already uses. No effect on phones (available width there never reaches the
+cap). Re-verified on device after the fix.
+
 ## Known gaps
 
-- **#48 — not device-verified.** All coverage here is unit/Robolectric; nobody has opened the About
-  group on a real device or emulator, tapped through to Licenses, or confirmed the back-navigation
-  behavior (the sheet closes rather than re-opening — by design, see the `SettingsSheet` decision
-  above) reads correctly on-screen.
 - **Roborazzi goldens not yet recorded (no issue — this is the standing `record-goldens.yml`
   process CLAUDE.md already documents for every visual change, not a defect specific to this
   feature).** This change alters three existing goldens (`SettingsSheetGoldenTest.phone`,

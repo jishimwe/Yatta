@@ -8,10 +8,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -36,6 +38,12 @@ import com.jpishimwe.yatta.ui.theme.BricolageGrotesque
 import com.jpishimwe.yatta.ui.theme.YattaTheme
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
+
+// The bundled .txt files are pre-wrapped plain text (up to ~98 chars/line), so an unconstrained
+// Text sizes itself to its widest existing line rather than the container — on a tablet that
+// leaves most of the screen visibly empty. Capping + centering reads as a deliberate document
+// column instead, without affecting phones (available width there never reaches the cap).
+private val LicenseColumnMaxWidth = 640.dp
 
 @Composable
 fun AboutLicensesScreenContent(
@@ -69,13 +77,22 @@ fun AboutLicensesScreenContent(
                                     .calculateBottomPadding() + Spacing.xxl,
                         ),
                     verticalArrangement = Arrangement.spacedBy(Spacing.xl),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     // Flat scroll (no expand/collapse — three short/medium texts don't earn that
                     // state): a header item naming the license, followed by its full monospace
                     // body, per entry.
                     for (license in uiState.licenses) {
                         item(key = "${license.title}-header") {
-                            LicenseHeader(title = license.title, spdxId = license.spdxId)
+                            LicenseHeader(
+                                title = license.title,
+                                spdxId = license.spdxId,
+                                modifier =
+                                    Modifier
+                                        .widthIn(
+                                            max = LicenseColumnMaxWidth,
+                                        ).fillMaxWidth(),
+                            )
                         }
                         item(key = "${license.title}-body") {
                             Text(
@@ -83,6 +100,11 @@ fun AboutLicensesScreenContent(
                                 style = MaterialTheme.typography.bodySmall,
                                 fontFamily = FontFamily.Monospace,
                                 color = GlassContentColor,
+                                modifier =
+                                    Modifier
+                                        .widthIn(
+                                            max = LicenseColumnMaxWidth,
+                                        ).fillMaxWidth(),
                             )
                         }
                     }
@@ -123,8 +145,9 @@ fun AboutLicensesScreenContent(
 private fun LicenseHeader(
     title: String,
     spdxId: String,
+    modifier: Modifier = Modifier,
 ) {
-    Column {
+    Column(modifier) {
         Text(
             text = title,
             style = MaterialTheme.typography.titleMedium,
