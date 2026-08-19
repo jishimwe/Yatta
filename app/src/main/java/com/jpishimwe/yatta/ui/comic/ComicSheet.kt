@@ -14,7 +14,7 @@ import com.jpishimwe.yatta.ui.designsystem.rememberScopedViewModelStoreOwner
 /**
  * The combined comic sheet (D2) — evolved from `MetadataEditSheet`, which it replaces. Opened
  * inline from a comic's long-press (`SeriesDetailScreen`) or the reader's "Comic info…" (stage 6),
- * never pushed as a nav destination — matching `CoverActionsSheet`/`ManageLibrariesSheet`. The
+ * never pushed as a nav destination — matching `CoverActionsSheet`/`SettingsSheet`. The
  * ViewModel is assisted-injected on [comicId] and lives in a
  * [rememberScopedViewModelStoreOwner]-scoped store so every open gets a fresh instance.
  *

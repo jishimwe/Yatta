@@ -102,8 +102,8 @@ fun YattaBottomSheet(
 
 /**
  * The long-press action sheet — [YattaBottomSheet] plus the header, divider, and bottom insets that
- * `CoverActionsSheet`, `PageActionsSheet`, and `ManageLibrariesSheet` were each rebuilding by hand.
- * Callers supply only their [SheetAction] rows.
+ * `CoverActionsSheet`, `PageActionsSheet`, and `SettingsLibrarySection` (nee `ManageLibrariesSheet`)
+ * were each rebuilding by hand. Callers supply only their [SheetAction] rows.
  *
  * The header answers **what this is**; [content] is **what you can do to it**. Keeping that split
  * honest is the point of [leading] and [supporting]: a sheet opened by long-pressing a cover is
@@ -243,7 +243,8 @@ private fun YattaActionSheetPreview() {
                     enabled = true,
                     onClick = {},
                 )
-                // Title only — unchanged from before the slots existed (ManageLibrariesSheet).
+                // Title only — unchanged from before the slots existed (formerly
+                // ManageLibrariesSheet, now SettingsSheetContent's Library section).
                 TaskPanelHeader(
                     title = "Manage libraries",
                     onDismiss = {},

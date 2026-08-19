@@ -45,14 +45,13 @@ import com.jpishimwe.yatta.ui.designsystem.modalAnchor
 /**
  * The library's top chrome. Two mutually-exclusive states share one [AnimatedContent] slot so they
  * cross-fade through the app's [Motion.effects] curve instead of hard-cutting:
- * - **resting** — a labelled glass search pill plus manage/rescan/settings glass circles and the
- *   accent Add FAB (the one primary action stays accent; glass is for neutral chrome);
+ * - **resting** — a labelled glass search pill, a settings glass circle, and the accent Add FAB
+ *   (the one primary action stays accent; glass is for neutral chrome);
  * - **active** — a full-width [FloatingGlassSearchField] with live match count and a clear (×).
  *
  * State (`searchActive`, the query) is owned by the caller; this stays state-light apart from the
- * [FocusRequester] and the keyboard/back plumbing that only makes sense next to the field.
- * [onManageLibraries] is null when there is no loaded library to manage. Under reduced motion the
- * cross-fade collapses to an instant swap.
+ * [FocusRequester] and the keyboard/back plumbing that only makes sense next to the field. Under
+ * reduced motion the cross-fade collapses to an instant swap.
  */
 @Composable
 fun LibraryTopBar(
@@ -62,9 +61,7 @@ fun LibraryTopBar(
     onSearchActivate: () -> Unit,
     onSearchClose: () -> Unit,
     onSearchQuery: (String) -> Unit,
-    onRescan: () -> Unit,
     onAddLibraryRoot: () -> Unit,
-    onManageLibraries: ((ModalAnchor?) -> Unit)?,
     onOpenSettings: (ModalAnchor?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -110,8 +107,6 @@ fun LibraryTopBar(
         } else {
             RestingCluster(
                 onSearchActivate = onSearchActivate,
-                onManageLibraries = onManageLibraries,
-                onRescan = onRescan,
                 onAddLibraryRoot = onAddLibraryRoot,
                 onOpenSettings = onOpenSettings,
             )
@@ -119,17 +114,14 @@ fun LibraryTopBar(
     }
 }
 
-/** The resting top cluster: search pill + manage/rescan glass circles + accent Add FAB, end-aligned. */
+/** The resting top cluster: search pill + settings glass circle + accent Add FAB, end-aligned. */
 @Composable
 private fun RestingCluster(
     onSearchActivate: () -> Unit,
-    onManageLibraries: ((ModalAnchor?) -> Unit)?,
-    onRescan: () -> Unit,
     onAddLibraryRoot: () -> Unit,
     onOpenSettings: (ModalAnchor?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val manageLibrariesAnchorKey = "manage-libraries-button"
     val settingsAnchorKey = "settings-button"
 
     Row(
@@ -147,27 +139,6 @@ private fun RestingCluster(
             Text(
                 text = stringResource(R.string.library_search_icon_desc),
                 style = MaterialTheme.typography.labelLarge,
-            )
-        }
-        if (onManageLibraries != null) {
-            FloatingGlassCircle(
-                onClick = {
-                    onManageLibraries(ModalAnchor.Live(manageLibrariesAnchorKey))
-                },
-                modifier = Modifier.modalAnchor(manageLibrariesAnchorKey),
-            ) {
-                Icon(
-                    imageVector = YattaIcons.FolderOpen,
-                    contentDescription = stringResource(R.string.manage_libraries_icon_desc),
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-        }
-        FloatingGlassCircle(onClick = onRescan) {
-            Icon(
-                imageVector = YattaIcons.Refresh,
-                contentDescription = stringResource(R.string.library_rescan_desc),
-                modifier = Modifier.size(20.dp),
             )
         }
         FloatingGlassCircle(

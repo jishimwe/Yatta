@@ -29,9 +29,10 @@ class ModalStackEntry internal constructor(
 /**
  * The open-modal state behind [GlassModalHost] (D1/§4a; stack fix: anchored-modals plan Stage 1) —
  * an ordered stack rather than one slot each for a sheet and a dialog. A dialog opened from within
- * an open sheet (`ManageLibrariesSheet`'s remove confirmation) now lands *on* the stack instead of
- * beside it: only the topmost entry draws a scrim and enables its `PredictiveBackHandler`, so two
- * scrims never compound and Back always resolves to the entry the user is actually looking at.
+ * an open sheet (`SettingsLibrarySection`'s remove confirmation, formerly `ManageLibrariesSheet`'s)
+ * now lands *on* the stack instead of beside it: only the topmost entry draws a scrim and enables
+ * its `PredictiveBackHandler`, so two scrims never compound and Back always resolves to the entry
+ * the user is actually looking at.
  *
  * [hazeState] is created once by [GlassModalHost] and shared by every [GlassSheet]/[GlassDialog] it
  * shows, so they all blur the same tagged backdrop.

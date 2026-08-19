@@ -1,6 +1,7 @@
 package com.jpishimwe.yatta.roborazzi
 
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -11,7 +12,7 @@ import com.jpishimwe.yatta.model.GrantLossCause
 import com.jpishimwe.yatta.model.Library
 import com.jpishimwe.yatta.model.LibraryHealth
 import com.jpishimwe.yatta.model.LibraryStats
-import com.jpishimwe.yatta.ui.library.ManageLibrariesSheet
+import com.jpishimwe.yatta.ui.settings.SettingsLibrarySection
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -25,12 +26,15 @@ import org.robolectric.annotation.GraphicsMode
  * carry its own notice and recovery action without the healthy row changing at all, and a golden is
  * the cheapest way to keep the two from drifting into looking alike.
  *
- * Mirrors `SettingsSheetGoldenTest`'s flat dark stand-in for the live-glass fill.
+ * Mirrors `SettingsSheetGoldenTest`'s flat dark stand-in for the live-glass fill. Formerly
+ * `ManageLibrariesSheetGoldenTest`, before the Library group folded into the settings sheet
+ * (Pass 3, #34) — this pins the relocated [SettingsLibrarySection] directly, outside its sheet
+ * chrome, the same way this file's sibling goldens pin their own sections.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34])
-class ManageLibrariesSheetGoldenTest {
+class SettingsLibrarySectionGoldenTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
@@ -60,17 +64,13 @@ class ManageLibrariesSheetGoldenTest {
 
         composeTestRule.setYattaGoldenContent {
             Surface(color = Color(0xFF1A1B1F), modifier = Modifier.fillMaxSize()) {
-                ManageLibrariesSheet(
+                SettingsLibrarySection(
                     libraries = listOf(healthy, grantless),
                     libraryStats =
                         mapOf(
                             1L to LibraryStats(comicCount = 128, seriesCount = 14),
                             2L to LibraryStats(comicCount = 27, seriesCount = 1),
                         ),
-                    onRemove = {},
-                    onRescan = {},
-                    onAddLibraryRoot = {},
-                    onDismiss = {},
                     libraryHealth =
                         mapOf(
                             1L to LibraryHealth.Healthy,
@@ -79,7 +79,14 @@ class ManageLibrariesSheetGoldenTest {
                                     GrantLossCause.RestoredFromBackup,
                                 ),
                         ),
-                    onRelink = {},
+                    relinkError = null,
+                    onRescanLibrary = {},
+                    onRescanAllLibraries = {},
+                    onRelinkLibrary = {},
+                    onRemoveLibrary = {},
+                    onAddLibraryRoot = {},
+                    scrollState = rememberScrollState(),
+                    scrollContainerCoordinates = null,
                 )
             }
         }

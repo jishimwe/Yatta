@@ -23,11 +23,11 @@ import org.robolectric.annotation.GraphicsMode
  * visually broken.
  *
  * Built from two real `YattaActionSheet`s (the same component `CoverActionsSheet`/`PageActionsSheet`
- * /`ManageLibrariesSheet` all build on) composed simultaneously rather than one specific named
- * production flow — no two-sheets-open user journey exists in this app today (`ManageLibrariesSheet`'s
- * remove confirmation is an inline strip, not a stacked dialog, since polish-18), so this is a
- * direct regression test of `GlassModalHost`'s own general stacking contract, the mechanism every
- * sheet in the app shares.
+ * /`SettingsSheet` all build on) composed simultaneously rather than one specific named production
+ * flow — no two-sheets-open user journey exists in this app today (`SettingsLibrarySection`'s remove
+ * confirmation — folded in from the once-separate `ManageLibrariesSheet`, Pass 3/#34 — is an inline
+ * strip, not a stacked dialog, since polish-18), so this is a direct regression test of
+ * `GlassModalHost`'s own general stacking contract, the mechanism every sheet in the app shares.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

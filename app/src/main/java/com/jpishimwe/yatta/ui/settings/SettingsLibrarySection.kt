@@ -1,7 +1,9 @@
-package com.jpishimwe.yatta.ui.library
+package com.jpishimwe.yatta.ui.settings
 
 import android.text.format.DateUtils
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.snap
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,12 +14,17 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -31,54 +38,52 @@ import com.jpishimwe.yatta.ui.designsystem.EmptyState
 import com.jpishimwe.yatta.ui.designsystem.GlassContentColor
 import com.jpishimwe.yatta.ui.designsystem.GlassErrorColor
 import com.jpishimwe.yatta.ui.designsystem.GlassMutedColor
-import com.jpishimwe.yatta.ui.designsystem.ModalAnchor
+import com.jpishimwe.yatta.ui.designsystem.LocalReducedMotion
+import com.jpishimwe.yatta.ui.designsystem.Motion
 import com.jpishimwe.yatta.ui.designsystem.SheetIconButton
 import com.jpishimwe.yatta.ui.designsystem.Spacing
-import com.jpishimwe.yatta.ui.designsystem.YattaActionSheet
 import com.jpishimwe.yatta.ui.designsystem.YattaIcons
 import com.jpishimwe.yatta.ui.designsystem.YattaTextButton
 import com.jpishimwe.yatta.ui.designsystem.YattaTonalButton
 import com.jpishimwe.yatta.ui.designsystem.bidiIsolate
-import com.jpishimwe.yatta.ui.designsystem.modalDismiss
+import kotlin.math.roundToInt
 
 /**
- * Lists every watched root with its facts, a human-readable path, and a per-root rescan/remove,
- * plus an entry to add another. The "Add" FAB in the top cluster still adds directly — this sheet
- * is where a root, once added, gets reviewed, rescanned, or removed.
+ * The settings sheet's library group (Pass 3, #34) — every watched root with its facts, a
+ * human-readable path, and a per-root rescan/relink/remove, plus a rescan-all and an "Add another
+ * folder" entry. Moved here unchanged from the standalone `ManageLibrariesSheet` it replaces: this
+ * is a relocation, not a rebuild — `LibraryHealthChecker`, `RestoreDetector`, the re-link action and
+ * per-root stats already existed and were already wired in.
  *
  * Removing a root only drops its Room entry (FK cascade clears its series/comics/covers); the
  * user's files on disk are never touched — the one thing the old confirm dialog said that this
- * sheet's [libraryStats] now lets the inline confirm say with actual numbers (task 20/23,
- * polish-18). Confirming is an inline strip under the row rather than a second `YattaDialog`: a
- * dialog stacks a second scrim and a second `PredictiveBackHandler` over an already-open sheet,
- * and Back would have to resolve between them. **This removes the last `YattaDialog` caller** —
- * the component stays in place for future use, per its own doc.
+ * section's [libraryStats] now lets the inline confirm say with actual numbers (task 20/23,
+ * polish-18). Confirming is an inline strip under the row rather than a second `YattaDialog`.
+ *
+ * [scrollState] and [scrollContainerCoordinates] are [SettingsSheetContent]'s own scrolling
+ * `Column` — its `ScrollState` and its laid-out coordinates — threaded down the same way
+ * [SettingsStorageSection] receives them, so the *remove*-confirmation strip below can scroll
+ * itself into view the moment it opens (#21): it is the strip most likely to render off past the
+ * fold, since it can open on any row in an arbitrarily long library list.
  */
 @Composable
-fun ManageLibrariesSheet(
+fun SettingsLibrarySection(
     libraries: List<Library>,
     libraryStats: Map<Long, LibraryStats>,
-    onRemove: (Long) -> Unit,
-    onRescan: (Library) -> Unit,
+    libraryHealth: Map<Long, LibraryHealth>,
+    relinkError: String?,
+    onRescanLibrary: (Library) -> Unit,
+    onRescanAllLibraries: () -> Unit,
+    onRelinkLibrary: (Library) -> Unit,
+    onRemoveLibrary: (Long) -> Unit,
     onAddLibraryRoot: () -> Unit,
-    onDismiss: () -> Unit,
+    scrollState: ScrollState,
+    scrollContainerCoordinates: LayoutCoordinates?,
     modifier: Modifier = Modifier,
-    anchor: ModalAnchor? = null,
-    libraryHealth: Map<Long, LibraryHealth> = emptyMap(),
-    onRelink: (Library) -> Unit = {},
-    relinkError: String? = null,
 ) {
     var pendingRemovalId by remember { mutableStateOf<Long?>(null) }
 
-    YattaActionSheet(
-        title = stringResource(R.string.manage_libraries_title),
-        onDismiss = onDismiss,
-        modifier = modifier,
-        anchor = anchor,
-    ) {
-        // Closes through the sheet's exit animation — see LocalModalDismissRequest.
-        val dismiss = modalDismiss(onDismiss)
-
+    Column(modifier = modifier.fillMaxWidth()) {
         if (libraries.isEmpty()) {
             EmptyState(
                 icon = YattaIcons.Book,
@@ -98,20 +103,22 @@ fun ManageLibrariesSheet(
                     stats = libraryStats[library.id],
                     health = libraryHealth[library.id],
                     isPendingRemoval = pendingRemovalId == library.id,
-                    onRescan = { onRescan(library) },
-                    onRelink = { onRelink(library) },
+                    onRescan = { onRescanLibrary(library) },
+                    onRelink = { onRelinkLibrary(library) },
                     onRequestRemove = { pendingRemovalId = library.id },
                     onCancelRemove = { pendingRemovalId = null },
                     onConfirmRemove = {
-                        onRemove(library.id)
+                        onRemoveLibrary(library.id)
                         pendingRemovalId = null
                     },
+                    scrollState = scrollState,
+                    scrollContainerCoordinates = scrollContainerCoordinates,
                 )
             }
         }
 
-        // Sheet-scoped rather than per-row: the clash names the *other* root, so it is a statement
-        // about the list, not about the row whose button was pressed.
+        // Section-scoped rather than per-row: the clash names the *other* root, so it is a
+        // statement about the list, not about the row whose button was pressed.
         if (relinkError != null) {
             Text(
                 text = stringResource(R.string.manage_libraries_relink_clash, relinkError),
@@ -125,23 +132,23 @@ fun ManageLibrariesSheet(
             )
         }
 
-        // A task panel's own control, not an imported seeded primary (modal-grammar plan Stage 4,
-        // task 14) — "Add folder" used to be the faintest row in the list; it's the one thing
-        // this whole panel exists to let you do beyond reviewing what's already there.
         Row(
             modifier =
                 Modifier.fillMaxWidth().padding(
                     horizontal = Spacing.lg,
                     vertical = Spacing.sm,
                 ),
-            horizontalArrangement = Arrangement.Center,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm, Alignment.CenterHorizontally),
         ) {
+            if (libraries.isNotEmpty()) {
+                YattaTextButton(
+                    text = stringResource(R.string.settings_library_rescan_all),
+                    onClick = onRescanAllLibraries,
+                )
+            }
             YattaTonalButton(
                 text = stringResource(R.string.manage_libraries_add),
-                onClick = {
-                    onAddLibraryRoot()
-                    dismiss()
-                },
+                onClick = onAddLibraryRoot,
             )
         }
     }
@@ -188,6 +195,8 @@ private fun LibraryRow(
     onRequestRemove: () -> Unit,
     onCancelRemove: () -> Unit,
     onConfirmRemove: () -> Unit,
+    scrollState: ScrollState,
+    scrollContainerCoordinates: LayoutCoordinates?,
 ) {
     val grantMissing = health as? LibraryHealth.GrantMissing
     // An unmounted volume is the one unreachable cause with no user action behind it: its folder
@@ -299,8 +308,29 @@ private fun LibraryRow(
         }
 
         AnimatedVisibility(visible = isPendingRemoval) {
+            // Scoped inside the AnimatedVisibility content, not hoisted above it (same discipline
+            // as SettingsStorageSection's confirm strip): fully removed from composition on close,
+            // so this position state is naturally fresh on every open.
+            var stripCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
+            val reducedMotion = LocalReducedMotion.current
+            LaunchedEffect(stripCoordinates, scrollContainerCoordinates) {
+                val strip = stripCoordinates ?: return@LaunchedEffect
+                val container = scrollContainerCoordinates ?: return@LaunchedEffect
+                // The strip's top-left in the scroll container's own coordinate space already
+                // accounts for the current scroll offset (it's where the strip is drawn right
+                // now); adding the current scroll value converts that back to an absolute
+                // content-relative target scrollTo/animateScrollTo understands.
+                val target =
+                    (scrollState.value + container.localPositionOf(strip, Offset.Zero).y)
+                        .roundToInt()
+                scrollState.animateScrollTo(target, if (reducedMotion) snap() else Motion.spatial)
+            }
             Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp, vertical = 8.dp)
+                        .onGloballyPositioned { stripCoordinates = it },
             ) {
                 Text(
                     text =

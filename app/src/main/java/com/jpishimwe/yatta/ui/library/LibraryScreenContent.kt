@@ -41,12 +41,11 @@ import com.jpishimwe.yatta.ui.settings.SettingsSheet
 
 /**
  * Saves only a [ModalAnchor.Live]'s key — a plain `String`, already saveable with no custom
- * `Parcelable`/`@Serializable` wiring — so [manageLibrariesAnchor] and [settingsAnchor] survive
- * process death on the same lifetime as their paired `rememberSaveable` open flag
- * ([manageLibrariesOpen]/[settingsOpen]) instead of restoring open but anchorless and falling to the
- * full-height edge-sheet presentation on a tablet. Neither button this backs ever opens with a
- * [ModalAnchor.Fixed] (that variant has no key to save), so dropping one here on process death rather
- * than restoring it is not a real loss.
+ * `Parcelable`/`@Serializable` wiring — so [settingsAnchor] survives process death on the same
+ * lifetime as its paired `rememberSaveable` open flag ([settingsOpen]) instead of restoring open
+ * but anchorless and falling to the full-height edge-sheet presentation on a tablet. The button
+ * this backs never opens with a [ModalAnchor.Fixed] (that variant has no key to save), so dropping
+ * one here on process death rather than restoring it is not a real loss.
  */
 private val ModalAnchorKeySaver =
     Saver<ModalAnchor?, String>(
@@ -78,9 +77,6 @@ fun LibraryScreenContent(
     var actionsSheetSeries by remember { mutableStateOf<Series?>(null) }
     var actionsSheetComic by remember { mutableStateOf<ComicWithProgress?>(null) }
     var actionsSheetAnchor by remember { mutableStateOf<ModalAnchor?>(null) }
-    var manageLibrariesOpen by rememberSaveable { mutableStateOf(false) }
-    var manageLibrariesAnchor by
-        rememberSaveable(stateSaver = ModalAnchorKeySaver) { mutableStateOf<ModalAnchor?>(null) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
     var settingsAnchor by
         rememberSaveable(stateSaver = ModalAnchorKeySaver) { mutableStateOf<ModalAnchor?>(null) }
@@ -217,30 +213,19 @@ fun LibraryScreenContent(
                                         .align(Alignment.TopStart),
                             )
                         }
-
-                        if (manageLibrariesOpen) {
-                            ManageLibrariesSheet(
-                                libraries = currentState.libraries,
-                                libraryStats = currentState.libraryStats,
-                                onRemove = onRemoveLibrary,
-                                onRescan = onRescanLibrary,
-                                onAddLibraryRoot = onAddLibraryRoot,
-                                onDismiss = { manageLibrariesOpen = false },
-                                anchor = manageLibrariesAnchor,
-                                libraryHealth = currentState.libraryHealth,
-                                onRelink = onRelinkLibrary,
-                                relinkError = relinkError,
-                            )
-                        }
                     }
                 }
             }
         }
 
+        // Hoisted once here rather than recomputed inline: both the top bar and the settings sheet
+        // below need the loaded library state, and the sheet's own `if` block has no access to the
+        // `LibraryUiState.Loaded` smart-cast that used to live inside the AnimatedContent above.
+        val loaded = uiState as? LibraryUiState.Loaded
+
         // One hoisted top bar for both Empty and Loaded, drawn above the hero/grid. Loading keeps
-        // just its spinner (no chrome). Manage-libraries is offered only when a library is loaded.
+        // just its spinner (no chrome).
         if (uiState !is LibraryUiState.Loading) {
-            val loaded = uiState as? LibraryUiState.Loaded
             LibraryTopBar(
                 searchActive = searchActive,
                 searchQuery = loaded?.searchQuery ?: "",
@@ -251,15 +236,7 @@ fun LibraryScreenContent(
                     onSearchQueryChanged("")
                 },
                 onSearchQuery = onSearchQueryChanged,
-                onRescan = onRescan,
                 onAddLibraryRoot = onAddLibraryRoot,
-                onManageLibraries =
-                    loaded?.let {
-                        { anchor: ModalAnchor? ->
-                            manageLibrariesAnchor = anchor
-                            manageLibrariesOpen = true
-                        }
-                    },
                 onOpenSettings = { anchor ->
                     settingsAnchor = anchor
                     settingsOpen = true
@@ -274,6 +251,15 @@ fun LibraryScreenContent(
                 onOpenLicenses = onOpenLicenses,
                 onOpenCrashLogs = onOpenCrashLogs,
                 anchor = settingsAnchor,
+                libraries = loaded?.libraries ?: emptyList(),
+                libraryStats = loaded?.libraryStats ?: emptyMap(),
+                libraryHealth = loaded?.libraryHealth ?: emptyMap(),
+                relinkError = relinkError,
+                onRescanLibrary = onRescanLibrary,
+                onRescanAllLibraries = onRescan,
+                onRelinkLibrary = onRelinkLibrary,
+                onRemoveLibrary = onRemoveLibrary,
+                onAddLibraryRoot = onAddLibraryRoot,
             )
         }
     }

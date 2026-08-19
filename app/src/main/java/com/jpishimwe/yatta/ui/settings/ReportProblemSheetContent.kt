@@ -30,9 +30,9 @@ import com.jpishimwe.yatta.ui.designsystem.YattaTonalButton
  * (`ReportProblemViewModel`'s memoize-by-path note).
  *
  * Deliberately has no `@Preview`: it calls [YattaActionSheet] directly, which needs a real
- * `GlassModalController`/host and throws in a bare preview — the same reason `SettingsSheet` and
- * `ManageLibrariesSheet` have none either (see `YattaActionSheetPreview`'s KDoc in
- * `YattaBottomSheet.kt`).
+ * `GlassModalController`/host and throws in a bare preview — the same reason `SettingsSheet` (whose
+ * Library group folded in the once-separate `ManageLibrariesSheet`, Pass 3/#34) has none either
+ * (see `YattaActionSheetPreview`'s KDoc in `YattaBottomSheet.kt`).
  */
 @Composable
 fun ReportProblemSheetContent(

@@ -8,6 +8,7 @@ import com.jpishimwe.yatta.data.FilterSettingsStore
 import com.jpishimwe.yatta.data.LibraryRepository
 import com.jpishimwe.yatta.data.scan.CoverThumbnailStore
 import com.jpishimwe.yatta.di.IoDispatcher
+import com.jpishimwe.yatta.model.Library
 import com.jpishimwe.yatta.model.PageFilterSpec
 import com.jpishimwe.yatta.model.ReadingDirection
 import com.jpishimwe.yatta.model.TitleLanguage
@@ -94,6 +95,31 @@ sealed interface SettingsEvent {
     /** Intercepted by [SettingsSheet] the same way as [OpenLicenses] (crash-visibility-plan task 9)
      * — dismisses the sheet, then navigates to the Diagnostics viewer. */
     data object OpenCrashLogs : SettingsEvent
+
+    /** Intercepted by [SettingsSheet] before reaching [SettingsViewModel.onEvent] (Pass 3, #34) —
+     * library state/actions stay owned by `LibraryViewModel`, forwarded through as plain callbacks
+     * the same way [OpenLicenses] forwards to a caller-supplied nav action. */
+    data class RescanLibrary(
+        val library: Library,
+    ) : SettingsEvent
+
+    /** Intercepted by [SettingsSheet] the same way as [RescanLibrary] — rescans every root, not
+     * just one. */
+    data object RescanAllLibraries : SettingsEvent
+
+    /** Intercepted by [SettingsSheet] the same way as [RescanLibrary]. */
+    data class RelinkLibrary(
+        val library: Library,
+    ) : SettingsEvent
+
+    /** Intercepted by [SettingsSheet] the same way as [RescanLibrary]. */
+    data class RemoveLibrary(
+        val libraryId: Long,
+    ) : SettingsEvent
+
+    /** Intercepted by [SettingsSheet] the same way as [OpenLicenses] — dismisses the sheet, then
+     * launches the SAF tree picker. */
+    data object AddLibraryRoot : SettingsEvent
 }
 
 /** Distinguishes a fresh read from a re-read forced by a clear that itself failed, so a half-failed
@@ -179,6 +205,16 @@ class SettingsViewModel
                 SettingsEvent.OpenLicenses -> Unit
                 // Intercepted by SettingsSheet before reaching here.
                 SettingsEvent.OpenCrashLogs -> Unit
+                // Intercepted by SettingsSheet before reaching here.
+                is SettingsEvent.RescanLibrary -> Unit
+                // Intercepted by SettingsSheet before reaching here.
+                SettingsEvent.RescanAllLibraries -> Unit
+                // Intercepted by SettingsSheet before reaching here.
+                is SettingsEvent.RelinkLibrary -> Unit
+                // Intercepted by SettingsSheet before reaching here.
+                is SettingsEvent.RemoveLibrary -> Unit
+                // Intercepted by SettingsSheet before reaching here.
+                SettingsEvent.AddLibraryRoot -> Unit
             }
         }
 

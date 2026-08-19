@@ -43,7 +43,7 @@ import kotlin.math.roundToInt
  * The settings sheet's storage group (settings-truth-plan A2/D2): two independently sized, cleared
  * rows rather than one number averaging a cheap store and an expensive one. Cover thumbnails is the
  * one that costs a re-extract across the whole library, so it alone gets an inline confirm strip
- * (the `ManageLibrariesSheet` precedent, D2) — clearing the page cache is a free recovery tool that
+ * (the `SettingsLibrarySection` precedent, D2) — clearing the page cache is a free recovery tool that
  * wants no gate in front of it. No meter, no budget denominator (D3): each row just states its size
  * and its cost in one line.
  *

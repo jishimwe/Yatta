@@ -24,6 +24,9 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jpishimwe.yatta.R
+import com.jpishimwe.yatta.model.GrantLossCause
+import com.jpishimwe.yatta.model.Library
+import com.jpishimwe.yatta.model.LibraryHealth
 import com.jpishimwe.yatta.model.PageFilterSpec
 import com.jpishimwe.yatta.model.ReadingDirection
 import com.jpishimwe.yatta.model.TitleLanguage
@@ -54,9 +57,10 @@ class SettingsSheetContentTest {
     }
 
     @Test
-    fun showsAllFiveSectionGroups() {
+    fun showsAllSixSectionGroups() {
         setContent()
 
+        compose.onNodeWithText(string(R.string.settings_section_library)).assertIsDisplayed()
         compose.onNodeWithText(string(R.string.settings_section_storage)).assertIsDisplayed()
         compose.onNodeWithText(string(R.string.settings_section_reading)).assertIsDisplayed()
         compose.onNodeWithText(string(R.string.settings_section_metadata)).assertIsDisplayed()
@@ -72,11 +76,12 @@ class SettingsSheetContentTest {
         setContent()
 
         assertEquals(
-            "the sheet should have exactly five section headings",
-            5,
+            "the sheet should have exactly six section headings",
+            6,
             compose
                 .onAllNodes(
-                    hasText(string(R.string.settings_section_storage)) or
+                    hasText(string(R.string.settings_section_library)) or
+                        hasText(string(R.string.settings_section_storage)) or
                         hasText(string(R.string.settings_section_reading)) or
                         hasText(string(R.string.settings_section_metadata)) or
                         hasText(string(R.string.settings_section_appearance)) or
@@ -87,6 +92,105 @@ class SettingsSheetContentTest {
         // The row label is present and is the visible name of the control (it reaches TalkBack too,
         // as the segmented control's groupName).
         compose.onNodeWithText(string(R.string.settings_title_language)).assertIsDisplayed()
+    }
+
+    /** #34: the Library group folded in from the standalone `ManageLibrariesSheet` — these tests
+     * cover only its own wiring into this screen's events; row rendering/health formatting is
+     * exercised more deeply where the section lived before. */
+    @Test
+    fun tappingAddAnotherFolderEmitsAddLibraryRoot() {
+        compose.setYattaContent {
+            SettingsSheetContent(
+                uiState = SettingsUiState(settingsLoaded = true),
+                onEvent = { events += it },
+                libraries = listOf(fakeLibrary(id = 1L)),
+            )
+        }
+
+        compose.onNodeWithText(string(R.string.manage_libraries_add)).performClick()
+        compose.waitForIdle()
+
+        assertTrue(
+            "tapping Add another folder should emit AddLibraryRoot, got $events",
+            events.contains(SettingsEvent.AddLibraryRoot),
+        )
+    }
+
+    @Test
+    fun tappingRescanAllEmitsRescanAllLibraries() {
+        compose.setYattaContent {
+            SettingsSheetContent(
+                uiState = SettingsUiState(settingsLoaded = true),
+                onEvent = { events += it },
+                libraries = listOf(fakeLibrary(id = 1L)),
+            )
+        }
+
+        compose.onNodeWithText(string(R.string.settings_library_rescan_all)).performClick()
+        compose.waitForIdle()
+
+        assertTrue(
+            "tapping Rescan all should emit RescanAllLibraries, got $events",
+            events.contains(SettingsEvent.RescanAllLibraries),
+        )
+    }
+
+    @Test
+    fun grantMissingRootShowsItsNoticeAndReconnectEmitsRelinkLibrary() {
+        val grantless = fakeLibrary(id = 2L, displayName = "Manga")
+        compose.setYattaContent {
+            SettingsSheetContent(
+                uiState = SettingsUiState(settingsLoaded = true),
+                onEvent = { events += it },
+                libraries = listOf(grantless),
+                libraryHealth =
+                    mapOf(2L to LibraryHealth.GrantMissing(GrantLossCause.RestoredFromBackup)),
+            )
+        }
+
+        compose
+            .onNodeWithText(string(R.string.manage_libraries_health_restored))
+            .assertIsDisplayed()
+
+        compose.onNodeWithText(string(R.string.manage_libraries_relink)).performClick()
+        compose.waitForIdle()
+
+        val relinks = events.filterIsInstance<SettingsEvent.RelinkLibrary>()
+        assertEquals(
+            "Reconnect should report the grant-missing library, got $events",
+            grantless.id,
+            relinks.lastOrNull()?.library?.id,
+        )
+    }
+
+    @Test
+    fun requestingRemovalShowsConfirmStripAndConfirmingEmitsRemoveLibrary() {
+        val library = fakeLibrary(id = 3L, displayName = "Comics")
+        compose.setYattaContent {
+            SettingsSheetContent(
+                uiState = SettingsUiState(settingsLoaded = true),
+                onEvent = { events += it },
+                libraries = listOf(library),
+            )
+        }
+
+        compose
+            .onNodeWithContentDescription(string(R.string.manage_libraries_remove_desc))
+            .performClick()
+        compose.waitForIdle()
+        compose
+            .onNodeWithText(string(R.string.manage_libraries_remove_confirm_action))
+            .assertIsDisplayed()
+
+        compose
+            .onNodeWithText(string(R.string.manage_libraries_remove_confirm_action))
+            .performClick()
+        compose.waitForIdle()
+
+        assertTrue(
+            "confirming removal should emit RemoveLibrary(3), got $events",
+            events.contains(SettingsEvent.RemoveLibrary(3L)),
+        )
     }
 
     @Test
@@ -498,4 +602,14 @@ class SettingsSheetContentTest {
             .onNodeWithText(string(R.string.settings_storage_cover_thumbnails_confirm_action))
             .assertIsDisplayed()
     }
+
+    private fun fakeLibrary(
+        id: Long,
+        displayName: String = "Comics",
+    ) = Library(
+        id = id,
+        rootUri = "content://com.android.externalstorage.documents/tree/primary%3AComics",
+        displayName = displayName,
+        addedAt = 0L,
+    )
 }

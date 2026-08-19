@@ -112,7 +112,6 @@
     <string name="library_search_close_desc">Close search</string>
     <string name="library_search_icon_desc">Search</string>
     <string name="library_search_clear_desc">Clear search</string>
-    <string name="library_rescan_desc">Re-scan</string>
     <string name="library_add_folder_desc">Add library folder</string>
     <string name="library_scan_failed">Scan failed: %1$s</string>
     <string name="library_scanning_progress">Scanning %1$d/%2$d comics…</string>
@@ -226,8 +225,6 @@
     <string name="metadata_write_failed">Write-back failed: %1$s</string>
 
     <!-- Manage libraries sheet -->
-    <string name="manage_libraries_icon_desc">Manage libraries</string>
-    <string name="manage_libraries_title">Manage libraries</string>
     <string name="manage_libraries_empty">No libraries yet</string>
     <string name="manage_libraries_add">Add another folder</string>
     <string name="manage_libraries_remove_desc">Remove library</string>
@@ -314,6 +311,8 @@
     <!-- Settings sheet (polish-19) -->
     <string name="settings_icon_desc">Settings</string>
     <string name="settings_title">Settings</string>
+    <string name="settings_section_library">Library</string>
+    <string name="settings_library_rescan_all">Rescan all</string>
     <string name="settings_section_storage">Storage</string>
     <string name="settings_section_reading">Reading</string>
     <string name="settings_reading_direction">Reading direction</string>

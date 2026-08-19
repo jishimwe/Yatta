@@ -23,6 +23,9 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.jpishimwe.yatta.R
+import com.jpishimwe.yatta.model.Library
+import com.jpishimwe.yatta.model.LibraryHealth
+import com.jpishimwe.yatta.model.LibraryStats
 import com.jpishimwe.yatta.model.PageFilterSpec
 import com.jpishimwe.yatta.model.ReadingDirection
 import com.jpishimwe.yatta.model.TitleLanguage
@@ -40,24 +43,36 @@ import com.jpishimwe.yatta.ui.designsystem.onSeedColor
 import com.jpishimwe.yatta.ui.theme.YattaTheme
 
 /**
- * The settings sheet's groups — **five** sections (Storage · Reading · Metadata · Appearance ·
- * About), each holding rows that name themselves on their own line ([SheetControlRow] /
- * [SheetToggleRow] / [SheetInfoRow] / the storage rows). Title language previously carried a
- * fourth [SheetGroupLabel] of its own, which made a caption for one control a structural peer of
- * the real sections; then it was a row under Reading; now (#35) it shares a Metadata group with
- * the write-consent toggle, since both are "how Yatta treats your metadata."
+ * The settings sheet's groups — **six** sections (Library · Storage · Reading · Metadata ·
+ * Appearance · About), each holding rows that name themselves on their own line
+ * ([SheetControlRow] / [SheetToggleRow] / [SheetInfoRow] / the storage rows). Title language
+ * previously carried a fourth [SheetGroupLabel] of its own, which made a caption for one control a
+ * structural peer of the real sections; then it was a row under Reading; now (#35) it shares a
+ * Metadata group with the write-consent toggle, since both are "how Yatta treats your metadata."
+ * Library (Pass 3, #34) folded in the standalone `ManageLibrariesSheet` — a relocation, not a
+ * rebuild, since every root's stats/health/actions already existed there.
  *
  * [modifier] is expected to carry `Modifier.weight(1f, fill = false)`
  * from the caller's `ColumnScope` (D1/D7) — this composable's own root `Column` is the one that
  * scrolls, so a tall sheet at large font scale reaches every group instead of being clipped to
  * `AnchoredGlassSheet`'s 70% cap. See that file's KDoc for why an unconditional `verticalScroll`
  * wrapper elsewhere would be wrong: this one is conditional on the caller supplying the weight.
+ *
+ * [libraries]/[libraryStats]/[libraryHealth]/[relinkError] back the Library group the same way
+ * [SettingsStorageSection]'s state does the Storage group below it — plain external parameters
+ * with no `SettingsViewModel` involvement, since library state/actions stay owned by
+ * `LibraryViewModel` (see [SettingsSheet]'s own KDoc). All default so every pre-existing call site
+ * and test keeps compiling unchanged.
  */
 @Composable
 fun SettingsSheetContent(
     uiState: SettingsUiState,
     onEvent: (SettingsEvent) -> Unit,
     modifier: Modifier = Modifier,
+    libraries: List<Library> = emptyList(),
+    libraryStats: Map<Long, LibraryStats> = emptyMap(),
+    libraryHealth: Map<Long, LibraryHealth> = emptyMap(),
+    relinkError: String? = null,
 ) {
     val scrollState = rememberScrollState()
     // #21: the confirm strip needs to scroll itself into view against this exact viewport — the
@@ -77,7 +92,25 @@ fun SettingsSheetContent(
                 .onGloballyPositioned { scrollContainerCoordinates = it }
                 .verticalScroll(scrollState),
     ) {
-        SheetGroupLabel(stringResource(R.string.settings_section_storage))
+        SheetGroupLabel(stringResource(R.string.settings_section_library))
+        SettingsLibrarySection(
+            libraries = libraries,
+            libraryStats = libraryStats,
+            libraryHealth = libraryHealth,
+            relinkError = relinkError,
+            onRescanLibrary = { onEvent(SettingsEvent.RescanLibrary(it)) },
+            onRescanAllLibraries = { onEvent(SettingsEvent.RescanAllLibraries) },
+            onRelinkLibrary = { onEvent(SettingsEvent.RelinkLibrary(it)) },
+            onRemoveLibrary = { onEvent(SettingsEvent.RemoveLibrary(it)) },
+            onAddLibraryRoot = { onEvent(SettingsEvent.AddLibraryRoot) },
+            scrollState = scrollState,
+            scrollContainerCoordinates = scrollContainerCoordinates,
+        )
+
+        SheetGroupLabel(
+            title = stringResource(R.string.settings_section_storage),
+            modifier = Modifier.padding(top = Spacing.lg),
+        )
         // Deliberately outside any key() below — see the two comments further down. This section
         // owns `confirmingCoverClear` remember state (#20) that must survive the settingsLoaded
         // flip, not be silently reset by it.
@@ -221,8 +254,8 @@ fun SettingsSheetContent(
                 Icon(YattaIcons.CaretRight, contentDescription = null, tint = GlassMutedColor)
             },
         )
-        // crash-visibility-plan task 9: a row under the existing About group, not a fifth section —
-        // SettingsSheetContentTest hard-asserts exactly four section headings.
+        // crash-visibility-plan task 9: a row under the existing About group, not its own section —
+        // SettingsSheetContentTest hard-asserts exactly six section headings.
         SheetInfoRow(
             label = stringResource(R.string.settings_about_diagnostics_label),
             onClick = { onEvent(SettingsEvent.OpenCrashLogs) },

@@ -7,6 +7,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jpishimwe.yatta.R
+import com.jpishimwe.yatta.model.Library
+import com.jpishimwe.yatta.model.LibraryHealth
+import com.jpishimwe.yatta.model.LibraryStats
 import com.jpishimwe.yatta.ui.designsystem.ModalAnchor
 import com.jpishimwe.yatta.ui.designsystem.YattaActionSheet
 
@@ -32,8 +35,21 @@ fun SettingsSheet(
      * concern, not something the caller (`LibraryScreenContent`) should need to know implies
      * dismissal of a modal underneath. */
     onOpenCrashLogs: () -> Unit,
+    /** Library state/actions (Pass 3, #34) stay owned by `LibraryViewModel` — threaded through the
+     * same way [onOpenLicenses]/[onOpenCrashLogs] are: real callbacks intercepted here, before
+     * reaching [SettingsViewModel]. Mirrors what the standalone `ManageLibrariesSheet` it replaces
+     * required vs. defaulted. */
+    libraries: List<Library>,
+    libraryStats: Map<Long, LibraryStats>,
+    onRescanLibrary: (Library) -> Unit,
+    onRescanAllLibraries: () -> Unit,
+    onRemoveLibrary: (Long) -> Unit,
+    onAddLibraryRoot: () -> Unit,
     modifier: Modifier = Modifier,
     anchor: ModalAnchor? = null,
+    libraryHealth: Map<Long, LibraryHealth> = emptyMap(),
+    onRelinkLibrary: (Library) -> Unit = {},
+    relinkError: String? = null,
 ) {
     val viewModel = hiltViewModel<SettingsViewModel>()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -58,9 +74,21 @@ fun SettingsSheet(
                         onDismiss()
                         onOpenCrashLogs()
                     }
+                    is SettingsEvent.RescanLibrary -> onRescanLibrary(event.library)
+                    SettingsEvent.RescanAllLibraries -> onRescanAllLibraries()
+                    is SettingsEvent.RelinkLibrary -> onRelinkLibrary(event.library)
+                    is SettingsEvent.RemoveLibrary -> onRemoveLibrary(event.libraryId)
+                    SettingsEvent.AddLibraryRoot -> {
+                        onDismiss()
+                        onAddLibraryRoot()
+                    }
                     else -> viewModel.onEvent(event)
                 }
             },
+            libraries = libraries,
+            libraryStats = libraryStats,
+            libraryHealth = libraryHealth,
+            relinkError = relinkError,
             modifier = Modifier.weight(1f, fill = false),
         )
     }

@@ -14,7 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 /**
- * The shared header for the **task-panel family** — `ManageLibrariesSheet`,
+ * The shared header for the **task-panel family** — `SettingsSheet`,
  * `MetadataMatchSheetContent`, `MatchDiffSheet`: opened from a control, answering "do this job."
  * Contract (modal-grammar plan §Approach): a task title (sentence case, no seed wash) → an
  * optional 40 dp subject strip ([leading] + [supporting]) when the task is about one object → no
