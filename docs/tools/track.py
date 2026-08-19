@@ -55,6 +55,12 @@ ISSUE_REF = re.compile(r"#(\d{1,4})\b")
 FENCED = re.compile(r"```.*?```", re.DOTALL)
 INLINE_CODE = re.compile(r"`[^`\n]*`")
 
+# A stale hand-written index sitting above the generated one is what #65 found: the
+# containment check below only ever looks *inside* INDEX_BEGIN..INDEX_END, so a duplicate
+# heading/table pasted outside it is structurally invisible. Watch for the shape directly.
+STRAY_INDEX_HEADING = re.compile(r"^#{1,6}\s+(Open\s*—|Implemented\b|Superseded\b)", re.MULTILINE)
+STRAY_INDEX_TABLE = re.compile(r"^\|\s*Feature\s*\|\s*Docs\s*\|\s*$", re.MULTILINE)
+
 
 def prose_only(text: str) -> str:
     """Strip fenced blocks and inline code so examples and regexes in the docs are not
@@ -397,7 +403,29 @@ def run_checks(features: list[Feature]) -> list[str]:
     current = HOME.read_text(encoding="utf-8")
     if render_index(features) not in current:
         problems.append("docs/Home.md: feature index is stale — run `track.py fix`")
+    problems.extend(stray_index_problems(current))
 
+    return problems
+
+
+def stray_index_problems(text: str) -> list[str]:
+    """Fail when a feature-index heading or table sits outside INDEX_BEGIN..INDEX_END —
+    the `render_index(...) not in current` check above can't see it (#65)."""
+    if INDEX_BEGIN in text and INDEX_END in text:
+        outside = text[: text.index(INDEX_BEGIN)] + text[text.index(INDEX_END) + len(INDEX_END) :]
+    else:
+        outside = text
+    problems: list[str] = []
+    for m in STRAY_INDEX_HEADING.finditer(outside):
+        problems.append(
+            f"docs/Home.md: heading '{m.group(0).strip()}' sits outside the generated feature "
+            "index — hand-written index content belongs only inside INDEX_BEGIN..INDEX_END"
+        )
+    if STRAY_INDEX_TABLE.search(outside):
+        problems.append(
+            "docs/Home.md: a 'Feature | Docs' table sits outside the generated feature index — "
+            "hand-written index content belongs only inside INDEX_BEGIN..INDEX_END"
+        )
     return problems
 
 
