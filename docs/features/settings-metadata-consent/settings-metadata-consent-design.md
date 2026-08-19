@@ -83,11 +83,9 @@ as "how Yatta treats your metadata" rather than two unrelated rows in different 
   The batch MangaDex write-back path's Room reconciliation (`reconcileSeriesMetadata`) also holds up
   with the gate off — series title/summary/status/MangaDex id land in the `series` table regardless,
   because those are real Room columns already.
-- **Found a real defect, filed as [#61](https://github.com/jishimwe/Yatta/issues/61)**: the "edits
-  still land in Room" claim above is only true for `series_name`/`issue_number` — the eight other
-  `ComicMetadataForm` fields (Title, Volume, Summary, Writer, Penciller, Genre, Publisher, Year,
-  Reading direction) have no `comics` column to land in. With the gate off, a manual edit to any of
-  them appears to save (the sheet flips to View mode showing the new value) but is only held in the
-  current `ComicSheetViewModel` instance's memory; closing and reopening the sheet re-parses the
-  untouched archive and silently shows the pre-edit value again, with no indication the edit didn't
-  stick.
+- ~~Found a real defect, filed as #61~~ — **fixed**, see [[settings-metadata-consent-fix-plan]]. The
+  "edits still land in Room" claim above is now true for all eleven `ComicMetadataForm` fields, not
+  just `series_name`/`issue_number`: `MIGRATION_6_7` added the nine `comics` columns the other fields
+  had nowhere to land in, and `ComicSheetViewModel.buildForm()`'s file-vs-Room merge now knows when
+  Room is ahead of the file (a write withheld by this toggle) and must win outright, nulls included,
+  rather than falling back to a stale file value.

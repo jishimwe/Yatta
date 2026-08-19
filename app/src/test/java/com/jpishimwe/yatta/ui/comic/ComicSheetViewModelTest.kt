@@ -183,6 +183,85 @@ class ComicSheetViewModelTest {
             }
         }
 
+    // --- #61: file-vs-Room merge precedence ---
+
+    @Test
+    fun `reopen after a skipped save shows the pending Room value over a stale file value`() =
+        runTest(dispatcher) {
+            val pendingComic = comic.copy(writer = "Saved Writer", metadataPendingWriteback = true)
+            every { libraryRepository.getComicWithProgressById(1L) } returns
+                flowOf(ComicWithProgress(pendingComic, null))
+            val source = mockk<ComicSource>(relaxed = true)
+            coEvery { comicSourceFactory.open(any()) } returns source
+            coEvery { source.metadata() } returns
+                ComicMetadata(pageCount = 20, writer = "Stale File Writer")
+
+            viewModel().uiState.test {
+                val state = assertInstanceOf(ComicSheetUiState.Loaded::class.java, awaitItem())
+                assertEquals("Saved Writer", state.form.writer)
+            }
+        }
+
+    @Test
+    fun `a fresh file value still wins when nothing is pending`() =
+        runTest(dispatcher) {
+            val staleComic =
+                comic.copy(
+                    writer = "Old Room Writer",
+                    metadataPendingWriteback = false,
+                )
+            every { libraryRepository.getComicWithProgressById(1L) } returns
+                flowOf(ComicWithProgress(staleComic, null))
+            val source = mockk<ComicSource>(relaxed = true)
+            coEvery { comicSourceFactory.open(any()) } returns source
+            coEvery { source.metadata() } returns
+                ComicMetadata(pageCount = 20, writer = "New File Writer")
+
+            viewModel().uiState.test {
+                val state = assertInstanceOf(ComicSheetUiState.Loaded::class.java, awaitItem())
+                assertEquals("New File Writer", state.form.writer)
+            }
+        }
+
+    /** The edge case that rules out a naive "file wins, Room only fills gaps" merge (see the
+     * fix-plan's Diagnosis): a field the user cleared while consent was off must stay blank, not
+     * revert to the file's still-non-blank, never-touched value. */
+    @Test
+    fun `a field cleared while pending stays blank instead of showing the stale file value`() =
+        runTest(dispatcher) {
+            val pendingComic = comic.copy(writer = null, metadataPendingWriteback = true)
+            every { libraryRepository.getComicWithProgressById(1L) } returns
+                flowOf(ComicWithProgress(pendingComic, null))
+            val source = mockk<ComicSource>(relaxed = true)
+            coEvery { comicSourceFactory.open(any()) } returns source
+            coEvery { source.metadata() } returns
+                ComicMetadata(pageCount = 20, writer = "Stale File Writer")
+
+            viewModel().uiState.test {
+                val state = assertInstanceOf(ComicSheetUiState.Loaded::class.java, awaitItem())
+                assertEquals("", state.form.writer)
+            }
+        }
+
+    @Test
+    fun `year falls back to the metadata year, never the name-parsed year`() =
+        runTest(dispatcher) {
+            val pendingComic =
+                comic.copy(
+                    metadataYear = 1994,
+                    year = 2019,
+                    metadataPendingWriteback = true,
+                )
+            every { libraryRepository.getComicWithProgressById(1L) } returns
+                flowOf(ComicWithProgress(pendingComic, null))
+            stubComicSourceWithNoMetadata()
+
+            viewModel().uiState.test {
+                val state = assertInstanceOf(ComicSheetUiState.Loaded::class.java, awaitItem())
+                assertEquals("1994", state.form.year)
+            }
+        }
+
     @Test
     fun `missing comic surfaces Error state`() =
         runTest(dispatcher) {
@@ -353,7 +432,21 @@ class ComicSheetViewModelTest {
             coEvery { metadataWriter.writeMetadata(any(), any(), any()) } returns
                 MetadataWriteResult.Success
             coEvery {
-                libraryRepository.updateComicAfterMetadataWriteBack(any(), any(), any())
+                libraryRepository.updateComicFullMetadata(
+                    comicId = any(),
+                    title = any(),
+                    seriesName = any(),
+                    issueNumber = any(),
+                    volume = any(),
+                    summary = any(),
+                    writer = any(),
+                    penciller = any(),
+                    genre = any(),
+                    publisher = any(),
+                    metadataYear = any(),
+                    readingDirection = any(),
+                    pendingWriteback = any(),
+                )
             } returns Unit
             coEvery { libraryRepository.setLockedFields(1L, any()) } returns Unit
             coEvery { libraryRepository.getLibraryForSeries(10L) } returns
@@ -378,13 +471,33 @@ class ComicSheetViewModelTest {
                 assertNull(saved.formSnapshot)
             }
             coVerify { libraryRepository.setLockedFields(1L, "Writer") }
+            // #61: a landed write means the file now agrees with Room — not pending.
+            coVerify {
+                libraryRepository.updateComicFullMetadata(
+                    comicId = 1L,
+                    title = any(),
+                    seriesName = "Berserk",
+                    issueNumber = any(),
+                    volume = any(),
+                    summary = any(),
+                    writer = any(),
+                    penciller = any(),
+                    genre = any(),
+                    publisher = any(),
+                    metadataYear = any(),
+                    readingDirection = any(),
+                    pendingWriteback = false,
+                )
+            }
         }
 
     /** #35: withheld write consent still lands the edit in Room — [GatingMetadataWriter] returns
      * this instead of [MetadataWriteResult.Success] when the archive was deliberately not touched,
-     * and the ViewModel must treat the two identically. */
+     * and the ViewModel must treat the two identically for the sheet's own View-mode display.
+     * #61: unlike [MetadataWriteResult.Success], this must mark the row `pendingWriteback = true` —
+     * see the `buildForm` precedence tests below for why that flag matters on reopen. */
     @Test
-    fun `save treats SkippedByPreference the same as Success`() =
+    fun `save treats SkippedByPreference the same as Success but marks the row pending`() =
         runTest(dispatcher) {
             val source = mockk<ComicSource>(relaxed = true)
             coEvery { comicSourceFactory.open(any()) } returns source
@@ -392,7 +505,21 @@ class ComicSheetViewModelTest {
             coEvery { metadataWriter.writeMetadata(any(), any(), any()) } returns
                 MetadataWriteResult.SkippedByPreference
             coEvery {
-                libraryRepository.updateComicAfterMetadataWriteBack(any(), any(), any())
+                libraryRepository.updateComicFullMetadata(
+                    comicId = any(),
+                    title = any(),
+                    seriesName = any(),
+                    issueNumber = any(),
+                    volume = any(),
+                    summary = any(),
+                    writer = any(),
+                    penciller = any(),
+                    genre = any(),
+                    publisher = any(),
+                    metadataYear = any(),
+                    readingDirection = any(),
+                    pendingWriteback = any(),
+                )
             } returns Unit
             coEvery { libraryRepository.setLockedFields(1L, any()) } returns Unit
             coEvery { libraryRepository.getLibraryForSeries(10L) } returns
@@ -413,7 +540,21 @@ class ComicSheetViewModelTest {
                 assertNull(saved.error)
             }
             coVerify {
-                libraryRepository.updateComicAfterMetadataWriteBack(1L, "Berserk", any())
+                libraryRepository.updateComicFullMetadata(
+                    comicId = 1L,
+                    title = any(),
+                    seriesName = "Berserk",
+                    issueNumber = any(),
+                    volume = any(),
+                    summary = any(),
+                    writer = any(),
+                    penciller = any(),
+                    genre = any(),
+                    publisher = any(),
+                    metadataYear = any(),
+                    readingDirection = any(),
+                    pendingWriteback = true,
+                )
             }
         }
 

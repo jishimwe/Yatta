@@ -27,7 +27,7 @@ The most beautiful, fastest, highest-fidelity **local** comic reader on Android 
 | Category        | Library                            | Version    |
 |-----------------|------------------------------------|------------|
 | DI              | Hilt                               | 2.60.1     |
-| DB              | Room                               | 2.8.4 (schema **v6**) |
+| DB              | Room                               | 2.8.4 (schema **v7**) |
 | Preferences     | DataStore (preferences)            | 1.2.1      |
 | Background work | WorkManager                        | 2.11.2     |
 | Images          | Coil 3                             | 3.1.0      |
@@ -307,11 +307,17 @@ Issues** ([[bug-tracking-plan]], Decision 1).
 
 ### Next
 
-1. **5c-A Search** is the next feature unit. It owns `MIGRATION_6_7` (`comics.writer`/`penciller`/
-   `genre` + a `comics_fts` FTS4 table) — the first migration written since Room reached v6. Fold #45
+0. **#61** (comic sheet edits silently lost when write-consent is off) claimed `MIGRATION_6_7` out of
+   band — `comics.volume`/`.summary`/`.writer`/`.penciller`/`.genre`/`.publisher`/`.metadata_year`/
+   `.metadata_reading_direction`/`.metadata_pending_writeback` — reusing the `writer`/`penciller`/
+   `genre` names 5c-A Search already planned for that slot. Room is now at **v7**; every migration
+   below is renumbered up by one from [[phase5-remainder-plan]]'s original ledger — see that plan's
+   intro note and §3 for the full renumbering.
+1. **5c-A Search** is the next feature unit. It owns `MIGRATION_7_8` (just the `comics_fts` FTS4
+   table now — the credits columns it originally needed already exist, from #61 above). Fold #45
    (untrimmed MangaDex author names) in with it: `comics.writer` is fed from exactly that field.
 2. Then [[comic-identity-plan]]: a content-derived `content_key` replacing the URI-derived `comicHash`
-   as the progress key. It takes `MIGRATION_7_8` and **blocks 5c-D restore**. The key must derive from
+   as the progress key. It takes `MIGRATION_8_9` and **blocks 5c-D restore**. The key must derive from
    a page-entry manifest, *not* container bytes — `CbzMetadataWriter` rewrites archives in place on
    every write-back and `ConvertComicWorker` repacks on convert, so a byte-derived key would orphan
    progress during ordinary use.

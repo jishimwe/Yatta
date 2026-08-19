@@ -15,9 +15,10 @@ private const val TEST_DB = "migration-test"
  * Covers `MIGRATION_1_2` (metadata-fetch `SeriesEntity` columns), `MIGRATION_2_3`
  * (`read_progress.reading_mode_pinned`, window-adaptivity Pillar A), `MIGRATION_3_4`
  * (`comics.locked_fields` / `series.fetched_json`, unified-modals D3/D4), `MIGRATION_4_5`
- * (`comics.number_kind` / `year` / `edition`, hero-marquee canonical naming), and `MIGRATION_5_6`
- * (`read_progress.direction_pinned`, reader-direction-resolution) — plus a full `1 → 6` chain test
- * so the *next* schema hop can't rot silently the way this one did.
+ * (`comics.number_kind` / `year` / `edition`, hero-marquee canonical naming), `MIGRATION_5_6`
+ * (`read_progress.direction_pinned`, reader-direction-resolution), and `MIGRATION_6_7` (`comics`
+ * columns for the manual-edit form's fields, #61) — plus a full `1 → 7` chain test so the *next*
+ * schema hop can't rot silently the way `4 → 5` did.
  */
 @RunWith(AndroidJUnit4::class)
 class MigrationTest {
@@ -340,16 +341,111 @@ class MigrationTest {
             }
     }
 
+    @Test
+    fun migrate6To7_addsMetadataColumns_defaultsExistingRows() {
+        var db = helper.createDatabase(TEST_DB, 6)
+        db.execSQL(
+            "INSERT INTO libraries (id, root_uri, display_name, added_at) VALUES (1, 'content://a', 'A', 0)",
+        )
+        db.execSQL(
+            """
+            INSERT INTO series (id, library_id, name, name_key, reading_direction, cover_comic_id)
+            VALUES (1, 1, 'Claymore', 'claymore', NULL, NULL)
+            """.trimIndent(),
+        )
+        db.execSQL(
+            """
+            INSERT INTO comics
+                (id, series_id, file_uri, comic_hash, format, page_count, added_at, updated_at,
+                 content_signature)
+            VALUES (1, 1, 'content://a/1', 'hash1', 'CBZ', 182, 0, 0, 100)
+            """.trimIndent(),
+        )
+        db.close()
+
+        db = helper.runMigrationsAndValidate(TEST_DB, 7, true, MIGRATION_6_7)
+
+        db
+            .query(
+                """
+                SELECT volume, summary, writer, penciller, genre, publisher,
+                       metadata_year, metadata_reading_direction, metadata_pending_writeback
+                  FROM comics WHERE id = 1
+                """.trimIndent(),
+            ).use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                // Every new column defaults to NULL rather than any fabricated value...
+                for (i in 0..7) assertTrue(cursor.isNull(i))
+                // ...except the pending flag, which is NOT NULL DEFAULT 0 — nothing is pending until
+                // the new save path runs once.
+                assertEquals(0, cursor.getInt(8))
+            }
+    }
+
+    @Test
+    fun migrate6To7_newColumnsAreWritable() {
+        var db = helper.createDatabase(TEST_DB, 6)
+        db.execSQL(
+            "INSERT INTO libraries (id, root_uri, display_name, added_at) VALUES (1, 'content://a', 'A', 0)",
+        )
+        db.execSQL(
+            """
+            INSERT INTO series (id, library_id, name, name_key, reading_direction, cover_comic_id)
+            VALUES (1, 1, 'Monster', 'monster', NULL, NULL)
+            """.trimIndent(),
+        )
+        db.execSQL(
+            """
+            INSERT INTO comics
+                (id, series_id, file_uri, comic_hash, format, page_count, added_at, updated_at,
+                 content_signature)
+            VALUES (1, 1, 'content://a/1', 'hash1', 'CBZ', 20, 0, 0, 50)
+            """.trimIndent(),
+        )
+        db.close()
+
+        db = helper.runMigrationsAndValidate(TEST_DB, 7, true, MIGRATION_6_7)
+        db.execSQL(
+            """
+            UPDATE comics
+               SET volume = 3, summary = 'A thriller.', writer = 'Urasawa', penciller = 'Urasawa',
+                   genre = 'Seinen', publisher = 'Shogakukan', metadata_year = 1994,
+                   metadata_reading_direction = 'Rtl', metadata_pending_writeback = 1
+             WHERE id = 1
+            """.trimIndent(),
+        )
+
+        db
+            .query(
+                """
+                SELECT volume, summary, writer, penciller, genre, publisher,
+                       metadata_year, metadata_reading_direction, metadata_pending_writeback
+                  FROM comics WHERE id = 1
+                """.trimIndent(),
+            ).use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals(3, cursor.getInt(0))
+                assertEquals("A thriller.", cursor.getString(1))
+                assertEquals("Urasawa", cursor.getString(2))
+                assertEquals("Urasawa", cursor.getString(3))
+                assertEquals("Seinen", cursor.getString(4))
+                assertEquals("Shogakukan", cursor.getString(5))
+                assertEquals(1994, cursor.getInt(6))
+                assertEquals("Rtl", cursor.getString(7))
+                assertEquals(1, cursor.getInt(8))
+            }
+    }
+
     /**
      * The point of the whole file: seeds a real `v1` database, walks every migration in sequence
      * — the same chain a real install upgrading from 1.0.0 takes — and asserts the seeded rows
-     * are still there at `v6`. Individual hop tests can each pass while the chain itself is
+     * are still there at `v7`. Individual hop tests can each pass while the chain itself is
      * broken (a column collision two hops later, an `onDelete` cascade nobody re-checked); this
      * is what stops that, and what stops the *next* schema hop from rotting silently the way
      * `4 → 5` did.
      */
     @Test
-    fun migrateAll1To6_preservesData() {
+    fun migrateAll1To7_preservesData() {
         var db = helper.createDatabase(TEST_DB, 1)
         db.execSQL(
             "INSERT INTO libraries (id, root_uri, display_name, added_at) VALUES (1, 'content://a', 'A', 0)",
@@ -374,13 +470,14 @@ class MigrationTest {
         db =
             helper.runMigrationsAndValidate(
                 TEST_DB,
-                6,
+                7,
                 true,
                 MIGRATION_1_2,
                 MIGRATION_2_3,
                 MIGRATION_3_4,
                 MIGRATION_4_5,
                 MIGRATION_5_6,
+                MIGRATION_6_7,
             )
 
         db
@@ -410,6 +507,19 @@ class MigrationTest {
                 assertTrue(cursor.isNull(5))
                 assertTrue(cursor.isNull(6))
                 assertTrue(cursor.isNull(7))
+            }
+        db
+            .query(
+                """
+                SELECT volume, writer, metadata_year, metadata_pending_writeback
+                  FROM comics WHERE id = 1
+                """.trimIndent(),
+            ).use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertTrue(cursor.isNull(0))
+                assertTrue(cursor.isNull(1))
+                assertTrue(cursor.isNull(2))
+                assertEquals(0, cursor.getInt(3))
             }
     }
 }

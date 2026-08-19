@@ -76,3 +76,39 @@ val MIGRATION_5_6 =
             )
         }
     }
+
+/**
+ * Adds the `comics` columns the combined comic sheet's manual edit form needs to actually persist
+ * (#61) — `volume`, `summary`, `writer`, `penciller`, `genre`, `publisher`, plus `metadata_year` and
+ * `metadata_reading_direction` (deliberately **not** named `year`/`reading_direction`: the existing
+ * `year` column is `ComicNameParser`-derived from the filename for local naming, and
+ * `read_progress.direction`/`direction_pinned` resolve the reader's page-turn direction — both are
+ * different values with different meanings from `ComicInfo.xml`'s `Year`/`Manga` fields). All nullable
+ * — an existing comic gains no fabricated value.
+ *
+ * `metadata_pending_writeback` (`NOT NULL DEFAULT 0`) records whether this comic's Room row is
+ * currently ahead of its file — set when a save's archive write is withheld by the write-consent
+ * toggle, cleared when a write actually lands — so `ComicSheetViewModel.buildForm()` knows to trust
+ * Room over a stale file re-parse for exactly that comic. Existing rows default to "not pending" —
+ * there is nothing to be pending about until the new save path runs once.
+ *
+ * These three column names double as 5c-A Search's planned `writer`/`penciller`/`genre` — see
+ * [[phase5-remainder-plan]] §5.1 — claimed here since this fix landed first; 5c-A Search's own
+ * migration renumbers to `7 → 8`.
+ */
+val MIGRATION_6_7 =
+    object : Migration(6, 7) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE comics ADD COLUMN volume INTEGER")
+            db.execSQL("ALTER TABLE comics ADD COLUMN summary TEXT")
+            db.execSQL("ALTER TABLE comics ADD COLUMN writer TEXT")
+            db.execSQL("ALTER TABLE comics ADD COLUMN penciller TEXT")
+            db.execSQL("ALTER TABLE comics ADD COLUMN genre TEXT")
+            db.execSQL("ALTER TABLE comics ADD COLUMN publisher TEXT")
+            db.execSQL("ALTER TABLE comics ADD COLUMN metadata_year INTEGER")
+            db.execSQL("ALTER TABLE comics ADD COLUMN metadata_reading_direction TEXT")
+            db.execSQL(
+                "ALTER TABLE comics ADD COLUMN metadata_pending_writeback INTEGER NOT NULL DEFAULT 0",
+            )
+        }
+    }

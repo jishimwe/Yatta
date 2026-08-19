@@ -11,8 +11,15 @@ tags:
 # Phase 5 Remainder — Plan
 
 > **Progress.** §4 (**5b — page filters**, including auto-crop) **shipped 2026-08-05** — see
-> [[page-filters-design]]. Everything from §5 onward (5c, 5d, 5e) is unstarted, and the migration
-> ledger below still holds: the next migration to be written is `MIGRATION_6_7` for 5c-A.
+> [[page-filters-design]]. Everything from §5 onward (5c, 5d, 5e) is unstarted. **`MIGRATION_6_7` was
+> claimed out of band by [[settings-metadata-consent-fix-plan]] (#61)**, landing `comics.volume`,
+> `.summary`, `.writer`, `.penciller`, `.genre`, `.publisher`, `.metadata_year`,
+> `.metadata_reading_direction` and `.metadata_pending_writeback` — three of those names
+> (`writer`/`penciller`/`genre`) are exactly what 5c-A below already planned to add, for a compatible
+> reason (both want "the last known value of this `ComicInfo.xml` field," fed from different write
+> paths). Every migration number below is renumbered up by one accordingly: the next migration to be
+> written is now `MIGRATION_7_8` for 5c-A, and it no longer needs its own `ALTER TABLE` for those three
+> columns — see §5.1.
 
 The rest of Phase 5: **5b** page filters, **5c** library power, **5d** reader power, and the
 optional **5e** S Pen annotation. 5a ([[archive-formats-plan]]) and the metadata-fetch carve-out
@@ -21,7 +28,7 @@ optional **5e** S Pen annotation. 5a ([[archive-formats-plan]]) and the metadata
 
 This document **supersedes** [[page-filters-plan]], [[library-power-plan]], [[reader-power-plan]]
 and [[spen-annotation-plan]] wherever they disagree. Those four were written between 27 Jun and
-5 Jul 2026; the codebase has moved a long way since (Room is at **v6**, not v2; the search bar,
+5 Jul 2026; the codebase has moved a long way since (Room is at **v7**, not v2; the search bar,
 cover rail, Material modals and metadata edit screen they reference are all retired). §1 is the
 audit of that drift — read it before trusting anything in the older docs.
 
@@ -35,7 +42,7 @@ audit of that drift — read it before trusting anything in the older docs.
 - [x] 5a — archive formats (CBR/CB7/CBT) — see [[archive-formats-design]]
 - [x] 5b — page filters + auto-crop — see [[page-filters-design]]
 - [x] 5c multi-root slice — see [[polish-12-multiple-library-roots-design]]
-- [ ] 5c-A — Search: `comics.writer`/`penciller`/`genre` + `comics_fts` FTS4, `MIGRATION_6_7`
+- [ ] 5c-A — Search: `comics_fts` FTS4 (credits columns already landed via #61), `MIGRATION_7_8`
 - [ ] 5c-B — Collections
 - [ ] 5c-C — Tags
 - [ ] 5c-D — Backup/restore (**blocked on** [[comic-identity-plan]])
@@ -71,9 +78,9 @@ Every row below was verified against the working tree at `93bd861` (2026-08-03).
 
 | # | Sub-plan says | Reality | Consequence |
 |---|---|---|---|
-| D1 | Room at **v2**; 5c takes `v2→v3`, 5d `v3→v4`, 5e `v4→v5` | Room is at **v6** (`YattaDatabase.version = 6`, schemas `1..6.json`, `MIGRATION_1_2`…`MIGRATION_5_6`) | Renumber, and split: 5c is four units taking `6→7`/`7→8`/`8→9`, 5d takes `9→10`, 5e `10→11`. See §3. |
+| D1 | Room at **v2**; 5c takes `v2→v3`, 5d `v3→v4`, 5e `v4→v5` | Room is at **v7** (`YattaDatabase.version = 7`, schemas `1..7.json`, `MIGRATION_1_2`…`MIGRATION_6_7`) — `MIGRATION_6_7` was claimed by #61, not 5c-A | Renumber, and split: 5c is four units taking `7→8`/`8→9`/`9→10`, 5d takes `10→11`, 5e `11→12`. See §3. |
 | D2 | FTS5 via an `@Fts5` annotation | **Room has no `@Fts5`.** `room-common-jvm-2.8.4.jar` exposes `Fts3`, `Fts4`, `FtsOptions` only | Use `@Fts4`. A hand-rolled FTS5 table would fail Room's compile-time query verification unless every query became `@RawQuery`. §5.3. |
-| D3 | FTS indexes `comics(series_name, title, writer, penciller, summary)` as an **external-content** table | `ComicEntity` has **no** `writer`/`penciller`/`genre` columns, and `summary` lives on `series` | External content is impossible (columns must exist on the content table, and can't span two tables). Persist the credits + use a **standalone** FTS4 table. §5.1–5.3. |
+| D3 | FTS indexes `comics(series_name, title, writer, penciller, summary)` as an **external-content** table | `ComicEntity` **now has** `writer`/`penciller`/`genre` columns (#61, `MIGRATION_6_7`), but `summary` still lives on both `series` **and**, as of #61, `comics` (a different summary — the comic sheet's manual per-comic edit, not the series-level MangaDex one) | External content is still impossible (columns must exist on the content table, and can't span two tables) — use a **standalone** FTS4 table as planned, just skip the now-redundant `ALTER TABLE` for the credits columns. §5.1–5.3. |
 | D4 | "`<Genre>` / `<Tags>` from `ComicInfo.xml` are already parsed on import" | `ComicInfoParser` parses them into `ComicMetadata`, but `LibraryScanWorker` never persists them — and its fast path doesn't even open the source | Tags-from-genre needs new columns *and* a scan change *and* a heal path. §5.2. |
 | D5 | `DockedSearchBar` wired to an in-memory filter | Retired in polish-14. Search is `FloatingGlassSearchField` → `LibraryViewModel.onSearchQueryChanged` → `LibraryRepository.searchAllSeries` → `SeriesDao.searchAllSeriesWithStats` (`name_key LIKE '%q%'`) | Search is already DB-backed and **series**-scoped. FTS replaces the `LIKE`, and must map comic hits back up to series to keep the grid contract. §5.3. |
 | D6 | Collections rail "reuses `CoverRail`" | `CoverRail` was deleted in polish-10 | Rails are now a `LazyRow` of `CoverCard` inline in `LibraryScreenContent`/`LibraryGrid`. §5.9. |
@@ -100,7 +107,7 @@ Every row below was verified against the working tree at `93bd861` (2026-08-03).
 
 - **5b Page filters** — colour-matrix filters, denoise, sharpen; per-comic + global persistence; a
   filter task panel. Auto-crop **spike-gated** (§4.5).
-- **5c Library power** — the `v6→v7` schema, persisted credits/genre, FTS4 search, series
+- **5c Library power** — the `v7→v10` schema, persisted credits/genre, FTS4 search, series
   overrides + per-series settings, collections, tags, duplicate detection, backup/restore.
 - **5d Reader power** — bookmarks, the per-series reading cascade, volume-key paging, incognito
   reading, and app lock **last and cuttable**.
@@ -133,14 +140,15 @@ Order is chosen by risk and dependency, not by letter:
 
 ```
 5b            (no schema)
-  → 5c-A Search           (v6 → v7)
-  → 5c-B Series identity  (v7 → v8)
-  → 5c-C Organisation     (v8 → v9)
+  → #61 settings-metadata-consent fix   (v6 → v7, shipped out of band)
+  → 5c-A Search           (v7 → v8)
+  → 5c-B Series identity  (v8 → v9)
+  → 5c-C Organisation     (v9 → v10)
   → 5c-D Data safety      (no schema)
-  → 5d-1 Bookmarks        (v9 → v10)
+  → 5d-1 Bookmarks        (v10 → v11)
   → 5d-2…4                (no schema)
   → [5d-5 app lock]       (no schema)
-  → [5e]                  (v10 → v11)
+  → [5e]                  (v11 → v12)
 ```
 
 - **5b first** — zero schema risk, entirely additive, and it exercises the reader surface while the
@@ -148,7 +156,7 @@ Order is chosen by risk and dependency, not by letter:
 - **5c before 5d** — 5d's reading cascade consumes `SeriesSettingsStore`, which 5c-B builds. If the
   order is ever reversed, `SeriesSettingsStore` moves with 5d.
 - **Every migration ships with its consumer, never ahead of it.** 5c is four units, not one, and
-  each carries only the schema its own code reads. The alternative — one `MIGRATION_6_7` covering
+  each carries only the schema its own code reads. The alternative — one `MIGRATION_7_8` covering
   all of 5c — was considered and rejected: it bets that all four units ship, and if 5c-C is later
   cut or redesigned the app has already shipped `collections`/`tags` with nothing reading them.
   That is the same dead-column failure this plan calls out in D9, and the codebase's own rule is
@@ -162,12 +170,13 @@ Order is chosen by risk and dependency, not by letter:
 
 | Migration | Owner | Contents |
 |---|---|---|
-| `MIGRATION_6_7` | 5c-A Search | `comics.writer`, `comics.penciller`, `comics.genre`; `comics_fts` (FTS4 virtual table) |
-| `MIGRATION_7_8` | 5c-B Series identity | `series.sort_name`, `series.custom_color`, `series.custom_cover_uri` |
-| `MIGRATION_8_9` | 5c-C Organisation | `collections`; `collection_series_xref`; `tags`; `comic_tag_xref` (+ their indices) |
+| `MIGRATION_6_7` | settings-metadata-consent fix (#61) — **shipped** | `comics.volume`, `.summary`, `.writer`, `.penciller`, `.genre`, `.publisher`, `.metadata_year`, `.metadata_reading_direction`, `.metadata_pending_writeback` |
+| `MIGRATION_7_8` | 5c-A Search | `comics_fts` (FTS4 virtual table) only — the credits columns it originally needed already exist, added above |
+| `MIGRATION_8_9` | 5c-B Series identity | `series.sort_name`, `series.custom_color`, `series.custom_cover_uri` |
+| `MIGRATION_9_10` | 5c-C Organisation | `collections`; `collection_series_xref`; `tags`; `comic_tag_xref` (+ their indices) |
 | — | 5c-D Data safety | none — backup/restore reads the schema, never changes it |
-| `MIGRATION_9_10` | 5d-1 Bookmarks | `bookmarks` + `idx_bookmarks_hash` |
-| `MIGRATION_10_11` | 5e-1 | `annotations` (isolated; only if 5e is built) |
+| `MIGRATION_10_11` | 5d-1 Bookmarks | `bookmarks` + `idx_bookmarks_hash` |
+| `MIGRATION_11_12` | 5e-1 | `annotations` (isolated; only if 5e is built) |
 
 Numbers assume the order above. If a unit is cut or reordered, **renumber to the next free version at
 ship time** — that rule is why these are split in the first place.
@@ -179,9 +188,9 @@ Rules that apply to every one of them, no exceptions:
 2. Bump `YattaDatabase.version`, run `assembleDebug`, and **commit the exported `app/schemas/N.json`**.
 3. `MigrationTest` gets a `migrateNToN+1_*` pair — one "existing rows get the default", one "the new
    column is writable", matching `migrate5To6_*` — **and** the full-chain test renamed and extended
-   one step at a time: `migrateAll1To6_preservesData` → `…1To7` → `…1To8` → `…1To9` → `…1To10` →
-   `…1To11`. Five renames across the phase rather than three is the visible cost of splitting the
-   migrations, and it is the right price. The chain test is the step most easily forgotten, and it
+   one step at a time: `migrateAll1To6_preservesData` → `…1To7` (done, #61) → `…1To8` → `…1To9` →
+   `…1To10` → `…1To11` → `…1To12`. Six renames across the phase rather than three is the visible cost
+   of splitting the migrations, and it is the right price. The chain test is the step most easily forgotten, and it
    is the one that caught `MigrationTest` never having passed at all (see [[test-layer-design]]).
 4. For the FTS4 table specifically: Room generates its own `CREATE VIRTUAL TABLE` statement and
    validates the identity hash. Write the migration, build, then diff the exported schema — do not
@@ -352,29 +361,29 @@ stranding schema.
 
 | Unit | Ships | Migration |
 |---|---|---|
-| **5c-A Search** | credits columns, scan persistence, FTS4 search | `6 → 7` |
-| **5c-B Series identity** | series overrides + per-series settings | `7 → 8` |
-| **5c-C Organisation** | collections, tags, filter panel, duplicates | `8 → 9` |
+| **5c-A Search** | scan persistence, FTS4 search (credits columns already shipped, #61) | `7 → 8` |
+| **5c-B Series identity** | series overrides + per-series settings | `8 → 9` |
+| **5c-C Organisation** | collections, tags, filter panel, duplicates | `9 → 10` |
 | **5c-D Data safety** | backup & restore | none |
 
 ---
 
 ## 5c-A — Search
 
-### 5.1 `MIGRATION_6_7`
+### 5.1 `MIGRATION_7_8`
+
+`comics.writer`/`penciller`/`genre` **already exist** — added by `MIGRATION_6_7`
+([[settings-metadata-consent-fix-plan]], #61), which claimed this migration slot first and reused
+these exact three column names for a compatible purpose (the comic sheet's manual edit persistence).
+Nothing here needs to `ALTER TABLE` for them; this migration is the FTS table alone:
 
 ```sql
--- credits/genre, so FTS has something to index and 5c-C's tags have a source (D3/D4)
-ALTER TABLE comics ADD COLUMN writer TEXT;
-ALTER TABLE comics ADD COLUMN penciller TEXT;
-ALTER TABLE comics ADD COLUMN genre TEXT;
-
--- comics_fts: exact CREATE statement comes from Room's exported 7.json, not from here
+-- comics_fts: exact CREATE statement comes from Room's exported 8.json, not from here
 ```
 
-`genre` lands here rather than with 5c-C's tags **on purpose**: it is a plain `ComicInfo.xml` field
-the scan reads in the same pass as `writer`/`penciller`, and splitting one scan change across two
-migrations would mean touching `collectMetadata` twice. It is inert until 5c-C reads it — an unused
+`genre` living on `comics` (not with 5c-C's tags) is still deliberate, just no longer this migration's
+own decision to make — it's a plain `ComicInfo.xml` field the scan can read in the same pass as
+`writer`/`penciller` once §5.2 below wires that up, and it stays inert until 5c-C reads it — an unused
 *column on an existing table* fed by an existing parser, not an unused *table*, which is the
 distinction D9 actually cares about.
 
@@ -398,8 +407,13 @@ distinction D9 actually cares about.
 
 - `ComicFtsEntity` — a **standalone** (not `contentEntity`) `@Fts4` entity: `@PrimaryKey
   @ColumnInfo(name = "rowid") comicId: Long`, plus `seriesName`, `title`, `writer`, `penciller`,
-  `summary`. Standalone specifically because `summary` lives on `series` while everything else lives
-  on `comics` — external content cannot span two tables (D3). The duplication is a few KB of text.
+  `summary`. Standalone specifically because `summary` — still — can't be a straight `contentEntity`
+  column reference: external content requires every indexed column on one table, and as of #61 there
+  are *two* summaries (`series.summary`, MangaDex-fetched, and `comics.summary`, the comic sheet's
+  manual per-comic edit). Pick one deliberately here (recommend `comics.summary` first with a
+  `series.summary` fallback, mirroring how `buildForm`'s own merge already prefers the more specific
+  value) rather than defaulting to whichever the original single-table plan assumed. The duplication
+  into the FTS row is a few KB of text either way.
   Room's contract, quoted: *"If the entity has a `@PrimaryKey`, it must be named `rowid` and must be
   of `INTEGER` affinity"*, and **every other field is `TEXT` affinity**. That second half rules out
   carrying a `libraryId: Long` on the FTS row — see the delete scope below.
@@ -423,8 +437,8 @@ distinction D9 actually cares about.
 
 ### 5.4 5c-A tasks
 
-1. `MIGRATION_6_7` + `ComicEntity` fields + `ComicFtsEntity`/`ComicFtsDao`; `MigrationTest` pair +
-   chain to 7; commit `7.json`.
+1. `MIGRATION_7_8` + `ComicFtsEntity`/`ComicFtsDao` (`ComicEntity`'s `writer`/`penciller`/`genre`
+   fields already exist, from #61); `MigrationTest` pair + chain to 8; commit `8.json`.
 2. Scan persists writer/penciller/genre; heal-path comment; `LibraryScanWorkerTest` coverage.
 3. `ftsQuery()` + tests; population from both workers; repository switch with `LIKE` fallback;
    `getSeriesWithStatsByIds`.
@@ -434,7 +448,7 @@ distinction D9 actually cares about.
 
 ## 5c-B — Series identity
 
-### 5.5 `MIGRATION_7_8`
+### 5.5 `MIGRATION_8_9`
 
 ```sql
 -- series library-record overrides (NOT live reading prefs — see D9)
@@ -471,7 +485,7 @@ unused column in a shipped schema is a future migration's problem.
 
 ### 5.7 5c-B tasks
 
-1. `MIGRATION_7_8` + `SeriesEntity` fields; `MigrationTest` pair + chain to 8; commit `8.json`.
+1. `MIGRATION_8_9` + `SeriesEntity` fields; `MigrationTest` pair + chain to 9; commit `9.json`.
 2. `SeriesSettingsStore` + `@SeriesSettings` qualifier + module.
 3. `SeriesSettingsSheet`; `sort_name` folded-on-write + the four `ORDER BY` changes.
 4. `custom_color` / `custom_cover_uri` consumption in `CoverSeedColor` / `CoverPaletteCache` / the
@@ -482,7 +496,7 @@ unused column in a shipped schema is a future migration's problem.
 
 ## 5c-C — Organisation
 
-### 5.8 `MIGRATION_8_9`
+### 5.8 `MIGRATION_9_10`
 
 ```sql
 CREATE TABLE IF NOT EXISTS collections (
@@ -569,7 +583,7 @@ filter panel with tags; if 5c-C is ever cut, this is the one piece worth rescuin
 
 ### 5.12 5c-C tasks
 
-1. `MIGRATION_8_9` + the four entities/DAOs; `MigrationTest` pair + chain to 9; commit `9.json`.
+1. `MIGRATION_9_10` + the four entities/DAOs; `MigrationTest` pair + chain to 10; commit `10.json`.
 2. Collections: CRUD, rail, picker panel, detail screen, `repointSeries` in the merge branch.
 3. Tags: derive-on-scan with `source`, `LibraryFilterSheet`, DAO-level filtering.
 4. Duplicates: `findDuplicatePairs`, chip, `removeComicFromLibrary`, inline confirm.
@@ -615,7 +629,10 @@ unit can be deferred indefinitely without leaving a mark, and why it is the firs
   > (`ComicInput.kt:44`), so restoring to any different path orphans every `read_progress` row even
   > with a correct re-link. **5c-D cannot claim to preserve read progress until that is resolved.**
   > Resolved 2026-08-07 in favour of a content-derived key — [[comic-identity-plan]], which **blocks
-  > this slice**. It also takes `MIGRATION_7_8`, leaving `MIGRATION_6_7` to 5c-A Search below.
+  > this slice**. It also takes `MIGRATION_8_9`, leaving `MIGRATION_7_8` to 5c-A Search below — note
+  > this collides with 5c-B Series identity's own `MIGRATION_8_9` claim above (§3); that ambiguity
+  > predates #61's renumbering and needs resolving whenever comic-identity-plan or 5c-B actually ships
+  > first, not here.
 - Entry point: a "Backup & restore" group in the existing `SettingsSheet`.
 
 ### 5.14 5c-D tasks
@@ -629,7 +646,7 @@ unit can be deferred indefinitely without leaving a mark, and why it is the firs
 
 ## 6. 5d — Reader power
 
-### 6.1 Slice 1 — bookmarks (`MIGRATION_9_10`)
+### 6.1 Slice 1 — bookmarks (`MIGRATION_10_11`)
 
 ```sql
 CREATE TABLE IF NOT EXISTS bookmarks (
@@ -734,7 +751,7 @@ tracker) prevents the "why didn't it save my place" support question against you
 ## 7. 5e — S Pen annotation (optional, last)
 
 Built only after 5b–5d are green (L1). Its migration is assigned at ship time — next free above
-whatever has shipped, `10 → 11` if every unit above ships in order — and is never folded into an
+whatever has shipped, `11 → 12` if every unit above ships in order — and is never folded into an
 earlier one. Since 5c-D and app lock carry no schema, cutting either does **not** shift this number;
 cutting a 5c unit that does carry one (A, B or C) shifts it down by one per unit cut.
 
@@ -818,9 +835,9 @@ is the verification of the *work*.
 | Slice | Tests |
 |---|---|
 | 5b | `PageFilterSpecTest` — identity ⇒ `null` filter; grayscale hits Rec.709 0.213/0.715/0.072; saturation −1 ≡ grayscale; brightness ±1 saturates to white/black; contrast pivots about mid-grey; sepia tint sign. `FilterSettingsStoreTest` round-trip incl. per-comic-over-global fall-through. `ReaderViewModelTest` — `SetFilter` updates state, persistence debounces. `CropBoundsAnalyzerTest` (only if the spike passes) |
-| 5c-A | `MigrationTest` `6→7` + chain to 7. `FtsQueryTest` — punctuation-only ⇒ `null`, prefix `*` appended, quotes stripped. `LibraryScanWorkerTest` — credits persist on the slow path, are carried forward (not nulled) on the fast path |
-| 5c-B | `MigrationTest` `7→8` + chain to 8. `SeriesSettingsStoreTest` round-trip. `SeriesDaoTest` — `sort_name` ordering, and a folded override sorting in the same space as `name_key` |
-| 5c-C | `MigrationTest` `8→9` + chain to 9. Collection CRUD incl. `repointSeries` after a simulated merge. Tag derive/rebuild preserving `source='user'`. `SeriesDaoTest.findDuplicatePairs` |
+| 5c-A | `MigrationTest` `7→8` + chain to 8. `FtsQueryTest` — punctuation-only ⇒ `null`, prefix `*` appended, quotes stripped. `LibraryScanWorkerTest` — credits persist on the slow path, are carried forward (not nulled) on the fast path |
+| 5c-B | `MigrationTest` `8→9` + chain to 9. `SeriesSettingsStoreTest` round-trip. `SeriesDaoTest` — `sort_name` ordering, and a folded override sorting in the same space as `name_key` |
+| 5c-C | `MigrationTest` `9→10` + chain to 10. Collection CRUD incl. `repointSeries` after a simulated merge. Tag derive/rebuild preserving `source='user'`. `SeriesDaoTest.findDuplicatePairs` |
 | 5c-D | `BackupManifestTest` — schema-newer rejected, schema-older accepted. Grant-check logic: a root with no persisted permission is reported as needing a re-link |
 | 5d | `MigrationTest` `9→10` + chain to 10. `BookmarkRepositoryTest` (Turbine). `ReadingDirectionResolverTest` / `ReadingModeResolverTest` — one case per rung, incl. `SeriesPref` beating `series.reading_direction`. Volume-key guard: no emission when `ReaderPresence` is false or the preference is off. Incognito: neither `persistSettings()` nor `onCleared()` writes. `AppLockManagerTest` if built |
 | 5e | `AnnotationViewModel` stroke CRUD + undo; `StrokePoint` JSON round-trip; `MigrationTest` `10→11` + chain to 11 |
@@ -874,15 +891,15 @@ feat(reader): add denoise and sharpen render effects
 feat(reader): add the filter sheet
 feat(reader): add auto-crop            # only if the spike passes (L4)
 
-feat(db): add the credits columns and the FTS index (v6 → v7)     # 5c-A
+feat(db): add the FTS index (v7 → v8)                              # 5c-A — credits columns shipped via #61
 feat(scan): persist writer, penciller and genre
 feat(library): search through an FTS4 index
 
-feat(db): add the series override columns (v7 → v8)               # 5c-B
+feat(db): add the series override columns (v8 → v9)               # 5c-B
 feat(library): add per-series settings
 feat(library): add series overrides and sort names
 
-feat(db): add collections and tags (v8 → v9)                      # 5c-C
+feat(db): add collections and tags (v9 → v10)                     # 5c-C
 feat(library): add collections
 feat(library): add tags and the library filter panel
 feat(library): add duplicate detection and remove-from-library

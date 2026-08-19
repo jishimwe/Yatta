@@ -44,4 +44,20 @@ data class ComicEntity(
     @ColumnInfo(name = "number_kind") val numberKind: String? = null,
     @ColumnInfo(name = "year") val year: Int? = null,
     @ColumnInfo(name = "edition") val edition: String? = null,
+    /** Manual-edit mirrors of `ComicInfo.xml` fields the comic sheet's form models but that have no
+     * other home in `comics` (#61) — populated only by [com.jpishimwe.yatta.ui.comic.ComicSheetViewModel.save],
+     * never by a scan. `metadataYear`/`metadataReadingDirection` are deliberately distinct from
+     * [year] (name-parser-derived) and from `read_progress.direction` (reader page-turn resolution). */
+    val volume: Int? = null,
+    val summary: String? = null,
+    val writer: String? = null,
+    val penciller: String? = null,
+    val genre: String? = null,
+    val publisher: String? = null,
+    @ColumnInfo(name = "metadata_year") val metadataYear: Int? = null,
+    @ColumnInfo(name = "metadata_reading_direction") val metadataReadingDirection: String? = null,
+    /** True when this row is ahead of its file — a save's archive write was withheld by the
+     * write-consent toggle, so Room (not the stale file re-parse) must win in the sheet's merge. */
+    @ColumnInfo(name = "metadata_pending_writeback", defaultValue = "0")
+    val metadataPendingWriteback: Boolean = false,
 )

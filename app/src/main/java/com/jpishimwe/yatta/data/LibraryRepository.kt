@@ -328,6 +328,41 @@ class LibraryRepository
             comicDao.updateAfterMetadataWriteBack(comicId, seriesName, issueNumber)
         }
 
+        /** Full-form persist for the comic sheet's manual edit path (#61) — see
+         * [ComicDao.updateFullMetadata]'s doc for why this is separate from
+         * [updateComicAfterMetadataWriteBack]. */
+        suspend fun updateComicFullMetadata(
+            comicId: Long,
+            title: String?,
+            seriesName: String,
+            issueNumber: Float?,
+            volume: Int?,
+            summary: String?,
+            writer: String?,
+            penciller: String?,
+            genre: String?,
+            publisher: String?,
+            metadataYear: Int?,
+            readingDirection: String?,
+            pendingWriteback: Boolean,
+        ) {
+            comicDao.updateFullMetadata(
+                comicId = comicId,
+                title = title,
+                seriesName = seriesName,
+                issueNumber = issueNumber,
+                volume = volume,
+                summary = summary,
+                writer = writer,
+                penciller = penciller,
+                genre = genre,
+                publisher = publisher,
+                metadataYear = metadataYear,
+                readingDirection = readingDirection,
+                pendingWriteback = pendingWriteback,
+            )
+        }
+
         /**
          * Renames [seriesId] to [canonicalName] (metadata write-back) and stores the match. If
          * [canonicalName]'s key collides with a **different** existing series row in the same
@@ -438,6 +473,18 @@ class LibraryRepository
                     },
                 year = year,
                 edition = edition,
+                volume = volume,
+                summary = summary,
+                writer = writer,
+                penciller = penciller,
+                genre = genre,
+                publisher = publisher,
+                metadataYear = metadataYear,
+                metadataReadingDirection =
+                    metadataReadingDirection?.let {
+                        runCatching { ReadingDirection.valueOf(it) }.getOrNull()
+                    },
+                metadataPendingWriteback = metadataPendingWriteback,
             )
 
         private fun ComicWithProgressData.toDomain(): ComicWithProgress {
@@ -463,6 +510,18 @@ class LibraryRepository
                         },
                     year = year,
                     edition = edition,
+                    volume = volume,
+                    summary = summary,
+                    writer = writer,
+                    penciller = penciller,
+                    genre = genre,
+                    publisher = publisher,
+                    metadataYear = metadataYear,
+                    metadataReadingDirection =
+                        metadataReadingDirection?.let {
+                            runCatching { ReadingDirection.valueOf(it) }.getOrNull()
+                        },
+                    metadataPendingWriteback = metadataPendingWriteback,
                 )
             val page = progressPage
             val mode = progressMode

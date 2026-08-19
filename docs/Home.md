@@ -205,7 +205,7 @@ Kept for the reasoning, not for what the code does now. Each carries a banner na
 | reader-tracker | [[reader-tracker-plan]] |
 | settings-about | [[settings-about-design]] · [[settings-about-plan]] |
 | settings-language | [[settings-language-design]] · [[settings-language-plan]] |
-| settings-metadata-consent | [[settings-metadata-consent-design]] · [[settings-metadata-consent-plan]] |
+| settings-metadata-consent | [[settings-metadata-consent-design]] · [[settings-metadata-consent-fix-plan]] · [[settings-metadata-consent-plan]] |
 | settings-truth | [[settings-truth-design]] · [[settings-truth-plan]] |
 | ship-to-device | [[ship-to-device-design]] · [[ship-to-device-plan]] |
 | test-layer | [[test-layer-design]] · [[test-layer-plan]] |

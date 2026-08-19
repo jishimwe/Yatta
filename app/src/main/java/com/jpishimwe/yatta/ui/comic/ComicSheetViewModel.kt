@@ -125,24 +125,55 @@ class ComicSheetViewModel
                 )
         }
 
+        /** File-vs-Room merge for one field (#61). Normally the freshly parsed file value wins and
+         * Room only fills a gap — respects an edit made outside Yatta. When [roomFirst] (this
+         * comic's last save had its archive write withheld), Room is authoritative **outright**,
+         * `null` included — [updateFullMetadata]'s pending write always captures the complete form,
+         * so a `null` there means the user genuinely cleared the field, not "nothing known." Falling
+         * back to `fileValue` in that case would silently restore the stale, never-touched value. */
+        private fun <T> resolve(
+            fileValue: T?,
+            roomValue: T?,
+            roomFirst: Boolean,
+        ): T? = if (roomFirst) roomValue else fileValue ?: roomValue
+
         private fun buildForm(
             comic: Comic,
             existing: ComicMetadata?,
             seriesName: String?,
-        ): ComicMetadataForm =
-            ComicMetadataForm(
-                title = existing?.title ?: comic.title.orEmpty(),
-                series = existing?.series ?: seriesName ?: comic.seriesName.orEmpty(),
-                issueNumber = (existing?.issueNumber ?: comic.issueNumber)?.toString().orEmpty(),
-                volume = existing?.volume?.toString().orEmpty(),
-                summary = existing?.summary.orEmpty(),
-                writer = existing?.writer.orEmpty(),
-                penciller = existing?.penciller.orEmpty(),
-                genre = existing?.genre.orEmpty(),
-                publisher = existing?.publisher.orEmpty(),
-                year = existing?.year?.toString().orEmpty(),
-                readingDirection = existing?.readingDirection,
+        ): ComicMetadataForm {
+            val roomFirst = comic.metadataPendingWriteback
+            // `series` keeps its extra middle tier (the `series` table's own canonical name) between
+            // the file value and the Room fallback — on whichever side `roomFirst` puts `comic.seriesName`.
+            val series =
+                if (roomFirst) {
+                    comic.seriesName?.takeIf { it.isNotBlank() } ?: existing?.series
+                        ?: seriesName.orEmpty()
+                } else {
+                    existing?.series ?: seriesName ?: comic.seriesName.orEmpty()
+                }
+            return ComicMetadataForm(
+                title = resolve(existing?.title, comic.title, roomFirst).orEmpty(),
+                series = series,
+                issueNumber =
+                    resolve(
+                        existing?.issueNumber,
+                        comic.issueNumber,
+                        roomFirst,
+                    )?.toString().orEmpty(),
+                volume = resolve(existing?.volume, comic.volume, roomFirst)?.toString().orEmpty(),
+                summary = resolve(existing?.summary, comic.summary, roomFirst).orEmpty(),
+                writer = resolve(existing?.writer, comic.writer, roomFirst).orEmpty(),
+                penciller = resolve(existing?.penciller, comic.penciller, roomFirst).orEmpty(),
+                genre = resolve(existing?.genre, comic.genre, roomFirst).orEmpty(),
+                publisher = resolve(existing?.publisher, comic.publisher, roomFirst).orEmpty(),
+                // Room-side fallback is `metadataYear`, not `year` — `year` is `ComicNameParser`-derived
+                // from the filename (hero numeral, VolumeMatcher) and means something else entirely.
+                year = resolve(existing?.year, comic.metadataYear, roomFirst)?.toString().orEmpty(),
+                readingDirection =
+                    resolve(existing?.readingDirection, comic.metadataReadingDirection, roomFirst),
             )
+        }
 
         /** A one-shot re-read of [comicDetailLoader], for [ComicSheetEvent.Retry]. The live
          * subscription in [init] already recovers automatically the moment Room emits a non-null
@@ -304,29 +335,24 @@ class ComicSheetViewModel
                         metadata,
                     )
                 when (result) {
-                    // SkippedByPreference (#35) is treated the same as Success: the user withheld
-                    // consent for the file, not for the edit — it still lands in Room.
-                    MetadataWriteResult.Success, MetadataWriteResult.SkippedByPreference -> {
-                        libraryRepository.updateComicAfterMetadataWriteBack(
-                            comicId = state.cwp.comic.id,
-                            seriesName = form.series.ifBlank { state.cwp.comic.seriesName ?: "" },
-                            issueNumber = form.issueNumber.toFloatOrNull(),
+                    // #61: Success means the archive now agrees with Room, so the file stays ground
+                    // truth on the next load. SkippedByPreference (#35) means Room is the only place
+                    // holding this edit — it must outrank a stale file re-parse next time (see
+                    // buildForm's resolve()).
+                    MetadataWriteResult.Success ->
+                        persistFullMetadataAndReturnToView(
+                            state,
+                            form,
+                            metadata,
+                            pendingWriteback = false,
                         )
-                        libraryRepository.setLockedFields(
-                            state.cwp.comic.id,
-                            state.lockedFields.serializeLockedFields(),
+                    MetadataWriteResult.SkippedByPreference ->
+                        persistFullMetadataAndReturnToView(
+                            state,
+                            form,
+                            metadata,
+                            pendingWriteback = true,
                         )
-                        enqueueRescan(state.cwp.comic.seriesId)
-                        loadedMetadata = metadata
-                        _uiState.value =
-                            (loaded() ?: state).copy(
-                                isSaving = false,
-                                mode = ComicSheetMode.View,
-                                formSnapshot = null,
-                                lockedFieldsSnapshot = null,
-                                metadata = metadata,
-                            )
-                    }
                     is MetadataWriteResult.UnsupportedFormat ->
                         _uiState.value =
                             (loaded() ?: state).copy(
@@ -338,6 +364,46 @@ class ComicSheetViewModel
                             (loaded() ?: state).copy(isSaving = false, error = result.message)
                 }
             }
+        }
+
+        /** Shared tail of a successful (or withheld-by-preference) save — persists every form field
+         * to Room (#61), not just the two [ComicDao.updateAfterMetadataWriteBack] can carry, then
+         * returns the sheet to View mode. */
+        private suspend fun persistFullMetadataAndReturnToView(
+            state: ComicSheetUiState.Loaded,
+            form: ComicMetadataForm,
+            metadata: ComicMetadata,
+            pendingWriteback: Boolean,
+        ) {
+            libraryRepository.updateComicFullMetadata(
+                comicId = state.cwp.comic.id,
+                title = form.title.ifBlank { null },
+                seriesName = form.series.ifBlank { state.cwp.comic.seriesName ?: "" },
+                issueNumber = form.issueNumber.toFloatOrNull(),
+                volume = form.volume.toIntOrNull(),
+                summary = form.summary.ifBlank { null },
+                writer = form.writer.ifBlank { null },
+                penciller = form.penciller.ifBlank { null },
+                genre = form.genre.ifBlank { null },
+                publisher = form.publisher.ifBlank { null },
+                metadataYear = form.year.toIntOrNull(),
+                readingDirection = form.readingDirection?.name,
+                pendingWriteback = pendingWriteback,
+            )
+            libraryRepository.setLockedFields(
+                state.cwp.comic.id,
+                state.lockedFields.serializeLockedFields(),
+            )
+            enqueueRescan(state.cwp.comic.seriesId)
+            loadedMetadata = metadata
+            _uiState.value =
+                (loaded() ?: state).copy(
+                    isSaving = false,
+                    mode = ComicSheetMode.View,
+                    formSnapshot = null,
+                    lockedFieldsSnapshot = null,
+                    metadata = metadata,
+                )
         }
 
         private suspend fun enqueueRescan(seriesId: Long) {

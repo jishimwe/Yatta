@@ -23,6 +23,15 @@ data class ComicWithProgressData(
     @ColumnInfo(name = "number_kind") val numberKind: String? = null,
     @ColumnInfo(name = "year") val year: Int? = null,
     @ColumnInfo(name = "edition") val edition: String? = null,
+    @ColumnInfo(name = "volume") val volume: Int? = null,
+    @ColumnInfo(name = "summary") val summary: String? = null,
+    @ColumnInfo(name = "writer") val writer: String? = null,
+    @ColumnInfo(name = "penciller") val penciller: String? = null,
+    @ColumnInfo(name = "genre") val genre: String? = null,
+    @ColumnInfo(name = "publisher") val publisher: String? = null,
+    @ColumnInfo(name = "metadata_year") val metadataYear: Int? = null,
+    @ColumnInfo(name = "metadata_reading_direction") val metadataReadingDirection: String? = null,
+    @ColumnInfo(name = "metadata_pending_writeback") val metadataPendingWriteback: Boolean = false,
     @ColumnInfo(name = "added_at") val addedAt: Long,
     @ColumnInfo(name = "rp_page") val progressPage: Int?,
     @ColumnInfo(name = "rp_mode") val progressMode: String?,
@@ -98,11 +107,56 @@ interface ComicDao {
         issueNumber: Float?,
     )
 
+    /** Full-form persist for the comic sheet's manual edit path (#61) — every field the sheet's form
+     * models, overwritten unconditionally, nulls included (a blanked field is a real edit, not a
+     * no-op). Deliberately separate from [updateAfterMetadataWriteBack]: that one's `COALESCE` on
+     * `issue_number` exists for [com.jpishimwe.yatta.data.scan.MetadataWriteWorker]'s series-only
+     * batch applies, which have no data for the other nine fields and must never touch them.
+     * [pendingWriteback] is `false` after the archive write actually succeeds (file now agrees with
+     * Room; the file stays ground truth on the next load) and `true` after a
+     * [com.jpishimwe.yatta.data.metadata.write.MetadataWriteResult.SkippedByPreference] skip (Room is
+     * the only place holding this edit and must outrank the stale file parse next time). */
+    @Query(
+        """
+        UPDATE comics
+           SET title = :title,
+               series_name = :seriesName,
+               issue_number = :issueNumber,
+               volume = :volume,
+               summary = :summary,
+               writer = :writer,
+               penciller = :penciller,
+               genre = :genre,
+               publisher = :publisher,
+               metadata_year = :metadataYear,
+               metadata_reading_direction = :readingDirection,
+               metadata_pending_writeback = :pendingWriteback
+         WHERE id = :comicId
+        """,
+    )
+    suspend fun updateFullMetadata(
+        comicId: Long,
+        title: String?,
+        seriesName: String,
+        issueNumber: Float?,
+        volume: Int?,
+        summary: String?,
+        writer: String?,
+        penciller: String?,
+        genre: String?,
+        publisher: String?,
+        metadataYear: Int?,
+        readingDirection: String?,
+        pendingWriteback: Boolean,
+    )
+
     @Query(
         """
         SELECT c.id, c.series_id, c.file_uri, c.comic_hash, c.format, c.page_count,
                c.cover_thumb_path, c.title, c.series_name, c.issue_number,
                c.number_kind, c.year, c.edition, c.added_at,
+               c.volume, c.summary, c.writer, c.penciller, c.genre, c.publisher,
+               c.metadata_year, c.metadata_reading_direction, c.metadata_pending_writeback,
                rp.page AS rp_page, rp.reading_mode AS rp_mode, rp.direction AS rp_dir,
                rp.fit_mode AS rp_fit, rp.completed AS rp_completed, rp.last_read_at AS rp_last_read
         FROM comics c
@@ -118,6 +172,8 @@ interface ComicDao {
         SELECT c.id, c.series_id, c.file_uri, c.comic_hash, c.format, c.page_count,
                c.cover_thumb_path, c.title, c.series_name, c.issue_number,
                c.number_kind, c.year, c.edition, c.added_at,
+               c.volume, c.summary, c.writer, c.penciller, c.genre, c.publisher,
+               c.metadata_year, c.metadata_reading_direction, c.metadata_pending_writeback,
                rp.page AS rp_page, rp.reading_mode AS rp_mode, rp.direction AS rp_dir,
                rp.fit_mode AS rp_fit, rp.completed AS rp_completed, rp.last_read_at AS rp_last_read
         FROM comics c
@@ -169,6 +225,8 @@ interface ComicDao {
         SELECT c.id, c.series_id, c.file_uri, c.comic_hash, c.format, c.page_count,
                c.cover_thumb_path, c.title, c.series_name, c.issue_number,
                c.number_kind, c.year, c.edition, c.added_at,
+               c.volume, c.summary, c.writer, c.penciller, c.genre, c.publisher,
+               c.metadata_year, c.metadata_reading_direction, c.metadata_pending_writeback,
                rp.page AS rp_page, rp.reading_mode AS rp_mode, rp.direction AS rp_dir,
                rp.fit_mode AS rp_fit, rp.completed AS rp_completed, rp.last_read_at AS rp_last_read
         FROM comics c
@@ -184,6 +242,8 @@ interface ComicDao {
         SELECT c.id, c.series_id, c.file_uri, c.comic_hash, c.format, c.page_count,
                c.cover_thumb_path, c.title, c.series_name, c.issue_number,
                c.number_kind, c.year, c.edition, c.added_at,
+               c.volume, c.summary, c.writer, c.penciller, c.genre, c.publisher,
+               c.metadata_year, c.metadata_reading_direction, c.metadata_pending_writeback,
                rp.page AS rp_page, rp.reading_mode AS rp_mode, rp.direction AS rp_dir,
                rp.fit_mode AS rp_fit, rp.completed AS rp_completed, rp.last_read_at AS rp_last_read
         FROM comics c
