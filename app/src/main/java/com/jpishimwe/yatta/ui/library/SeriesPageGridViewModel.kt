@@ -116,7 +116,6 @@ class SeriesPageGridViewModel
         }
 
         override fun onCleared() {
-            super.onCleared()
             val finalSource = source
             source = null
             if (finalSource != null) {

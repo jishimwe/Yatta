@@ -2,8 +2,6 @@ package com.jpishimwe.yatta.ui.theme
 
 import android.app.UiModeManager
 import android.content.Context
-import android.os.Build
-import androidx.annotation.RequiresApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.dynamicDarkColorScheme
@@ -40,7 +38,7 @@ fun YattaTheme(
 
     val colorScheme =
         when {
-            dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+            dynamicColor -> {
                 if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
             }
             isHighContrast && darkTheme -> DarkHighContrastColorScheme
@@ -75,7 +73,6 @@ fun YattaTheme(
     }
 }
 
-@RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
 private fun isHighContrastApi34(context: Context): Boolean {
     val uiModeManager = context.getSystemService(Context.UI_MODE_SERVICE) as UiModeManager
     return uiModeManager.contrast >= 0.5f

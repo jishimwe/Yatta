@@ -278,6 +278,7 @@ private fun relativeTime(timestampMillis: Long): String =
 
 @Preview
 @Composable
+@Suppress("SdCardPath")
 private fun CrashLogScreenContentLoadedPreview() {
     // Fixture timestamps are an offset from render-time `now`, not a fixed literal epoch — a
     // literal would make the rendered relative-time string ("2 hours ago") drift with calendar

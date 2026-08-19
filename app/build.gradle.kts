@@ -140,6 +140,10 @@ android {
     }
     lint {
         abortOnError = false
+        // compileSdk tracks the latest stable release for early API access; targetSdk stays one
+        // behind until Play's own targetSdk deadline forces it up. The gap is deliberate, not a
+        // stale bump — silence the warning rather than re-litigate it every audit.
+        disable += "OldTargetApi"
     }
     @Suppress("UnstableApiUsage")
     testOptions {

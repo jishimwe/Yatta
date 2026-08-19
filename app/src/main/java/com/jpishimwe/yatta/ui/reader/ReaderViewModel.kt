@@ -369,7 +369,7 @@ class ReaderViewModel
                             writer = meta.writer,
                             year = meta.year,
                             direction =
-                                if (applyDirection) sourceDirection!! else state.direction,
+                                if (applyDirection) sourceDirection else state.direction,
                         )
                     } else {
                         state

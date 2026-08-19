@@ -93,7 +93,7 @@ class ComicNameParser
                 // A bare chapter/issue *range* spans several numbers, so it can't identify a single
                 // file the way a harvested volume/tome/book/part tag can — the harvested marker wins
                 // here even though a single bare chapter/issue normally outranks it.
-                number = harvestedCandidate!!.first
+                number = harvestedCandidate.first
                 numberKind = harvestedCandidate.second
             } else if (tier1Matched) {
                 // Strip dangling volume/tome/book/part residue, e.g. the "v100" left behind by
