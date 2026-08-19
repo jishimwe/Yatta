@@ -281,8 +281,10 @@ Issues** ([[bug-tracking-plan]], Decision 1).
   cite issue numbers rather than restating status.
 - **What has shipped** → [[project-history]] (phases 0–6, the §12 polish backlog, the modal/motion
   waves). Narrative, not state.
-- **Latest audit** → [[project-state-2026-08-10]], the first with an on-device pass (v1.0.6 on a Tab
-  S11 Ultra). Read it before assuming anything about current behaviour.
+- **Latest audit** → [[project-state-2026-08-19]] (build/static; issues #63–#77). **`master` is red
+  two ways** — 11 stale goldens block every release (#63), and 9 instrumented tests fail (#76).
+  Read it before pushing. For on-device behaviour, [[project-state-2026-08-10]] is still the
+  reference — it is the pass that ran on hardware.
 - **The product plan** → `docs/comic-reader-android-plan.md`.
 
 ### Where the build is

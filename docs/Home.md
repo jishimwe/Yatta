@@ -21,7 +21,10 @@ Local-first, tablet-first comic reader for Android. Start at [[../CLAUDE|CLAUDE.
 
 ## Audits
 Point-in-time snapshots of actual behaviour. Only the newest is current:
-- [[project-state-2026-08-10]] — **current.** First audit with an on-device pass (v1.0.6, Tab S11 Ultra).
+- [[project-state-2026-08-19]] — **current.** Build/static pass. Found `master` red two ways
+  (11 stale goldens, 9 instrumented failures) and the guards that missed them. Issues #63–#77.
+- [[project-state-2026-08-10]] — superseded. First audit with an on-device pass (v1.0.6, Tab S11 Ultra);
+  still the reference for what was confirmed on hardware.
 - [[project-state-2026-07-18]] — superseded
 - [[project-state-2026-07-05]] — superseded
 
