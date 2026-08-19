@@ -1,13 +1,7 @@
 <resources>
     <string name="app_name">Yatta</string>
 
-    <!-- Home / temporary open entry point -->
-    <string name="home_open_prompt">Open a comic to start reading</string>
-    <string name="home_open_file">Open file</string>
-    <string name="home_open_folder">Open folder</string>
-
     <!-- Reader -->
-    <string name="reader_loading">Opening comic…</string>
     <string name="reader_back">Back</string>
     <string name="reader_page_indicator">%1$d / %2$d</string>
     <string name="reader_page_content_description">Page %1$d</string>
@@ -22,8 +16,6 @@
 
     <!-- Archive conversion (series detail context menu) -->
     <string name="convert_to_cbz">Convert to CBZ</string>
-    <string name="convert_to_cbz_converting">Converting…</string>
-    <string name="convert_to_cbz_done">Converted — re-scanning library</string>
 
     <!-- Reading modes -->
     <string name="reader_mode_single">Single page</string>
@@ -84,7 +76,6 @@
     <string name="reader_page_actions_comic_info">Comic info…</string>
     <string name="reader_page_actions_set_cover">Set as cover</string>
     <string name="reader_page_actions_open">Page actions</string>
-    <string name="reader_page_actions_cover_updating">Updating cover…</string>
     <string name="reader_page_actions_info_detail">Page %1$d of %2$d</string>
     <string name="reader_page_actions_save_gallery">Save to gallery</string>
     <string name="reader_page_actions_copy_image">Copy image</string>
@@ -109,7 +100,6 @@
     <string name="library_empty_title">No library yet</string>
     <string name="library_empty_subtitle">Tap + (top right) to add your comics folder</string>
     <string name="library_search_placeholder">Search series…</string>
-    <string name="library_search_close_desc">Close search</string>
     <string name="library_search_icon_desc">Search</string>
     <string name="library_search_clear_desc">Clear search</string>
     <string name="library_add_folder_desc">Add library folder</string>
@@ -140,24 +130,10 @@
     <string name="library_rescan_empty_subtitle">Scan your library to find comics</string>
 
     <!-- Series Detail Screen -->
-    <string name="series_volume_format">Vol. %1$d</string>
-    <string name="series_issue_unknown">Issue ?</string>
-    <string name="series_eyebrow_continue">CONTINUE READING</string>
-    <string name="series_eyebrow_default">SERIES</string>
-    <plurals name="series_issue_count">
-        <item quantity="one">%1$d issue</item>
-        <item quantity="other">%1$d issues</item>
-    </plurals>
-    <string name="series_featured_continue">Continue Reading</string>
     <string name="series_featured_start">Start Reading</string>
     <string name="reader_page_indicator_short">p. %1$d/%2$d</string>
 
     <!-- Hero Carousel -->
-    <string name="hero_eyebrow_continue">CONTINUE READING</string>
-    <string name="hero_eyebrow_recent">RECENTLY ADDED</string>
-    <string name="hero_eyebrow_library">YOUR LIBRARY</string>
-    <string name="comic_untitled_fallback">Untitled</string>
-    <string name="hero_cta_resume">Resume</string>
     <string name="hero_cta_resume_page">Resume · p. %1$d</string>
     <string name="hero_cta_open">Open</string>
 
@@ -243,13 +219,9 @@
     <string name="manage_libraries_root_volume">%1$s / %2$s</string>
 
     <!-- Cover actions sheet (long-press) -->
-    <string name="cover_actions_open_desc">More actions</string>
     <string name="cover_actions_mark_read">Mark as read</string>
     <string name="cover_actions_mark_unread">Mark as unread</string>
     <string name="cover_actions_set_series_cover">Set as series cover</string>
-    <string name="cover_actions_status_unread">Unread</string>
-    <string name="cover_actions_status_in_progress">In progress</string>
-    <string name="cover_actions_status_read">Completed</string>
     <string name="series_info_matched">Matched to MangaDex</string>
     <string name="series_info_unmatched">Never matched</string>
     <string name="series_info_read_count">%1$d of %2$d read</string>
@@ -264,7 +236,6 @@
     <string name="series_empty_rescan">Rescan library</string>
 
     <!-- Manual metadata editor -->
-    <string name="metadata_edit_title">Edit metadata</string>
     <string name="metadata_edit_field_title">Title</string>
     <string name="metadata_edit_field_series">Series</string>
     <string name="metadata_edit_field_issue_number">Issue number</string>
@@ -284,7 +255,6 @@
     <string name="metadata_edit_section_identity">Identity</string>
     <string name="metadata_edit_section_credits">Credits &amp; details</string>
     <string name="metadata_edit_section_reading">Reading</string>
-    <string name="metadata_edit_action">Edit metadata</string>
 
     <!-- Combined comic sheet (unified-modals) -->
     <string name="comic_sheet_edit">Edit</string>
