@@ -11,6 +11,7 @@ import com.jpishimwe.yatta.di.IoDispatcher
 import com.jpishimwe.yatta.model.Library
 import com.jpishimwe.yatta.model.PageFilterSpec
 import com.jpishimwe.yatta.model.ReadingDirection
+import com.jpishimwe.yatta.model.ReadingMode
 import com.jpishimwe.yatta.model.TitleLanguage
 import com.jpishimwe.yatta.reader.decode.PageExtractionCache
 import com.jpishimwe.yatta.reader.decode.PageThumbnailStore
@@ -33,6 +34,7 @@ import javax.inject.Inject
 
 data class SettingsUiState(
     val defaultReadingDirection: ReadingDirection = ReadingDirection.Ltr,
+    val defaultReadingMode: ReadingMode = ReadingMode.Single,
     val reduceMotion: Boolean = false,
     val titleLanguage: TitleLanguage = TitleLanguage.English,
     /** Consent gate for `MetadataWriter` (#35) — see `AppSettings.writeMetadataToFiles`. */
@@ -59,6 +61,12 @@ data class SettingsUiState(
 sealed interface SettingsEvent {
     data class SetDefaultReadingDirection(
         val direction: ReadingDirection,
+    ) : SettingsEvent
+
+    /** #36: the app-wide fallback `ReaderViewModel.open()` seeds a never-before-opened comic's
+     * reading mode with — see `AppSettings.defaultReadingMode`'s KDoc. */
+    data class SetDefaultReadingMode(
+        val mode: ReadingMode,
     ) : SettingsEvent
 
     data class SetReduceMotion(
@@ -166,6 +174,7 @@ class SettingsViewModel
             ) { settings, pageCacheState, coverThumbnailState, globalFilterDefault ->
                 SettingsUiState(
                     defaultReadingDirection = settings.defaultReadingDirection,
+                    defaultReadingMode = settings.defaultReadingMode,
                     reduceMotion = settings.reduceMotion,
                     titleLanguage = settings.titleLanguage,
                     writeMetadataToFiles = settings.writeMetadataToFiles,
@@ -189,6 +198,8 @@ class SettingsViewModel
                     viewModelScope.launch {
                         appSettingsStore.setDefaultReadingDirection(event.direction)
                     }
+                is SettingsEvent.SetDefaultReadingMode ->
+                    viewModelScope.launch { appSettingsStore.setDefaultReadingMode(event.mode) }
                 is SettingsEvent.SetReduceMotion ->
                     viewModelScope.launch { appSettingsStore.setReduceMotion(event.enabled) }
                 is SettingsEvent.SetTitleLanguage ->

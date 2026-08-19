@@ -276,6 +276,10 @@ class ReaderViewModel
                         runCatching { libraryRepository.getSeriesDirection(it.seriesId) }
                             .getOrNull()
                     }
+                // Hoisted once, same idiom as `comic` above — the direction chain's rung 4 and the
+                // reading-mode fallback below both read it, so this covers both with one DataStore
+                // read instead of two.
+                val appSettings = appSettingsStore.settings.first()
                 val resolved =
                     resolveReadingDirection(
                         // Only an explicit user pick pins the direction (persisted as
@@ -287,7 +291,7 @@ class ReaderViewModel
                         // ComicInfo.xml's direction is applied later, off loadMetadataSummary, so it
                         // never delays the first page paint (D3).
                         source = null,
-                        appDefault = appSettingsStore.settings.first().defaultReadingDirection,
+                        appDefault = appSettings.defaultReadingDirection,
                     )
                 directionOrigin = resolved.origin
 
@@ -295,7 +299,9 @@ class ReaderViewModel
                     ReaderUiState.Loaded(
                         pageCount = opened.pageCount,
                         currentPage = initialPage,
-                        readingMode = saved?.readingMode ?: ReadingMode.Single,
+                        // A never-before-opened comic (no saved ComicSettings row) falls back to the
+                        // app-wide default (#36) instead of a hardcoded Single.
+                        readingMode = saved?.readingMode ?: appSettings.defaultReadingMode,
                         // Only an explicit mode pick pins the mode (persisted as readingModePinned).
                         // A mode that merely rode along with saved page progress stays unpinned, so
                         // the window-width spread⇄single default still applies (Pillar A / D2a).

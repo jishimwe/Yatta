@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.jpishimwe.yatta.model.AppSettings
 import com.jpishimwe.yatta.model.ReadingDirection
+import com.jpishimwe.yatta.model.ReadingMode
 import com.jpishimwe.yatta.model.TitleLanguage
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -18,6 +19,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 private val KEY_DEFAULT_READING_DIRECTION = stringPreferencesKey("default_reading_direction")
+private val KEY_DEFAULT_READING_MODE = stringPreferencesKey("default_reading_mode")
 private val KEY_REDUCE_MOTION = booleanPreferencesKey("reduce_motion")
 private val KEY_TITLE_LANGUAGE = stringPreferencesKey("title_language")
 private val KEY_SERIES_RENORMALIZED = booleanPreferencesKey("series_renormalized")
@@ -43,6 +45,10 @@ class AppSettingsStore
                             prefs[KEY_DEFAULT_READING_DIRECTION]
                                 ?.let { runCatching { ReadingDirection.valueOf(it) }.getOrNull() }
                                 ?: ReadingDirection.Ltr,
+                        defaultReadingMode =
+                            prefs[KEY_DEFAULT_READING_MODE]
+                                ?.let { runCatching { ReadingMode.valueOf(it) }.getOrNull() }
+                                ?: ReadingMode.Single,
                         reduceMotion = prefs[KEY_REDUCE_MOTION] ?: false,
                         titleLanguage =
                             prefs[KEY_TITLE_LANGUAGE]
@@ -54,6 +60,10 @@ class AppSettingsStore
 
         suspend fun setDefaultReadingDirection(direction: ReadingDirection) {
             dataStore.edit { it[KEY_DEFAULT_READING_DIRECTION] = direction.name }
+        }
+
+        suspend fun setDefaultReadingMode(mode: ReadingMode) {
+            dataStore.edit { it[KEY_DEFAULT_READING_MODE] = mode.name }
         }
 
         suspend fun setReduceMotion(enabled: Boolean) {

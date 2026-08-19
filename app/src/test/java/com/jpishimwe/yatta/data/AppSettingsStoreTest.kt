@@ -3,6 +3,7 @@ package com.jpishimwe.yatta.data
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import com.jpishimwe.yatta.model.AppSettings
 import com.jpishimwe.yatta.model.ReadingDirection
+import com.jpishimwe.yatta.model.ReadingMode
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -36,6 +37,14 @@ class AppSettingsStoreTest {
             val store = store()
             store.setDefaultReadingDirection(ReadingDirection.Rtl)
             assertEquals(ReadingDirection.Rtl, store.settings.first().defaultReadingDirection)
+        }
+
+    @Test
+    fun `writing the default reading mode persists and reads back`() =
+        runTest {
+            val store = store()
+            store.setDefaultReadingMode(ReadingMode.WebtoonVertical)
+            assertEquals(ReadingMode.WebtoonVertical, store.settings.first().defaultReadingMode)
         }
 
     @Test

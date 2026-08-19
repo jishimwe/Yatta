@@ -29,6 +29,7 @@ import com.jpishimwe.yatta.model.Library
 import com.jpishimwe.yatta.model.LibraryHealth
 import com.jpishimwe.yatta.model.PageFilterSpec
 import com.jpishimwe.yatta.model.ReadingDirection
+import com.jpishimwe.yatta.model.ReadingMode
 import com.jpishimwe.yatta.model.TitleLanguage
 import com.jpishimwe.yatta.ui.setYattaContent
 import com.jpishimwe.yatta.ui.string
@@ -336,6 +337,42 @@ class SettingsSheetContentTest {
             .onNodeWithContentDescription(
                 "${string(R.string.settings_reading_direction)}, " +
                     string(R.string.reader_direction_rtl_name),
+            ).assertIsNotSelected()
+    }
+
+    /** #36: mirrors [pickingRtlEmitsTheDirectionChange] for the new reading-mode default control. */
+    @Test
+    fun pickingWebtoonEmitsTheReadingModeChange() {
+        setContent(SettingsUiState(defaultReadingMode = ReadingMode.Single))
+
+        compose
+            .onNodeWithContentDescription(
+                "${string(R.string.settings_reading_mode)}, " +
+                    string(R.string.reader_mode_webtoon),
+            ).performClick()
+        compose.waitForIdle()
+
+        val modes = events.filterIsInstance<SettingsEvent.SetDefaultReadingMode>()
+        assertEquals(
+            "selecting Webtoon should report exactly that, got $events",
+            ReadingMode.WebtoonVertical,
+            modes.lastOrNull()?.mode,
+        )
+    }
+
+    @Test
+    fun selectedReadingModeSegmentReportsIsSelectedAndTheOthersDoNot() {
+        setContent(SettingsUiState(defaultReadingMode = ReadingMode.WebtoonVertical))
+
+        compose
+            .onNodeWithContentDescription(
+                "${string(R.string.settings_reading_mode)}, " +
+                    string(R.string.reader_mode_webtoon),
+            ).assertIsSelected()
+        compose
+            .onNodeWithContentDescription(
+                "${string(R.string.settings_reading_mode)}, " +
+                    string(R.string.reader_mode_single),
             ).assertIsNotSelected()
     }
 

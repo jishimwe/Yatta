@@ -5,11 +5,23 @@ import androidx.compose.ui.res.stringResource
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.model.FitMode
 import com.jpishimwe.yatta.model.ReadingMode
+import com.jpishimwe.yatta.ui.designsystem.YattaIcons
 
 // The names behind the Display cluster's two segmented controls. Each option has two faces: a
 // **short** one the selected segment shows, and a **full** one TalkBack hears — an icon-only
 // segment must never be a silent control, and "Continuous" on a 44 dp lozenge must never be the
 // only thing that exists.
+
+/** `internal`, not `private` — reused by `SettingsSheetContent`'s reading-mode default control
+ * (#36), the same `GlassSegmentedControl` call shape `ReaderDisplayPanelContent` uses here. */
+@Composable
+internal fun readerModeIcon(mode: ReadingMode) =
+    when (mode) {
+        ReadingMode.Single -> YattaIcons.ModeSingle
+        ReadingMode.Spread -> YattaIcons.ModeSpread
+        ReadingMode.WebtoonVertical -> YattaIcons.ModeWebtoon
+        ReadingMode.ContinuousHorizontal -> YattaIcons.ModeContinuous
+    }
 
 @Composable
 internal fun readerModeName(mode: ReadingMode): String =

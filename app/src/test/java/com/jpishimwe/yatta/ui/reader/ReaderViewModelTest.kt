@@ -437,6 +437,22 @@ class ReaderViewModelTest {
         }
 
     @Test
+    fun `open falls back to the app default reading mode when no comic setting is saved`() =
+        runTest(dispatcher) {
+            every { appSettingsStore.settings } returns
+                flowOf(AppSettings(defaultReadingMode = ReadingMode.WebtoonVertical))
+            coEvery { factory.open(input) } returns fakeSource(pages = 10)
+            val vm = viewModel()
+
+            vm.uiState.test {
+                assertEquals(ReaderUiState.Loading(), awaitItem())
+                vm.onEvent(ReaderEvent.Open(input))
+                val loaded = assertInstanceOf(ReaderUiState.Loaded::class.java, awaitItem())
+                assertEquals(ReadingMode.WebtoonVertical, loaded.readingMode)
+            }
+        }
+
+    @Test
     fun `open prefers a pinned saved comic direction over the app-wide default`() =
         runTest(dispatcher) {
             every { appSettingsStore.settings } returns

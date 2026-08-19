@@ -28,6 +28,7 @@ import com.jpishimwe.yatta.model.LibraryHealth
 import com.jpishimwe.yatta.model.LibraryStats
 import com.jpishimwe.yatta.model.PageFilterSpec
 import com.jpishimwe.yatta.model.ReadingDirection
+import com.jpishimwe.yatta.model.ReadingMode
 import com.jpishimwe.yatta.model.TitleLanguage
 import com.jpishimwe.yatta.ui.designsystem.GlassMutedColor
 import com.jpishimwe.yatta.ui.designsystem.GlassSegmentedControl
@@ -40,6 +41,9 @@ import com.jpishimwe.yatta.ui.designsystem.YattaIcons
 import com.jpishimwe.yatta.ui.designsystem.YattaTonalButton
 import com.jpishimwe.yatta.ui.designsystem.clampSeedFill
 import com.jpishimwe.yatta.ui.designsystem.onSeedColor
+import com.jpishimwe.yatta.ui.reader.readerModeIcon
+import com.jpishimwe.yatta.ui.reader.readerModeName
+import com.jpishimwe.yatta.ui.reader.readerModeShortName
 import com.jpishimwe.yatta.ui.theme.YattaTheme
 
 /**
@@ -145,6 +149,24 @@ fun SettingsSheetContent(
                     iconProvider = { directionIcon(it) },
                     labelProvider = { directionShortName(it) },
                     nameProvider = { directionName(it) },
+                    selectedColor = seedFill,
+                    onSelectedColor = onSeedFill,
+                )
+            }
+        }
+        // #36: the app default ReaderViewModel.open() falls back to for a never-before-opened comic
+        // — same GlassSegmentedControl call shape ReaderDisplayPanelContent already uses for the
+        // per-comic picker (settings-audit-2026-08-08 P1).
+        SheetControlRow(label = stringResource(R.string.settings_reading_mode)) {
+            key(uiState.settingsLoaded) {
+                GlassSegmentedControl(
+                    options = ReadingMode.entries,
+                    selectedOption = uiState.defaultReadingMode,
+                    onOptionSelected = { onEvent(SettingsEvent.SetDefaultReadingMode(it)) },
+                    groupName = stringResource(R.string.settings_reading_mode),
+                    iconProvider = { readerModeIcon(it) },
+                    labelProvider = { readerModeShortName(it) },
+                    nameProvider = { readerModeName(it) },
                     selectedColor = seedFill,
                     onSelectedColor = onSeedFill,
                 )

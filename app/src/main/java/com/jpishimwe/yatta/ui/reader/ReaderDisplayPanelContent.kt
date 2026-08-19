@@ -220,15 +220,6 @@ private fun PanelCircleButton(
 }
 
 @Composable
-private fun readerModeIcon(mode: ReadingMode) =
-    when (mode) {
-        ReadingMode.Single -> YattaIcons.ModeSingle
-        ReadingMode.Spread -> YattaIcons.ModeSpread
-        ReadingMode.WebtoonVertical -> YattaIcons.ModeWebtoon
-        ReadingMode.ContinuousHorizontal -> YattaIcons.ModeContinuous
-    }
-
-@Composable
 private fun readerFitModeIcon(fit: FitMode) =
     when (fit) {
         FitMode.Width -> YattaIcons.FitWidth

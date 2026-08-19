@@ -316,6 +316,7 @@
     <string name="settings_section_storage">Storage</string>
     <string name="settings_section_reading">Reading</string>
     <string name="settings_reading_direction">Reading direction</string>
+    <string name="settings_reading_mode">Reading mode</string>
     <string name="settings_title_language">Title language</string>
     <string name="settings_title_language_english">English</string>
     <string name="settings_title_language_romaji">Rōmaji</string>

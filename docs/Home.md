@@ -201,6 +201,7 @@ Kept for the reasoning, not for what the code does now. Each carries a banner na
 | reader-engine | [[reader-engine-design]] · [[reader-engine-plan]] |
 | reader-gestures | [[reader-gestures-design]] · [[reader-gestures-plan]] |
 | reader-immersion | [[reader-immersion-design]] · [[reader-immersion-plan]] |
+| reader-mode-default | [[reader-mode-default-design]] · [[reader-mode-default-plan]] |
 | reader-tracker | [[reader-tracker-plan]] |
 | settings-about | [[settings-about-design]] · [[settings-about-plan]] |
 | settings-language | [[settings-language-design]] · [[settings-language-plan]] |

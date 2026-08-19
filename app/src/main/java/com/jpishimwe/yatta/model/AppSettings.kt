@@ -6,6 +6,11 @@ package com.jpishimwe.yatta.model
  */
 data class AppSettings(
     val defaultReadingDirection: ReadingDirection = ReadingDirection.Ltr,
+    /** Seeds `ReaderUiState.Loaded.readingMode` when a comic has never been opened before (no saved
+     * `ComicSettings` row) — the window-width Single⇄Spread auto-switch (`resolveReadingMode`) still
+     * applies on top of it unless the mode is pinned, so this is only felt in practice for
+     * `WebtoonVertical`/`ContinuousHorizontal`, the two modes that resolver leaves alone. */
+    val defaultReadingMode: ReadingMode = ReadingMode.Single,
     /** App-level override; ORs with the system "remove animations" read — see `effectiveReducedMotion`. */
     val reduceMotion: Boolean = false,
     val titleLanguage: TitleLanguage = TitleLanguage.English,
