@@ -281,10 +281,11 @@ Issues** ([[bug-tracking-plan]], Decision 1).
   cite issue numbers rather than restating status.
 - **What has shipped** → [[project-history]] (phases 0–6, the §12 polish backlog, the modal/motion
   waves). Narrative, not state.
-- **Latest audit** → [[project-state-2026-08-19]] (build/static; issues #63–#77). **`master` is red
-  two ways** — 11 stale goldens block every release (#63), and 9 instrumented tests fail (#76).
-  Read it before pushing. For on-device behaviour, [[project-state-2026-08-10]] is still the
-  reference — it is the pass that ran on hardware.
+- **Latest audit** → [[project-state-2026-08-19]] (build/static; issues #63–#77). It found `master`
+  red two ways. The goldens are **fixed** — re-recorded in `97b9869`, CI green (#63 closed). Still
+  open: **9 instrumented tests fail** in `SettingsSheetContentTest` (#76), and no CI lane runs them
+  (#77), so a green CI badge does not mean the instrumented suite passes. For on-device behaviour,
+  [[project-state-2026-08-10]] is still the reference — it is the pass that ran on hardware.
 - **The product plan** → `docs/comic-reader-android-plan.md`.
 
 ### Where the build is
