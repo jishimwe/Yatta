@@ -153,6 +153,7 @@ class ReaderViewModel
                 ReaderEvent.ToggleChrome -> toggleChrome()
                 is ReaderEvent.SetReadingMode -> setReadingMode(event.mode, event.auto)
                 is ReaderEvent.SetDirection -> setDirection(event.direction)
+                ReaderEvent.PromoteDirectionToDefault -> promoteDirectionToDefault()
                 is ReaderEvent.SetFitMode -> setFitMode(event.mode)
                 is ReaderEvent.OpenAdjacent -> openAdjacent(event.direction)
                 is ReaderEvent.ResolveVolumeSwitch -> resolveVolumeSwitch(event.startFromBeginning)
@@ -613,6 +614,15 @@ class ReaderViewModel
         private fun saveFilterAsDefault() {
             val state = _uiState.value as? ReaderUiState.Loaded ?: return
             viewModelScope.launch { filterSettingsStore.save(null, state.filterSpec) }
+        }
+
+        /** #32/N7: the direction pill's long-press — writes the current on-screen direction to
+         * rung 4 of [resolveReadingDirection]'s chain. Deliberately does not touch [directionOrigin]
+         * or call [persistSettings]: this is a global write, not a change to this comic's own
+         * pin/origin, mirroring [saveFilterAsDefault]'s shape exactly. */
+        private fun promoteDirectionToDefault() {
+            val state = _uiState.value as? ReaderUiState.Loaded ?: return
+            viewModelScope.launch { appSettingsStore.setDefaultReadingDirection(state.direction) }
         }
 
         private fun persistSettings() {

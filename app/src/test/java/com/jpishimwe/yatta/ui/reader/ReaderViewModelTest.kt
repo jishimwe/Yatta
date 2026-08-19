@@ -634,6 +634,43 @@ class ReaderViewModelTest {
             }
         }
 
+    /** #32/N7: the direction pill's long-press "use for all comics" — mirrors
+     * `saving as default writes the global key and leaves the per-comic entry alone`'s shape for
+     * the page-filter default, applied to `AppSettingsStore.defaultReadingDirection` instead. */
+    @Test
+    fun `PromoteDirectionToDefault writes the app default without touching this comic's own pin`() =
+        runTest(dispatcher) {
+            coEvery { factory.open(input) } returns fakeSource(pages = 10)
+            val vm = viewModel()
+            vm.onEvent(ReaderEvent.Open(input))
+            vm.onEvent(ReaderEvent.SetDirection(ReadingDirection.Rtl))
+
+            vm.onEvent(ReaderEvent.PromoteDirectionToDefault)
+
+            coVerify { appSettingsStore.setDefaultReadingDirection(ReadingDirection.Rtl) }
+
+            // A subsequent page turn's persisted state still reflects the pin SetDirection made
+            // above — the promotion is a pure side-write to AppSettingsStore, never a mutation of
+            // directionOrigin/directionPinned.
+            vm.onEvent(ReaderEvent.PageChanged(1))
+            coVerify {
+                settingsStore.save(
+                    any(),
+                    match { it.direction == ReadingDirection.Rtl && it.directionPinned },
+                )
+            }
+        }
+
+    @Test
+    fun `PromoteDirectionToDefault is a no-op when not Loaded`() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+
+            vm.onEvent(ReaderEvent.PromoteDirectionToDefault)
+
+            coVerify(exactly = 0) { appSettingsStore.setDefaultReadingDirection(any()) }
+        }
+
     @Test
     fun `a page turn persists the direction unpinned`() =
         runTest(dispatcher) {

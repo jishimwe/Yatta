@@ -160,7 +160,6 @@ Kept for the reasoning, not for what the code does now. Each carries a banner na
 |---|---|
 | anchored-modals | [[anchored-modals-plan]] |
 | comic-identity | [[comic-identity-plan]] |
-| reader-direction-default-promote | [[reader-direction-default-promote-plan]] |
 
 ## Open — in progress
 
@@ -196,6 +195,7 @@ Kept for the reasoning, not for what the code does now. Each carries a banner na
 | motion-grounding | [[motion-grounding-design]] · [[motion-grounding-plan]] |
 | page-filters | [[page-filters-design]] · [[page-filters-plan]] |
 | page-thumbnails | [[page-thumbnails-design]] · [[page-thumbnails-fix-plan]] · [[page-thumbnails-plan]] |
+| reader-direction-default-promote | [[reader-direction-default-promote-design]] · [[reader-direction-default-promote-plan]] |
 | reader-direction-resolution | [[reader-direction-resolution-design]] · [[reader-direction-resolution-plan]] |
 | reader-display-panel | [[reader-display-panel-design]] · [[reader-display-panel-plan]] |
 | reader-engine | [[reader-engine-design]] · [[reader-engine-plan]] |

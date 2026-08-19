@@ -42,6 +42,7 @@ import androidx.compose.ui.util.lerp
 import coil3.compose.AsyncImage
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.model.CropBounds
+import com.jpishimwe.yatta.model.ReadingDirection
 import com.jpishimwe.yatta.model.ReadingMode
 import com.jpishimwe.yatta.model.ReportContext
 import com.jpishimwe.yatta.model.toReportString
@@ -186,6 +187,8 @@ private fun LoadedReader(
     var showReportProblem by remember { mutableStateOf(false) }
     var reportProblemAnchor by remember { mutableStateOf<ModalAnchor?>(null) }
     var reportContext by remember { mutableStateOf<ReportContext?>(null) }
+    // #32/N7: confirmation for the direction pill's long-press "use for all comics" promotion.
+    var showDirectionDefaultPrompt by remember { mutableStateOf(false) }
     val isPagedMode = state.readingMode != ReadingMode.WebtoonVertical
 
     // Gesture state — recreated when the paged/webtoon mode boundary changes.
@@ -210,7 +213,8 @@ private fun LoadedReader(
     // the top bar hides under an open panel and leaves it anchored to a button that is no longer on
     // screen (reader-display-panel plan task 8); showComicInfo had been missing from this list since
     // that sheet was added. showReportProblem joins proactively (crash-visibility-plan task 20)
-    // rather than repeating that same omission a second time.
+    // rather than repeating that same omission a second time — showDirectionDefaultPrompt (#32/N7)
+    // joins the same way.
     //
     // Deliberately not keyed on window size, width class, or orientation. A rotation or DeX
     // drag-resize must be a no-op for this countdown: it neither restarts it (chrome getting a fresh
@@ -228,6 +232,7 @@ private fun LoadedReader(
         showFilters,
         showComicInfo,
         showReportProblem,
+        showDirectionDefaultPrompt,
         state.pendingVolumeSwitch,
         gestureState.isScrubbing,
     ) {
@@ -238,6 +243,7 @@ private fun LoadedReader(
             !showFilters &&
             !showComicInfo &&
             !showReportProblem &&
+            !showDirectionDefaultPrompt &&
             state.pendingVolumeSwitch == null &&
             !gestureState.isScrubbing
         ) {
@@ -306,6 +312,7 @@ private fun LoadedReader(
                 !showFilters &&
                 !showComicInfo &&
                 !showReportProblem &&
+                !showDirectionDefaultPrompt &&
                 state.pendingVolumeSwitch == null,
     ) { progressFlow ->
         try {
@@ -428,6 +435,7 @@ private fun LoadedReader(
                     displayAnchor = anchor
                     showDisplay = true
                 },
+                onPromptDirectionDefault = { showDirectionDefaultPrompt = true },
             )
         }
 
@@ -535,6 +543,31 @@ private fun LoadedReader(
                         ReaderEvent.ResolveVolumeSwitch(startFromBeginning = false),
                     )
                 },
+            )
+        }
+
+        // The direction pill's long-press confirmation (#32/N7) — promoting to the app-wide
+        // default is a one-way write, so this gives it a beat to read before it commits, unlike the
+        // plain tap (which just pins this comic, no dialog).
+        if (showDirectionDefaultPrompt) {
+            val directionName =
+                stringResource(
+                    if (state.direction == ReadingDirection.Ltr) {
+                        R.string.reader_direction_ltr_name
+                    } else {
+                        R.string.reader_direction_rtl_name
+                    },
+                )
+            YattaDialog(
+                title = stringResource(R.string.reader_direction_default_title, directionName),
+                body = stringResource(R.string.reader_direction_default_body),
+                confirmLabel = stringResource(R.string.reader_direction_default_confirm),
+                onConfirm = {
+                    onEvent(ReaderEvent.PromoteDirectionToDefault)
+                    showDirectionDefaultPrompt = false
+                },
+                dismissLabel = stringResource(R.string.reader_direction_default_cancel),
+                onDismiss = { showDirectionDefaultPrompt = false },
             )
         }
 

@@ -128,6 +128,15 @@ sealed interface ReaderEvent {
         val direction: ReadingDirection,
     ) : ReaderEvent
 
+    /**
+     * The direction pill's long-press "use for all comics" (#32, N7) — writes the *current*
+     * on-screen direction to `AppSettingsStore.defaultReadingDirection` (rung 4 of
+     * [resolveReadingDirection]'s chain), mirroring [SaveFilterAsDefault]'s shape exactly: a
+     * one-shot write to the global key that leaves this comic's own pin/origin untouched. A plain
+     * tap on the pill still only pins rung 1 — this is a separate, deliberate action.
+     */
+    data object PromoteDirectionToDefault : ReaderEvent
+
     data class SetFitMode(
         val mode: FitMode,
     ) : ReaderEvent

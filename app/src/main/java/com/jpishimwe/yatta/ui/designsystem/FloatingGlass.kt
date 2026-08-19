@@ -3,6 +3,7 @@ package com.jpishimwe.yatta.ui.designsystem
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -150,13 +151,15 @@ fun FloatingGlassCircle(
 /**
  * Floating label-bearing chrome control — series/volume identity, direction toggle, "left"
  * count. 44dp tall pill, intrinsic width. [onClick] is optional: omit it for a purely
- * informational pill (no ripple, no button semantics).
+ * informational pill (no ripple, no button semantics). [onLongClick] is only meaningful when
+ * [onClick] is also set — a long-press-only pill isn't a supported shape.
  */
 @Composable
 fun FloatingGlassPill(
     modifier: Modifier = Modifier,
     hazeState: HazeState? = null,
     onClick: (() -> Unit)? = null,
+    onLongClick: (() -> Unit)? = null,
     content: @Composable RowScope.() -> Unit,
 ) {
     Row(
@@ -166,7 +169,11 @@ fun FloatingGlassPill(
                 .floatingGlassSurface(hazeState, RoundedCornerShape(999.dp))
                 .then(
                     if (onClick != null) {
-                        Modifier.clickable(role = Role.Button, onClick = onClick)
+                        Modifier.combinedClickable(
+                            role = Role.Button,
+                            onClick = onClick,
+                            onLongClick = onLongClick,
+                        )
                     } else {
                         Modifier
                     },

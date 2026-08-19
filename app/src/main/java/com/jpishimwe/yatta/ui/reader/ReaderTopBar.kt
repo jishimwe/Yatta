@@ -48,6 +48,10 @@ fun ReaderTopBar(
      * `PageActionsSheet` reaches [LoadedReader] via [ReaderGestureState], but the panel has no
      * touch-point entry point, so a direct callback is simpler than a shared gesture-state channel. */
     onOpenDisplay: (ModalAnchor?) -> Unit = {},
+    /** Long-press on the direction pill (#32/N7) — opens [LoadedReader]'s confirmation dialog
+     * rather than dispatching [ReaderEvent.PromoteDirectionToDefault] directly, since promoting to
+     * the app-wide default is a one-way write that deserves a beat to read before it commits. */
+    onPromptDirectionDefault: () -> Unit = {},
 ) {
     val reducedMotion = LocalReducedMotion.current
     val enterTransition =
@@ -75,6 +79,7 @@ fun ReaderTopBar(
             onBack = onBack,
             onEvent = onEvent,
             onOpenDisplay = onOpenDisplay,
+            onPromptDirectionDefault = onPromptDirectionDefault,
         )
     }
 }
@@ -92,6 +97,7 @@ private fun TopBarContent(
     onBack: () -> Unit,
     onEvent: (ReaderEvent) -> Unit,
     onOpenDisplay: (ModalAnchor?) -> Unit,
+    onPromptDirectionDefault: () -> Unit = {},
 ) {
     val overflowAnchorKey = "reader-chrome-overflow-button"
     val numericLabel =
@@ -153,6 +159,7 @@ private fun TopBarContent(
                             ),
                         )
                     },
+                    onLongClick = onPromptDirectionDefault,
                 ) {
                     Text(
                         text =

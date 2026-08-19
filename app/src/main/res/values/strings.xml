@@ -40,6 +40,11 @@
     <string name="reader_direction_rtl">RTL</string>
     <string name="reader_direction_ltr_name">Left to right</string>
     <string name="reader_direction_rtl_name">Right to left</string>
+    <!-- #32/N7: the direction pill's long-press confirmation. %1$s is one of the _name strings above. -->
+    <string name="reader_direction_default_title">Use %1$s for all comics?</string>
+    <string name="reader_direction_default_body">This becomes the default for comics with no series or file direction of their own. Comics you\'ve already set individually are unaffected.</string>
+    <string name="reader_direction_default_confirm">Use for all comics</string>
+    <string name="reader_direction_default_cancel">Cancel</string>
     <string name="reader_menu_mode">Reading mode</string>
     <string name="reader_menu_fit">Fit</string>
     <string name="reader_fit_width">Fit width</string>
