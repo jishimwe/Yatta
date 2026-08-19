@@ -154,12 +154,12 @@ Five real defects, none of which any existing test could see, plus one real test
 
 ## Known gaps
 
-**`LibraryScanWorker`'s SAF tree walk is not covered.** A test-only `DocumentsProvider` is blocked by
+**`LibraryScanWorker`'s SAF tree walk is not covered — #82.** A test-only `DocumentsProvider` is blocked by
 two independent platform constraints, both confirmed on-device: `attachInfo()` demands
 `MANAGE_DOCUMENTS` (`signature|privileged`, unobtainable by a debug-signed APK), and a provider
 declared in the androidTest manifest is hosted in a separate UID from the instrumented code. The
 route a future attempt should take is in [[test-layer-plan]] §4c. **Do not describe the scanner as
-tested.**
+tested** — 835 unit tests and 174 instrumented tests say nothing about the walk.
 
 **PNG downscale aliasing — FIXED** (2026-08-02). `BitmapDownscaler` now decodes through
 `ImageDecoder.setTargetSize`, which filters during decode for every format; the 1 px checkerboard
@@ -171,16 +171,19 @@ old up-to-2×-target intermediate (~15 MB for a 960 px cover thumb) is gone. The
 `pngSourceIsFilteredNotPointSampled` is now the regression guard.
 
 **Haze's `RenderEffect` blur does not render under Robolectric** — flat tint, no backdrop sampling,
-confirmed by eye. Glass goldens still catch layout, type, spacing and colour. Accepted rather than
-faked, since a test-only substitute would change what ships.
+confirmed by eye. *No issue: accepted rather than faked*, since a test-only substitute would change
+what ships. Glass goldens still catch layout, type, spacing and colour.
 
 **`./gradlew test` is green even when composables fail to render** — Roborazzi's capture path is
-non-fatal outside record/verify mode. Only `verifyRoborazzi` gates. This is why the CI step is
-separate, and why "tests pass" is not evidence that previews work.
+non-fatal outside record/verify mode. Only `verifyRoborazzi` gates. *No issue: this is Roborazzi's
+design, not a defect to fix here.* It is why the CI step is separate, why "tests pass" is not
+evidence that previews work, and — since the gate lives only in CI — why golden drift can sit
+unnoticed for days (#64).
 
 **`ComicSettingsStoreAndroidTest`** was dropped; `AppSettingsStoreAndroidTest` proves the DataStore
 persistence pattern once. **`MemoryBudgetAndroidTest`** was dropped from the plan outright —
-`computeMemoryBudget` is a pure function with no Android types, already covered on the JVM.
+`computeMemoryBudget` is a pure function with no Android types, already covered on the JVM. *No
+issue: both are deliberate deletions, not missing coverage.*
 
 ### Planned suites not yet written
 
@@ -207,7 +210,8 @@ header identifies it with a `SheetCover` plus a `volumeCount · matched` facts l
 the name, so an assertion for it would have been testing a UI that does not exist. (Both were
 discovered by writing the assertion, watching it fail, and reading the composable — not by guessing.)
 
-Still unexercised at the UI layer, and worth knowing: **`MatchModeCoverCard`'s remap dropdown**.
+Still unexercised at the UI layer, and worth knowing (*no issue: covered indirectly, and a known
+thin spot rather than a defect*): **`MatchModeCoverCard`'s remap dropdown**.
 `SeriesDetailScreenContentTest` covers match mode's bar and per-cover selection; the per-volume remap
 control is only covered by the golden. `MetadataMatchViewModelTest` / `MetadataMatchStateTest` cover
 the state machine on the JVM.
@@ -218,7 +222,7 @@ the state machine on the JVM.
 design decision above for why there's no single named production flow to golden instead) are all
 covered. `LibrarySkeleton` was already covered before this pass.
 
-**No instrumented tests run in CI — the emulator will not boot on this repo's runners.** Four
+**No instrumented tests run in CI — the emulator will not boot on this repo's runners (#77).** Four
 dispatched attempts, two independent mechanisms, one symptom:
 
 | Attempt | Result |

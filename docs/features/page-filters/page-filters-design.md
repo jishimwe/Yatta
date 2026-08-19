@@ -209,12 +209,13 @@ see [[reader-display-panel-design]] §Verification.
 
 ## Known gaps
 
-- **The §4.2 perf risk was never measured under a profiler.** A `RenderEffect` on a full-bleed page
-  forces an offscreen buffer at viewport resolution; denoise/sharpen were exercised on device and
-  did not visibly stutter, but the planned fallback (gate spatial filters to non-scrolling states —
-  apply on settle, drop during fling) remains unbuilt and unneeded so far. Colour-matrix and
-  auto-crop carry no such risk.
-- **Auto-crop analysis is synchronous per page on first view** — one 128 px decode off the main
-  thread via `produceState`, cached thereafter. Not prefetched alongside the page prefetcher.
-- `ReaderViewModel.kt` (652) and `ReaderScreenContent.kt` (561) are over the 300-line cap; 5b added
-  to both. Pre-existing, tracked in [[audit-housekeeping-plan]].
+- **The §4.2 perf risk was never measured under a profiler → #80.** A `RenderEffect` on a full-bleed
+  page forces an offscreen buffer at viewport resolution; denoise/sharpen were exercised on device
+  and did not visibly stutter, but that is the whole of the evidence, and the planned fallback (gate
+  spatial filters to non-scrolling states — apply on settle, drop during fling) remains unbuilt and
+  unneeded so far. Colour-matrix and auto-crop carry no such risk.
+- **Auto-crop analysis is synchronous per page on first view** — *no issue: accepted cost.* One
+  128 px decode off the main thread via `produceState`, cached thereafter, not prefetched alongside
+  the page prefetcher. Fold it into the prefetcher only if #80's profiling shows it mattering.
+- `ReaderViewModel.kt` and `ReaderScreenContent.kt` are over the 300-line cap; 5b added to both.
+  Pre-existing, and now tracked with the rest of the line-cap drift in **#69**.

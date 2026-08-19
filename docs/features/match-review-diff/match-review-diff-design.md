@@ -138,18 +138,16 @@ surfaces. No schema change — `series.fetched_json`'s existing presence is enou
 
 ## Known gaps
 
-- **No on-device verification** — no emulator in the implementing session, consistent with most
-  recent features in this codebase. The plan's manual checklist (20+-volume grid opens no archives;
-  lock → match → diff → write-back → file still has the locked value end-to-end; unchanged fields
-  not reported as changes; never-matched series shows no reset affordance) is unverified.
-  `assembleDebug`, the full unit suite, and `ktlintCheck` all pass; the new `DaoTest` case
-  (instrumented) was written but not run for the same reason.
-- **The diff sheet's loading state reuses `MatchModeBar`'s existing `CircularProgressIndicator`**
-  rather than a skeleton. `design-language-plan` §6 and `polish-18-modal-content-plan` (a sibling of
-  this plan) already flag that spinner for retirement app-wide; fixing it here would have meant
-  either diverging from `MatchModeBar`'s own still-current pattern or partially pre-empting
-  `polish-18`'s stage 6, neither of which is this plan's job.
-- **`polish-18-modal-content-plan` task 28's open question** ("a `series.match_declined` column …
-  defer to `match-review-diff-plan`, which already opens the series table") is **not** addressed
-  here — this plan never needed a series-table migration (see the no-timestamp decision above), so
-  there was no natural point to also add a decline flag. Still open for whichever plan picks it up.
+- **Device verification → #90.** The plan's manual checklist — a 20+-volume grid opening no
+  archives; lock → match → diff → write-back → the file still carrying the locked value end to end;
+  unchanged fields not reported as changes; a never-matched series showing no reset affordance; the
+  diff sheet's loading state — has never been run. `assembleDebug`, the unit suite and `ktlintCheck`
+  pass, and the new `DaoTest` case now *runs* on the Gradle Managed Device rather than merely
+  compiling ([[test-layer-design]]) — but nothing here has been seen on a screen.
+- **The diff sheet's loading state reuses `MatchModeBar`'s `CircularProgressIndicator`** — *no
+  issue: deliberate.* Fixing it here meant either diverging from `MatchModeBar`'s own still-current
+  pattern or pre-empting `polish-18`'s stage 6. Retiring that spinner app-wide belongs to
+  `design-language-plan` §6.
+- **`series.match_declined` → #92.** polish-18 task 28's open question was deferred *to* this plan
+  and declined *by* it (no series-table migration was needed here, per the no-timestamp decision
+  above), leaving it owned by nobody across three docs and one code comment. It now has an issue.

@@ -84,12 +84,16 @@ Verified on device (Samsung, R5GL12L4B2A) against real cover art. The Air Gear h
 
 ## Known gaps
 
-- **Ambient half not touched.** §2's "blend 75–85% toward `canvas`" for the hero glow is still
-  approximated by `HeroBackdrop`'s `seedColor.copy(alpha = 0.35f)` + a 0.40 black overlay. No text
-  sits on the raw glow (the overlay and scrims carry readability), so this is not a contrast defect
-  — but it does not match the stated rule.
-- **`SeriesPageGridViewModel.kt:96`** calls `paletteCache.seedColorFor` directly, bypassing
+All three are now tracked as **#89** — one issue, since they are the same drift (a stated seeding
+rule the code doesn't follow) in three places:
+
+- **Ambient half not touched (#89).** §2's "blend 75–85% toward `canvas`" for the hero glow is still
+  approximated by `seedColor.copy(alpha = 0.35f)` + a 0.40 black overlay. That treatment outlived
+  `HeroBackdrop` and moved into `HeroGround.kt:181`/`:184` unchanged. No text sits on the raw glow
+  (the overlay and scrims carry readability), so this is not a contrast defect — but it does not
+  match the stated rule.
+- **`SeriesPageGridViewModel.kt:97` (#89)** calls `paletteCache.seedColorFor` directly, bypassing
   `rememberCoverSeedColor`. Not audited in this pass.
-- **`clampSeed`'s hardcoded hex** (`parseColor("#FF6B35")`, `Color(0xFFF2F3F5)`) is re-parsed on
-  every call and duplicates `Color.kt`'s brand ramp. Left alone — untouched behavior the reader
-  depends on; worth a separate cleanup.
+- **`clampSeed`'s hardcoded hex (#89)** (`CoverSeedColor.kt:81` `parseColor("#FF6B35")`, `:86`
+  `Color(0xFFF2F3F5)`) is re-parsed on every call and duplicates `Color.kt`'s brand ramp. Left
+  alone — untouched behaviour the reader depends on; worth a separate cleanup.

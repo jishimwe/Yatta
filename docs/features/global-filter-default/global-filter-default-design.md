@@ -87,12 +87,11 @@ to author a filter. Closes #33.
 
 ## Known gaps
 
-- **Not device-verified.** All coverage here is unit-test and Robolectric/instrumented-compile
-  level; nobody has opened Settings → Reading on a real device or emulator, set filters in the
-  reader, tapped "Use for all comics," and confirmed the row and Reset button read and behave
-  correctly on-screen.
-- **Roborazzi goldens not yet recorded** (no separate issue — the standing `record-goldens.yml`
-  process CLAUDE.md documents for every visual change, not a defect specific to this feature). This
-  change adds a new row to `SettingsSheetGoldenTest.phone`/`.tabletLandscape` and
-  `SettingsSheetContentPreview`'s rendered output; `verifyRoborazzi` will fail in CI against the old
-  goldens until a human dispatches `record-goldens.yml`.
+- **Device verification folded into #62.** All coverage here is unit-test and
+  Robolectric/instrumented-compile level; nobody has set filters in the reader, tapped "Use for all
+  comics," and read the row back on a real screen. Rather than file a near-duplicate `needs-device`
+  issue, the three checks live as a comment on #62 — same Settings group, same sheet, one session.
+- **Roborazzi goldens — recorded and green, 2026-08-19.** Closed. `record-goldens.yml` run
+  32303557215 re-recorded the drifted goldens (11 PNGs, this feature's row among them:
+  `SettingsSheetGoldenTest.phone`/`.tabletLandscape` and `SettingsSheetContentPreview`), and CI run
+  32304009287 verified them green on `97b9869` — see #63.

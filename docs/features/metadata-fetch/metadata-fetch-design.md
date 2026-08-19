@@ -184,37 +184,39 @@ First on-device use surfaced two problems — search "didn't reliably find the s
   the batch worker and the manual editor now check `SafPermissions.hasWritePermission` up front and
   fail fast with `error_no_write_permission` ("Re-add the folder … to grant write access"). The picker
   already requests read+write, so re-adding the same folder upgrades the grant. (A proactive in-app
-  re-pick launcher is still not built — see Known gaps.)
+  re-pick launcher is still not built — #88.)
 
 ## Known gaps
 
-- **Comic Vine** (second provider) not implemented — `MetadataProvider` is designed for it.
-- **Folder / PDF / CBR / CB7 / CBT write-back** unsupported — `CbzMetadataWriter` returns
+- **Comic Vine (second provider) not implemented → #87.** `MetadataProvider` is designed for it.
+- **Folder / PDF / CBR / CB7 / CBT write-back unsupported → #88.** `CbzMetadataWriter` returns
   `UnsupportedFormat` for anything but `"CBZ"`, surfaced as `MetadataWriteResult`, never silent.
-- **Bulk "match my whole library"** not built — every write-back is one series, explicitly confirmed.
-- **Cover replacement** (embedding MangaDex covers into the archive) not implemented — MangaDex
-  covers are shown for disambiguation only.
-- **Manual editor is standalone-only.** It is not reachable as an inline per-entry field override
-  inside the Stage B/D match-review screen; the review screen's own skip/series-only/remap-volume
-  controls are the correction surface there for this pass.
-- **SAF write-permission re-pick prompt UI not built.** The write path now checks
-  `SafPermissions.hasWritePermission()` up front and fails fast with an actionable message telling the
-  user to re-add the folder (see Post-ship fixes), but there is still no *proactive* in-flow prompt or
-  one-tap re-pick launcher — the user has to re-add the library folder from the library screen, which
-  the picker upgrades to read+write.
-- **Coil `SingletonImageLoader.Factory` reuse of the shared `OkHttpClient`** (explicitly optional in
-  the plan) was not wired — MangaDex cover thumbnails load via Coil's default ServiceLoader-
-  registered `coil-network-okhttp` fetcher, which works but doesn't carry the descriptive User-Agent.
-- **Instrumented tests are unexecuted in this environment** (no connected device/emulator):
-  `CbzMetadataWriterTest` (real-file CBZ rewrite: byte-identical pages, no duplicate `ComicInfo.xml`,
-  original untouched on a corrupt source) and `MigrationTest` (`MIGRATION_1_2` via
-  `MigrationTestHelper`). Both compile cleanly (`compileDebugAndroidTestKotlin`); run via
-  `.\gradlew.bat connectedAndroidTest` on the Tab S11 to confirm.
-- **Manual verification steps from the plan's Verification section** (search → match → write-back →
-  reopen shows fetched fields → rescan converges without duplicating a renamed series → resume
-  position preserved → network/write failure mid-run reports cleanly) have not been run on-device.
-
----
+  #88 also carries the missing **proactive SAF write-permission re-pick launcher** — the write path
+  checks `SafPermissions.hasWritePermission()` up front and fails fast with an actionable message
+  (see Post-ship fixes), but the user still has to re-add the folder from the library screen, which
+  is where the picker upgrades the grant to read+write.
+- **Bulk "match my whole library" not built** — *no issue: deliberate.* Every write-back is one
+  series, explicitly confirmed; a bulk path would rewrite user archives unattended.
+- **Cover replacement not implemented** — *no issue: out of scope by design.* MangaDex covers are
+  shown for disambiguation only, never embedded into the archive.
+- **Manual editor is standalone-only** — *no issue: superseded in practice.* It is not reachable as
+  an inline per-entry override inside the Stage B/D match-review screen, whose own
+  skip/series-only/remap-volume controls are the correction surface there; per-field editing now
+  lives in the ComicSheet's edit mode ([[unified-modals-design]]).
+- **Coil `SingletonImageLoader.Factory` reuse of the shared `OkHttpClient` not wired** — *no issue:
+  explicitly optional in the plan.* MangaDex cover thumbnails load via Coil's default
+  ServiceLoader-registered `coil-network-okhttp` fetcher, which works but doesn't carry the
+  descriptive User-Agent.
+- **The instrumented tests now run — closed 2026-08-02.** `CbzMetadataWriterTest` (real-file CBZ
+  rewrite) and `MigrationTest` (`MIGRATION_1_2`) are part of the 174-test instrumented suite that
+  runs on the Gradle Managed Device, no attached device needed ([[test-layer-design]]); 165 pass and
+  the 9 failures are confined to `SettingsSheetContentTest` (#76). `MigrationTest` had in fact never
+  passed until that pass fixed it — which is exactly why "written but not run" was worth closing.
+- **The manual verification steps have since run on device.** The file-level half — a Rōmaji
+  write-back landing in the archive's own `ComicInfo.xml` — was verified and closed as #28 (it also
+  turned up #45, the untrimmed author names). The search → match → write-back → reopen flow was on
+  the 2026-07-18 device pass's burn-down list, which that pass is recorded as having completed
+  (user-confirmed). Not re-run since; anything modal-shaped that still wants eyes is in #90.
 
 ## Dependencies added
 
@@ -241,6 +243,7 @@ First on-device use surfaced two problems — search "didn't reliably find the s
   branching, `updateComicAfterMetadataWriteBack`), `MetadataMatchViewModelTest` (Turbine — search,
   review load, skip/remap/series-only edits, confirm-write-back plan contents), `MetadataEditViewModelTest`
   (Turbine — load/fallback, direction-cycle, save success/failure).
-- **Instrumented** (compiled, not run — see Known gaps): `CbzMetadataWriterTest`, `MigrationTest`.
+- **Instrumented**: `CbzMetadataWriterTest`, `MigrationTest`. Written here and only compiled at the
+  time; both have run on the Gradle Managed Device since 2026-08-02 ([[test-layer-design]]).
 - `.\gradlew.bat ktlintCheck assembleDebug test compileDebugAndroidTestKotlin` all clean as of this
   writing; `compileReleaseKotlin` also verified (confirms the debug-only logging interceptor split).

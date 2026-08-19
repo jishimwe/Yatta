@@ -234,8 +234,8 @@ same session:
   entry correctly omitting the Read row; `ManageLibrariesSheet`'s per-root counts/path, per-root
   rescan (triggered a real scan), and the inline confirm strip (no second scrim, Cancel works);
   `MetadataMatchSheetContent`'s pre-searched open, live MangaDex results, and content-sized height.
-  Instrumented tests (the new `DaoTest` addition) were still not run — `compileDebugAndroidTestKotlin`
-  compiles it, but no test runner pass was made.
+  The instrumented tests (the new `DaoTest` addition) were not run *at the time*; they have run on
+  the Gradle Managed Device since 2026-08-02 ([[test-layer-design]]), so that half is closed too.
 - **One real bug found and fixed during this pass**: `ComicSheetProgressRow` originally placed
   `YattaSlidingPillToggle` as a `Row` sibling next to the weighted "Page N of M" text column.
   `YattaSlidingPillToggle` always applies `Modifier.fillMaxWidth()` internally (every other caller
@@ -245,11 +245,13 @@ same session:
   instead of beside it; confirmed fixed on-device. This is worth remembering as a general hazard:
   `YattaSlidingPillToggle` cannot be used as a `Row` sibling with anything that needs the remaining
   width.
-- **`ComicSheetUiState.Error` still carries no data.** The state fires when the comic's Room row is
-  gone entirely, so there is no filename to show — the plan's "add the failing file's name" isn't
-  literally possible with this architecture without caching identifying info before the row
-  disappears, which would be a larger structural change than this pass's scope. The message names
-  the situation instead ("no longer in your library"), and Retry gives it a real action.
-  "Show-in-files" (`ACTION_VIEW` on the comic's own SAF document) is a best-effort implementation:
-  Android has no universal "reveal in file manager" intent for an arbitrary `content://` document,
-  and this is one more thing the plan flags as needing a device to actually confirm.
+- **`ComicSheetUiState.Error` still carries no data** — *no issue: an architectural limit, not a
+  defect.* The state fires when the comic's Room row is gone entirely, so there is no filename to
+  show; the plan's "add the failing file's name" isn't literally possible without caching
+  identifying info before the row disappears, which would be a larger structural change than this
+  pass's scope. The message names the situation instead ("no longer in your library"), and Retry
+  gives it a real action.
+- **"Show in files" is best-effort and unconfirmed on a device → #90.** `ACTION_VIEW` on the comic's
+  own SAF document: Android has no universal "reveal in file manager" intent for an arbitrary
+  `content://` document, so whether it lands depends on the installed file manager. Never tried on
+  hardware.

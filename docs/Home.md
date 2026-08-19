@@ -39,8 +39,11 @@ Feature-scoped audits, narrower than a full project-state pass:
 `Fixes #N`; nothing closes because someone remembered to edit a file.
 
 Docs stay authoritative for *narrative*: a design doc's **Known gaps** section explains the gap and
-cites its issue number rather than restating status. [[bug-tracking-plan]] records why it works this
-way, and what was verified on 2026-08-09 so it is not re-investigated.
+cites its issue number rather than restating status. Each bullet there is tracked (`#N`),
+deliberately untracked (`no issue`, and why), or closed (with the evidence) — `track.py check`
+fails a bullet that is none of the three, which is what #67 fixed across 26 docs.
+[[bug-tracking-plan]] records why it works this way, and what was verified on 2026-08-09 so it is not
+re-investigated.
 
 ## Phase Tracker
 Current phase and next milestone are recorded at the bottom of [[../CLAUDE|CLAUDE.md]]

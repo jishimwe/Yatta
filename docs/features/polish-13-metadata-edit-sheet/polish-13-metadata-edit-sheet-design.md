@@ -98,8 +98,9 @@ reading a nav-arg `SavedStateHandle`.
 
 ## Known gaps
 
-- **No on-device manual verification.** This session had no Android emulator or device attached
-  (`adb devices` returned an empty list), so the plan's manual verification steps — reopen the same
-  comic's editor after Cancel and confirm no stale-`saved` auto-dismiss; long-press → Edit metadata
-  opens over the dimmed series grid; Save write-back updates the grid without a manual rescan wait —
-  were not run on-device. `assembleDebug`, the full unit test suite, and `ktlintCheck` all pass.
+- **Moot — the sheet this doc describes no longer exists.** *No issue.* `MetadataEditSheet` was
+  retired on 2026-07-18 and folded into the `ComicSheet`'s edit mode ([[unified-modals-design]]),
+  which is why this doc is `superseded`. Its unrun manual checklist (reopening the editor after
+  Cancel; long-press → Edit metadata over the dimmed grid; Save updating the grid without a rescan)
+  went with it: the equivalent flows in the combined sheet were device-verified on 2026-07-18 and
+  again in the 2026-07-19 polish-18 pass, including the lock glyph staying fixed under live typing.

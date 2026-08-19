@@ -119,15 +119,14 @@ sweep replaced every remaining ad-hoc `tween` in `ui/` with one of the two.
 
 ## Known gaps
 
-- **Hero first-frame Coil preload (plan §4, item 5) not implemented.** The plan marked this
+- **Hero first-frame Coil preload (plan §4, item 5) not implemented → #86.** The plan marked this
   "cheap, optional last" — `LibraryViewModel` preloading the first hero cover into Coil's memory
-  cache when `Loaded` is built. It needs new DI wiring (an injected `Context`/`ImageLoader`) that
-  doesn't exist anywhere in the codebase yet, which is more machinery than the item's stated
-  weight justified given the skeleton + backdrop crossfade + synchronous seed already close the
-  "arrives naked" gap for warm covers. Worth revisiting if cold-start hero pop is still visible on
-  device.
-- **Not verified on-device.** Per the plan's Verification section, the 7-item manual choreography
-  checklist (corner radius through flight, hole masking, exit symmetry, cold-start skeleton, hero
-  color sync, reduced-motion collapse, keyless rail fade-through) needs a real device or emulator
-  — none was available in the implementing session. `assembleDebug`, `ktlintCheck`, and the full
-  unit test suite are clean.
+  cache when `Loaded` is built. It needs DI wiring (an injected `Context`/`ImageLoader`) that still
+  doesn't exist anywhere in the codebase, which is more machinery than the item's stated weight
+  justified given the skeleton + backdrop crossfade + synchronous seed already close the "arrives
+  naked" gap for warm covers. Worth revisiting only if cold-start hero pop is visible on device.
+- **The 7-item choreography checklist has never been run → #91.** Corner radius through flight, hole
+  masking, exit symmetry, cold-start skeleton, hero colour sync, reduced-motion collapse, keyless
+  rail fade-through. The 2026-07-18 device pass cleared the wave of unverified UI work around it,
+  but this checklist survived that pass and every one since. `assembleDebug`, `ktlintCheck` and the
+  full unit suite are clean — which says nothing about motion.

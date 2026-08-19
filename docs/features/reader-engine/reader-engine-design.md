@@ -78,10 +78,16 @@ valid image headers and CBZ archives in pure JVM.
 
 ### Known gaps (resolved in later sub-milestones / phases)
 
-- `intrinsicSize` is `null` for AVIF (no pure-JVM header parser yet); telephoto still tiles it. AVIF
-  giant-page detection is therefore skipped — acceptable until the AVIF tiling test (task 1b).
-- Folder cache keys ignore mid-session content changes (full invalidation lands with the Phase 2 library).
-- Folder enumeration is top-level only (no nested-folder recursion).
+Checked against the tree on 2026-08-20. The heading has always claimed all four were resolved later;
+two were not.
+
+- `intrinsicSize` is `null` for AVIF (no pure-JVM header parser yet), so AVIF giant-page detection is
+  skipped and telephoto tiles it anyway — *no issue: accepted.* `ImageHeaderReader` documents the
+  `null`-means-"let telephoto tile it" contract, and AVIF is a rare page format in comic archives.
+- **Folder cache keys still ignore mid-session content changes → #79.** "Full invalidation lands
+  with the Phase 2 library" was the plan; Phase 2 shipped and it didn't.
+- **Folder enumeration is still top-level only → #79.** A folder comic whose pages sit in
+  subfolders reads as partial or empty, with no error.
 - The `KT-73255` annotation-target friction was resolved by pinning Hilt qualifiers with `@param:`.
 
 ## Sub-milestone 1a-ii — Minimal paged reader UI (complete)
@@ -159,15 +165,19 @@ telephoto's `SubSamplingImageSource` mocks fine with `mockk(relaxed = true)`.
 
 ### Known gaps (resolved in later sub-milestones / phases)
 
-- **EXIF orientation is carried but not yet applied at display.** `SubSamplingImage` doesn't
-  auto-orient; the display-time transform lands with the fit/zoom polish in **1c (task 21)**.
-- **No prefetch yet**, so fast paging can show the per-page spinner briefly — the "zero jank" bar is
-  claimed at **1c (task 21)**, as the plan states.
-- **Single / Ltr / Screen only.** Spread, webtoon, horizontal-continuous, and LTR/RTL are **1b**;
-  fit modes and smart-fit are **1c**. The `Loaded` fields exist now so those extend without a reshape.
-- **No resume / per-comic settings** (DataStore store) — **1c (task 22)**. Each open starts at page 0.
-- **`metadata()` isn't consulted** to seed reading direction yet (would be a no-op for Zip/Folder in
-  1a-i anyway); wired with the LTR/RTL work in **1b**.
+Checked against the tree on 2026-08-20. Four of five resolved as the heading claims; the EXIF one
+did not.
+
+- **EXIF orientation is carried but still not applied at display → #78.** This section promised the
+  transform for 1c (task 21); 1c's own gap list then re-deferred it, and nothing consumes
+  `PageImage.orientation` today. The `PageImage` KDoc still claims otherwise.
+- **Prefetch** was resolved in 1c — `Prefetcher.kt`, with every `ComicSource` implementing
+  `prefetch`.
+- **Single / Ltr / Screen only** was resolved in 1b: spread, webtoon and horizontal-continuous all
+  ship, and reading direction has its own resolution chain ([[reader-direction-resolution-design]]).
+- **Resume / per-comic settings** was resolved in 1c (task 22); progress is now Room-backed, with a
+  reading-mode and direction pin per comic.
+- **`metadata()` seeding reading direction** was resolved in 1b, wired with the LTR/RTL work.
 
 ## Sub-milestone 1b — PDF + all reading modes + LTR/RTL (complete)
 
@@ -266,7 +276,7 @@ decode) is noted for Phase 1c if memory profiling shows pressure on large BD sca
 
 ### Known gaps (resolved in 1c)
 
-All gaps listed here were resolved in sub-milestone 1c.
+All gaps listed here were resolved in sub-milestone 1c. Nothing outstanding, so nothing to track.
 
 ## Sub-milestone 1c — Fit/zoom polish, prefetch, resume (complete)
 
@@ -339,12 +349,18 @@ All gaps listed here were resolved in sub-milestone 1c.
 
 ### Known gaps (deferred to later phases)
 
-- **Slider doesn't seek the spread pager** — the slider emits `PageChanged(contentIndex)` but the
-  spread pager doesn't listen to it (it has its own `pagerState`). Polish in Phase 3.
-- **Webtoon / continuous modes don't persist or restore scroll position** — neither emits
-  `PageChanged`, so resume is single/spread-only for now.
-- **Webtoon page zoom** — webtoon pages in `LazyColumn` use non-zoomable `SubSamplingImage`. A
-  zoom-within-scroll solution is Phase 4 / Phase 3 polish.
-- **EXIF orientation display** — carried on `PageImage.orientation` but not yet applied as a display
-  transform by telephoto. The plan noted this as a Phase 1c verification item; the actual per-page
-  transform hook requires a custom `SubSamplingImageSource` or telephoto EXIF support. Deferred.
+Checked against the tree on 2026-08-20 — two of the four have since been closed by other features.
+
+- **Slider seeking the spread pager — fixed.** Closed. The spread pager's `PageSelector` maps the
+  content index through `layout.slotIndexForPage` and scrolls to that slot, with the same-slot case
+  reporting directly so the dock's committed hold clears (`SinglePager.kt`, #42). Landed with the
+  reader-immersion calibration work.
+- **Webtoon / continuous scroll-offset resume → #68.** Both modes emit `PageChanged`, so resume is
+  page-granular now rather than absent — but a long strip still resumes at the top of the page you
+  stopped on, not where you stopped.
+- **Webtoon page zoom — fixed.** Closed. `WebtoonPage` renders through the shared `PageImageSurface`
+  (`ReaderPage.kt:206`), which attaches telephoto's `.zoomable(...)`; webtoon pages are no longer
+  non-zoomable.
+- **EXIF orientation display → #78.** Still carried on `PageImage.orientation` and still never
+  applied. The per-page transform needs a custom `SubSamplingImageSource` or telephoto support —
+  or normalisation where pages are already written into `PageExtractionCache`.

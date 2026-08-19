@@ -161,12 +161,20 @@ committed set, since `verifyRoborazzi` compares against Linux-recorded goldens.
 
 ## Known gaps
 
-- **Nothing in this pass was run on a device.** TalkBack is the one thing the semantics tests
-  approximate rather than prove — `assertIsSelected` plus a `contentDescription` match is not the same
-  as hearing "Reading direction, Left to right, selected" spoken aloud. The plan's own closing note
-  asks whoever gets a device next to sweep the sheet with TalkBack on, in both LTR and an RTL system
-  locale, and confirm the direction arrows do not mirror. Still outstanding — folded into the same
-  device-debt backlog as `[[settings-truth-design]]` and the rest of the 2026-08-08 settings work.
+- **The device sweep happened — closed by #27 (2026-08-13).** The plan asked whoever got a device
+  next to sweep the sheet with TalkBack on, in both LTR and RTL, and confirm the direction arrows do
+  not mirror. All three were done and recorded on #27: `SheetToggleRow` focuses as **one** node with
+  the ring enclosing the whole row (TalkBack never stopped on the thumb/track views — the part a
+  node dump alone could not establish); both segmented controls expose exactly one `checked=true` per
+  group in both directions; and under RTL the selected pill still reads `LTR` with its arrow pointing
+  right, so position mirrors and meaning does not. Two honest limits from that pass, recorded rather
+  than papered over: **no speech was transcribed** (verification is structural — roles, checked
+  state, and which node TalkBack focused), and the RTL half used a **per-app** locale
+  (`cmd locale set-app-locales … ar-SA`), not a system locale, because
+  `settings put global debug.force_rtl 1` does nothing on this Android 16 build. Layout direction is
+  what the app consumes, so the same code path was exercised. The pass also turned up #46 (the
+  interpolated size splitting from its unit under RTL), since fixed.
 - Pass 3 content (N7's "use for all comics" promotion, D3's global-filter row, the reading-mode app
-  default, the Library/Metadata/About groups, D4/D5/N10 from the original audit) remains unstarted, as
-  scoped.
+  default, the Library/Metadata/About groups, D4/D5/N10) was unstarted here as scoped — *no issue
+  needed on this doc:* it has since shipped as #32–#38, with the two remaining device checks tracked
+  as #60 and #62.

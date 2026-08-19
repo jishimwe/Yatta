@@ -89,12 +89,14 @@ decisions (D1–D6) or implementation steps — the sequence below is what actua
 
 ## Known gaps / accepted risk
 
-Per the plan's Risks section, unchanged by implementation:
+Per the plan's Risks section, unchanged by implementation. All three are *accepted risks*, not
+untracked work — **no issue** for any of them:
 
-- A comic with no pinned and no series direction can visibly flip `reverseLayout` shortly after open
+- *No issue — accepted (D3).* A comic with no pinned and no series direction can visibly flip `reverseLayout` shortly after open
   once `ComicInfo.xml` resolves (D3, accepted).
-- The `v5 → v6` migration resets every comic's direction pin to unpinned — a deliberate one-time
-  reset (D2); a user who had manually picked a direction before this build will need to re-pick it
-  once, after which it pins correctly.
+- *No issue — spent.* The `v5 → v6` migration reset every comic's direction pin to unpinned — a deliberate one-time
+  reset (D2); a user who had manually picked a direction before that build had to re-pick it once,
+  after which it pins correctly. Spent: the migration shipped, and Room is at v7.
 - A series-level MangaDex-matched direction can override a manual per-comic `ComicInfo.xml` edit made
-  in the comic sheet (D1); the reader chrome's direction toggle remains the escape hatch.
+  in the comic sheet (D1); the reader chrome's direction toggle remains the escape hatch, and
+  long-pressing it now writes the app default (#32).

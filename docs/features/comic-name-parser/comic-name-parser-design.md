@@ -75,17 +75,18 @@ plan-doc corpus row plus the 3 pre-existing regression cases) covering every fam
 
 ## Known gaps
 
-- **Dot-style scene naming stays unparsed, by design.** `Series.Name.v01.Digital-Group.cbz` never
-  matches any pattern because every Tier 1/2/3 pattern requires a `SEP` (whitespace or `-`/`–`/`:`)
-  immediately before a marker word, and dots aren't in `SEP`'s character class. Locked in by the
-  `` `dot-style scene naming is deliberately left unparsed` `` test. A safe dot→space normalization
-  needs its own design pass (it conflicts with decimal chapter numbers like `c001.5` and abbreviation
-  dots like `Vol.`/`Ch.`) — flagged as an open question in the plan, not addressed here.
-- **Single number/kind slot — dual-marker precedence discards the loser.** When both a chapter/issue
-  and a volume/tome/book/part marker are present, only the chapter/issue is kept; `ParsedComicName`
-  still has one `number`/`numberKind` pair (no schema change, per the plan's excluded scope). Storing
-  both markers is a separate, larger initiative (new columns + a `VolumeMatcher` rework to consult
-  both) that stays undecided.
+- **Dot-style scene naming stays unparsed, by design** — *no issue: a deliberate exclusion, locked
+  by the `` `dot-style scene naming is deliberately left unparsed` `` test.*
+  `Series.Name.v01.Digital-Group.cbz` never matches any pattern because every Tier 1/2/3 pattern
+  requires a `SEP` (whitespace or `-`/`–`/`:`) immediately before a marker word, and dots aren't in
+  `SEP`'s character class. A safe dot→space normalization needs its own design pass — it conflicts
+  with decimal chapter numbers like `c001.5` and abbreviation dots like `Vol.`/`Ch.` — so it stays
+  an open question in the plan rather than a tracked defect.
+- **Single number/kind slot — dual-marker precedence discards the loser** — *no issue: excluded
+  scope per the plan.* When both a chapter/issue and a volume/tome/book/part marker are present,
+  only the chapter/issue is kept; `ParsedComicName` still has one `number`/`numberKind` pair (no
+  schema change). Storing both is a separate, larger initiative — new columns *and* a
+  `VolumeMatcher` rework to consult both — and stays undecided.
 
 ## Post-implementation fix: range vs. harvested volume
 

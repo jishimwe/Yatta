@@ -84,14 +84,22 @@ Verified on device (Samsung, R5GL12L4B2A):
 
 ## Known gaps
 
-- **Not visually verified on device:** `YattaDialog` (the remove-library confirm), the
-  `MetadataEditSheet` container, and `ReaderPage`'s retry button. The dialog shares the exact token
-  and shape verified on the action sheet, so it is expected to match, but it was not seen. The
-  remove-confirm flow was not driven because a misfired tap would drop a library root, and the
-  device was in active use.
+- **Not visually verified on device** — *closed by later passes, and by deletion.* `YattaDialog`'s
+  remove-library confirm was deliberately not driven here (a misfired tap would drop a library root
+  while the device was in active use); the 2026-08-10 pass then exercised `ManageLibrariesSheet`'s
+  inline confirm strip on hardware — no second scrim, honest copy, Cancel works — which is the same
+  destructive-confirm surface. The `MetadataEditSheet` container no longer exists: it was retired
+  into the ComicSheet ([[unified-modals-design]]), device-verified 2026-07-18 and again in the
+  polish-18 pass. `ReaderPage`'s retry button remains unseen on hardware, but it is
+  no longer unrendered: `ReaderScreenGoldenTest` drives `loadPage` to a deterministic
+  `PageResult.Failed`, so a real `PageErrorTile` — retry button included — is captured in the
+  goldens at all three size classes.
 - ~~**`clampSeed` still unimplemented.**~~ **Corrected + closed 2026-07-17.** This claim was wrong:
   `clampSeed` shipped in `78702ac` and was applied by the reader. The real defect was that only
   1 of 4 seed consumers used it (polish-10 V5/I7) — the hero CTA passed the raw swatch. Fixed in
-  the follow-on seed-guardrail pass: see [[unified-controls-seed-guardrail-design]].
-- **Reader chrome untouched:** `PageTracker` and `BoundaryOverpull` remain bespoke hand-rolled glass
-  (as does the concurrently-added `YattaShapes.panel` dock work). Out of scope here.
+  the follow-on seed-guardrail pass: see [[unified-controls-seed-guardrail-design]]. What that pass
+  left approximated is #89.
+- **Reader chrome untouched** — *no issue: out of scope here, and since superseded.* `PageTracker`
+  and `BoundaryOverpull` were bespoke hand-rolled glass when this landed; the reader's own chrome
+  language was then redone in [[polish-15-reader-bottom-chrome-design]] and
+  [[reader-display-panel-design]].

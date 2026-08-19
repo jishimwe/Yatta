@@ -94,12 +94,14 @@ TopEnd corner for good per polish-10's D3 decision.
 
 ## Known gaps
 
-- **Mark-series-unread has no undo/confirmation.** The plan flagged this as an open question and
-  recommended a snackbar-undo; shipped without one. Wiping progress across every volume in a series
-  is reversible in principle (re-reading restores it) but currently has no safety net.
-- **Durable "Remove from library"** ships disabled on both sheets, as planned — deferred to
-  [[library-power-plan]]'s `v2 → v3` migration.
-- **No androidx UI test** exercises the sheet end-to-end (consistent with the rest of this
-  screen — `SeriesDetailScreenContent`/`LibraryScreenContent` have no instrumented test coverage
-  today); coverage here is the pure builder's unit tests, the VM/repository tests, and the manual
-  on-device pass above.
+- **Mark-series-unread has no undo/confirmation → #81.** The plan flagged this as an open question
+  and recommended a snackbar-undo; it shipped without one, and the app still has no `Snackbar`
+  anywhere. Wiping progress across every volume in a series is reversible in principle (re-reading
+  restores it) but has no safety net. The action itself moved to `SeriesSheet` when
+  [[modal-grammar-design]] promoted the series sheet; the missing net moved with it.
+- **Durable "Remove from library"** ships disabled on both sheets, as planned — *no issue: deferred
+  by design* to [[library-power-plan]]'s migration, re-baselined in [[phase5-remainder-plan]].
+- **No androidx UI test exercises the sheet end-to-end** — *no issue: matches the screen.*
+  `SeriesDetailScreenContent` gained instrumented coverage in the test-layer pass
+  ([[test-layer-design]]); the sheet's own coverage remains the pure builder's unit tests, the
+  VM/repository tests, and the manual on-device pass above.

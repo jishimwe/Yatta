@@ -62,6 +62,18 @@ STRAY_INDEX_HEADING = re.compile(r"^#{1,6}\s+(Open\s*—|Implemented\b|Supersede
 STRAY_INDEX_TABLE = re.compile(r"^\|\s*Feature\s*\|\s*Docs\s*\|\s*$", re.MULTILINE)
 
 
+# A gap described in a design doc and tracked by nothing is invisible to `gh issue list` —
+# 25 docs had drifted that way by the time #67 counted them. Every enumerated gap now says
+# which of three states it is in: tracked, deliberately untracked, or closed. Only top-level
+# bullets are checked; the prose framing around them is free.
+HEADING = re.compile(r"^(#{1,6})\s+(.*)$")
+KNOWN_GAPS_HEADING = re.compile(r"^#{1,6}\s+Known gaps\b", re.IGNORECASE)
+NO_ISSUE = re.compile(r"no issue\b", re.IGNORECASE)
+# The third legitimate state: a gap that has since been closed. Affirmative words only -
+# "verified" would wave through "never device-verified", the exact bullet this catches.
+GAP_CLOSED = re.compile(r"\b(closed|fixed|resolved|moot)\b", re.IGNORECASE)
+
+
 def prose_only(text: str) -> str:
     """Strip fenced blocks and inline code so examples and regexes in the docs are not
     mistaken for real links (`[[wikilink]]` in the convention docs, `[[^\\]]` in a regex)."""
@@ -379,6 +391,8 @@ def run_checks(features: list[Feature]) -> list[str]:
                     f"{rel}: body carries a 'Superseded' banner but status is '{d.status}'"
                 )
             problems.extend(link_problems(d.body, rel, slugs))
+            if d.slug.endswith("-design"):
+                problems.extend(known_gap_problems(d.body, rel))
 
         if f.declared and f.evidence and f.declared != f.evidence:
             problems.append(
@@ -426,6 +440,45 @@ def stray_index_problems(text: str) -> list[str]:
             "docs/Home.md: a 'Feature | Docs' table sits outside the generated feature index — "
             "hand-written index content belongs only inside INDEX_BEGIN..INDEX_END"
         )
+    return problems
+
+
+def known_gap_problems(body: str, rel: Path) -> list[str]:
+    """Each bullet under a `Known gaps` heading is in exactly one of three states and has
+    to say which: tracked (cites `#N`), deliberately untracked (`no issue`, and why), or
+    closed (`closed`/`fixed`/`resolved`/`moot`, and the evidence). Anything else is a gap
+    someone wrote down that nobody owns - which is what #67 found 25 docs' worth of."""
+    problems: list[str] = []
+    bullets: list[str] = []
+    level: int | None = None
+
+    def flush() -> None:
+        for text in bullets:
+            if ISSUE_REF.search(text) or NO_ISSUE.search(text) or GAP_CLOSED.search(text):
+                continue
+            gist = " ".join(text.lstrip("- ").split())[:70]
+            problems.append(
+                f"{rel}: Known-gaps bullet in no state - cite '#N', or say 'no issue' and "
+                f"why, or say 'closed' and the evidence: '{gist}...'"
+            )
+        bullets.clear()
+
+    for line in prose_only(body).splitlines():
+        heading = HEADING.match(line)
+        if heading:
+            if level is not None and len(heading.group(1)) <= level:
+                flush()
+                level = None
+            if KNOWN_GAPS_HEADING.match(line):
+                level = len(heading.group(1))
+            continue
+        if level is None:
+            continue
+        if line.startswith("- "):
+            bullets.append(line)
+        elif bullets and line[:1] in (" ", "\t"):
+            bullets[-1] += " " + line.strip()
+    flush()
     return problems
 
 

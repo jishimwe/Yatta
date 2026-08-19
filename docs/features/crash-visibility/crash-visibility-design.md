@@ -252,9 +252,11 @@ log tail) and a pre-filled GitHub `issues/new` `ACTION_VIEW` (context only, neve
   unusable for actually filing a report today; the context capture itself is correct, only the
   sheet's own touch handling is broken. Likely a z-order/pointer-input-consumption gap specific to
   anchoring this sheet over the reader's gesture-detecting page surface.
-- **The `ACTION_VIEW`/`ACTION_SEND` intents themselves are unverified beyond compiling.** `context
-  .startActivity(...)` in `ReportProblemSheet.kt` has no `runCatching` guard around it (unlike
-  `showComicInFiles` in `ComicSheetActions.kt`, which does, because no file-manager resolution is
-  guaranteed). A browser and a share target are near-universally present on a real device, so this
-  wasn't treated as needing the same defensive wrap — flagged here since it's a judgment call, not
+- **The `ACTION_VIEW`/`ACTION_SEND` intents have no `runCatching` guard** — *no issue: a judgment
+  call, and both have since been exercised on hardware.* `context.startActivity(...)` in
+  `ReportProblemSheet.kt` is unguarded, unlike `showComicInFiles` in `ComicSheetActions.kt`, which
+  wraps its call because no file-manager resolution is guaranteed. A browser and a share target are
+  near-universally present on a real device, so the same defensive wrap wasn't treated as necessary
+  — and #57's device pass then confirmed both paths working: Share produced a well-formed
+  `report-*.txt`, and *Open on GitHub* launched. Flagged here because it is a judgment call, not
   something the plan specified either way.

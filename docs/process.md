@@ -224,8 +224,17 @@ tags:
 - **Decision 1**: [What was chosen and why]
 
 ## Known gaps
-- **#N — [gap]**: [why it is a gap, what would close it. Delete this section if none.]
+- **[gap] — #N**: [why it is a gap, what would close it]
+- **[gap]** — *no issue: [why it is deliberately untracked — excluded scope, accepted risk, a
+  standing process]*
+- **~~[gap]~~ — closed [date]**: [the evidence that closed it]
 ```
+
+Every bullet under `Known gaps` is in exactly one of those three states and has to say which:
+**tracked** (cites `#N`), **deliberately untracked** (`no issue`, and why), or **closed**
+(`closed`/`fixed`/`resolved`/`moot`, and the evidence). `track.py check` enforces it — a described
+gap that names none of the three is invisible to `gh issue list`, which is how 25 docs' worth
+accumulated before #67. Delete the section entirely if there are no gaps.
 
 `status:` takes exactly four values — `planned`, `in-progress`, `implemented`, `superseded` — defined
 in `CLAUDE.md` § *Obsidian Doc Format*, along with the filename rule for supplementary docs. Keep the
@@ -267,8 +276,9 @@ python docs/tools/track.py fix     # repair the mechanical drift, regenerate the
 
 `check` enforces: frontmatter present and in-vocabulary, `status:` in step with its `status/*` tag,
 filenames matching their directory, every wikilink resolving, no links to Claude memory slugs, an
-active feature having a task board, the `Home.md` index being current — and the one that matters
-most, **declared status agreeing with the evidence**.
+active feature having a task board, every design doc's **Known gaps** bullets each naming an issue or
+saying why they need none, the `Home.md` index being current — and the one that matters most,
+**declared status agreeing with the evidence**.
 
 Status is treated as a *claim to verify*, not a fact. A design doc proves the feature was built; a
 `> **Superseded**` banner proves a doc was retired; task boxes prove progress. Where the artefacts

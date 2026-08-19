@@ -136,12 +136,13 @@ confirm the panel is up with a `uiautomator dump` first.
 
 ## Known gaps
 
-- **`ReaderScreenContent.kt` is 561 lines**, over the 300-line cap. Pre-existing; `LoadedReader`
-  needs its own split, tracked with the rest of the line-cap drift in [[audit-housekeeping-plan]].
-- **Roborazzi goldens are unrecorded.** The panel previews changed and
-  `GlassSegmentedControlPreview` / `GlassToggleChipPreview` are new; goldens are recorded in CI only
-  and were already stale before this change. `record-goldens.yml` needs a dispatch — **and it must
-  run after these commits are pushed**, since it records against the branch on the runner, not the
-  local tree.
-- **Arrow-key traversal across segments** is untested; they are `selectable`, so focus should work,
-  but no keyboard pass was run.
+- **`ReaderScreenContent.kt` is over the 300-line cap.** Pre-existing; `LoadedReader` needs its own
+  split, now tracked with the rest of the line-cap drift in **#69**.
+- **Roborazzi goldens — recorded and green, 2026-08-19.** Closed. The panel previews and the new
+  `GlassSegmentedControlPreview` / `GlassToggleChipPreview` are in the recorded set;
+  `record-goldens.yml` run 32303557215 re-recorded what had drifted and CI run 32304009287 verified
+  green on `97b9869` (#63).
+- **Arrow-key traversal across the panel's segments → #90.** They are `selectable`, so focus should
+  work, but no keyboard pass has been run on them. The 2026-08-13 window-adaptivity pass proved keys
+  are inert *against the pager* while the panel is open and that the pager reclaims them on close —
+  which is the opposite side of the same question, not this one.

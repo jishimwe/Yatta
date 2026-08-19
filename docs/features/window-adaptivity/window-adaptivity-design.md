@@ -193,5 +193,5 @@ not a bespoke unit-test seam; verification is on-device (adb) rotation, not yet 
 
 ## Known gaps
 
-None blocking the phase. The three items above are the honest remainder and want a DeX monitor and a
-real split-screen session rather than more code.
+None blocking the phase. The three items above are the honest remainder — they want a DeX monitor and
+a real split-screen session rather than more code, and they are tracked as **#85**.

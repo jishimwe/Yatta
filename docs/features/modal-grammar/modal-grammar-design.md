@@ -184,16 +184,17 @@ family's contract; §9's code-mapping table gains a row pointing at this design 
 
 ## Known gaps
 
-- **Not device-verified.** No emulator was available in the implementing session, so none of the
-  plan's own manual checklist has been run: the anchored/tablet panel's close affordance on every
-  sheet, a series stating the same facts in its sheet/hero/match-panel, one header language across
-  a series-then-volume long-press, the reader's Comic info → Open series flow actually leaving the
-  reader, the diff sheet's skeleton, and a matched series showing author/artist/genres for the
-  first time. All are expected to work from the code and the green build/test/lint runs, but none
-  have been seen running.
-- **Comic-level Match metadata/Open series are reader-only** (see Stage 4's deviation note above) —
-  a deliberate scope call, not a table-mandated exclusion; worth a second look if the intent was
-  broader.
-- **`PageActionsSheet`/`MatchDiffSheet` were not forced onto the `ComicFacts` pure formatter**
-  (see Stage 2's deviation note) — both already showed canonical wording with no live duplicate to
-  fix, and both migrated onto the shared `ObjectSheetHeader` structurally in Stage 3 instead.
+- **Device verification → #90.** No emulator was available in the implementing session, so none of
+  the plan's manual checklist ran here. Part of it has been seen since: the 2026-08-10 device pass
+  confirmed `ComicSheet` opening anchored from its origin cover with full polish-18 content, and
+  #27 confirmed sheet rows focus as single TalkBack nodes with correct checked state. What is still
+  unseen — the anchored/tablet close affordance on *every* sheet, one series stating the same facts
+  across sheet/hero/match-panel, one header language across a series-then-volume long-press, and the
+  reader's *Comic info → Open series* leaving the reader — is enumerated in #90.
+- **Comic-level Match metadata / Open series are reader-only** — *no issue: a deliberate scope call*
+  (see Stage 4's deviation note above), not a table-mandated exclusion. Worth a second look if the
+  intent was broader; that would be a new plan, not a defect.
+- **`PageActionsSheet`/`MatchDiffSheet` were not forced onto the `ComicFacts` pure formatter** —
+  *no issue: deliberate* (see Stage 2's deviation note). Both already showed canonical wording with
+  no live duplicate to fix, and both migrated onto the shared `ObjectSheetHeader` structurally in
+  Stage 3 instead.

@@ -233,14 +233,17 @@ reported here.
 
 ## Known gaps
 
-- **Webtoon/continuous scroll-offset resume.** Still the documented known gap from
+- **Webtoon/continuous scroll-offset resume → #68.** Still the documented known gap from
   [[reader-engine-design]] §1c — this feature adds page-index reporting but not pixel-offset
-  persistence.
-- **Over-pull during zoom.** `telephoto`'s pan drag only fires when the image is zoomed in (it
-  posts `onPreScroll` while tracking). In practice the `NestedScrollConnection` capture works
-  correctly because telephoto's own connection stops posting consumed events once the image is at
-  its zoom boundary, but this has only been manually verified, not unit-tested.
-- **PDF thumbnails.** The page-extraction cache is reused (rendered PNG). A dedicated low-DPI
-  render pass would be faster for large PDFs but is deferred pending profiling.
-- **Spread slider was miscalibrated.** Fixed as part of this feature via `leadPageForSlot`.
-  The webtoon/continuous scrubber was absent before; now present.
+  persistence, so a long strip resumes at the top of the page you stopped on.
+- **Over-pull during zoom** — *no issue: verified on device instead.* `telephoto`'s pan drag only
+  fires when the image is zoomed in (it posts `onPreScroll` while tracking); the
+  `NestedScrollConnection` capture works because telephoto's own connection stops posting consumed
+  events once the image is at its zoom boundary. Unit-testing that would mean simulating telephoto's
+  internals; the 2026-08-10 device pass exercised the real thing — RTL boundary over-pull into the
+  next volume, on hardware, correct.
+- **PDF thumbnails reuse the page-extraction cache** (rendered PNG) rather than a dedicated low-DPI
+  render pass — *no issue: deferred pending a symptom.* Nobody has reported or measured slow
+  thumbnails for large PDFs; a second render path costs more than the guess is worth.
+- **Spread slider was miscalibrated.** Fixed as part of this feature via `leadPageForSlot`. The
+  webtoon/continuous scrubber was absent before; now present.

@@ -122,20 +122,31 @@ Recorded because each was reasoning the plan asked a future reader to trust:
 
 ## Known gaps
 
-- **Never run on a device.** No device or emulator was attached for tasks 6–10, so match mode, the
-  search sheet, and the split series-detail screen have not been seen running. Task 6's "pixel
-  identical" check was done by normalised code diff instead. **A device pass is owed.**
-- **`VolumeMatcher` matches 1 of 27** on the real Claymore library despite correct issue numbers — a
-  genuine bug, out of this plan's scope, found when task 1's fix made the review screen legible.
-  Match mode will render it honestly: 26 hairlines. It also undermines E's "24 of 27" framing.
-- **`CoverCard.kt` is 348 lines** (cap is 300). ~140 is five `@Preview`s documenting every card face —
-  the only way to see match mode without a device. Splitting previews out would break the convention
-  every other design-system file follows; `FloatingGlass.kt` (344) already sits here.
-- **12 orphaned strings app-wide**, all verified pre-existing at this plan's first commit. Left alone
-  as a drive-by; listed in the plan's task 10.
-- **`LibrarySelectors.kt` does not exist** — `LibrarySelectorsTest` tests four selectors that live
-  inside two `…ScreenContent.kt` files, so `LibraryViewModel` imports domain logic from a UI file. See
-  the plan's Deferred #4.
-- **Field locking** and **E's confidence score** remain deferred with their own write-ups in the plan.
-  Field locking is the important one: the editor and the fetcher write the same `ComicInfo.xml` with
-  no arbitration, so a hand-edited Publisher is silently eaten by the next fetch.
+- **Never run on a device → #90 for the match surfaces.** No device or emulator was attached for
+  tasks 6–10, so match mode, the search sheet and the split series-detail screen were unseen when
+  this landed; task 6's "pixel identical" check was done by normalised code diff instead. Series
+  detail has been seen since (2026-08-10, 34 volumes with read badges, screenshotted). The match
+  surfaces have not, and they are enumerated in #90 along with the rest of the match flow.
+- **~~`VolumeMatcher` matches 1 of 27~~ — resolved as *not a bug*.** The Claymore series' "missing"
+  volumes are MangaDex's licensed-stripped aggregate: the remote data really does carry one matchable
+  volume, so 26 hairlines was the matcher reporting the truth, and E's "24 of 27" framing was the
+  wrong expectation. `VolumeMatcherTest`/`MetadataApplierTest` lock that honest behaviour in rather
+  than leaving it to memory. The same investigation did surface a real, separate defect in name
+  parsing — VIZ digital naming (`… - c001-004 (v01) …`) needs the *volume*, not the chapter range's
+  start — fixed under [[chapter-aware-matching-plan]] and [[comic-name-parser-design]].
+- **`CoverCard.kt` is over the 300-line cap** — now tracked with the rest of the line-cap drift in
+  **#69**. ~140 lines are five `@Preview`s documenting every card face (the only way to see match
+  mode without a device); splitting previews out would break the convention every other
+  design-system file follows.
+- **~~12 orphaned strings app-wide~~ — fixed 2026-08-20 (#70).** All were verified pre-existing at
+  this plan's first commit and were removed with the rest of lint's `UnusedResources` list: 24
+  strings and one plural, fossils of retired UI.
+- **~~`LibrarySelectors.kt` does not exist~~ — closed.** It exists now
+  (`ui/library/LibrarySelectors.kt`, with `LibrarySelectorsTest` beside it); the selectors no longer
+  live inside `…ScreenContent.kt`, so `LibraryViewModel` no longer imports domain logic from a UI
+  file.
+- **Field locking — closed; E's confidence score — *no issue*, still deferred.** Field locking was
+  the important one ("the editor and the fetcher write the same `ComicInfo.xml` with no arbitration,
+  so a hand-edited Publisher is silently eaten by the next fetch") and it shipped on 2026-07-18 as
+  per-field locks with reset-to-fetched ([[unified-modals-design]], Room `v3 → v4`). The confidence
+  score stays deferred with its write-up in the plan — a display refinement nobody has asked for.

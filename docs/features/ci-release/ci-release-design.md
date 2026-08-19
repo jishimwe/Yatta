@@ -134,15 +134,26 @@ is entirely `.github/`, `release.ps1`, and docs.
 
 ## Known gaps
 
-- **Not yet exercised on GitHub.** The workflows are committed but haven't run on the actual runner
-  yet — the first push to `master` triggers `ci.yml`, and the release path needs a real (or
-  pre-release) tag with the four `RELEASE_*` secrets set. The plan's Task 6 dry-run (matching tag
-  passes / mismatched tag fails / `apksigner` prints the cert / Release carries APK + `mapping.txt` +
-  `SHA256SUMS.txt`, then delete the test tag) is still the user's to run once.
-- **Lint is report-only.** No SARIF upload / code-scanning integration, and `abortOnError = false`
-  means a new lint warning won't fail CI. Deferred deliberately (matches the build config); revisit if
-  lint noise ever needs a hard gate.
-- **No instrumented / `connectedAndroidTest` coverage in CI.** Emulator jobs are slow/flaky and can't
-  reproduce the 120 Hz panel; the optional on-demand `instrumented.yml` sketched in the plan (§7) was
-  not built. Baseline-profile generation stays the manual physical-tablet step from
-  [[ship-to-device-design]].
+- **~~Not yet exercised on GitHub.~~ Closed 2026-07-18.** Both halves have run for real since: every
+  push to `master` triggers `ci.yml`, and the release path proved itself end-to-end on **v1.0.4**
+  (run 29634376649, 12m45s — keystore decode, signed build, `apksigner` verify, checksum, published
+  Release), with v1.0.5 and v1.0.6 following. The plan's Task 6 dry-run was overtaken by the real
+  thing; `v1.0.3` remains a dead tag from the pre-green attempt. See [[project-state-2026-07-18]]
+  Addendum 2.
+- **Lint is report-only** — *no issue: deliberate, and matched to the build config.* No SARIF upload
+  or code-scanning integration, and `abortOnError = false` means a new lint warning won't fail CI.
+  Revisit if lint noise ever needs a hard gate; the 2026-08-19 audit measured zero lint errors, so it
+  doesn't yet.
+- **No instrumented / `connectedAndroidTest` coverage in CI — the emulator will not boot on this
+  repo's runners.** *(Corrected 2026-08-20. This bullet previously said instrumented CI was skipped
+  because emulator jobs are "slow/flaky" and that `instrumented.yml` "was not built". Both are
+  wrong, and the mistake matters: it reads as a preference, which invites a fix that has already
+  failed.)* The plan's §7 workflow **was** built, dispatched four times across two independent
+  mechanisms — GMD and `reactivecircus/android-emulator-runner` — and failed at the same point every
+  time: the emulator process never starts. It was deleted at `0e058c3` rather than committed red.
+  The attempt table, symptoms and the nested-virtualisation diagnosis are in
+  [[test-layer-design]] § *Known gaps*; that section is authoritative here and this doc must not
+  restate it. Consequence for any future attempt: adding an instrumented lane is **not** a workflow
+  edit — it starts by re-testing whether the emulator boots on the runners this repository gets, and
+  a lane on the release path is blocked by exactly the same thing as a lane on push. See #77.
+  Baseline-profile generation stays the manual physical-tablet step from [[ship-to-device-design]].

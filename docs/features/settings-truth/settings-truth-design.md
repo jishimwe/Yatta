@@ -109,15 +109,20 @@ build as exit 0, so read the exit status directly and the ktlint report file.
 
 ## Known gaps
 
-- **Never device-verified.** No emulator in the implementing session — matches most of the
-  2026-08-08 settings work. The plan's on-device checklist (storage numbers move after reading,
-  clearing pages vs. covers behaves independently, covers come back after a rescan, the sheet scrolls
-  at `fontScale = 2.0` in both presentations, a Rōmaji write-back actually lands in the archive's
-  `ComicInfo.xml`) is still outstanding.
-- **This plan's D4 two-step clear risk is unverified in practice**: files-then-column ordering is
-  implemented and unit-tested for the success path, but a genuine mid-operation failure (disk full
-  mid-delete, DB write failure after files are gone) has no integration-level rehearsal beyond the
-  `runCatching { }.isSuccess` → `StorageState.Failed` path.
-- Landed alongside an unrelated forced toolchain move (AGP 9.1.0 / Gradle 9.3.1 / compileSdk 37,
-  commit `649cf63`/`0258cd4`) that this plan did not request. See the Build Commands section of
-  `CLAUDE.md` for the JDK-21 `JAVA_HOME` requirement that move carries.
+- **Device verification — done, 2026-08-10.** Closed. The plan's on-device checklist was run on
+  hardware (v1.0.6) and every line held: page cache 528 MB → Clear → 0 B with covers untouched at
+  171 MB, regrowing to 7 MB after reading (the sizes are real, refresh per open, and the two clears
+  are independent); the cover-clear confirm strip renders with honest copy and Cancel works; the
+  sheet scrolls to its last row at `fontScale 2.0` in landscape. The two file-level checks that pass
+  deliberately skipped — covers returning after a rescan, and a Rōmaji write-back landing in the
+  archive's `ComicInfo.xml` — were closed separately as #29 and #28.
+- **The D4 two-step clear risk is still unrehearsed under real failure** — *no issue: accepted.*
+  Files-then-column ordering is implemented and unit-tested for the success path, but a genuine
+  mid-operation failure (disk full mid-delete, DB write failure after the files are gone) has no
+  integration-level rehearsal beyond the `runCatching { }.isSuccess` → `StorageState.Failed` path.
+  Forcing those conditions on a device is disproportionate to the blast radius: the worst case is a
+  cache that rebuilds itself.
+- *No issue — context, not a gap.* This work landed alongside an unrelated forced toolchain move (AGP 9.1.0 / Gradle 9.3.1 / compileSdk 37,
+  commits `649cf63`/`0258cd4`) that this plan did not request — since superseded by the 2026-08-10
+  bump to AGP 9.3.1 / Gradle 9.5.0. See `CLAUDE.md` for the JDK-21 `JAVA_HOME` requirement that move
+  carries.

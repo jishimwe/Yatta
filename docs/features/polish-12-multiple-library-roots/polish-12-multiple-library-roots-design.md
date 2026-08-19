@@ -107,13 +107,14 @@ two roots present. No Room migration was needed — the schema already modeled m
 
 ## Known gaps
 
-- **No on-device manual verification.** This session had no Android emulator or device attached
-  (`adb devices` / `emulator -list-avds` both came back empty), so the plan's manual verification
-  steps (add root A then B and confirm both persist; rescan shows aggregate progress; remove root A
-  leaves B and its files intact; write-back/convert under root B targets B) were not run. Build
-  (`assembleDebug`), the full unit test suite, and `ktlintCheck` all pass, but feature *correctness*
-  on a real device is unverified — do this before considering the feature done.
-- **Flat union only, no per-root sections** (plan's Open Question 2, deliberately deferred) — a
-  series from root A and one from root B render as indistinguishable grid cells today.
-- **No duplicate collapsing across roots** (explicitly excluded — stays in [[library-power-plan]]'s
-  duplicate-detection feature).
+- **On-device verification — done 2026-07-18.** Closed. The implementing session had no device
+  (`adb devices` / `emulator -list-avds` both empty), but the multi-root row is explicitly ticked off
+  in [[project-state-2026-07-18]]'s scorecard and Addendum 2, and the 2026-08-10 device pass then
+  re-confirmed the live surface on v1.0.6: per-root stats correct against a real two-root library
+  (376 comics · 13 series + 257 · 7 = 633/20), per-root Rescan/Remove present, healthy state with no
+  false `GrantMissing`. That pass also turned up the one real defect this feature had — both roots
+  rendering as "Books" (#19, since fixed).
+- **Flat union only, no per-root sections** — *no issue: deliberately deferred* (the plan's Open
+  Question 2). A series from root A and one from root B render as indistinguishable grid cells.
+- **No duplicate collapsing across roots** — *no issue: explicitly excluded*, and owned by
+  [[library-power-plan]]'s duplicate-detection feature as re-baselined in [[phase5-remainder-plan]].

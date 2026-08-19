@@ -80,20 +80,16 @@ no size, placement, or behavior change.
 
 ## Known gaps
 
-- **No on-device verification.** No emulator or adb-visible device was available in this session —
-  the same gap noted in [[polish-12-multiple-library-roots-design]] and
-  [[polish-13-metadata-edit-sheet-design]]. Two items from the plan are explicitly unverified:
-  - **RTL back-button flip** — the one correctness-risk item in the plan (auto-mirroring). The code
-    path was verified by reading AOSP's `XmlVectorParser`/`ImageVector.Builder`/`VectorPainter`
-    (per the plan's own citation), and `ph_arrow_left.xml` carries `android:autoMirrored="true"`,
-    but it was not seen flipping on a live RTL-forced device.
-  - **Visual sweep** — library grid, series detail, cover long-press sheet, reader chrome, metadata
-    edit sheet, empty-library Duotone `Book` @ 72dp. None of these were seen rendered.
-- **`assembleRelease` unverified**, per Verification above — needs the release keystore secrets the
-  user holds.
-- **Duotone `Book` weight** — flagged in the plan (Open question 3) as the one choice wanting a
-  human eye before calling it final. Still open; one-line revert to Regular in `YattaIcons.kt` if
-  it doesn't land.
-- **Icon size (Open question 2)** — deliberately out of scope here per the plan; Phosphor glyphs
-  measure ~6–12% larger than Material at an unchanged `Modifier.size()`. Whether that's welcome
-  (more legible on glass chrome) or needs trimming is a follow-up once it's actually seen.
+- **RTL back-button flip → #91.** The one correctness-risk item in the plan (auto-mirroring). The
+  code path was verified by reading AOSP's `XmlVectorParser`/`ImageVector.Builder`/`VectorPainter`
+  (per the plan's own citation) and `ph_arrow_left.xml` carries `android:autoMirrored="true"`, but it
+  has never been seen flipping on a live RTL device. #27's RTL pass covered the direction pills
+  (which deliberately do *not* mirror) and anchored placement — not the back button.
+- **Visual sweep — done.** Closed. The 2026-08-10 device pass screenshotted the library grid, series
+  detail, the object sheets and the reader chrome on v1.0.6 with the Phosphor set in place; nothing
+  in the icon language was flagged.
+- **`assembleRelease` — proven.** Closed. Signed releases have shipped end-to-end through
+  `release.yml` since v1.0.4 (2026-07-18), v1.0.6 being the build on the device.
+- **Duotone `Book` weight and icon size (plan Open questions 2 and 3)** — *no issue: design calls
+  now settled by use.* Both have been seen on device across several passes and kept; the one-line
+  revert in `YattaIcons.kt` stands if that judgement ever changes.

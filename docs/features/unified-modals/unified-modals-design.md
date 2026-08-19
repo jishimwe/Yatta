@@ -190,16 +190,18 @@ shipped in one pass; see Known gaps for what still needs a device.
 
 ## Known gaps
 
-- **No on-device verification — no emulator in the implementing session**, consistent with several
-  prior features in this codebase. Everything in §8 of the plan that's explicitly on-device behavior
-  is unverified: IME insets riding the edit form above the keyboard, focus/TalkBack inertness on the
-  content behind an open modal, drag-to-dismiss feel, predictive-back cancel/commit, and
-  rotation/resize survival (lands next to Phase 4 anyway). `assembleDebug`, `assembleDebugAndroidTest`,
-  the full unit test suite, and `ktlintCheck` all pass; `MigrationTest`/`DaoTest` (instrumented) were
-  written but not run for the same reason.
-- **The optional cover shared-element flight into the sheet header was not built** — see Stage 5
-  above. The header still uses the keyless cover-seed treatment it always had.
-- **Bulk "lock across series" and a series-level fetched-snapshot diff** stay out of scope, per the
-  plan's own §9.
-- **Folder comics (`FORMAT_FOLDER`)** were not specifically exercised against the combined sheet or
-  its locks — the plan flagged this as worth verifying (§8) and it's still open.
+- **Device verification — mostly closed, remainder in #90.** The implementing session had no
+  emulator; the device pass then happened on 2026-07-18 (the wave this feature was the tail of —
+  [[project-state-2026-07-18]] Addendum 2, user-confirmed), and later passes closed more of §8
+  specifically: rotation/resize survival with a modal open and live re-anchoring to the gear's new
+  position (2026-08-10), keyboard inertness under an open modal plus the pager reclaiming its keys on
+  close (2026-08-13), and focus/TalkBack behaviour on sheet rows (#27). Still unseen, and now in
+  #90: IME insets riding the edit form above the keyboard, predictive-back cancel/commit, and
+  drag-to-dismiss feel. `MigrationTest`/`DaoTest` were written-but-unrun here; both have run on the
+  Gradle Managed Device since 2026-08-02 ([[test-layer-design]]).
+- **The optional cover shared-element flight into the sheet header was not built** — *no issue:
+  deliberate* (see Stage 5). The header still uses the keyless cover-seed treatment it always had.
+- **Bulk "lock across series" and a series-level fetched-snapshot diff** stay out of scope — *no
+  issue: per the plan's own §9.*
+- **Folder comics (`FORMAT_FOLDER`) against the combined sheet and its locks → #90.** Flagged in the
+  plan's §8 as worth verifying and never exercised.

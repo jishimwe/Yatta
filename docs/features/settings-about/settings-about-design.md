@@ -132,11 +132,11 @@ cap). Re-verified on device after the fix.
 
 ## Known gaps
 
-- **Roborazzi goldens not yet recorded (no issue — this is the standing `record-goldens.yml`
-  process CLAUDE.md already documents for every visual change, not a defect specific to this
-  feature).** This change alters three existing goldens (`SettingsSheetGoldenTest.phone`,
-  `.tabletLandscape`, `SettingsSheetContentPreview`) and adds one new one
-  (`AboutLicensesScreenContentPreview`). `record-goldens.yml` is `workflow_dispatch`-only by design
-  ("recording is a deliberate act — a curator reviews the diff before trusting it," per the
-  workflow's own comment), so it's left for a human to dispatch after this lands, rather than
-  triggered automatically here. `verifyRoborazzi` will fail in CI on this commit until that's done.
+- **Roborazzi goldens — recorded and green, 2026-08-19.** Closed. This change altered three existing
+  goldens (`SettingsSheetGoldenTest.phone`, `.tabletLandscape`, `SettingsSheetContentPreview`) and
+  added `AboutLicensesScreenContentPreview`; all four are in the recorded set. `record-goldens.yml`
+  run 32303557215 re-recorded what had drifted and CI run 32304009287 verified green on `97b9869`
+  (#63). The dispatch-by-a-human rule stands and worked exactly as the workflow's own comment
+  describes.
+- **Device verification — done.** Closed by #48: the About row and the Licenses screen were
+  exercised on the Tab S11.

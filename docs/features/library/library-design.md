@@ -114,13 +114,19 @@ destination.
 
 ## Known gaps
 
-- `PdfComicSource` still does not parse `ComicInfo.xml` (PDFs don't embed it; this is correct).
-- Tablet split-pane (`NavigableListDetailPaneScaffold`) for library list + series detail pane is
-  deferred; the detail screen pushes onto the nav stack on all window sizes for Phase 2.
-- Reading status badges use the DB-level `completed` / `started` counts; the join is pre-computed
-  in `SeriesDao.getSeriesWithStatsForLibrary`. If a user has hundreds of series with thousands
-  of comics, this query may be slow; index tuning is a Phase 3 concern.
-- `DockedSearchBar` and `WindowWidthSizeClass` use deprecated overloads (non-breaking deprecation
-  warnings); these will be updated when the Compose Material3 API stabilises.
-- The 3 pre-existing `PdfComicSourceTest` failures (mockkStatic Bitmap issues) are unchanged and
-  unrelated to Phase 2.
+- `PdfComicSource` still does not parse `ComicInfo.xml` — *no issue: correct behaviour, PDFs don't
+  embed it.* Metadata **write-back** for PDF is a different question, tracked in #88.
+- **Tablet split-pane — decided against, not deferred (2026-08-13).** Closed. Phase 4 built the
+  `NavigableListDetailPaneScaffold` (Pillar B) and **rejected it on device evidence**: it crushed the
+  editorial library into a narrow column beside an empty pane. Series detail stays a pushed route at
+  every window size — see [[window-adaptivity-design]]. No `ListDetailPaneScaffold` survives in the
+  tree.
+- **Reading-status badge query cost** — *no issue: unmeasured, but not observed.* The join is
+  pre-computed in `SeriesDao.getSeriesWithStatsForLibrary`; the 2026-08-10 device pass ran a real
+  633-comic / 20-series library with no perceptible delay. Index tuning ahead of an actual symptom
+  would be speculative.
+- **The deprecated-overload note is stale — closed, both halves are gone.** `DockedSearchBar` has no call
+  sites at all (polish-14 replaced library search with the glass field), and `WindowWidthSizeClass`
+  now comes from `androidx.window.core.layout`, which is not deprecated.
+- **The 3 `PdfComicSourceTest` failures are fixed.** The JVM suite has been green since long before
+  the 2026-08-19 audit, which measured 835 unit tests passing.
