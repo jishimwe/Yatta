@@ -18,9 +18,11 @@ never had, and hardens the release path so a release can't ship red, drifted, or
 
 Before this, `release.yml` was the only workflow and it only fired on a `v*` tag — every commit to
 `master` landed unverified, the release built and published **without** running the test suite, and
-`versionName`-vs-tag drift was unchecked. Now a single reusable **verify** gate (ktlint + debug build
-+ unit tests + lint) is the one definition run by both **CI** (every push/PR) and **release** (before
-it signs). The release additionally refuses to proceed unless the tag matches `versionName`, verifies
+`versionName`-vs-tag drift was unchecked. Now a single reusable **verify** gate is the one definition
+run by both **CI** (every push/PR) and **release** (before it signs) — six checks as of 2026-08-20:
+ktlint → debug build → unit tests → Roborazzi goldens → baseline-profile compile → lint. (This phase
+built four of them; the goldens and baseline-profile steps were added later by [[test-layer-design]].
+`verify.yml` itself is the authority on the current list.) The release additionally refuses to proceed unless the tag matches `versionName`, verifies
 the APK's signature, and publishes a checksum. No app or Gradle-dependency code changed — this phase
 is entirely `.github/`, `release.ps1`, and docs.
 
@@ -30,7 +32,10 @@ is entirely `.github/`, `release.ps1`, and docs.
   → `chmod +x gradlew` → `gradle/actions/setup-gradle@v4` (cache read-only off `master`) →
   `ktlintCheck` → `assembleDebug` → `testDebugUnitTest` → `lintDebug` → upload `verify-reports`
   (test + lint reports, `if: always()`). `permissions: contents: read`, `timeout-minutes: 20`. Needs
-  no secrets — none of these tasks touch the release signing config.
+  no secrets — none of these tasks touch the release signing config. *(Two more steps landed after
+  this phase — `verifyRoborazzi` and `:baselineprofile:compileNonMinifiedReleaseSources`, both from
+  [[test-layer-design]] — and the artifact now also collects `outputs/roborazzi/**`. The four above
+  are what this phase built.)*
 - `.github/workflows/ci.yml` (new): `push` to `master` + `pull_request` into `master` (both with a
   shared `paths-ignore` YAML anchor for `docs/**`, `**/*.md`, `.obsidian/**`, `.idea/**`, `.claude/**`)
   + `workflow_dispatch`. `concurrency: ci-${{ github.ref }}` with `cancel-in-progress: true`. One job:
@@ -120,11 +125,17 @@ is entirely `.github/`, `release.ps1`, and docs.
 ## How to read a red CI run
 
 1. Open the failed run under the repo's **Actions** tab → the `verify` job → the red step names the
-   failing task (`Ktlint` / `Assemble debug` / `Unit tests` / `Android lint`).
-2. Download the **verify-reports** artifact from the run summary for the full test HTML/XML and the
-   lint report (`lint-results-debug.html`) — the same files a local `.\gradlew.bat` run produces under
-   `app/build/reports/`.
-3. Reproduce locally with the exact task, e.g. `.\gradlew.bat testDebugUnitTest`.
+   failing task (`Ktlint` / `Assemble debug` / `Unit tests` / `Verify Roborazzi goldens` /
+   `Compile baseline profile module` / `Android lint`).
+2. Download the **verify-reports** artifact from the run summary for the full test HTML/XML, the
+   lint report (`lint-results-debug.html`) and the Roborazzi diffs (`outputs/roborazzi/**`) — the
+   same files a local `.\gradlew.bat` run produces under `app/build/`.
+3. Reproduce locally with the exact task, e.g. `.\gradlew.bat testDebugUnitTest`. **Exception:
+   `verifyRoborazzi`.** It is a CI-only gate and expected-fails on the Windows dev machine against
+   CI-recorded Linux goldens, so a local run tells you nothing — use `compareRoborazzi` to eyeball
+   the diff, and dispatch `record-goldens.yml` to accept an intended change. A red goldens step is
+   the one failure this recipe cannot reproduce locally, which is how it went unnoticed for four
+   pushes in 2026-08 (#63, #64).
 
 ## Verified
 
