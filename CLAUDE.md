@@ -17,7 +17,7 @@ The most beautiful, fastest, highest-fidelity **local** comic reader on Android 
 
 - **Package**: `com.jpishimwe.yatta`
 - **Min SDK**: 34 | **Target SDK**: 36
-- **Language**: Kotlin 2.2.10 (bundled by AGP 9)
+- **Language**: Kotlin 2.4.10 (bundled by AGP 9)
 - **UI**: Jetpack Compose + Material 3 (Expressive) + Compose Adaptive
 - **Architecture**: MVVM, single Activity, package-by-feature
 - **Build**: AGP 9.3.1, Gradle 9.5.0, compileSdk 37, Kotlin DSL, Gradle wrapper
@@ -37,7 +37,7 @@ The most beautiful, fastest, highest-fidelity **local** comic reader on Android 
 | Navigation      | Navigation Compose                 | 2.9.0      |
 | KSP             | KSP                                | 2.3.6      |
 | Tests           | JUnit 5 + Turbine + MockK          | 6.1.2 / 1.2.1 / 1.14.9 |
-| Screenshots     | Robolectric + Roborazzi            | 4.16.1 / 1.70.0 |
+| Screenshots     | Robolectric + Roborazzi            | 4.16.1 / 1.71.0 |
 | Glass           | Haze                               | 1.6.7      |
 
 Format/decode libraries (PDFium for PDF, Commons Compress for CB7/CBT, junrar + native unrar for CBR) are added **behind the `ComicSource` interface** in the phase that needs them (PDF Phase 1; CBR/CB7/CBT Phase 5). **See `docs/dependencies.md` for full stack details and AGP 9 compatibility notes.**
@@ -299,8 +299,8 @@ Issues** ([[bug-tracking-plan]], Decision 1).
   session and are named there rather than left implicit. Pillar B (the list-detail scaffold) was built
   and **rejected on device evidence** — it crushed the editorial library into a narrow column beside an
   empty pane — so series detail stays a pushed route.
-- **Phase 6 (ship-to-device)** — complete, proven end-to-end through the CI/release pipeline. **v1.0.6**
-  is the latest release and the build on the device; v1.0.7 is pending (#40).
+- **Phase 6 (ship-to-device)** — complete, proven end-to-end through the CI/release pipeline. **v1.0.7**
+  is the latest release (#40 closed).
 - **Phase 5** — 5a (archive formats), metadata fetch, 5c's multi-root slice, and 5b (page filters +
   auto-crop) have shipped. **Read [[phase5-remainder-plan]], not the four original sub-plans**: it
   re-baselines 5b/5c/5d/5e against the current codebase and **supersedes** [[page-filters-plan]],
@@ -327,8 +327,8 @@ Issues** ([[bug-tracking-plan]], Decision 1).
 
 **Order: 5c-A Search → comic-identity → 5c-D.** saf-grant-recovery is no longer a verification task
 but a **fix** task: the 2026-08-13 device pass showed an unmounted volume never reaches `GrantMissing`
-at all (#47), so the Reconnect flow's own checklist (#30) is still unexercised and needs a forced
-`GrantMissing` to test against.
+at all (#47), so the Reconnect flow's own checklist (#66, successor to the closed #30) is still
+unexercised and needs a forced `GrantMissing` to test against.
 
 ### Open plans with no implementation yet
 

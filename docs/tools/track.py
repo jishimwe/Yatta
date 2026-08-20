@@ -37,6 +37,10 @@ from pathlib import Path
 DOCS = Path(__file__).resolve().parent.parent
 FEATURES = DOCS / "features"
 HOME = DOCS / "Home.md"
+CLAUDE_MD = DOCS.parent / "CLAUDE.md"
+LIBS_TOML = DOCS.parent / "gradle" / "libs.versions.toml"
+DB_KT = DOCS.parent / "app/src/main/java/com/jpishimwe/yatta/data/local/YattaDatabase.kt"
+SCHEMAS_DIR = DOCS.parent / "app" / "schemas"
 
 STATUSES = ("planned", "in-progress", "implemented", "superseded")
 
@@ -72,6 +76,38 @@ NO_ISSUE = re.compile(r"no issue\b", re.IGNORECASE)
 # The third legitimate state: a gap that has since been closed. Affirmative words only -
 # "verified" would wave through "never device-verified", the exact bullet this catches.
 GAP_CLOSED = re.compile(r"\b(closed|fixed|resolved|moot)\b", re.IGNORECASE)
+
+
+# #74: CLAUDE.md's Core Tech Stack table drifted from libs.versions.toml twice in nine days,
+# both times because dependabot did its job and nothing checked. These regexes read the two
+# sources of truth the table claims to summarize, so a merged bump fails `check` on the same
+# push that introduces the drift instead of waiting for the next audit to notice by hand.
+TOML_VERSION = re.compile(r'^(\w+)\s*=\s*"([^"]+)"', re.MULTILINE)
+TECH_STACK_ROW = re.compile(r"^\|([^|]+)\|([^|]+)\|([^|]+)\|$", re.MULTILINE)
+KOTLIN_LINE = re.compile(r"\*\*Language\*\*:\s*Kotlin\s+([0-9][0-9.]*)")
+ROOM_SCHEMA_CLAIM = re.compile(r"schema\s+\*\*v(\d+)\*\*")
+DB_VERSION = re.compile(r"version\s*=\s*(\d+)")
+LATEST_RELEASE_CLAIM = re.compile(r"\*\*(v\d+\.\d+\.\d+)\*\*\s+is the latest release")
+
+# Maps a Core Tech Stack row's Library cell to the libs.versions.toml key(s) behind its
+# Version cell, in the order a composite cell lists them ("6.1.2 / 1.2.1 / 1.14.9" is
+# junit5/turbine/mockk left to right). A row not listed here is skipped, not flagged - this
+# is the one place a new row or a renamed catalog key has to be told about, deliberately.
+TECH_STACK_KEYS: dict[str, list[str]] = {
+    "Hilt": ["hilt"],
+    "Room": ["room"],
+    "DataStore (preferences)": ["datastore"],
+    "WorkManager": ["work"],
+    "Coil 3": ["coil"],
+    "telephoto (sub-sampling image)": ["telephoto"],
+    "material3-adaptive": ["material3Adaptive"],
+    "Palette KTX": ["palette"],
+    "Navigation Compose": ["navigationCompose"],
+    "KSP": ["ksp"],
+    "JUnit 5 + Turbine + MockK": ["junit5", "turbine", "mockk"],
+    "Robolectric + Roborazzi": ["robolectric", "roborazzi"],
+    "Haze": ["haze"],
+}
 
 
 def prose_only(text: str) -> str:
@@ -418,6 +454,7 @@ def run_checks(features: list[Feature]) -> list[str]:
     if render_index(features) not in current:
         problems.append("docs/Home.md: feature index is stale — run `track.py fix`")
     problems.extend(stray_index_problems(current))
+    problems.extend(tech_stack_problems())
 
     return problems
 
@@ -479,6 +516,78 @@ def known_gap_problems(body: str, rel: Path) -> list[str]:
         elif bullets and line[:1] in (" ", "\t"):
             bullets[-1] += " " + line.strip()
     flush()
+    return problems
+
+
+def tech_stack_problems() -> list[str]:
+    """Check CLAUDE.md's Core Tech Stack claims against the evidence they summarize:
+    libs.versions.toml for every dependency row (#74's dependabot case), YattaDatabase.kt
+    and app/schemas/ for the Room schema version, and the newest git tag for the "latest
+    release" line. Missing sources degrade silently, same as fetch_issues() - a tool this
+    is not the point of shouldn't fail the whole gate."""
+    if not CLAUDE_MD.exists() or not LIBS_TOML.exists():
+        return []
+    problems: list[str] = []
+    claude_md = CLAUDE_MD.read_text(encoding="utf-8")
+    versions = dict(TOML_VERSION.findall(LIBS_TOML.read_text(encoding="utf-8").split("[libraries]")[0]))
+
+    kotlin_line = KOTLIN_LINE.search(claude_md)
+    if kotlin_line and "kotlin" in versions and kotlin_line.group(1) != versions["kotlin"]:
+        problems.append(
+            f"CLAUDE.md: Language line says Kotlin {kotlin_line.group(1)} but "
+            f"libs.versions.toml has kotlin = \"{versions['kotlin']}\""
+        )
+
+    if "## Core Tech Stack" in claude_md:
+        table = claude_md.split("## Core Tech Stack", 1)[1].split("\n## ", 1)[0]
+        for m in TECH_STACK_ROW.finditer(table):
+            library, version_cell = m.group(2).strip(), m.group(3).strip()
+            keys = TECH_STACK_KEYS.get(library)
+            if not keys:
+                continue
+            cell_versions = re.split(r"\s*/\s*", version_cell.split("(")[0].strip())
+            for key, actual in zip(keys, cell_versions):
+                expected = versions.get(key)
+                if expected and actual != expected:
+                    problems.append(
+                        f"CLAUDE.md: Core Tech Stack row '{library}' says {actual} but "
+                        f"libs.versions.toml has {key} = \"{expected}\""
+                    )
+
+    room_claim = ROOM_SCHEMA_CLAIM.search(claude_md)
+    if room_claim:
+        claimed = int(room_claim.group(1))
+        if DB_KT.exists():
+            db_match = DB_VERSION.search(DB_KT.read_text(encoding="utf-8"))
+            if db_match and int(db_match.group(1)) != claimed:
+                problems.append(
+                    f"CLAUDE.md: Room row claims schema v{claimed} but "
+                    f"YattaDatabase.kt has version = {db_match.group(1)}"
+                )
+        if SCHEMAS_DIR.exists():
+            nums = [int(f.stem) for f in SCHEMAS_DIR.glob("*/*.json") if f.stem.isdigit()]
+            if nums and max(nums) != claimed:
+                problems.append(
+                    f"CLAUDE.md: Room row claims schema v{claimed} but the highest "
+                    f"app/schemas/**/N.json is {max(nums)}"
+                )
+
+    release_claim = LATEST_RELEASE_CLAIM.search(re.sub(r"\s+", " ", claude_md))
+    if release_claim:
+        try:
+            tags = subprocess.run(
+                ["git", "tag", "--sort=-v:refname"],
+                capture_output=True, text=True, timeout=10, check=False, cwd=DOCS.parent,
+            )
+            latest_tag = tags.stdout.splitlines()[0].strip() if tags.returncode == 0 and tags.stdout.strip() else None
+        except (OSError, subprocess.SubprocessError):
+            latest_tag = None
+        if latest_tag and release_claim.group(1) != latest_tag:
+            problems.append(
+                f"CLAUDE.md: says latest release is {release_claim.group(1)} but the "
+                f"newest git tag is {latest_tag}"
+            )
+
     return problems
 
 
