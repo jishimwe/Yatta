@@ -46,7 +46,7 @@ junrar = "7.6.0"
 xz = "1.12"
 
 # Glass blur
-haze = "1.6.7"
+haze = "1.7.2"
 
 # Metadata fetch — network layer (MangaDex client)
 kotlinxSerialization = "1.11.0"
