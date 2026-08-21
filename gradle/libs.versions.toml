@@ -89,7 +89,7 @@ composablePreviewScanner = "0.9.1"
 # resolution otherwise fails: some other androidx artifact already constrains this module to
 # "strictly 1.4.1" transitively, and androidTestRuntimeClasspath must resolve consistently with
 # debugRuntimeClasspath.
-exifinterface = "1.4.1"
+exifinterface = "1.4.2"
 
 # concurrent-futures — never declared as a dependency, only constrained (see app/build.gradle.kts).
 # `work-runtime` puts 1.1.0 on debugRuntimeClasspath while `androidx.test.ext:junit` 1.3.0 and
