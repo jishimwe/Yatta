@@ -31,7 +31,7 @@ work = "2.11.2"
 androidxHilt = "1.4.0"
 
 # Images / rendering
-coil = "3.1.0"
+coil = "3.5.0"
 telephoto = "0.19.0"
 palette = "1.0.0"
 
