@@ -214,10 +214,9 @@ device-bound, per the plan's own task breakdown:
 
 ## Known gaps
 
-- **The `androidx.benchmark` / `androidx.baselineprofile` alpha pin → #83.** Still a real,
-  acknowledged risk, and it has since drifted: the plugin is on `1.5.0-alpha06` while
-  `benchmark-macro-junit4` moved to `1.5.0-beta01`, so generator and library are two prereleases
-  apart. Upstream is at `1.5.0-rc01`; there is no stable 1.5.0 yet.
+- **The `androidx.benchmark` / `androidx.baselineprofile` alpha pin → #83, fixed.** Both moved to
+  matching `1.5.0` stable (2026-09-23) — the plugin and `benchmark-macro-junit4` are no longer
+  drifted apart, and neither is a pre-release anymore.
 - **No Baseline Profile is committed → #84.** Generation requires the physical tablet (see
   **Remaining manual steps**), and it has never run — so every release to date, v1.0.6 included,
   ships without a profile.
