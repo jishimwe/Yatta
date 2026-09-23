@@ -61,12 +61,33 @@ class SettingsSheetContentTest {
     fun showsAllSixSectionGroups() {
         setContent()
 
-        compose.onNodeWithText(string(R.string.settings_section_library)).assertIsDisplayed()
-        compose.onNodeWithText(string(R.string.settings_section_storage)).assertIsDisplayed()
-        compose.onNodeWithText(string(R.string.settings_section_reading)).assertIsDisplayed()
-        compose.onNodeWithText(string(R.string.settings_section_metadata)).assertIsDisplayed()
-        compose.onNodeWithText(string(R.string.settings_section_appearance)).assertIsDisplayed()
-        compose.onNodeWithText(string(R.string.settings_section_about)).assertIsDisplayed()
+        // #76: the sheet's viewport fits about four of these at once, so each label must be
+        // scrolled to in turn — asserting them all simultaneously tests the viewport, not the
+        // content.
+        compose
+            .onNodeWithText(string(R.string.settings_section_library))
+            .performScrollTo()
+            .assertIsDisplayed()
+        compose
+            .onNodeWithText(string(R.string.settings_section_storage))
+            .performScrollTo()
+            .assertIsDisplayed()
+        compose
+            .onNodeWithText(string(R.string.settings_section_reading))
+            .performScrollTo()
+            .assertIsDisplayed()
+        compose
+            .onNodeWithText(string(R.string.settings_section_metadata))
+            .performScrollTo()
+            .assertIsDisplayed()
+        compose
+            .onNodeWithText(string(R.string.settings_section_appearance))
+            .performScrollTo()
+            .assertIsDisplayed()
+        compose
+            .onNodeWithText(string(R.string.settings_section_about))
+            .performScrollTo()
+            .assertIsDisplayed()
     }
 
     /** Title language used to carry a section-sized [com.jpishimwe.yatta.ui.designsystem.SheetGroupLabel]
@@ -484,15 +505,24 @@ class SettingsSheetContentTest {
     fun reduceMotionRowReflectsItsCurrentState() {
         setContent(SettingsUiState(reduceMotion = true))
 
-        compose.onNodeWithText(string(R.string.settings_reduce_motion_label)).assertIsDisplayed()
-        compose.onNodeWithText(string(R.string.settings_reduce_motion_on)).assertIsDisplayed()
+        compose
+            .onNodeWithText(string(R.string.settings_reduce_motion_label))
+            .performScrollTo()
+            .assertIsDisplayed()
+        compose
+            .onNodeWithText(string(R.string.settings_reduce_motion_on))
+            .performScrollTo()
+            .assertIsDisplayed()
     }
 
     @Test
     fun togglingReduceMotionEmitsTheNewValue() {
         setContent(SettingsUiState(reduceMotion = false))
 
-        compose.onNodeWithText(string(R.string.settings_reduce_motion_label)).performClick()
+        compose
+            .onNodeWithText(string(R.string.settings_reduce_motion_label))
+            .performScrollTo()
+            .performClick()
         compose.waitForIdle()
 
         val toggles = events.filterIsInstance<SettingsEvent.SetReduceMotion>()
@@ -519,15 +549,24 @@ class SettingsSheetContentTest {
     fun writeMetadataRowReflectsItsCurrentState() {
         setContent(SettingsUiState(writeMetadataToFiles = false))
 
-        compose.onNodeWithText(string(R.string.settings_write_metadata_label)).assertIsDisplayed()
-        compose.onNodeWithText(string(R.string.settings_write_metadata_off)).assertIsDisplayed()
+        compose
+            .onNodeWithText(string(R.string.settings_write_metadata_label))
+            .performScrollTo()
+            .assertIsDisplayed()
+        compose
+            .onNodeWithText(string(R.string.settings_write_metadata_off))
+            .performScrollTo()
+            .assertIsDisplayed()
     }
 
     @Test
     fun togglingWriteMetadataEmitsTheNewValue() {
         setContent(SettingsUiState(writeMetadataToFiles = true))
 
-        compose.onNodeWithText(string(R.string.settings_write_metadata_label)).performClick()
+        compose
+            .onNodeWithText(string(R.string.settings_write_metadata_label))
+            .performScrollTo()
+            .performClick()
         compose.waitForIdle()
 
         val toggles = events.filterIsInstance<SettingsEvent.SetWriteMetadataToFiles>()
@@ -543,7 +582,10 @@ class SettingsSheetContentTest {
     fun tappingLicensesEmitsOpenLicenses() {
         setContent()
 
-        compose.onNodeWithText(string(R.string.settings_about_licenses_label)).performClick()
+        compose
+            .onNodeWithText(string(R.string.settings_about_licenses_label))
+            .performScrollTo()
+            .performClick()
         compose.waitForIdle()
 
         assertTrue(
@@ -558,7 +600,10 @@ class SettingsSheetContentTest {
     fun tappingDiagnosticsEmitsOpenCrashLogs() {
         setContent()
 
-        compose.onNodeWithText(string(R.string.settings_about_diagnostics_label)).performClick()
+        compose
+            .onNodeWithText(string(R.string.settings_about_diagnostics_label))
+            .performScrollTo()
+            .performClick()
         compose.waitForIdle()
 
         assertTrue(
@@ -582,7 +627,8 @@ class SettingsSheetContentTest {
         compose
             .onNodeWithText(
                 string(R.string.settings_about_version_value, "1.0.6", 142, "release", "a1b2c3d4"),
-            ).assertIsDisplayed()
+            ).performScrollTo()
+            .assertIsDisplayed()
     }
 
     /** finding D1/decision D7: the sheet must scroll, not clip, at large font scale. Constraining
@@ -613,7 +659,12 @@ class SettingsSheetContentTest {
      * tighter constraint verified empirically (by reverting the fix locally) to actually clip the
      * strip on today's layout, where the two storage rows above it stay clear of that height so the
      * Clear tap itself doesn't need a scroll first: at 252 dp exactly this content already fit
-     * without the fix, which would have made this test pass for the wrong reason. */
+     * without the fix, which would have made this test pass for the wrong reason.
+     *
+     * #76: #34's Library group sits above Storage in this same content now, so the Clear button
+     * itself needs a [performScrollTo] to be reachable — but the confirm strip's own assertion
+     * deliberately has no scrollTo of its own: that's the behaviour this test exists to prove, and
+     * pre-scrolling to it would make the assertion pass for the wrong reason. */
     @Test
     fun openingTheConfirmStripScrollsItIntoViewAtAConstrainedHeight() {
         compose.setYattaContent {
@@ -632,7 +683,8 @@ class SettingsSheetContentTest {
         compose
             .onNodeWithContentDescription(
                 string(R.string.settings_storage_clear_cover_thumbnails_desc),
-            ).performClick()
+            ).performScrollTo()
+            .performClick()
         compose.waitForIdle()
 
         compose
