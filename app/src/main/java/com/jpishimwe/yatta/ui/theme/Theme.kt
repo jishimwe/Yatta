@@ -39,6 +39,9 @@ fun YattaTheme(
     // High contrast is checked before dynamic color: dynamic color is hardcoded false today, but if
     // Material You is ever enabled, wallpaper-derived colors must not silently defeat a system
     // accessibility setting the user turned on (#101).
+    // @Deprecated below is the light schemes being parked (#107) — `darkTheme` never goes `false` in
+    // production, so these branches are unreachable but kept live for the deferred light-theme flag.
+    @Suppress("DEPRECATION")
     val colorScheme =
         when {
             isHighContrast && darkTheme -> DarkHighContrastColorScheme

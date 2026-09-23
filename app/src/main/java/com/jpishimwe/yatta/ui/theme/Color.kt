@@ -22,6 +22,15 @@ private val OnCanvas = Color(0xFFF2F3F5)
 private val OnCanvasSecondary = Color(0xFFA8ADB7)
 
 // ---------- light scheme ----------
+
+/**
+ * Parked, not dead: [YattaTheme][com.jpishimwe.yatta.ui.theme.YattaTheme] defaults `darkTheme = true`
+ * and its sole production call site (`YattaApp.kt`) never overrides it, so this scheme cannot render
+ * today (#107). It stays tuned and in the tree for the deferred light-theme flag rather than deleted.
+ */
+@Deprecated(
+    "Unreachable until the light theme ships — YattaTheme always requests darkTheme = true.",
+)
 val LightColorScheme =
     lightColorScheme(
         primary = YattaBlue,
@@ -82,6 +91,15 @@ val DarkColorScheme =
     )
 
 // ---------- high-contrast variants (system contrast >= 0.5) ----------
+
+/**
+ * Parked alongside [LightColorScheme] for the same reason: `darkTheme` never goes `false` in
+ * production, so `isHighContrast -> LightHighContrastColorScheme` in [YattaTheme][com.jpishimwe.yatta.ui.theme.YattaTheme]
+ * is unreachable today. Kept tuned, not deleted, for the deferred light-theme flag (#107).
+ */
+@Deprecated(
+    "Unreachable until the light theme ships — YattaTheme always requests darkTheme = true.",
+)
 val LightHighContrastColorScheme =
     lightColorScheme(
         primary = Color(0xFF001599),
