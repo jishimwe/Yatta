@@ -32,7 +32,7 @@ The most beautiful, fastest, highest-fidelity **local** comic reader on Android 
 | Background work | WorkManager                        | 2.11.2     |
 | Images          | Coil 3                             | 3.1.0      |
 | Zoom / fidelity | telephoto (sub-sampling image)     | 0.19.0     |
-| Adaptive UI     | material3-adaptive                 | 1.2.0      |
+| Adaptive UI     | material3-adaptive                 | 1.3.0      |
 | Color           | Palette KTX                        | 1.0.0      |
 | Navigation      | Navigation Compose                 | 2.9.0      |
 | KSP             | KSP                                | 2.3.6      |

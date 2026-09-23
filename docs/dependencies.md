@@ -35,10 +35,10 @@ All dependencies are managed via the Gradle version catalog: `gradle/libs.versio
 
 | Library                     | Version    | Group ID                            | Notes                                |
 |-----------------------------|------------|-------------------------------------|--------------------------------------|
-| Compose BOM                 | 2026.01.01 | androidx.compose                    | Manages all core Compose versions    |
+| Compose BOM                 | 2026.09.00 | androidx.compose                    | Manages all core Compose versions    |
 | Compose UI / Graphics       | BOM        | androidx.compose.ui                 |                                      |
 | Compose Material 3          | BOM        | androidx.compose.material3          | Use `PrimaryTabRow`, not `TabRow`    |
-| Material 3 Adaptive         | 1.2.0      | androidx.compose.material3.adaptive | `adaptive`, `-layout`, `-navigation` — tablet/phone/foldable |
+| Material 3 Adaptive         | 1.3.0      | androidx.compose.material3.adaptive | `adaptive`, `-layout`, `-navigation` — tablet/phone/foldable |
 | Activity Compose            | 1.10.0     | androidx.activity                   | `enableEdgeToEdge()`                 |
 | Lifecycle Runtime KTX       | 2.9.1      | androidx.lifecycle                  |                                      |
 | Lifecycle Runtime Compose   | 2.10.0     | androidx.lifecycle                  | `collectAsStateWithLifecycle()`      |
