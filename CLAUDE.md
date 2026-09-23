@@ -74,9 +74,12 @@ Studio's bundled JBR before running `test` / `verifyRoborazzi`. Goldens are **re
 
 ### Git Hooks
 
-A tracked `pre-push` hook (`.githooks/pre-push`) runs `ktlintCheck` and blocks the push if it
-fails — mirrors `verify.yml`'s first check so unformatted code never leaves the machine. One-time
-setup per clone:
+A tracked `pre-push` hook (`.githooks/pre-push`) runs `ktlintCheck` and `track.py check`, blocking
+the push if either fails — mirrors `verify.yml`'s first check so unformatted code never leaves the
+machine. It also warns (never blocks) when the pushed commits touch a `ui/**.kt` file that declares
+`@Preview` or has a matching `*GoldenTest`, since goldens have no other local signal — see
+`.github/workflows/master-red.yml` for the companion check that flags a red master after the fact.
+One-time setup per clone:
 
 ```bash
 git config core.hooksPath .githooks

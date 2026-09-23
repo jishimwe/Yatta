@@ -28,4 +28,73 @@ if command -v python >/dev/null 2>&1; then
     }
 fi
 
+# Golden-drift warning (#64): golden drift accumulated silently for four pushes before anyone
+# noticed, because nothing local can see a Roborazzi golden (verifyRoborazzi is a CI-only gate —
+# see CLAUDE.md). For the commits being pushed, warn — never block — when a changed ui/ file
+# either declares @Preview or has a matching *GoldenTest, since either means a golden may now be
+# stale. git + grep only, no Gradle, so it stays fast; skipped rather than failed when git/grep/find
+# are unavailable, same as the python guard above — this must never block a push either.
+if command -v git >/dev/null 2>&1 && command -v grep >/dev/null 2>&1 && command -v find >/dev/null 2>&1; then
+    is_zero_sha() {
+        case "$1" in
+            '') return 1 ;;
+            *[!0]*) return 1 ;;
+        esac
+        return 0
+    }
+
+    golden_hits=""
+    while read -r local_ref local_sha remote_ref remote_sha; do
+        [ -z "$local_sha" ] && continue
+        is_zero_sha "$local_sha" && continue # branch/tag deletion — nothing pushed
+
+        range=""
+        if is_zero_sha "$remote_sha"; then
+            # New branch/ref: no remote tip to diff against. Fall back to origin/master if we
+            # have it locally; otherwise there's nothing sane to diff, so skip this ref quietly.
+            if git rev-parse --verify -q origin/master >/dev/null 2>&1; then
+                base=$(git merge-base origin/master "$local_sha" 2>/dev/null)
+                [ -n "$base" ] && range="$base..$local_sha"
+            fi
+        else
+            range="$remote_sha..$local_sha"
+        fi
+        [ -z "$range" ] && continue
+
+        changed=$(git diff --name-only "$range" -- . 2>/dev/null | grep -E '^app/src/main/.*/ui/.*\.kt$')
+        [ -z "$changed" ] && continue
+
+        for f in $changed; do
+            if git show "$local_sha:$f" 2>/dev/null | grep -q '@Preview'; then
+                golden_hits="$golden_hits $f"
+                continue
+            fi
+            stem=$(basename "$f" .kt)
+            for suffix in ContentPreviews ContentPreview Previews Preview Content; do
+                case "$stem" in
+                    *"$suffix") stem="${stem%"$suffix"}" ;;
+                esac
+            done
+            [ -z "$stem" ] && continue
+            if find app/src/test -iname "*${stem}*GoldenTest.kt" 2>/dev/null | grep -q .; then
+                golden_hits="$golden_hits $f"
+            fi
+        done
+    done
+
+    if [ -n "$golden_hits" ]; then
+        echo ""
+        echo "pre-push: ################################################################"
+        echo "pre-push: #  WARNING: visual UI changes may have left goldens stale       #"
+        echo "pre-push: ################################################################"
+        echo "pre-push: touched a @Preview-bearing or golden-covered file:"
+        for f in $golden_hits; do
+            echo "  - $f"
+        done
+        echo "pre-push: if this changed how anything renders, dispatch:"
+        echo "  gh workflow run record-goldens.yml --ref master"
+        echo ""
+    fi
+fi
+
 exit 0

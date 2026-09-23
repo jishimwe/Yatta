@@ -1,0 +1,75 @@
+name: Master Red Notifier
+
+# Closes the other half of #64: nothing previously told anyone when master went red between pushes
+# — golden drift accumulated silently for four consecutive pushes before the 2026-08-19 audit
+# noticed by hand. This watches every completed run of the "CI" workflow (ci.yml) triggered by a
+# push to master and opens/updates a single tracking issue on failure, closing it again on the
+# next green run. It never gates anything itself — CI (verify.yml) already does that; this is
+# pure notification.
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+
+permissions:
+  issues: write
+  actions: read
+
+jobs:
+  notify:
+    # Only the CI runs that verify master itself — not PR runs (head_branch would be the PR
+    # branch) and not manual workflow_dispatch runs against some other ref.
+    if: >
+      github.event.workflow_run.head_branch == 'master' &&
+      github.event.workflow_run.event == 'push' &&
+      (github.event.workflow_run.conclusion == 'success' || github.event.workflow_run.conclusion == 'failure')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REPO: ${{ github.repository }}
+      RUN_URL: ${{ github.event.workflow_run.html_url }}
+      RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      # The label may not exist yet on a fresh repo — create it and ignore failure if it's
+      # already there. Mirrors the "degrade, don't block" spirit of the pre-push guards.
+      - name: Ensure the ci-red label exists
+        run: |
+          gh label create ci-red \
+            --repo "$REPO" \
+            --color B60205 \
+            --description "master's CI (verify) is currently red" \
+            || true
+
+      - name: Find the existing open ci-red issue, if any
+        id: existing
+        run: |
+          number=$(gh issue list --repo "$REPO" --label ci-red --state open --limit 1 --json number --jq '.[0].number // empty')
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+
+      - name: Open or update the tracking issue on failure
+        if: github.event.workflow_run.conclusion == 'failure'
+        run: |
+          short_sha=$(echo "$RUN_SHA" | cut -c1-7)
+          if [ -n "${{ steps.existing.outputs.number }}" ]; then
+            gh issue comment "${{ steps.existing.outputs.number }}" \
+              --repo "$REPO" \
+              --body "Still red at $short_sha: $RUN_URL"
+          else
+            body="CI failed on master at $short_sha: $RUN_URL
+
+          This issue is opened automatically by master-red.yml and closes itself on the next green CI run on master."
+            gh issue create \
+              --repo "$REPO" \
+              --title "master is red" \
+              --label ci-red \
+              --body "$body"
+          fi
+
+      - name: Close the tracking issue on success
+        if: github.event.workflow_run.conclusion == 'success' && steps.existing.outputs.number != ''
+        run: |
+          short_sha=$(echo "$RUN_SHA" | cut -c1-7)
+          gh issue close "${{ steps.existing.outputs.number }}" \
+            --repo "$REPO" \
+            --comment "master is green again at $short_sha: $RUN_URL"
