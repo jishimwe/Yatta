@@ -13,6 +13,20 @@ object Spacing {
 }
 
 /**
+ * Component sizing tokens for chrome, covers, and dividers — geometry that doesn't scale with
+ * screen density like spacing does, and recurs across multiple screens.
+ *
+ * - `chrome`: Hit-target size for buttons, icon buttons, and interactive chrome (44.dp).
+ * - `coverRail`: Width of cover cards in rail layouts and full-width grids (160.dp).
+ * - `hairline`: Border and divider thickness (1.dp).
+ */
+object Sizing {
+    val chrome = 44.dp
+    val coverRail = 160.dp
+    val hairline = 1.dp
+}
+
+/**
  * Caps the library hero's width on very wide / external-monitor windows (window-adaptivity Pillar D,
  * Task 9a) so a short title doesn't climb `HeroPosterTitle`'s ladder to a marooned top rung. 1800 is
  * the smallest round dp value strictly above the Tab S11 Ultra's own full-screen landscape width —
