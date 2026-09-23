@@ -100,11 +100,22 @@ val LightHighContrastColorScheme =
         outlineVariant = Color(0xFF333333),
     )
 
+// Re-derived from YattaAccent (#FF6B35) rather than the leftover blue ramp (#22 F4): system high
+// contrast must not flip the app's brand identity from orange to blue. `primary`/`primaryContainer`
+// are the same lightened-peach value — mirroring how `LightHighContrastColorScheme` above collapses
+// its own container onto its base color — with `onPrimary`/`onPrimaryContainer` pinned to pure black
+// for the starkest available pairing. Contrast ratios (WCAG relative luminance, computed against this
+// scheme's `background` = `Color.Black`, and against each other where one sits on the other's fill):
+//   primary/primaryContainer (#FFD9C7) vs background (#000000): 16.00:1
+//   onPrimary/onPrimaryContainer (#000000) vs primary/primaryContainer (#FFD9C7): 16.00:1
+// Both comfortably clear AAA's 7:1 minimum.
+private val AccentHighContrast = Color(0xFFFFD9C7)
+
 val DarkHighContrastColorScheme =
     darkColorScheme(
-        primary = BlueContainer,
+        primary = AccentHighContrast,
         onPrimary = Color.Black,
-        primaryContainer = BlueContainer,
+        primaryContainer = AccentHighContrast,
         onPrimaryContainer = Color.Black,
         secondary = AccentContainer,
         onSecondary = Color.Black,

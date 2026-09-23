@@ -36,13 +36,16 @@ fun YattaTheme(
     val context = LocalContext.current
     val isHighContrast = rememberIsHighContrast(context)
 
+    // High contrast is checked before dynamic color: dynamic color is hardcoded false today, but if
+    // Material You is ever enabled, wallpaper-derived colors must not silently defeat a system
+    // accessibility setting the user turned on (#101).
     val colorScheme =
         when {
+            isHighContrast && darkTheme -> DarkHighContrastColorScheme
+            isHighContrast -> LightHighContrastColorScheme
             dynamicColor -> {
                 if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
             }
-            isHighContrast && darkTheme -> DarkHighContrastColorScheme
-            isHighContrast -> LightHighContrastColorScheme
             darkTheme -> DarkColorScheme
             else -> LightColorScheme
         }
