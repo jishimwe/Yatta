@@ -116,7 +116,12 @@ private fun factText(fact: HeroFactLine): String =
                 }
             } else {
                 if (fact.read > 0) {
-                    stringResource(R.string.series_info_read_count, fact.read, fact.total)
+                    pluralStringResource(
+                        R.plurals.series_info_read_count,
+                        fact.total,
+                        fact.read,
+                        fact.total,
+                    )
                 } else {
                     pluralStringResource(
                         R.plurals.library_volume_count_badge,

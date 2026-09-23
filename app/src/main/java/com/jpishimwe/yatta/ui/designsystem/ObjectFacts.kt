@@ -32,8 +32,9 @@ fun seriesFactsStrings(facts: SeriesFacts): SeriesFactsStrings =
                 facts.volumeCount,
             ),
         completedCount =
-            stringResource(
-                R.string.series_info_read_count,
+            pluralStringResource(
+                R.plurals.series_info_read_count,
+                facts.volumeCount,
                 facts.completedCount,
                 facts.volumeCount,
             ),

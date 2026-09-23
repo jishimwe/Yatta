@@ -56,7 +56,10 @@
     <string name="reader_page_grid_open">Page grid</string>
     <string name="reader_page_grid_close">Close grid</string>
     <string name="reader_page_grid_title">Pages</string>
-    <string name="reader_pages_left">%1$d left</string>
+    <plurals name="reader_pages_left">
+        <item quantity="one">%1$d left</item>
+        <item quantity="other">%1$d left</item>
+    </plurals>
     <string name="reader_page_of_total">of %1$d</string>
     <string name="reader_page_slash_total">/ %1$d</string>
     <string name="reader_pages_now">NOW</string>
@@ -104,7 +107,10 @@
     <string name="library_search_clear_desc">Clear search</string>
     <string name="library_add_folder_desc">Add library folder</string>
     <string name="library_scan_failed">Scan failed: %1$s</string>
-    <string name="library_scanning_progress">Scanning %1$d/%2$d comics…</string>
+    <plurals name="library_scanning_progress">
+        <item quantity="one">Scanning %1$d/%2$d comic…</item>
+        <item quantity="other">Scanning %1$d/%2$d comics…</item>
+    </plurals>
     <string name="library_scanning_generic">Scanning…</string>
     <string name="library_section_recently_added">Recently added</string>
     <plurals name="library_series_count">
@@ -171,8 +177,14 @@
     <string name="metadata_match_entry_volume">Vol. %1$s</string>
     <string name="metadata_match_series_only">Series info only</string>
     <string name="metadata_match_series_only_detail">Keep your volume numbers; apply title, author, and summary.</string>
-    <string name="metadata_match_selected_count">%1$d of %2$d selected</string>
-    <string name="metadata_match_unmatched_count">%1$d with no matching volume</string>
+    <plurals name="metadata_match_selected_count">
+        <item quantity="one">%1$d of %2$d selected</item>
+        <item quantity="other">%1$d of %2$d selected</item>
+    </plurals>
+    <plurals name="metadata_match_unmatched_count">
+        <item quantity="one">%1$d with no matching volume</item>
+        <item quantity="other">%1$d with no matching volumes</item>
+    </plurals>
     <plurals name="metadata_match_locked_count">
         <item quantity="one">%1$d volume has locked fields — those values will be kept</item>
         <item quantity="other">%1$d volumes have locked fields — those values will be kept</item>
@@ -197,7 +209,10 @@
     <string name="error_no_write_permission">No write access to your library folder. Re-add the folder from the library screen to grant write access, then try again.</string>
     <string name="metadata_write_progress">Writing metadata %1$d/%2$d…</string>
     <string name="metadata_write_progress_generic">Writing metadata…</string>
-    <string name="metadata_write_failed_partial">%1$d of %2$d writes failed</string>
+    <plurals name="metadata_write_failed_partial">
+        <item quantity="one">%1$d of %2$d write failed</item>
+        <item quantity="other">%1$d of %2$d writes failed</item>
+    </plurals>
     <string name="metadata_write_failed">Write-back failed: %1$s</string>
 
     <!-- Manage libraries sheet -->
@@ -205,8 +220,19 @@
     <string name="manage_libraries_add">Add another folder</string>
     <string name="manage_libraries_remove_desc">Remove library</string>
     <string name="manage_libraries_rescan_desc">Rescan this library</string>
-    <string name="manage_libraries_stats">%1$d comics · %2$d series · added %3$s</string>
-    <string name="manage_libraries_remove_confirm_body">Removes %1$d series (%2$d comics) from Yatta. Your files stay where they are.</string>
+    <plurals name="manage_libraries_comic_count">
+        <item quantity="one">%1$d comic</item>
+        <item quantity="other">%1$d comics</item>
+    </plurals>
+    <plurals name="manage_libraries_series_count">
+        <item quantity="one">%1$d series</item>
+        <item quantity="other">%1$d series</item>
+    </plurals>
+    <string name="manage_libraries_stats">%1$s · %2$s · added %3$s</string>
+    <plurals name="manage_libraries_remove_confirm_body">
+        <item quantity="one">Removes %1$d series (%2$d comic) from Yatta. Your files stay where they are.</item>
+        <item quantity="other">Removes %1$d series (%2$d comics) from Yatta. Your files stay where they are.</item>
+    </plurals>
     <string name="manage_libraries_remove_confirm_action">Remove</string>
     <string name="manage_libraries_cancel">Cancel</string>
     <string name="manage_libraries_relink">Reconnect</string>
@@ -224,7 +250,10 @@
     <string name="cover_actions_set_series_cover">Set as series cover</string>
     <string name="series_info_matched">Matched to MangaDex</string>
     <string name="series_info_unmatched">Never matched</string>
-    <string name="series_info_read_count">%1$d of %2$d read</string>
+    <plurals name="series_info_read_count">
+        <item quantity="one">%1$d of %2$d read</item>
+        <item quantity="other">%1$d of %2$d read</item>
+    </plurals>
     <string name="cover_actions_match_metadata">Match metadata…</string>
     <string name="cover_actions_read_next">Read next</string>
     <string name="cover_actions_open_series">Open series</string>

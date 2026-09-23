@@ -25,6 +25,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -217,12 +218,24 @@ private fun LibraryRow(
             supportingContent = {
                 Column {
                     if (stats != null) {
+                        val comicCountStr =
+                            pluralStringResource(
+                                R.plurals.manage_libraries_comic_count,
+                                stats.comicCount,
+                                stats.comicCount,
+                            )
+                        val seriesCountStr =
+                            pluralStringResource(
+                                R.plurals.manage_libraries_series_count,
+                                stats.seriesCount,
+                                stats.seriesCount,
+                            )
                         Text(
                             text =
                                 stringResource(
                                     R.string.manage_libraries_stats,
-                                    stats.comicCount,
-                                    stats.seriesCount,
+                                    comicCountStr,
+                                    seriesCountStr,
                                     // Isolated for the same reason as the storage sizes (#46): a
                                     // relative-time phrase dropped into an RTL paragraph otherwise
                                     // comes apart from the "added" it belongs to.
@@ -334,8 +347,9 @@ private fun LibraryRow(
             ) {
                 Text(
                     text =
-                        stringResource(
-                            R.string.manage_libraries_remove_confirm_body,
+                        pluralStringResource(
+                            R.plurals.manage_libraries_remove_confirm_body,
+                            stats?.comicCount ?: 0,
                             stats?.seriesCount ?: 0,
                             stats?.comicCount ?: 0,
                         ),

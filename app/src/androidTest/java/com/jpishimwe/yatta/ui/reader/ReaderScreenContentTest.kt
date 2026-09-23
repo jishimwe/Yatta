@@ -33,6 +33,7 @@ import com.jpishimwe.yatta.reader.DecodeCorpus
 import com.jpishimwe.yatta.reader.PageError
 import com.jpishimwe.yatta.reader.PageResult
 import com.jpishimwe.yatta.reader.decode.FileSubSamplingSourceFactory
+import com.jpishimwe.yatta.ui.pluralString
 import com.jpishimwe.yatta.ui.setYattaContent
 import com.jpishimwe.yatta.ui.string
 import org.junit.Assert.assertTrue
@@ -412,6 +413,9 @@ class ReaderScreenContentTest {
 
         compose.onNodeWithText("5").assertIsDisplayed()
         compose.onNodeWithText(string(R.string.reader_page_slash_total, 24)).assertIsDisplayed()
-        compose.onNodeWithText(string(R.string.reader_pages_left, 19)).assertIsDisplayed()
+        compose
+            .onNodeWithText(
+                pluralString(R.plurals.reader_pages_left, 19, 19),
+            ).assertIsDisplayed()
     }
 }

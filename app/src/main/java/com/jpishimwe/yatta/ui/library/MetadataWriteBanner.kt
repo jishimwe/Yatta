@@ -8,6 +8,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.model.MetadataWriteState
@@ -53,8 +54,9 @@ fun MetadataWriteBanner(writeState: MetadataWriteState) {
         if (!writeState.running && writeState.failed > 0) {
             Text(
                 text =
-                    stringResource(
-                        R.string.metadata_write_failed_partial,
+                    pluralStringResource(
+                        R.plurals.metadata_write_failed_partial,
+                        writeState.total,
                         writeState.failed,
                         writeState.total,
                     ),

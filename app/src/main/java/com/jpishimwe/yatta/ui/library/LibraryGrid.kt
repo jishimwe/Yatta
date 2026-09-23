@@ -29,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -106,8 +107,9 @@ private fun ScanBanner(scanState: ScanState) {
             Text(
                 text =
                     if (scanState.total > 0) {
-                        stringResource(
-                            R.string.library_scanning_progress,
+                        pluralStringResource(
+                            R.plurals.library_scanning_progress,
+                            scanState.total,
                             scanState.done,
                             scanState.total,
                         )

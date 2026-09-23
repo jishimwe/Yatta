@@ -122,8 +122,9 @@ private fun MatchModeControls(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text =
-                    stringResource(
-                        R.string.metadata_match_selected_count,
+                    pluralStringResource(
+                        R.plurals.metadata_match_selected_count,
+                        review.includedCount,
                         review.includedCount,
                         review.entries.size,
                     ),
@@ -132,8 +133,9 @@ private fun MatchModeControls(
             if (review.unmatchedCount > 0 && !review.seriesOnly) {
                 Text(
                     text =
-                        stringResource(
-                            R.string.metadata_match_unmatched_count,
+                        pluralStringResource(
+                            R.plurals.metadata_match_unmatched_count,
+                            review.unmatchedCount,
                             review.unmatchedCount,
                         ),
                     style = MaterialTheme.typography.bodySmall,

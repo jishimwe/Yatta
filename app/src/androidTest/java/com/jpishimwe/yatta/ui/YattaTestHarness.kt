@@ -44,3 +44,23 @@ fun string(
     val context = InstrumentationRegistry.getInstrumentation().targetContext as Context
     return if (args.isEmpty()) context.getString(id) else context.getString(id, *args)
 }
+
+/**
+ * Resolves a plural string resource the way the UI under test does, so assertions never hardcode
+ * copy.
+ */
+fun pluralString(
+    id: Int,
+    quantity: Int,
+    vararg args: Any,
+): String {
+    val context = InstrumentationRegistry.getInstrumentation().targetContext as Context
+    return if (args.isEmpty()) {
+        context.resources.getQuantityString(
+            id,
+            quantity,
+        )
+    } else {
+        context.resources.getQuantityString(id, quantity, *args)
+    }
+}
