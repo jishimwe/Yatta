@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -172,7 +171,7 @@ fun FloatingGlassPill(
             modifier
                 .minimumInteractiveComponentSize()
                 .height(44.dp)
-                .floatingGlassSurface(hazeState, RoundedCornerShape(999.dp))
+                .floatingGlassSurface(hazeState, YattaShapes.button)
                 .then(
                     if (onClick != null) {
                         Modifier.combinedClickable(
@@ -251,7 +250,7 @@ fun FloatingGlassSearchField(
             modifier
                 .minimumInteractiveComponentSize()
                 .height(44.dp)
-                .floatingGlassSurface(hazeState, RoundedCornerShape(999.dp))
+                .floatingGlassSurface(hazeState, YattaShapes.button)
                 .padding(start = 16.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

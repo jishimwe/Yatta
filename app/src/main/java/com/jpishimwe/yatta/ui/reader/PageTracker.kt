@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -47,6 +46,7 @@ import com.jpishimwe.yatta.ui.designsystem.GlassMutedColor
 import com.jpishimwe.yatta.ui.designsystem.LocalReducedMotion
 import com.jpishimwe.yatta.ui.designsystem.Motion
 import com.jpishimwe.yatta.ui.designsystem.YattaIcons
+import com.jpishimwe.yatta.ui.designsystem.YattaShapes
 import com.jpishimwe.yatta.ui.theme.BricolageGrotesque
 import com.jpishimwe.yatta.ui.theme.HankenGrotesk
 import com.jpishimwe.yatta.ui.theme.YattaTheme
@@ -317,7 +317,7 @@ private fun LeftCountPill(
     Box(
         modifier =
             Modifier
-                .background(seedColor, RoundedCornerShape(999.dp))
+                .background(seedColor, YattaShapes.button)
                 .padding(vertical = 5.dp, horizontal = 11.dp),
         contentAlignment = Alignment.Center,
     ) {

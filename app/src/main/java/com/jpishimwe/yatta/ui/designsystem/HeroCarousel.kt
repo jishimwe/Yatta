@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -124,7 +123,7 @@ private fun HeroDots(
                         Modifier
                             .height(6.dp)
                             .width(24.dp)
-                            .clip(RoundedCornerShape(50))
+                            .clip(YattaShapes.button)
                             .background(dotColor),
                 )
             } else {

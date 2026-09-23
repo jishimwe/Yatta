@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -31,7 +30,7 @@ fun CoverProgress(
             modifier
                 .fillMaxWidth()
                 .height(height)
-                .clip(RoundedCornerShape(percent = 50))
+                .clip(YattaShapes.button)
                 .background(Color.White.copy(alpha = 0.20f)),
     ) {
         Box(
@@ -39,7 +38,7 @@ fun CoverProgress(
                 Modifier
                     .fillMaxWidth(fraction.coerceIn(0f, 1f))
                     .height(height)
-                    .clip(RoundedCornerShape(percent = 50))
+                    .clip(YattaShapes.button)
                     .background(color),
         )
     }

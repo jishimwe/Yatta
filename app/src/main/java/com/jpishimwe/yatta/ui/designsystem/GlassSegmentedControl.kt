@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -84,15 +83,14 @@ fun <T> GlassSegmentedControl(
     onSelectedColor: Color,
     modifier: Modifier = Modifier,
 ) {
-    val shape = RoundedCornerShape(999.dp)
     Row(
         modifier =
             modifier
                 .fillMaxWidth()
                 .height(ControlHeight)
-                .clip(shape)
+                .clip(YattaShapes.button)
                 .background(RecessFill)
-                .border(1.dp, RecessBorder, shape)
+                .border(1.dp, RecessBorder, YattaShapes.button)
                 .padding(4.dp)
                 .selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(2.dp),

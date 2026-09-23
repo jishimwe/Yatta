@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,8 +19,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.jpishimwe.yatta.ui.theme.YattaTheme
-
-private val ChipShape = RoundedCornerShape(999.dp)
 
 /**
  * An independent on/off control that **wears its state as a fill** — lit means on.
@@ -52,9 +49,9 @@ fun GlassToggleChip(
         modifier =
             modifier
                 .heightIn(min = 36.dp)
-                .clip(ChipShape)
+                .clip(YattaShapes.button)
                 .background(if (checked) selectedColor else RecessFill)
-                .border(1.dp, if (checked) Color.Transparent else RecessBorder, ChipShape)
+                .border(1.dp, if (checked) Color.Transparent else RecessBorder, YattaShapes.button)
                 .toggleable(
                     value = checked,
                     role = Role.Checkbox,
