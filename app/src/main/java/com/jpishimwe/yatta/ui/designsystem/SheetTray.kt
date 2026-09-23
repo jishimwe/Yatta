@@ -13,7 +13,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.jpishimwe.yatta.ui.theme.YattaTheme
 
 /**
  * The recess palette, named once. [SheetTray] is the tall case (it adds lip gradients on top of
@@ -65,4 +67,31 @@ fun SheetTray(
                 .padding(vertical = Spacing.xs),
         content = content,
     )
+}
+
+@Preview
+@Composable
+private fun SheetTrayPreview() {
+    YattaTheme {
+        Column(
+            modifier = Modifier.background(Color(0xFF1A1B1F)).padding(Spacing.lg),
+        ) {
+            SheetTray {
+                SheetAction(
+                    icon = YattaIcons.MarkRead,
+                    label = "Mark read",
+                    enabled = true,
+                    onClick = {},
+                    dense = true,
+                )
+                SheetAction(
+                    icon = YattaIcons.Convert,
+                    label = "Convert to CBZ",
+                    enabled = true,
+                    onClick = {},
+                    dense = true,
+                )
+            }
+        }
+    }
 }

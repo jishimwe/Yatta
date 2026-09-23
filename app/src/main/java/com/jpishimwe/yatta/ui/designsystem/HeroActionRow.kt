@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
@@ -15,9 +16,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.jpishimwe.yatta.R
+import com.jpishimwe.yatta.model.Comic
+import com.jpishimwe.yatta.model.ComicWithProgress
+import com.jpishimwe.yatta.model.FitMode
 import com.jpishimwe.yatta.model.HeroSubject
+import com.jpishimwe.yatta.model.NumberKind
+import com.jpishimwe.yatta.model.ReadProgress
+import com.jpishimwe.yatta.model.ReadingDirection
+import com.jpishimwe.yatta.model.ReadingMode
+import com.jpishimwe.yatta.ui.theme.YattaTheme
 
 /**
  * The disc is exactly [YattaButtonHeight] — the same 44 dp the primary pill beside it is. It used to
@@ -117,5 +127,53 @@ private fun heroPrimaryLabel(subject: HeroSubject): String {
         bidiIsolate(stringResource(R.string.hero_cta_resume_page, page + 1))
     } else {
         stringResource(R.string.series_featured_start)
+    }
+}
+
+/**
+ * The info glyph carries a [Modifier.modalAnchor], which reaches [requireGlassModalController]
+ * unconditionally — so, unlike a plain `hazeState = null` escape hatch, this needs a real
+ * [GlassModalHost] to render at all (same reasoning as [YattaHeroPreviews]).
+ */
+@Preview(widthDp = 400)
+@Composable
+private fun HeroActionRowPreview() {
+    val comic =
+        Comic(
+            id = 1L,
+            seriesId = 1L,
+            fileUri = "",
+            comicHash = "hash",
+            format = "CBZ",
+            pageCount = 184,
+            coverThumbPath = null,
+            title = null,
+            seriesName = "20th Century Boys",
+            issueNumber = 11f,
+            numberKind = NumberKind.Volume,
+            addedAt = 0L,
+        )
+    val progress =
+        ReadProgress(
+            comicHash = "hash",
+            page = 71,
+            readingMode = ReadingMode.Single,
+            direction = ReadingDirection.Ltr,
+            fitMode = FitMode.Screen,
+            completed = false,
+            lastReadAt = 0L,
+        )
+    YattaTheme {
+        GlassModalHost {
+            Box(modifier = Modifier.background(Color(0xFF15171C)).padding(Spacing.lg)) {
+                HeroActionRow(
+                    subject = HeroSubject.Tome(ComicWithProgress(comic, progress)),
+                    seedColor = Color(0xFF4A6FA5),
+                    anchorKey = "preview-hero-info",
+                    onPrimaryClick = {},
+                    onInfoClick = {},
+                )
+            }
+        }
     }
 }

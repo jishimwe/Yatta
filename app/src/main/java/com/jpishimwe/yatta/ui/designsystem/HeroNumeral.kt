@@ -1,6 +1,8 @@
 package com.jpishimwe.yatta.ui.designsystem
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
@@ -13,12 +15,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import com.jpishimwe.yatta.model.HeroNumeral
+import com.jpishimwe.yatta.model.NumberKind
 import com.jpishimwe.yatta.model.heroNumeralLabel
 import com.jpishimwe.yatta.ui.theme.BricolageGrotesque
 import com.jpishimwe.yatta.ui.theme.HankenGrotesk
+import com.jpishimwe.yatta.ui.theme.YattaTheme
 
 /** The qualifier's share of the digits' size — small enough to read as a label, not a second number. */
 private const val ABBREVIATION_SCALE = 0.17f
@@ -113,3 +119,21 @@ fun HeroNumeral(
 /** `11` not `11.0`, but `4.5` stays `4.5` — half-volumes are real. */
 internal fun formatNumeralValue(value: Float): String =
     if (value % 1f == 0f) value.toInt().toString() else value.toString()
+
+@Preview
+@Composable
+private fun HeroNumeralPreview() {
+    // Ghost text against black, the same ground it sits on behind YattaHero's title.
+    YattaTheme {
+        Box(modifier = Modifier.background(Color(0xFF15171C)).padding(Spacing.lg)) {
+            HeroNumeral(
+                numeral =
+                    com.jpishimwe.yatta.model.HeroNumeral(
+                        kind = NumberKind.Volume,
+                        value = 11f,
+                    ),
+                digitSize = 96.sp,
+            )
+        }
+    }
+}

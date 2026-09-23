@@ -21,10 +21,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.jpishimwe.yatta.model.Comic
+import com.jpishimwe.yatta.model.ComicWithProgress
+import com.jpishimwe.yatta.model.FitMode
+import com.jpishimwe.yatta.model.HeroKind
 import com.jpishimwe.yatta.model.HeroSubject
 import com.jpishimwe.yatta.model.HeroSubjects
+import com.jpishimwe.yatta.model.NumberKind
+import com.jpishimwe.yatta.model.ReadProgress
+import com.jpishimwe.yatta.model.ReadingDirection
+import com.jpishimwe.yatta.model.ReadingMode
+import com.jpishimwe.yatta.ui.theme.YattaTheme
 import kotlinx.coroutines.delay
 
 /** How long a hero page holds before the pager advances itself. */
@@ -133,6 +143,66 @@ private fun HeroDots(
                             .size(6.dp)
                             .clip(CircleShape)
                             .background(Color.White.copy(alpha = 0.3f)),
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Two subjects, so [HeroDots] renders — [YattaHero]'s own [HeroActionRow] carries a
+ * [Modifier.modalAnchor], which needs a real [GlassModalHost] (see [YattaHeroPreviews]).
+ */
+@Preview(widthDp = 900, heightDp = 420)
+@Composable
+private fun HeroCarouselPreview() {
+    val comic =
+        Comic(
+            id = 1L,
+            seriesId = 1L,
+            fileUri = "",
+            comicHash = "hash",
+            format = "CBZ",
+            pageCount = 184,
+            coverThumbPath = null,
+            title = null,
+            seriesName = "20th Century Boys",
+            issueNumber = 11f,
+            numberKind = NumberKind.Volume,
+            addedAt = 0L,
+        )
+    val progress =
+        ReadProgress(
+            comicHash = "hash",
+            page = 71,
+            readingMode = ReadingMode.Single,
+            direction = ReadingDirection.Ltr,
+            fitMode = FitMode.Screen,
+            completed = false,
+            lastReadAt = 0L,
+        )
+    YattaTheme {
+        GlassModalHost {
+            Box(modifier = Modifier.fillMaxSize().background(Color(0xFF15171C))) {
+                HeroCarousel(
+                    heroSubjects =
+                        HeroSubjects(
+                            subjects =
+                                listOf(
+                                    HeroSubject.Tome(ComicWithProgress(comic, progress)),
+                                    HeroSubject.Tome(
+                                        ComicWithProgress(
+                                            comic.copy(id = 2L, seriesName = "Pluto"),
+                                            null,
+                                        ),
+                                    ),
+                                ),
+                            kind = HeroKind.ContinueReading,
+                        ),
+                    seedColor = Color(0xFF4A6FA5),
+                    heroHeight = 420.dp,
+                    onPrimaryClick = {},
+                    onInfoClick = { _, _ -> },
                 )
             }
         }

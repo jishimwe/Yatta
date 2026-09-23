@@ -4,16 +4,21 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.jpishimwe.yatta.ui.theme.YattaTheme
 
 /** Every cover in the app is 2:3; the hero's is no exception. */
 const val HERO_COVER_ASPECT = 2f / 3f
@@ -64,6 +69,21 @@ fun HeroCoverPlate(
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun HeroCoverPlatePreview() {
+    YattaTheme {
+        Box(modifier = Modifier.background(Color(0xFF15171C)).padding(Spacing.lg)) {
+            HeroCoverPlate(
+                coverPath = null,
+                contentDescription = null,
+                sharedElementKey = null,
+                modifier = Modifier.width(160.dp),
+            )
         }
     }
 }

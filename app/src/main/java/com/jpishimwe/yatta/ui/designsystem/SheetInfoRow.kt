@@ -1,12 +1,16 @@
 package com.jpishimwe.yatta.ui.designsystem
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.tooling.preview.Preview
+import com.jpishimwe.yatta.ui.theme.YattaTheme
 
 /**
  * A settings-style fact row: [label] on the left, [supporting] prose beneath it — the same
@@ -45,4 +49,15 @@ fun SheetInfoRow(
                 modifier
             },
     )
+}
+
+@Preview
+@Composable
+private fun SheetInfoRowPreview() {
+    YattaTheme {
+        Column(modifier = Modifier.background(Color(0xFF1A1B1F))) {
+            SheetInfoRow(label = "Version", supporting = "1.0.7")
+            SheetInfoRow(label = "Licenses", onClick = {})
+        }
+    }
 }

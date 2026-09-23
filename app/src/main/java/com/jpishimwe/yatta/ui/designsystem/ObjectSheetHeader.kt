@@ -7,17 +7,23 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.jpishimwe.yatta.ui.theme.YattaTheme
 
 /** One art size across the whole object-sheet family, so the same long-press gesture never
  * disagrees with itself on how big its subject's art is (modal-grammar plan, finding 1 / the
@@ -123,6 +129,48 @@ fun ObjectSheetHeader(
                     modifier = Modifier.fillMaxWidth().padding(top = Spacing.sm),
                 )
             }
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun ObjectSheetHeaderPreview() {
+    YattaTheme {
+        Surface(color = Color(0xFF1A1B1F)) {
+            ObjectSheetHeader(
+                art = {
+                    Box(
+                        modifier =
+                            Modifier
+                                .width(ObjectSheetArtWidth)
+                                .aspectRatio(2f / 3f)
+                                .clip(YattaShapes.cover)
+                                .background(MaterialTheme.colorScheme.surfaceVariant),
+                    )
+                },
+                name = {
+                    Text(
+                        text = "Wind Breaker",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = GlassContentColor,
+                    )
+                },
+                onClose = {},
+                closeContentDescription = "Close",
+                seedColor = Color(0xFF4A6FA5),
+                eyebrow = "Vol. 03",
+                facts = {
+                    Text(
+                        text = "CBZ · 182 pages",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = GlassMutedColor,
+                    )
+                },
+                progressFraction = 0.4f,
+                onEdit = {},
+                editContentDescription = "Edit",
+            )
         }
     }
 }

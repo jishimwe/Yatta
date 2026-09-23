@@ -1,5 +1,9 @@
 package com.jpishimwe.yatta.ui.designsystem
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -10,12 +14,15 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.jpishimwe.yatta.ui.theme.BricolageGrotesque
+import com.jpishimwe.yatta.ui.theme.YattaTheme
 
 /** The ladder a wide marquee tries, largest first. Poster scale, stepping down only as far as it must. */
 val HeroTitleLadderWide = listOf(64.sp, 56.sp, 48.sp, 40.sp, 34.sp, 28.sp)
@@ -97,5 +104,22 @@ private fun rememberFittedTitleSize(
                 )
             !result.hasVisualOverflow && result.size.height <= heightPx
         } ?: ladder.last()
+    }
+}
+
+@Preview(widthDp = 500, heightDp = 260)
+@Composable
+private fun HeroPosterTitlePreview() {
+    // White-on-transparent, so it needs a dark ground to read — the same backdrop it sits on in
+    // YattaHero (a blurred, dimmed cover).
+    YattaTheme {
+        Box(modifier = Modifier.fillMaxSize().background(Color(0xFF15171C)).padding(Spacing.lg)) {
+            HeroPosterTitle(
+                title = "20th Century Boys",
+                maxWidth = 460.dp,
+                maxHeight = 220.dp,
+                ladder = HeroTitleLadderWide,
+            )
+        }
     }
 }

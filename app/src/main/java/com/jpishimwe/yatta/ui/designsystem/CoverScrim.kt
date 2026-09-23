@@ -2,12 +2,18 @@ package com.jpishimwe.yatta.ui.designsystem
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.jpishimwe.yatta.ui.theme.YattaTheme
 
 /**
  * Height of the transparent → [CoverScrimTopAlpha] ramp painted directly above an overlay cover
@@ -55,3 +61,24 @@ internal fun coverTitleScrimBrush(): Brush =
         0f to Color.Black.copy(alpha = CoverScrimTopAlpha),
         1f to Color.Black.copy(alpha = CoverScrimBottomAlpha),
     )
+
+@Preview
+@Composable
+private fun CoverScrimPreview() {
+    // Pure white ground — the worst case the alpha floor in CoverScrimTopAlpha's own doc is tuned
+    // against.
+    YattaTheme {
+        Box(modifier = Modifier.width(160.dp).height(220.dp).background(Color.White)) {
+            Column(modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth()) {
+                CoverScrimRamp(modifier = Modifier.fillMaxWidth())
+                Box(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .background(coverTitleScrimBrush()),
+                )
+            }
+        }
+    }
+}

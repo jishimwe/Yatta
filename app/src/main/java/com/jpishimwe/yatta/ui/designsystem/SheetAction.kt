@@ -1,6 +1,8 @@
 package com.jpishimwe.yatta.ui.designsystem
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,7 +20,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.jpishimwe.yatta.ui.theme.YattaTheme
 
 /**
  * One row of a long-press actions bottom sheet (reader's `PageActionsSheet`, library's
@@ -93,5 +97,23 @@ fun SheetAction(
             trailingContent = trailingContent,
             modifier = modifier.clickable(enabled = enabled, onClick = onClick),
         )
+    }
+}
+
+@Preview
+@Composable
+private fun SheetActionPreview() {
+    YattaTheme {
+        Column(modifier = Modifier.background(Color(0xFF1A1B1F))) {
+            SheetAction(icon = YattaIcons.Share, label = "Share", enabled = true, onClick = {})
+            SheetAction(icon = YattaIcons.Delete, label = "Delete", enabled = false, onClick = {})
+            SheetAction(
+                icon = YattaIcons.MarkRead,
+                label = "Mark read",
+                enabled = true,
+                onClick = {},
+                dense = true,
+            )
+        }
     }
 }

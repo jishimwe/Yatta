@@ -7,10 +7,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.jpishimwe.yatta.ui.theme.YattaTheme
 
 /**
  * The shared header for the **task-panel family** — `SettingsSheet`,
@@ -55,5 +60,35 @@ fun TaskPanelHeader(
             contentDescription = closeContentDescription,
             onClick = dismiss,
         )
+    }
+}
+
+@Preview
+@Composable
+private fun TaskPanelHeaderPreview() {
+    // No installed GlassModalController needed: modalDismiss() falls back to the raw onDismiss
+    // outside a modal — see ModalDismiss.kt.
+    YattaTheme {
+        Surface(color = Color(0xFF1A1B1F)) {
+            Column {
+                TaskPanelHeader(
+                    title = "Manage libraries",
+                    onDismiss = {},
+                    closeContentDescription = "Close",
+                )
+                TaskPanelHeader(
+                    title = "Page filters",
+                    onDismiss = {},
+                    closeContentDescription = "Close",
+                    supporting = {
+                        Text(
+                            text = "Grayscale · Sepia",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = GlassMutedColor,
+                        )
+                    },
+                )
+            }
+        }
     }
 }

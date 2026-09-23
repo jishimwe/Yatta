@@ -3,7 +3,10 @@ package com.jpishimwe.yatta.ui.designsystem
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
@@ -14,7 +17,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.jpishimwe.yatta.ui.theme.YattaTheme
 
 private val SheetIconButtonSize = 40.dp
 private val SheetIconButtonFill = Color.White.copy(alpha = 0.05f)
@@ -54,5 +59,19 @@ fun SheetIconButton(
             tint = tint,
             modifier = Modifier.size(20.dp),
         )
+    }
+}
+
+@Preview
+@Composable
+private fun SheetIconButtonPreview() {
+    YattaTheme {
+        Row(
+            modifier = Modifier.background(Color(0xFF1A1B1F)).padding(Spacing.lg),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+        ) {
+            SheetIconButton(icon = YattaIcons.Close, contentDescription = "Close", onClick = {})
+            SheetIconButton(icon = YattaIcons.Edit, contentDescription = "Edit", onClick = {})
+        }
     }
 }

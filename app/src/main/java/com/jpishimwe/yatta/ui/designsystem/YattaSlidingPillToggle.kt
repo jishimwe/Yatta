@@ -29,7 +29,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.jpishimwe.yatta.ui.theme.YattaTheme
 
 /**
  * A glassmorphic sliding pill toggle component matching Yatta's visual identity.
@@ -133,6 +135,28 @@ fun <T> YattaSlidingPillToggle(
                     )
                 }
             }
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun YattaSlidingPillTogglePreview() {
+    YattaTheme {
+        Box(
+            modifier =
+                Modifier
+                    .background(MaterialTheme.colorScheme.background)
+                    .padding(24.dp)
+                    .width(240.dp),
+        ) {
+            YattaSlidingPillToggle(
+                options = listOf("LTR", "RTL"),
+                selectedOption = "LTR",
+                onOptionSelected = {},
+                groupName = "Reading direction",
+                labelProvider = { it },
+            )
         }
     }
 }

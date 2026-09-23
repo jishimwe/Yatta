@@ -1,6 +1,7 @@
 package com.jpishimwe.yatta.ui.designsystem
 
 import androidx.activity.compose.PredictiveBackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,6 +10,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
@@ -16,7 +19,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.jpishimwe.yatta.ui.theme.YattaTheme
 import dev.chrisbanes.haze.HazeState
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -76,6 +81,27 @@ fun GlassDialog(
             onDismiss()
         } catch (_: CancellationException) {
             // Gesture cancelled — the plinth never moved, nothing to spring back.
+        }
+    }
+}
+
+/**
+ * Same escape hatch as [GlassSheet]: [hazeState] is a plain parameter here, so passing `null`
+ * skips [requireGlassModalController] and renders the flat-fill fallback with no installed
+ * [GlassModalHost].
+ */
+@Preview
+@Composable
+private fun GlassDialogPreview() {
+    YattaTheme {
+        Box(modifier = Modifier.fillMaxSize().background(Color(0xFF202225))) {
+            GlassDialog(onDismiss = {}, hazeState = null) {
+                Text(
+                    text = "Remove library?",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = GlassContentColor,
+                )
+            }
         }
     }
 }

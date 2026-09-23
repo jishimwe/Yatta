@@ -1,5 +1,7 @@
 package com.jpishimwe.yatta.ui.designsystem
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -11,6 +13,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.tooling.preview.Preview
+import com.jpishimwe.yatta.ui.theme.YattaTheme
 
 /**
  * A single settings-style toggle row (B2/C3) — the [SheetAction]/[SheetGroupLabel] family's answer
@@ -61,4 +65,19 @@ fun SheetToggleRow(
                 onValueChange = onCheckedChange,
             ),
     )
+}
+
+@Preview
+@Composable
+private fun SheetToggleRowPreview() {
+    YattaTheme {
+        Column(modifier = Modifier.background(Color(0xFF1A1B1F))) {
+            SheetToggleRow(
+                label = "Reduce motion",
+                supporting = "Also follows the system setting",
+                checked = true,
+                onCheckedChange = {},
+            )
+        }
+    }
 }

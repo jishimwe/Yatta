@@ -1,5 +1,6 @@
 package com.jpishimwe.yatta.ui.designsystem
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -10,6 +11,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.tooling.preview.Preview
+import com.jpishimwe.yatta.ui.theme.YattaTheme
 
 /**
  * One setting: **its name on the left, its control on the right, on the same line.**
@@ -58,3 +62,19 @@ fun SheetControlRow(
 
 private val LabelWeight = 1f
 private val ControlWeight = 1.5f
+
+@Preview
+@Composable
+private fun SheetControlRowPreview() {
+    YattaTheme {
+        Box(modifier = Modifier.background(Color(0xFF1A1B1F))) {
+            SheetControlRow(label = "Reading direction") {
+                Text(
+                    text = "LTR",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = GlassContentColor,
+                )
+            }
+        }
+    }
+}

@@ -5,7 +5,10 @@ import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,9 +22,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.model.HeroFactLine
 import com.jpishimwe.yatta.ui.theme.HankenGrotesk
+import com.jpishimwe.yatta.ui.theme.YattaTheme
 import kotlinx.coroutines.delay
 
 /** How long each fact holds. Long enough to read twice; short enough that all four cycle in a sitting. */
@@ -142,3 +147,15 @@ private fun factText(fact: HeroFactLine): String =
 
         is HeroFactLine.Genres -> fact.genres.joinToString(SEPARATOR)
     }
+
+@Preview
+@Composable
+private fun HeroFactLineViewPreview() {
+    YattaTheme {
+        Box(modifier = Modifier.background(Color(0xFF15171C)).padding(Spacing.lg)) {
+            HeroFactLineView(
+                facts = listOf(HeroFactLine.Position(read = 71, total = 184, isTome = true)),
+            )
+        }
+    }
+}
