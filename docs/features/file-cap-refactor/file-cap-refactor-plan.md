@@ -1,10 +1,10 @@
 ---
 type: plan
 feature: file-cap-refactor
-status: planned
+status: in-progress
 tags:
   - type/plan
-  - status/planned
+  - status/in-progress
   - feature/file-cap-refactor
 ---
 
@@ -24,7 +24,7 @@ an import fixed) has changed behaviour and is wrong.
 <!-- Tracked by docs/tools/track.py: check a box in the commit that lands the work.
      The sections below stay authoritative for HOW; this board is the state. -->
 
-- [ ] A1 · Move `ComicInfoParser` out of `data/scan/` so `reader/source/` stops depending on `data/`
+- [x] A1 · Move `ComicInfoParser` out of `data/scan/` so `reader/source/` stops depending on `data/`
 - [ ] A2 · Move `LibraryRepository`'s `toDomain()` mappers into `data/LibraryMappers.kt`
 - [ ] A3 · Split `LoadedReader` out of `ReaderScreenContent.kt` into cohesive files, each under the cap
 - [ ] A4 · Extract `ReaderViewModel`'s neighbour/volume-switch and settings-persistence logic into plain collaborators

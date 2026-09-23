@@ -1,8 +1,8 @@
 package com.jpishimwe.yatta.data.metadata.write
 
-import com.jpishimwe.yatta.data.scan.ComicInfoParser
 import com.jpishimwe.yatta.model.ComicMetadata
 import com.jpishimwe.yatta.model.ReadingDirection
+import com.jpishimwe.yatta.reader.ComicInfoParser
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test

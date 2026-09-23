@@ -8,7 +8,7 @@ import java.io.ByteArrayOutputStream
 
 /**
  * Serializes a [ComicMetadata] to canonical `ComicInfo.xml` bytes — the ComicRack schema fields
- * [com.jpishimwe.yatta.data.scan.ComicInfoParser] reads. A mirror of that parser: pure Kotlin,
+ * [com.jpishimwe.yatta.reader.ComicInfoParser] reads. A mirror of that parser: pure Kotlin,
  * `XmlPullParserFactory`-based (works on both Android and the JVM test classpath via kxml2), and
  * round-trip tested against it.
  */

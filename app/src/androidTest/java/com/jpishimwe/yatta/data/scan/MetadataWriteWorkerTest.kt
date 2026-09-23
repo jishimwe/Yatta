@@ -26,6 +26,7 @@ import com.jpishimwe.yatta.model.MetadataField
 import com.jpishimwe.yatta.model.SeriesMetadata
 import com.jpishimwe.yatta.model.TitleLanguage
 import com.jpishimwe.yatta.model.TitleSet
+import com.jpishimwe.yatta.reader.ComicInfoParser
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn

@@ -1,8 +1,8 @@
 package com.jpishimwe.yatta.reader.source
 
 import androidx.compose.ui.unit.IntSize
-import com.jpishimwe.yatta.data.scan.ComicInfoParser
 import com.jpishimwe.yatta.model.ComicMetadata
+import com.jpishimwe.yatta.reader.ComicInfoParser
 import com.jpishimwe.yatta.reader.ComicSource
 import com.jpishimwe.yatta.reader.PageError
 import com.jpishimwe.yatta.reader.PageResult

@@ -72,13 +72,13 @@ the code shipped.
 |---|---|
 | anchored-modals | [[anchored-modals-plan]] |
 | comic-identity | [[comic-identity-plan]] |
-| file-cap-refactor | [[file-cap-refactor-plan]] |
 
 ## Open — in progress
 
 | Feature | Docs |
 |---|---|
 | audit-housekeeping | [[audit-housekeeping-plan]] |
+| file-cap-refactor | [[file-cap-refactor-plan]] |
 | floating-glass-chrome | [[floating-glass-chrome-plan]] |
 | hero-marquee | [[hero-marquee-plan]] |
 | phase5-remainder | [[phase5-remainder-plan]] |
