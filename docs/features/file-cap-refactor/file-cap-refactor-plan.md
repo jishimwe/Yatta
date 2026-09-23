@@ -29,7 +29,7 @@ an import fixed) has changed behaviour and is wrong.
 - [x] A3 · Split `LoadedReader` out of `ReaderScreenContent.kt` into cohesive files, each under the cap
 - [x] A4 · Extract `ReaderViewModel`'s neighbour/volume-switch and settings-persistence logic into plain collaborators
 - [x] A5 · Split `SettingsSheetContent.kt` under the cap
-- [ ] B1 · Extract `LibraryScanWorker`'s tree walk and metadata collection into a plain, testable class
+- [x] B1 · Extract `LibraryScanWorker`'s tree walk and metadata collection into a plain, testable class
 - [ ] B2 · Amend `style-guide.md`: the cap as a guideline with named exemptions (after the splits land)
 
 ## 1. Why now, and why these files
