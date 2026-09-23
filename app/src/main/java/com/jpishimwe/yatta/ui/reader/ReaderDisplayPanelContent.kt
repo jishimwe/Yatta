@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -185,6 +186,8 @@ fun ReaderDisplayPanelContent(
  *
  * [selected] fills it with the cover seed, which is the whole reason auto-crop can live here as a
  * glyph instead of as a labelled switch row.
+ *
+ * `minimumInteractiveComponentSize()` reserves a 48dp touch target around the 44dp visual (#107).
  */
 @Composable
 private fun PanelCircleButton(
@@ -199,6 +202,7 @@ private fun PanelCircleButton(
     Box(
         modifier =
             modifier
+                .minimumInteractiveComponentSize()
                 .size(44.dp)
                 .clip(CircleShape)
                 .background(if (selected) selectedColor else RecessFill)

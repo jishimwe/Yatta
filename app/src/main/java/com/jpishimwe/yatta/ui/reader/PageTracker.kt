@@ -19,6 +19,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -331,12 +332,19 @@ private fun LeftCountPill(
     }
 }
 
-/** The dock's one independently tappable control — 44dp, matching the chrome module up top. */
+/**
+ * The dock's one independently tappable control — 44dp, matching the chrome module up top.
+ * The caller's `modifier = Modifier.size(44.dp)` used to be the outermost link in the chain,
+ * which fixed [IconButton]'s incoming constraints at 44dp and clobbered its own internal
+ * `minimumInteractiveComponentSize()` before it ever ran; `minimumInteractiveComponentSize()`
+ * ahead of `.size(44.dp)` here restores the 48dp touch target while the icon still draws at 44dp
+ * (#107).
+ */
 @Composable
 private fun GridButton(onExpand: () -> Unit) {
     IconButton(
         onClick = onExpand,
-        modifier = Modifier.size(44.dp),
+        modifier = Modifier.minimumInteractiveComponentSize().size(44.dp),
     ) {
         Icon(
             imageVector = YattaIcons.Grid,

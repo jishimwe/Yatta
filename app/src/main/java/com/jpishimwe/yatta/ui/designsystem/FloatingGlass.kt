@@ -29,6 +29,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -128,6 +129,9 @@ internal fun Modifier.floatingGlassSurface(
  * Floating icon-only chrome control — back, overflow, grid. 44dp circle, always clickable.
  * Pass [hazeState] to blur whatever backdrop is behind it; leave null on screens with no
  * meaningful backdrop to blur (falls back to a flat translucent fill).
+ *
+ * [minimumInteractiveComponentSize] reserves a 48dp touch target around the 44dp visual (#107) —
+ * the circle itself keeps drawing at 44dp, only the tappable/layout footprint grows.
  */
 @Composable
 fun FloatingGlassCircle(
@@ -139,6 +143,7 @@ fun FloatingGlassCircle(
     Box(
         modifier =
             modifier
+                .minimumInteractiveComponentSize()
                 .size(44.dp)
                 .floatingGlassSurface(hazeState, CircleShape)
                 .clickable(role = Role.Button, onClick = onClick),
@@ -165,6 +170,7 @@ fun FloatingGlassPill(
     Row(
         modifier =
             modifier
+                .minimumInteractiveComponentSize()
                 .height(44.dp)
                 .floatingGlassSurface(hazeState, RoundedCornerShape(999.dp))
                 .then(
@@ -243,6 +249,7 @@ fun FloatingGlassSearchField(
     Row(
         modifier =
             modifier
+                .minimumInteractiveComponentSize()
                 .height(44.dp)
                 .floatingGlassSurface(hazeState, RoundedCornerShape(999.dp))
                 .padding(start = 16.dp, end = 4.dp),

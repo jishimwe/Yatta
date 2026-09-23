@@ -20,6 +20,7 @@ import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -156,7 +157,8 @@ private fun RestingCluster(
             shape = YattaShapes.fab,
             containerColor = MaterialTheme.colorScheme.primary,
             elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 2.dp),
-            modifier = Modifier.size(44.dp),
+            // 44dp visual, 48dp touch target (#107) — matches FloatingGlassCircle beside it.
+            modifier = Modifier.minimumInteractiveComponentSize().size(44.dp),
         ) {
             Icon(
                 imageVector = YattaIcons.Add,
