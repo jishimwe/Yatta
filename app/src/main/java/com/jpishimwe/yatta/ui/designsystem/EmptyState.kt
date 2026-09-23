@@ -39,7 +39,7 @@ fun EmptyState(
         Spacer(Modifier.height(Spacing.lg))
         Text(
             text = title,
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.headlineSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
