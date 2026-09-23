@@ -27,14 +27,14 @@ The most beautiful, fastest, highest-fidelity **local** comic reader on Android 
 | Category        | Library                            | Version    |
 |-----------------|------------------------------------|------------|
 | DI              | Hilt                               | 2.60.1     |
-| DB              | Room                               | 2.8.4 (schema **v7**) |
+| DB              | Room                               | 2.8.5 (schema **v7**) |
 | Preferences     | DataStore (preferences)            | 1.2.1      |
 | Background work | WorkManager                        | 2.11.2     |
 | Images          | Coil 3                             | 3.1.0      |
 | Zoom / fidelity | telephoto (sub-sampling image)     | 0.19.0     |
 | Adaptive UI     | material3-adaptive                 | 1.3.0      |
 | Color           | Palette KTX                        | 1.0.0      |
-| Navigation      | Navigation Compose                 | 2.9.0      |
+| Navigation      | Navigation Compose                 | 2.10.1     |
 | KSP             | KSP                                | 2.3.6      |
 | Tests           | JUnit 5 + Turbine + MockK          | 6.1.2 / 1.2.1 / 1.14.9 |
 | Screenshots     | Robolectric + Roborazzi            | 4.16.1 / 1.71.0 |

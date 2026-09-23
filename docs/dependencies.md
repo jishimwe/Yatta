@@ -39,11 +39,11 @@ All dependencies are managed via the Gradle version catalog: `gradle/libs.versio
 | Compose UI / Graphics       | BOM        | androidx.compose.ui                 |                                      |
 | Compose Material 3          | BOM        | androidx.compose.material3          | Use `PrimaryTabRow`, not `TabRow`    |
 | Material 3 Adaptive         | 1.3.0      | androidx.compose.material3.adaptive | `adaptive`, `-layout`, `-navigation` — tablet/phone/foldable |
-| Activity Compose            | 1.10.0     | androidx.activity                   | `enableEdgeToEdge()`                 |
-| Lifecycle Runtime KTX       | 2.9.1      | androidx.lifecycle                  |                                      |
-| Lifecycle Runtime Compose   | 2.10.0     | androidx.lifecycle                  | `collectAsStateWithLifecycle()`      |
-| Lifecycle ViewModel Compose | 2.9.1      | androidx.lifecycle                  | `hiltViewModel()` / `viewModel()`    |
-| Navigation Compose          | 2.9.0      | androidx.navigation                 |                                      |
+| Activity Compose            | 1.13.0     | androidx.activity                   | `enableEdgeToEdge()`                 |
+| Lifecycle Runtime KTX       | 2.11.0     | androidx.lifecycle                  |                                      |
+| Lifecycle Runtime Compose   | 2.11.0     | androidx.lifecycle                  | `collectAsStateWithLifecycle()`      |
+| Lifecycle ViewModel Compose | 2.11.0     | androidx.lifecycle                  | `hiltViewModel()` / `viewModel()`    |
+| Navigation Compose          | 2.10.1     | androidx.navigation                 |                                      |
 
 ### Dependency Injection
 
@@ -56,9 +56,9 @@ All dependencies are managed via the Gradle version catalog: `gradle/libs.versio
 
 | Library             | Version | Group ID          | Notes                          |
 |---------------------|---------|-------------------|--------------------------------|
-| Room Runtime / KTX  | 2.8.4   | androidx.room     |                                |
-| Room Compiler       | 2.8.4   | androidx.room     | KSP only                       |
-| Room Testing        | 2.8.4   | androidx.room     | In-memory DB for DAO tests     |
+| Room Runtime / KTX  | 2.8.5   | androidx.room     |                                |
+| Room Compiler       | 2.8.5   | androidx.room     | KSP only                       |
+| Room Testing        | 2.8.5   | androidx.room     | In-memory DB for DAO tests     |
 | DataStore Prefs     | 1.2.1   | androidx.datastore| App + per-series/comic settings|
 
 ### Background Work
