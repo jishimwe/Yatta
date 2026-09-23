@@ -36,7 +36,7 @@ The most beautiful, fastest, highest-fidelity **local** comic reader on Android 
 | Color           | Palette KTX                        | 1.0.0      |
 | Navigation      | Navigation Compose                 | 2.10.1     |
 | KSP             | KSP                                | 2.3.6      |
-| Tests           | JUnit 5 + Turbine + MockK          | 6.1.2 / 1.2.1 / 1.14.9 |
+| Tests           | JUnit 5 + Turbine + MockK          | 6.1.3 / 1.2.1 / 1.14.11 |
 | Screenshots     | Robolectric + Roborazzi            | 4.16.1 / 1.71.0 |
 | Glass           | Haze                               | 1.6.7      |
 

@@ -91,11 +91,11 @@ All dependencies are managed via the Gradle version catalog: `gradle/libs.versio
 
 | Library                  | Version | Group ID            | Notes                                               |
 |--------------------------|---------|---------------------|-----------------------------------------------------|
-| JUnit Jupiter API        | 6.1.2   | org.junit.jupiter   | Unit tests. **JUnit 6** since 2026-08-02 — verified with the vintage engine below |
-| JUnit Jupiter Engine     | 6.1.2   | org.junit.jupiter   | `testRuntimeOnly`                                   |
+| JUnit Jupiter API        | 6.1.3   | org.junit.jupiter   | Unit tests. **JUnit 6** since 2026-08-02 — verified with the vintage engine below |
+| JUnit Jupiter Engine     | 6.1.3   | org.junit.jupiter   | `testRuntimeOnly`                                   |
 | JUnit Platform Launcher  | —       | org.junit.platform  | **Required** for JUnit 5 to discover tests          |
 | Turbine                  | 1.2.1   | app.cash.turbine    | Flow/StateFlow testing                              |
-| MockK                    | 1.14.9  | io.mockk            | Mocking classes with Android deps                   |
+| MockK                    | 1.14.11 | io.mockk            | Mocking classes with Android deps                   |
 | Coroutines Test          | 1.10.2  | org.jetbrains.kotlinx | `runTest`, test dispatchers                        |
 | AndroidX JUnit / Espresso| 1.3.0 / 3.7.0 | androidx.test | Instrumented tests only                             |
 | Compose UI Test JUnit4   | BOM     | androidx.compose.ui | `createAndroidComposeRule`                          |
@@ -107,7 +107,7 @@ All dependencies are managed via the Gradle version catalog: `gradle/libs.versio
 | Roborazzi                | 1.70.0  | io.github.takahirom.roborazzi | Plugin (`[plugins]`) + `roborazzi`, `roborazzi-compose`, `roborazzi-junit-rule`, `roborazzi-compose-preview-scanner-support`; supports AGP 9 as of PR #782 (merged 2026-01-07) |
 | ComposablePreviewScanner | 0.9.1   | io.github.sergio-sastre.ComposablePreviewScanner | `android` artifact; backs `roborazzi { generateComposePreviewRobolectricTests { ... } }` |
 | JUnit 4                  | 4.13.2  | junit                | Robolectric/Roborazzi tests are `@RunWith(RobolectricTestRunner::class)` (JUnit 4), not JUnit 5 |
-| JUnit Vintage Engine     | reuses `junit5 = "6.1.2"` | org.junit.vintage | Lets the JUnit 4 Robolectric tests run under the same `unitTests.all { it.useJUnitPlatform() }` as the rest of the suite. Confirmed still working after the JUnit 5 → 6 bump: all 8 Roborazzi/Robolectric classes execute |
+| JUnit Vintage Engine     | reuses `junit5 = "6.1.3"` | org.junit.vintage | Lets the JUnit 4 Robolectric tests run under the same `unitTests.all { it.useJUnitPlatform() }` as the rest of the suite. Confirmed still working after the JUnit 5 → 6 bump: all 8 Roborazzi/Robolectric classes execute |
 | ExifInterface             | 1.4.1   | androidx.exifinterface | `androidTestImplementation` only — writes genuine EXIF orientation into a real JPEG for `ExifOrientationReaderAndroidTest`. **Pinned below latest** (1.4.2 is current stable) — see the gotcha below |
 
 ### Code Quality
