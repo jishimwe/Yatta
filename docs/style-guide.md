@@ -22,28 +22,37 @@ Compose/Kotlin rules) and [[architecture]] (structural decisions).
 
 ## Naming Conventions
 
-| Element | Format | Example |
-|---------|--------|---------|
-| Screens | `<Feature>Screen` | `LibraryScreen`, `ReaderScreen` |
-| Content variants | `<Feature>ScreenContent` | `ReaderScreenContent(state, onEvent)` |
-| Reusable components | descriptive noun phrase | `ComicCard`, `CoverGridItem`, `ReaderControls` |
-| ViewModels | `<Feature>ViewModel` | `ReaderViewModel`, `LibraryViewModel` |
-| Repositories | `<Feature>Repository` (+ `Impl`) | `LibraryRepository` / `LibraryRepositoryImpl` |
-| UI State | `<Feature>UiState` | `ReaderUiState`, `LibraryUiState` |
-| Events | `<Feature>Event` | `ReaderEvent`, `LibraryEvent` |
-| Comic sources | `<Format>ComicSource` | `ZipComicSource`, `PdfComicSource` |
-| Data classes | `PascalCase` nouns | `Comic`, `Series`, `Page`, `ReadProgress` |
-| DB entities | `<Model>Entity` | `ComicEntity`, `SeriesEntity` |
-| DAOs | `<Model>Dao` | `ComicDao`, `SeriesDao` |
-| Test files | `<ClassName>Test` | `ReaderViewModelTest`, `ZipComicSourceTest` |
-| Constants | `UPPER_SNAKE_CASE` | `const val PREFETCH_RADIUS = 2` |
-| Enums (type + values) | `PascalCase` | `enum class ReadingMode { SinglePage, TwoPageSpread, ContinuousVertical }` |
+| Element               | Format                           | Example                                                                    |
+|-----------------------|----------------------------------|----------------------------------------------------------------------------|
+| Screens               | `<Feature>Screen`                | `LibraryScreen`, `ReaderScreen`                                            |
+| Content variants      | `<Feature>ScreenContent`         | `ReaderScreenContent(state, onEvent)`                                      |
+| Reusable components   | descriptive noun phrase          | `ComicCard`, `CoverGridItem`, `ReaderControls`                             |
+| ViewModels            | `<Feature>ViewModel`             | `ReaderViewModel`, `LibraryViewModel`                                      |
+| Repositories          | `<Feature>Repository` (+ `Impl`) | `LibraryRepository` / `LibraryRepositoryImpl`                              |
+| UI State              | `<Feature>UiState`               | `ReaderUiState`, `LibraryUiState`                                          |
+| Events                | `<Feature>Event`                 | `ReaderEvent`, `LibraryEvent`                                              |
+| Comic sources         | `<Format>ComicSource`            | `ZipComicSource`, `PdfComicSource`                                         |
+| Data classes          | `PascalCase` nouns               | `Comic`, `Series`, `Page`, `ReadProgress`                                  |
+| DB entities           | `<Model>Entity`                  | `ComicEntity`, `SeriesEntity`                                              |
+| DAOs                  | `<Model>Dao`                     | `ComicDao`, `SeriesDao`                                                    |
+| Test files            | `<ClassName>Test`                | `ReaderViewModelTest`, `ZipComicSourceTest`                                |
+| Constants             | `UPPER_SNAKE_CASE`               | `const val PREFETCH_RADIUS = 2`                                            |
+| Enums (type + values) | `PascalCase`                     | `enum class ReadingMode { SinglePage, TwoPageSpread, ContinuousVertical }` |
 
 ## File Organization
 
 - **One top-level composable per file.** Small private helpers used only by it may share the file.
 - **ViewModel in the same package as its screen** (`ui/reader/ReaderViewModel.kt`), not a separate `viewmodel/` package.
-- **Max 300 lines per file.** Split when exceeded (e.g. `ReaderScreen.kt` + `ReaderControls.kt` + `PageSlider.kt`).
+- **Aim for ≤ 300 lines per file.** Split along real seams when a file grows past it (e.g.
+  `ReaderScreenContent.kt` → `LoadedReader.kt` + `ReaderEffects.kt` + `ReaderModalLayer.kt`). This is
+  a guideline, not a gate: a main-source file over 300 is either on the exemption list below or is
+  debt tracked in #69 — never silently tolerated, and never grown further without splitting first.
+  - **Exempt** — cohesive gesture, physics or layout code that reads worse split:
+    `AnchoredGlassSheet` (has its own split plan, [[anchored-modals-plan]]), `SinglePager`,
+    `BoundaryOverpull`, `PageTracker`, `PageTrackerTrack`, `ReaderPage`, `GlassSheet`,
+    `FloatingGlass`, `CoverCard`.
+  - A ViewModel is never exempt: past the cap, extract plain collaborators (see `VolumeNavigator` /
+    `ReaderSettingsPersister`), keeping the VM the only writer of its UI state.
 - **Package by feature** under `ui/`; the reader engine lives in `reader/`, data in `data/`.
 
 ## Code Style
@@ -212,11 +221,11 @@ class ReaderViewModelTest {
 
 ### The three test layers
 
-| Layer | Source set | Command | Device? |
-|---|---|---|---|
-| Unit / pure logic | `src/test` | `test` | no |
-| Visual regression | `src/test` (Robolectric) | `verifyRoborazzi` | no |
-| Instrumented | `src/androidTest` | `pixelTabletApi34DebugAndroidTest` (GMD) or `connectedDebugAndroidTest` | emulator / tablet |
+| Layer             | Source set               | Command                                                                 | Device?           |
+|-------------------|--------------------------|-------------------------------------------------------------------------|-------------------|
+| Unit / pure logic | `src/test`               | `test`                                                                  | no                |
+| Visual regression | `src/test` (Robolectric) | `verifyRoborazzi`                                                       | no                |
+| Instrumented      | `src/androidTest`        | `pixelTabletApi34DebugAndroidTest` (GMD) or `connectedDebugAndroidTest` | emulator / tablet |
 
 Put a test in the lowest layer that can actually prove the thing. Pure functions stay on the JVM —
 `computeMemoryBudget` has no Android types and needs no instrumented copy. But anything that decodes
@@ -262,7 +271,7 @@ instead of committing binaries).
 - ❌ XML layouts / Fragments — Compose + Navigation Compose only
 - ❌ `LiveData` — use `StateFlow`
 - ❌ Hardcoded strings or dependency versions
-- ❌ Files over 300 lines / god classes
+- ❌ God classes, and growing an over-cap file that isn't on the exemption list
 - ❌ Drive-by refactors ("while I'm here")
 - ❌ Deprecated APIs: `AsyncTask`, `Handler` (use coroutines), `TabRow` (use `PrimaryTabRow`)
 - ❌ `Context` in ViewModels

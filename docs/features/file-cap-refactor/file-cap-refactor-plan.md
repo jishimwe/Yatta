@@ -1,10 +1,10 @@
 ---
 type: plan
 feature: file-cap-refactor
-status: in-progress
+status: implemented
 tags:
   - type/plan
-  - status/in-progress
+  - status/implemented
   - feature/file-cap-refactor
 ---
 
@@ -30,7 +30,7 @@ an import fixed) has changed behaviour and is wrong.
 - [x] A4 · Extract `ReaderViewModel`'s neighbour/volume-switch and settings-persistence logic into plain collaborators
 - [x] A5 · Split `SettingsSheetContent.kt` under the cap
 - [x] B1 · Extract `LibraryScanWorker`'s tree walk and metadata collection into a plain, testable class
-- [ ] B2 · Amend `style-guide.md`: the cap as a guideline with named exemptions (after the splits land)
+- [x] B2 · Amend `style-guide.md`: the cap as a guideline with named exemptions (after the splits land)
 
 ## 1. Why now, and why these files
 
@@ -116,3 +116,14 @@ with a one-line reason each, and keep `:265`'s god-class warning. Closes #69.
 compileDebugAndroidTestKotlin` (the full local gate; `verifyRoborazzi` is CI-only on Windows).
 One commit per task, scope `reader` / `library` / `scan` / `settings`, type `refactor`, with the
 task board box checked in that same commit.
+
+## 5. Outcome
+
+Landed `5b82143`…`a5efc5b` (A1–B1) plus B2. Over-cap main-source files went from 20 to 17: nine are
+named exemptions, eight remain as debt tracked in #69. **A4 missed its size target:**
+`ReaderViewModel` is 713 lines, not ~450. The responsibility split landed, but what's left is
+mostly `open()` (~110 lines) and KDoc. The next cut is `open()` and `errorMessageFor`.
+Deviations from §3: `VolumeNavigator` doesn't take `volumeAvailability` (it's unused in that
+scope); `ReaderSettingsPersister` takes a `currentComicId` lambda so the debounced save reads the
+live comic; `ReaderPagerSurface.kt` and `LibraryCandidateFormat.kt` were added so that no new file
+lands over the cap.

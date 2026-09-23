@@ -78,7 +78,6 @@ the code shipped.
 | Feature | Docs |
 |---|---|
 | audit-housekeeping | [[audit-housekeeping-plan]] |
-| file-cap-refactor | [[file-cap-refactor-plan]] |
 | floating-glass-chrome | [[floating-glass-chrome-plan]] |
 | hero-marquee | [[hero-marquee-plan]] |
 | phase5-remainder | [[phase5-remainder-plan]] |
@@ -97,6 +96,7 @@ the code shipped.
 | crash-visibility | [[crash-visibility-design]] · [[crash-visibility-plan]] |
 | design-language | [[design-language-plan]] |
 | design-motion | [[design-motion-design]] · [[design-motion-plan]] |
+| file-cap-refactor | [[file-cap-refactor-plan]] |
 | global-filter-default | [[global-filter-default-design]] · [[global-filter-default-plan]] |
 | hero-fullbleed | [[hero-fullbleed-design]] · [[hero-fullbleed-plan]] |
 | library | [[library-design]] · [[library-plan]] |
