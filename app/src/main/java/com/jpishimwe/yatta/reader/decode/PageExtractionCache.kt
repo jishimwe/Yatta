@@ -55,17 +55,26 @@ class PageExtractionCache(
      * the file it is handed) if absent. Extraction goes to a temp file then atomically renames in, so
      * a crashed/partial extraction never leaves a corrupt cache entry. Throws if [extract] throws or
      * produces no bytes — callers map that to a per-page failure.
+     *
+     * [signature], when non-null, is recorded alongside the cached entry (a tiny sidecar file) and
+     * compared on the next call: a mismatch means the source's underlying content changed since this
+     * entry was cached, so it's treated as a miss and re-extracted rather than served stale. Passing
+     * `null` (the default) skips the check entirely and trusts whatever is already cached, matching
+     * the cache's original comicId+pageIndex-only behaviour — used by sources whose bytes can't drift
+     * mid-session.
      */
     suspend fun getOrPut(
         comicId: String,
         pageIndex: Int,
+        signature: String? = null,
         extract: suspend (File) -> Unit,
     ): File {
         val key = keyOf(comicId, pageIndex)
         val file = File(root, key)
+        val sigFile = sigFileFor(key)
         val lock = keyLocks.getOrPut(key) { Mutex() }
         lock.withLock {
-            if (file.isValidEntry()) {
+            if (file.isValidEntry() && matchesSignature(sigFile, signature)) {
                 file.touch()
                 return file
             }
@@ -80,32 +89,59 @@ class PageExtractionCache(
             } finally {
                 tmp.delete()
             }
+            writeSignature(sigFile, signature)
             file.touch()
         }
         evictIfOverBudget()
         return file
     }
 
+    private fun sigFileFor(key: String): File = File(root, "$key.sig")
+
+    private fun matchesSignature(
+        sigFile: File,
+        signature: String?,
+    ): Boolean {
+        if (signature == null) return true
+        val recorded = if (sigFile.isFile) runCatching { sigFile.readText() }.getOrNull() else null
+        return recorded == signature
+    }
+
+    private fun writeSignature(
+        sigFile: File,
+        signature: String?,
+    ) {
+        if (signature == null) {
+            sigFile.delete()
+        } else {
+            sigFile.writeText(signature)
+        }
+    }
+
     /** Total bytes currently held by valid (non-temp) entries. */
     fun sizeBytes(): Long = entries().sumOf { it.length() }
 
-    /** Removes a single page entry (e.g. an over-budget page we refuse to serve). */
+    /** Removes a single page entry (e.g. an over-budget page we refuse to serve), and its signature. */
     fun evictPage(
         comicId: String,
         pageIndex: Int,
     ) {
+        val key = keyOf(comicId, pageIndex)
         fileFor(comicId, pageIndex).delete()
+        sigFileFor(key).delete()
     }
 
-    /** Removes every entry for a comic (e.g. when its underlying files changed). */
+    /** Removes every entry for a comic (e.g. when its underlying files changed), signatures included. */
     fun evictComic(comicId: String) {
         val prefix = "${comicId}_"
-        entries().filter { it.name.startsWith(prefix) }.forEach { it.delete() }
+        root
+            .listFiles { f -> f.isFile && !f.name.endsWith(".tmp") && f.name.startsWith(prefix) }
+            ?.forEach { it.delete() }
     }
 
-    /** Clears the whole cache. */
+    /** Clears the whole cache, including signature sidecar files. */
     fun clear() {
-        entries().forEach { it.delete() }
+        root.listFiles { f -> f.isFile && !f.name.endsWith(".tmp") }?.forEach { it.delete() }
     }
 
     /**
@@ -155,8 +191,11 @@ class PageExtractionCache(
         }
     }
 
+    /** Real cached page/spread files only — excludes in-flight `.tmp` and signature `.sig` sidecars. */
     private fun entries(): List<File> =
-        root.listFiles { f -> f.isFile && !f.name.endsWith(".tmp") }?.toList() ?: emptyList()
+        root
+            .listFiles { f -> f.isFile && !f.name.endsWith(".tmp") && !f.name.endsWith(".sig") }
+            ?.toList() ?: emptyList()
 
     private fun File.isValidEntry(): Boolean = isFile && length() > 0L
 

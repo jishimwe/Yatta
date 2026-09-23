@@ -79,15 +79,22 @@ valid image headers and CBZ archives in pure JVM.
 ### Known gaps (resolved in later sub-milestones / phases)
 
 Checked against the tree on 2026-08-20. The heading has always claimed all four were resolved later;
-two were not.
+two were not — both are now fixed (2026-09-23, #79):
 
 - `intrinsicSize` is `null` for AVIF (no pure-JVM header parser yet), so AVIF giant-page detection is
   skipped and telephoto tiles it anyway — *no issue: accepted.* `ImageHeaderReader` documents the
   `null`-means-"let telephoto tile it" contract, and AVIF is a rare page format in comic archives.
-- **Folder cache keys still ignore mid-session content changes → #79.** "Full invalidation lands
-  with the Phase 2 library" was the plan; Phase 2 shipped and it didn't.
-- **Folder enumeration is still top-level only → #79.** A folder comic whose pages sit in
-  subfolders reads as partial or empty, with no error.
+- **Folder cache keys ignoring mid-session content changes — fixed.** `FolderPageProvider.signature`
+  exposes a cheap size+mtime signature per entry; `PageExtractionCache.getOrPut` records it in a
+  sidecar file and re-extracts on mismatch instead of serving stale bytes. Archive sources leave the
+  signature `null` (their bytes come from a channel held open for the source's lifetime, so they
+  can't drift mid-session the way a folder's files can).
+- **Folder enumeration being top-level only — fixed.** `ContentResolverFolderProvider` (and the
+  androidTest's file-backed provider) now recurse the whole tree, so a folder comic whose pages sit
+  in per-chapter subfolders (`ch01/001.jpg`, `ch02/001.jpg`, …) is read completely; hidden/system
+  entries (dotfiles, `__MACOSX`) are skipped at any depth. `LibraryScanWorker.walkTree` needed no
+  change — it already recurses into directories with no top-level images to find the directory that
+  has them, so it doesn't turn every folder-of-folders into one comic.
 - The `KT-73255` annotation-target friction was resolved by pinning Hilt qualifiers with `@param:`.
 
 ## Sub-milestone 1a-ii — Minimal paged reader UI (complete)

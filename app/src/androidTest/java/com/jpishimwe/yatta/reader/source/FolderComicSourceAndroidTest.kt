@@ -54,6 +54,9 @@ class FolderComicSourceAndroidTest {
         override fun listNames(): List<String> = relativeToFile.keys.toList()
 
         override fun open(name: String): InputStream = relativeToFile.getValue(name).inputStream()
+
+        override fun signature(name: String): String? =
+            relativeToFile[name]?.let { "${it.length()}-${it.lastModified()}" }
     }
 
     private fun cache() = PageExtractionCache(File(temp.root, "cache"), maxBytes = 200_000_000)

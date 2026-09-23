@@ -32,6 +32,7 @@ class FolderComicSourceTest {
     private class FakeProvider(
         private val pages: Map<String, ByteArray>,
         private val failOn: Set<String> = emptySet(),
+        private val signatures: Map<String, String> = emptyMap(),
     ) : FolderPageProvider {
         override fun listNames(): List<String> = pages.keys.toList()
 
@@ -39,21 +40,25 @@ class FolderComicSourceTest {
             if (name in failOn) throw IOException("unreadable: $name")
             return ByteArrayInputStream(pages.getValue(name))
         }
+
+        override fun signature(name: String): String? = signatures[name]
     }
 
     private fun source(
         pages: Map<String, ByteArray>,
         failOn: Set<String> = emptySet(),
-    ): FolderComicSource {
-        val cache = PageExtractionCache(File(dir, "cache"), maxBytes = 100_000_000)
-        return FolderComicSource(
-            comicId = "test",
-            provider = FakeProvider(pages, failOn),
+        signatures: Map<String, String> = emptyMap(),
+        cache: PageExtractionCache =
+            PageExtractionCache(File(dir, "cache"), maxBytes = 100_000_000),
+        comicId: String = "test",
+    ): FolderComicSource =
+        FolderComicSource(
+            comicId = comicId,
+            provider = FakeProvider(pages, failOn, signatures),
             cache = cache,
             sourceFactory = sourceFactory,
             ioDispatcher = UnconfinedTestDispatcher(),
         )
-    }
 
     @Test
     fun `natural-sorts image children and ignores non-images`() {
@@ -137,4 +142,45 @@ class FolderComicSourceTest {
         assertEquals(1, source.pageCount)
         assertEquals(listOf("1.png"), source.pageNames())
     }
+
+    @Test
+    fun `openPage re-extracts instead of serving stale bytes when the entry's signature changes`() =
+        runTest {
+            val cache = PageExtractionCache(File(dir, "cache"), maxBytes = 100_000_000)
+            val sourceV1 =
+                source(
+                    pages = mapOf("p.png" to Fixtures.png(10, 10)),
+                    signatures = mapOf("p.png" to "10-1000"),
+                    cache = cache,
+                )
+            val resultV1 = sourceV1.openPage(0) as PageResult.Image
+            assertEquals(IntSize(10, 10), resultV1.page.intrinsicSize)
+
+            // Same comicId + index, but the folder's file changed on disk (new size/mtime) between
+            // opens — the cache must not serve the page cached under the old content.
+            val sourceV2 =
+                source(
+                    pages = mapOf("p.png" to Fixtures.png(20, 20)),
+                    signatures = mapOf("p.png" to "20-2000"),
+                    cache = cache,
+                )
+            val resultV2 = sourceV2.openPage(0) as PageResult.Image
+            assertEquals(IntSize(20, 20), resultV2.page.intrinsicSize)
+        }
+
+    @Test
+    fun `openPage serves the cached page when the signature is unchanged`() =
+        runTest {
+            val cache = PageExtractionCache(File(dir, "cache"), maxBytes = 100_000_000)
+            val pages = mapOf("p.png" to Fixtures.png(10, 10))
+            val signatures = mapOf("p.png" to "10-1000")
+
+            val first = source(pages, signatures = signatures, cache = cache).openPage(0)
+            val second = source(pages, signatures = signatures, cache = cache).openPage(0)
+
+            assertEquals(
+                (first as PageResult.Image).page.intrinsicSize,
+                (second as PageResult.Image).page.intrinsicSize,
+            )
+        }
 }

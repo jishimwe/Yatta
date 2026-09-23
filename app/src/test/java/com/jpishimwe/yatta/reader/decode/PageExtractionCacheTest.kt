@@ -30,8 +30,8 @@ class PageExtractionCacheTest {
                 f.writeBytes(ByteArray(100))
             }
 
-            val first = cache.getOrPut("comic", 3, extract)
-            val second = cache.getOrPut("comic", 3, extract)
+            val first = cache.getOrPut("comic", 3, extract = extract)
+            val second = cache.getOrPut("comic", 3, extract = extract)
 
             assertEquals(first, second)
             assertEquals(1, extractions)
@@ -83,6 +83,55 @@ class PageExtractionCacheTest {
             runCatching { cache.getOrPut("c", 1) { error("boom") } }
             assertNull(cache.get("c", 1))
             assertFalse(cache.fileFor("c", 1).exists())
+        }
+
+    @Test
+    fun `getOrPut re-extracts when the signature no longer matches the cached entry`() =
+        runTest {
+            val cache = cache(maxBytes = 1_000_000)
+            cache.getOrPut("c", 0, signature = "size1-mtime1") { it.writeBytes(ByteArray(10)) }
+
+            var reExtracted = false
+            val file =
+                cache.getOrPut("c", 0, signature = "size2-mtime2") {
+                    reExtracted = true
+                    it.writeBytes(ByteArray(20))
+                }
+
+            assertTrue(reExtracted, "a changed signature must force re-extraction")
+            assertEquals(20, file.length())
+        }
+
+    @Test
+    fun `getOrPut serves from cache when the signature still matches`() =
+        runTest {
+            val cache = cache(maxBytes = 1_000_000)
+            var extractions = 0
+            val extract: suspend (File) -> Unit = {
+                extractions++
+                it.writeBytes(ByteArray(10))
+            }
+
+            cache.getOrPut("c", 0, signature = "same", extract = extract)
+            cache.getOrPut("c", 0, signature = "same", extract = extract)
+
+            assertEquals(1, extractions)
+        }
+
+    @Test
+    fun `a null signature skips the staleness check, matching pre-existing behaviour`() =
+        runTest {
+            val cache = cache(maxBytes = 1_000_000)
+            var extractions = 0
+            val extract: suspend (File) -> Unit = {
+                extractions++
+                it.writeBytes(ByteArray(10))
+            }
+
+            cache.getOrPut("c", 0, extract = extract)
+            cache.getOrPut("c", 0, extract = extract)
+
+            assertEquals(1, extractions)
         }
 
     @Test

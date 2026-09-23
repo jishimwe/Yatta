@@ -20,4 +20,13 @@ interface FolderPageProvider {
 
     /** Opens the named entry for reading. */
     fun open(name: String): InputStream
+
+    /**
+     * A cheap content signature for [name] — cheap meaning "derivable from directory-listing
+     * metadata already on hand, no extra I/O" (e.g. size + last-modified). Used to key cached
+     * extractions so a page whose underlying file changed on disk is re-extracted instead of
+     * serving stale cached bytes. Returns `null` when no such signature is available; callers then
+     * fall back to trusting whatever is already cached.
+     */
+    fun signature(name: String): String?
 }

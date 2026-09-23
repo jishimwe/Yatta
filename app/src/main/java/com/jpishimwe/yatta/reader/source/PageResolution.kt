@@ -17,17 +17,24 @@ import java.io.IOException
  * [extract], reject giant pages, read intrinsic size + EXIF, and build the telephoto-backed
  * [PageImage]. Extraction/decode failures degrade to [PageResult.Failed] so one bad page never
  * aborts the comic. Caller is responsible for the dispatcher context.
+ *
+ * [contentSignature], when non-null, lets [cache] detect that a previously-cached page's underlying
+ * content changed (e.g. a live folder's file was replaced) and re-extract instead of serving stale
+ * bytes — see [PageExtractionCache.getOrPut]. Archive-backed sources leave it `null`: their bytes
+ * come from a channel held open for the source's lifetime, so they can't drift mid-session the way a
+ * folder's files can.
  */
 internal suspend fun resolveCachedPage(
     comicId: String,
     index: Int,
     cache: PageExtractionCache,
     sourceFactory: SubSamplingSourceFactory,
+    contentSignature: String? = null,
     extract: suspend (File) -> Unit,
 ): PageResult {
     val file =
         try {
-            cache.getOrPut(comicId, index, extract)
+            cache.getOrPut(comicId, index, contentSignature, extract)
         } catch (e: IOException) {
             return PageResult.Failed(index, PageError.Corrupt)
         } catch (e: IllegalStateException) {

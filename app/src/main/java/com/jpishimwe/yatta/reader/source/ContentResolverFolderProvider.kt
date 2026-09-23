@@ -17,17 +17,29 @@ class ContentResolverFolderProvider(
     private val context: Context,
     private val treeUri: Uri,
 ) : FolderPageProvider {
-    private val nameToUri: Map<String, Uri> by lazy { queryChildrenRecursive() }
+    private data class Entry(
+        val uri: Uri,
+        val size: Long,
+        val lastModified: Long,
+    )
 
-    override fun listNames(): List<String> = nameToUri.keys.toList()
+    private val nameToEntry: Map<String, Entry> by lazy { queryChildrenRecursive() }
+
+    override fun listNames(): List<String> = nameToEntry.keys.toList()
 
     override fun open(name: String): InputStream {
-        val uri = nameToUri[name] ?: throw FileNotFoundException(name)
-        return context.contentResolver.openInputStream(uri) ?: throw FileNotFoundException(name)
+        val entry = nameToEntry[name] ?: throw FileNotFoundException(name)
+        return context.contentResolver.openInputStream(entry.uri)
+            ?: throw FileNotFoundException(name)
     }
 
-    private fun queryChildrenRecursive(): Map<String, Uri> {
-        val result = LinkedHashMap<String, Uri>()
+    override fun signature(name: String): String? {
+        val entry = nameToEntry[name] ?: return null
+        return "${entry.size}-${entry.lastModified}"
+    }
+
+    private fun queryChildrenRecursive(): Map<String, Entry> {
+        val result = LinkedHashMap<String, Entry>()
         val treeDocId = DocumentsContract.getTreeDocumentId(treeUri)
         walk(treeDocId, pathPrefix = "", result)
         return result
@@ -37,7 +49,7 @@ class ContentResolverFolderProvider(
     private fun walk(
         dirDocId: String,
         pathPrefix: String,
-        result: MutableMap<String, Uri>,
+        result: MutableMap<String, Entry>,
     ) {
         val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, dirDocId)
         val projection =
@@ -45,24 +57,46 @@ class ContentResolverFolderProvider(
                 DocumentsContract.Document.COLUMN_DOCUMENT_ID,
                 DocumentsContract.Document.COLUMN_DISPLAY_NAME,
                 DocumentsContract.Document.COLUMN_MIME_TYPE,
+                DocumentsContract.Document.COLUMN_SIZE,
+                DocumentsContract.Document.COLUMN_LAST_MODIFIED,
             )
 
         data class Child(
             val docId: String,
             val name: String,
             val mime: String,
+            val size: Long,
+            val lastModified: Long,
         )
         val children = mutableListOf<Child>()
         context.contentResolver.query(childrenUri, projection, null, null, null)?.use { cursor ->
             val idCol = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
             val nameCol = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
             val mimeCol = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_MIME_TYPE)
+            val sizeCol = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_SIZE)
+            val modifiedCol = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_LAST_MODIFIED)
             if (idCol < 0 || nameCol < 0 || mimeCol < 0) return
             while (cursor.moveToNext()) {
                 val name = cursor.getString(nameCol) ?: continue
                 val docId = cursor.getString(idCol) ?: continue
                 val mime = cursor.getString(mimeCol) ?: ""
-                children.add(Child(docId, name, mime))
+                val size =
+                    if (sizeCol >= 0 &&
+                        !cursor.isNull(sizeCol)
+                    ) {
+                        cursor.getLong(sizeCol)
+                    } else {
+                        0L
+                    }
+                val modified =
+                    if (modifiedCol >= 0 &&
+                        !cursor.isNull(modifiedCol)
+                    ) {
+                        cursor.getLong(modifiedCol)
+                    } else {
+                        0L
+                    }
+                children.add(Child(docId, name, mime, size, modified))
             }
         }
         for (child in children) {
@@ -72,7 +106,11 @@ class ContentResolverFolderProvider(
                 walk(child.docId, relativeName, result)
             } else {
                 result[relativeName] =
-                    DocumentsContract.buildDocumentUriUsingTree(treeUri, child.docId)
+                    Entry(
+                        uri = DocumentsContract.buildDocumentUriUsingTree(treeUri, child.docId),
+                        size = child.size,
+                        lastModified = child.lastModified,
+                    )
             }
         }
     }

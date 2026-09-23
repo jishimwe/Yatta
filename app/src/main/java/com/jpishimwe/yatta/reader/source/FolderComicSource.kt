@@ -22,8 +22,11 @@ import java.io.File
  * copied into the disk page-cache for a uniform file-backed telephoto path. Broken/missing/over-budget
  * pages degrade to [PageResult.Failed].
  *
- * The page list is snapshotted at construction; cache keys ignore content changes within a session
- * (a folder's children can change between sessions — full invalidation lands with the Phase 2 library).
+ * The page list is snapshotted at construction — a folder whose *shape* (files added/removed) changes
+ * mid-session isn't picked up until the comic is reopened. Cache keys, however, fold in each entry's
+ * [FolderPageProvider.signature]: if a file's on-disk content changes without the source being
+ * reconstructed (its size or mtime moves), the next [openPage]/[prefetch] detects the mismatch and
+ * re-extracts instead of serving the stale cached copy.
  */
 class FolderComicSource(
     private val comicId: String,
@@ -49,13 +52,23 @@ class FolderComicSource(
             val name =
                 names.getOrNull(index)
                     ?: return@withContext PageResult.Failed(index, PageError.MissingEntry)
-            resolveCachedPage(comicId, index, cache, sourceFactory) { dest -> copyPage(name, dest) }
+            resolveCachedPage(
+                comicId,
+                index,
+                cache,
+                sourceFactory,
+                contentSignature = provider.signature(name),
+            ) { dest -> copyPage(name, dest) }
         }
 
     override suspend fun prefetch(index: Int) {
         withContext(ioDispatcher) {
             val name = names.getOrNull(index) ?: return@withContext
-            runCatching { cache.getOrPut(comicId, index) { dest -> copyPage(name, dest) } }
+            runCatching {
+                cache.getOrPut(comicId, index, signature = provider.signature(name)) { dest ->
+                    copyPage(name, dest)
+                }
+            }
         }
     }
 
