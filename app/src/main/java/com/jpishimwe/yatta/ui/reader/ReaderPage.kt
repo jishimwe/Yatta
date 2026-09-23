@@ -37,7 +37,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.dp
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.model.CropBounds
 import com.jpishimwe.yatta.model.FitMode
@@ -47,6 +46,7 @@ import com.jpishimwe.yatta.model.resolveForSize
 import com.jpishimwe.yatta.model.toColorFilter
 import com.jpishimwe.yatta.reader.PageResult
 import com.jpishimwe.yatta.ui.designsystem.ModalAnchor
+import com.jpishimwe.yatta.ui.designsystem.Spacing
 import com.jpishimwe.yatta.ui.designsystem.YattaTonalButton
 import kotlinx.coroutines.launch
 import me.saket.telephoto.subsamplingimage.SubSamplingImage
@@ -387,9 +387,9 @@ fun FitMode.toContentScale(intrinsicSize: IntSize?): ContentScale =
 @Composable
 internal fun PageErrorTile(onRetry: () -> Unit) {
     Column(
-        modifier = Modifier.padding(24.dp),
+        modifier = Modifier.padding(Spacing.xl),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
         Text(
             text = stringResource(R.string.reader_page_failed),

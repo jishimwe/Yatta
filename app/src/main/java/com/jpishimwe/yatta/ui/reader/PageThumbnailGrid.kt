@@ -48,6 +48,7 @@ import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.reader.decode.THUMB_TARGET_PX
+import com.jpishimwe.yatta.ui.designsystem.Spacing
 import com.jpishimwe.yatta.ui.designsystem.YattaIcons
 import com.jpishimwe.yatta.ui.theme.HankenGrotesk
 import java.io.File
@@ -85,7 +86,11 @@ fun PageThumbnailGrid(
     Column(modifier = modifier) {
         if (onCollapse != null) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+                modifier =
+                    Modifier.fillMaxWidth().padding(
+                        horizontal = Spacing.sm,
+                        vertical = Spacing.xs,
+                    ),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -112,12 +117,12 @@ fun PageThumbnailGrid(
                     .fillMaxWidth()
                     .let {
                         if (maxHeight != null) it.heightIn(max = maxHeight) else it
-                    }.padding(horizontal = 8.dp)
+                    }.padding(horizontal = Spacing.sm)
                     // Lets directional (arrow-key/DPad) focus search treat the cells as a
                     // traversable group instead of stopping at this lazily-composed container (#22).
                     .focusGroup(),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+            verticalArrangement = Arrangement.spacedBy(Spacing.xs),
         ) {
             items(count = pageCount, key = { it }) { index ->
                 PageThumbnailCell(

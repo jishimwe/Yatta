@@ -46,6 +46,7 @@ import com.jpishimwe.yatta.ui.designsystem.GlassMutedColor
 import com.jpishimwe.yatta.ui.designsystem.LocalHazeState
 import com.jpishimwe.yatta.ui.designsystem.LocalReducedMotion
 import com.jpishimwe.yatta.ui.designsystem.Motion
+import com.jpishimwe.yatta.ui.designsystem.Spacing
 import com.jpishimwe.yatta.ui.designsystem.YattaIcons
 import com.jpishimwe.yatta.ui.designsystem.YattaShapes
 import com.jpishimwe.yatta.ui.theme.BricolageGrotesque
@@ -166,7 +167,7 @@ fun PageTrackerContent(
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
                     .navigationBarsPadding()
-                    .padding(horizontal = 18.dp, vertical = 12.dp),
+                    .padding(horizontal = 18.dp, vertical = Spacing.md),
         ) {
             FloatingGlassPanel(hazeState = hazeState, modifier = Modifier.fillMaxWidth()) {
                 if (content != null) {
@@ -186,7 +187,7 @@ fun PageTrackerContent(
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                            .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     // Numerals Row
@@ -199,7 +200,7 @@ fun PageTrackerContent(
                     )
 
                     if (!isVertical) {
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(Spacing.xs))
                         // Horizontal track
                         HorizontalTrack(
                             animatedFraction = animatedFraction,
@@ -373,7 +374,7 @@ private fun PageTrackerHorizontalPreview() {
                 Modifier
                     .fillMaxWidth()
                     .background(Color.Black)
-                    .padding(16.dp),
+                    .padding(Spacing.lg),
         ) {
             PageTracker(
                 pageCount = 533,

@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.ui.designsystem.LocalReducedMotion
+import com.jpishimwe.yatta.ui.designsystem.Spacing
 import com.jpishimwe.yatta.ui.theme.YattaTheme
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -273,7 +274,7 @@ private fun PeekPanel(
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
-                modifier = Modifier.fillMaxSize().padding(16.dp),
+                modifier = Modifier.fillMaxSize().padding(Spacing.lg),
             ) {
                 Text(
                     text = eyebrow,
@@ -287,14 +288,14 @@ private fun PeekPanel(
                         model = neighbour.coverThumbPath,
                         contentDescription = null,
                         contentScale = ContentScale.Fit,
-                        modifier = Modifier.size(120.dp, 160.dp).padding(top = 8.dp),
+                        modifier = Modifier.size(120.dp, 160.dp).padding(top = Spacing.sm),
                     )
                 }
                 Text(
                     text = neighbour.title,
                     style = MaterialTheme.typography.bodyMedium,
                     color = Color.White,
-                    modifier = Modifier.padding(top = 8.dp),
+                    modifier = Modifier.padding(top = Spacing.sm),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
