@@ -32,12 +32,16 @@ data class SeriesSheetActionRow(
  * already shows everything the series-detail page's own identity would (summary, credits, genres,
  * progress), so a jump to that page from here would be a near no-op; unlike `ComicSheet`'s
  * `OpenSeries`, which crosses from the reader to a screen with genuinely different content.
+ *
+ * The unread side of the toggle fires [SeriesSheetEvent.RequestMarkUnread], not
+ * [SeriesSheetEvent.MarkUnread] itself (#81) — it reveals `SeriesSheetContent`'s inline confirm
+ * strip rather than wiping every volume's progress on the one tap.
  */
 fun seriesSheetTrayEvents(series: Series): List<SeriesSheetEvent> =
     buildList {
         add(
             if (series.readingStatus == ReadingStatus.Read) {
-                SeriesSheetEvent.MarkUnread
+                SeriesSheetEvent.RequestMarkUnread
             } else {
                 SeriesSheetEvent.MarkRead
             },
@@ -59,7 +63,7 @@ fun seriesSheetActions(series: Series): List<SeriesSheetActionRow> =
                     enabled = true,
                     event = event,
                 )
-            SeriesSheetEvent.MarkUnread ->
+            SeriesSheetEvent.RequestMarkUnread ->
                 SeriesSheetActionRow(
                     icon = YattaIcons.Check,
                     label = stringResource(R.string.cover_actions_mark_unread),

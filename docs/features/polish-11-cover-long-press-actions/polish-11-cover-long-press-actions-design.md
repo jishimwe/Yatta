@@ -94,11 +94,14 @@ TopEnd corner for good per polish-10's D3 decision.
 
 ## Known gaps
 
-- **Mark-series-unread has no undo/confirmation → #81.** The plan flagged this as an open question
-  and recommended a snackbar-undo; it shipped without one, and the app still has no `Snackbar`
-  anywhere. Wiping progress across every volume in a series is reversible in principle (re-reading
-  restores it) but has no safety net. The action itself moved to `SeriesSheet` when
-  [[modal-grammar-design]] promoted the series sheet; the missing net moved with it.
+- ~~**Mark-series-unread has no undo/confirmation → #81.**~~ **Fixed 2026-09-23 (#81 closed).** The
+  tray row's unread side now dispatches `SeriesSheetEvent.RequestMarkUnread`, revealing an inline
+  confirm strip in place (plural body naming how many volumes' progress will be reset) with
+  `Cancel` and a destructive confirm — same surface, no snackbar, no second scrim. Only the confirm
+  tap reaches `SeriesSheetViewModel.markUnread`/`LibraryRepository.markSeriesUnread`; cancelling or
+  dismissing never does (`SeriesSheetViewModelTest`). The strip itself, `InlineConfirmStrip`, was
+  pulled out of `SettingsLibrarySection`'s remove-root row into `ui/designsystem/` so this is reuse,
+  not a third copy — `SettingsStorageSection`'s clear-cover-thumbnails row now shares it too.
 - **Durable "Remove from library"** ships disabled on both sheets, as planned — *no issue: deferred
   by design* to [[library-power-plan]]'s migration, re-baselined in [[phase5-remainder-plan]].
 - **No androidx UI test exercises the sheet end-to-end** — *no issue: matches the screen.*

@@ -3,14 +3,11 @@ package com.jpishimwe.yatta.ui.settings
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -29,8 +26,8 @@ import androidx.compose.ui.semantics.semantics
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.ui.designsystem.ButtonPadding
 import com.jpishimwe.yatta.ui.designsystem.GlassContentColor
-import com.jpishimwe.yatta.ui.designsystem.GlassErrorColor
 import com.jpishimwe.yatta.ui.designsystem.GlassMutedColor
+import com.jpishimwe.yatta.ui.designsystem.InlineConfirmStrip
 import com.jpishimwe.yatta.ui.designsystem.LocalReducedMotion
 import com.jpishimwe.yatta.ui.designsystem.Motion
 import com.jpishimwe.yatta.ui.designsystem.Spacing
@@ -136,13 +133,20 @@ fun SettingsStorageSection(
                 // a bespoke spring().
                 scrollState.animateScrollTo(target, if (reducedMotion) snap() else Motion.spatial)
             }
-            ConfirmClearCoverThumbnailsStrip(
+            InlineConfirmStrip(
+                body = stringResource(R.string.settings_storage_cover_thumbnails_confirm_body),
+                cancelLabel = stringResource(R.string.settings_storage_cover_thumbnails_cancel),
+                confirmLabel =
+                    stringResource(R.string.settings_storage_cover_thumbnails_confirm_action),
                 onCancel = { confirmingCoverClear = false },
                 onConfirm = {
                     confirmingCoverClear = false
                     onClearCoverThumbnails()
                 },
-                modifier = Modifier.onGloballyPositioned { stripCoordinates = it },
+                modifier =
+                    Modifier
+                        .padding(horizontal = Spacing.xl, vertical = Spacing.sm)
+                        .onGloballyPositioned { stripCoordinates = it },
             )
         }
     }
@@ -199,37 +203,4 @@ private fun StorageRow(
         trailingContent = trailingContent,
         modifier = modifier,
     )
-}
-
-@Composable
-private fun ConfirmClearCoverThumbnailsStrip(
-    onCancel: () -> Unit,
-    onConfirm: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier =
-            modifier.fillMaxWidth().padding(horizontal = Spacing.xl, vertical = Spacing.sm),
-    ) {
-        Text(
-            text = stringResource(R.string.settings_storage_cover_thumbnails_confirm_body),
-            style = MaterialTheme.typography.bodySmall,
-            color = GlassMutedColor,
-        )
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(top = Spacing.sm),
-            horizontalArrangement = Arrangement.End,
-        ) {
-            YattaTextButton(
-                text = stringResource(R.string.settings_storage_cover_thumbnails_cancel),
-                onClick = onCancel,
-                contentColor = GlassContentColor,
-            )
-            YattaTextButton(
-                text = stringResource(R.string.settings_storage_cover_thumbnails_confirm_action),
-                onClick = onConfirm,
-                contentColor = GlassErrorColor,
-            )
-        }
-    }
 }

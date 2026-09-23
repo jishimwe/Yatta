@@ -39,6 +39,7 @@ import com.jpishimwe.yatta.ui.designsystem.EmptyState
 import com.jpishimwe.yatta.ui.designsystem.GlassContentColor
 import com.jpishimwe.yatta.ui.designsystem.GlassErrorColor
 import com.jpishimwe.yatta.ui.designsystem.GlassMutedColor
+import com.jpishimwe.yatta.ui.designsystem.InlineConfirmStrip
 import com.jpishimwe.yatta.ui.designsystem.LocalReducedMotion
 import com.jpishimwe.yatta.ui.designsystem.Motion
 import com.jpishimwe.yatta.ui.designsystem.SheetIconButton
@@ -338,40 +339,23 @@ private fun LibraryRow(
                         .roundToInt()
                 scrollState.animateScrollTo(target, if (reducedMotion) snap() else Motion.spatial)
             }
-            Column(
+            InlineConfirmStrip(
+                body =
+                    pluralStringResource(
+                        R.plurals.manage_libraries_remove_confirm_body,
+                        stats?.comicCount ?: 0,
+                        stats?.seriesCount ?: 0,
+                        stats?.comicCount ?: 0,
+                    ),
+                cancelLabel = stringResource(R.string.manage_libraries_cancel),
+                confirmLabel = stringResource(R.string.manage_libraries_remove_confirm_action),
+                onCancel = onCancelRemove,
+                onConfirm = onConfirmRemove,
                 modifier =
                     Modifier
-                        .fillMaxWidth()
                         .padding(horizontal = 24.dp, vertical = 8.dp)
                         .onGloballyPositioned { stripCoordinates = it },
-            ) {
-                Text(
-                    text =
-                        pluralStringResource(
-                            R.plurals.manage_libraries_remove_confirm_body,
-                            stats?.comicCount ?: 0,
-                            stats?.seriesCount ?: 0,
-                            stats?.comicCount ?: 0,
-                        ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = GlassMutedColor,
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = Spacing.sm),
-                    horizontalArrangement = Arrangement.End,
-                ) {
-                    YattaTextButton(
-                        text = stringResource(R.string.manage_libraries_cancel),
-                        onClick = onCancelRemove,
-                        contentColor = GlassContentColor,
-                    )
-                    YattaTextButton(
-                        text = stringResource(R.string.manage_libraries_remove_confirm_action),
-                        onClick = onConfirmRemove,
-                        contentColor = GlassErrorColor,
-                    )
-                }
-            }
+            )
         }
     }
 }

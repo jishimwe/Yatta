@@ -1,5 +1,6 @@
 package com.jpishimwe.yatta.ui.series
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -17,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -27,6 +29,7 @@ import com.jpishimwe.yatta.ui.designsystem.CoverPaletteCache
 import com.jpishimwe.yatta.ui.designsystem.GlassChip
 import com.jpishimwe.yatta.ui.designsystem.GlassContentColor
 import com.jpishimwe.yatta.ui.designsystem.GlassMutedColor
+import com.jpishimwe.yatta.ui.designsystem.InlineConfirmStrip
 import com.jpishimwe.yatta.ui.designsystem.ObjectSheetArtWidth
 import com.jpishimwe.yatta.ui.designsystem.ObjectSheetHeader
 import com.jpishimwe.yatta.ui.designsystem.SheetAction
@@ -181,6 +184,29 @@ private fun SeriesSheetBody(
                     dense = true,
                 )
             }
+        }
+
+        // #81: "Mark series unread" resets every volume's progress in one shot — the tray row
+        // above only ever requests this strip, never the reset itself (see
+        // SeriesSheetEvent.RequestMarkUnread's doc).
+        AnimatedVisibility(visible = state.isConfirmingMarkUnread) {
+            InlineConfirmStrip(
+                body =
+                    pluralStringResource(
+                        R.plurals.series_sheet_mark_unread_confirm_body,
+                        series.comicCount,
+                        series.comicCount,
+                    ),
+                cancelLabel = stringResource(R.string.series_sheet_mark_unread_cancel),
+                confirmLabel = stringResource(R.string.series_sheet_mark_unread_confirm_action),
+                onCancel = { dispatch(SeriesSheetEvent.CancelMarkUnread) },
+                onConfirm = { dispatch(SeriesSheetEvent.MarkUnread) },
+                modifier =
+                    Modifier.padding(
+                        horizontal = Spacing.lg,
+                        vertical = Spacing.sm,
+                    ),
+            )
         }
     }
 }

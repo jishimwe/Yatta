@@ -306,6 +306,13 @@
     <string name="series_sheet_field_author">Author</string>
     <string name="series_sheet_field_artist">Artist</string>
     <string name="series_sheet_load_failed">This series is no longer in your library</string>
+    <!-- Mark-unread confirm strip (#81) -->
+    <plurals name="series_sheet_mark_unread_confirm_body">
+        <item quantity="one">Resets your reading progress for this volume.</item>
+        <item quantity="other">Resets your reading progress for all %1$d volumes.</item>
+    </plurals>
+    <string name="series_sheet_mark_unread_confirm_action">Mark as unread</string>
+    <string name="series_sheet_mark_unread_cancel">Cancel</string>
 
     <!-- Settings sheet (polish-19) -->
     <string name="settings_icon_desc">Settings</string>

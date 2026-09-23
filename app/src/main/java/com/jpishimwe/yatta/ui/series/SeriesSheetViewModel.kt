@@ -75,6 +75,8 @@ class SeriesSheetViewModel
                 SeriesSheetEvent.MatchMetadata -> {}
                 SeriesSheetEvent.Retry -> retry()
                 SeriesSheetEvent.MarkRead -> markRead()
+                SeriesSheetEvent.RequestMarkUnread -> setConfirmingMarkUnread(true)
+                SeriesSheetEvent.CancelMarkUnread -> setConfirmingMarkUnread(false)
                 SeriesSheetEvent.MarkUnread -> markUnread()
                 SeriesSheetEvent.RescanSeries -> rescan()
             }
@@ -95,7 +97,18 @@ class SeriesSheetViewModel
         }
 
         private fun markUnread() {
+            setConfirmingMarkUnread(false)
             viewModelScope.launch { libraryRepository.markSeriesUnread(seriesId) }
+        }
+
+        /** Flips [SeriesSheetUiState.Loaded.isConfirmingMarkUnread] in place — a no-op outside
+         * [SeriesSheetUiState.Loaded], which is the only state the tray (and so this request) can
+         * ever fire from. */
+        private fun setConfirmingMarkUnread(confirming: Boolean) {
+            val current = _uiState.value
+            if (current is SeriesSheetUiState.Loaded) {
+                _uiState.value = current.copy(isConfirmingMarkUnread = confirming)
+            }
         }
 
         /** "Rescan this series" — there is no per-series scan, only per-root, so this rescans the

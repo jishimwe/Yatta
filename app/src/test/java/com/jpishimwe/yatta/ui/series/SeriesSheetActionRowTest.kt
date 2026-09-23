@@ -39,21 +39,22 @@ class SeriesSheetActionRowTest {
     }
 
     @Test
-    fun `a fully-read series offers MarkUnread instead`() {
+    fun `a fully-read series offers RequestMarkUnread instead`() {
         val events = seriesSheetTrayEvents(series(ReadingStatus.Read))
 
-        assertEquals(SeriesSheetEvent.MarkUnread, events.first())
+        assertEquals(SeriesSheetEvent.RequestMarkUnread, events.first())
     }
 
     @Test
     fun `only the four ships verbs ever appear — action-parity table, modal-grammar plan`() {
         // Read/Continue ships as the primary button (ReadNext, dispatched outside the tray, see
         // SeriesSheetEvent.ReadNext's doc); Open series is deliberately absent. The tray itself
-        // only ever emits the read-state toggle, Match metadata, and Rescan.
+        // only ever emits the read-state toggle (#81: unreading fires RequestMarkUnread, not
+        // MarkUnread — that stays behind the inline confirm strip), Match metadata, and Rescan.
         val allowed =
             setOf(
                 SeriesSheetEvent.MarkRead,
-                SeriesSheetEvent.MarkUnread,
+                SeriesSheetEvent.RequestMarkUnread,
                 SeriesSheetEvent.MatchMetadata,
                 SeriesSheetEvent.RescanSeries,
             )

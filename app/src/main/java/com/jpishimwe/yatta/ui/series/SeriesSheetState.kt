@@ -20,6 +20,10 @@ sealed interface SeriesSheetUiState {
          * null until a match has ever been confirmed. Holds author/artist/demographic/genres/year,
          * none of which [Series] itself carries (only its own summary/status/matched flag do). */
         val metadata: SeriesMetadata?,
+        /** True between [SeriesSheetEvent.RequestMarkUnread] and either
+         * [SeriesSheetEvent.CancelMarkUnread] or [SeriesSheetEvent.MarkUnread] — reveals the
+         * inline confirm strip (#81) instead of wiping every volume's progress on a single tap. */
+        val isConfirmingMarkUnread: Boolean = false,
     ) : SeriesSheetUiState
 }
 
@@ -39,6 +43,15 @@ sealed interface SeriesSheetEvent {
 
     data object MarkRead : SeriesSheetEvent
 
+    /** Reveals the inline confirm strip (#81) — the tray row taps this instead of [MarkUnread]
+     * directly, since unreading a whole series resets every volume's progress in one shot with
+     * nothing to undo. */
+    data object RequestMarkUnread : SeriesSheetEvent
+
+    /** Dismisses the confirm strip without touching progress. */
+    data object CancelMarkUnread : SeriesSheetEvent
+
+    /** The confirm strip's destructive action — actually wipes progress. */
     data object MarkUnread : SeriesSheetEvent
 
     data object RescanSeries : SeriesSheetEvent
