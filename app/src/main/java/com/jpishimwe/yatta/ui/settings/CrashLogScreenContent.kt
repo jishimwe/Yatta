@@ -33,7 +33,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.jpishimwe.yatta.R
@@ -41,14 +40,13 @@ import com.jpishimwe.yatta.model.CrashLogEntry
 import com.jpishimwe.yatta.model.CrashLogKind
 import com.jpishimwe.yatta.ui.designsystem.EmptyState
 import com.jpishimwe.yatta.ui.designsystem.FloatingGlassCircle
-import com.jpishimwe.yatta.ui.designsystem.FloatingGlassPill
+import com.jpishimwe.yatta.ui.designsystem.GlassBackBar
 import com.jpishimwe.yatta.ui.designsystem.GlassChip
 import com.jpishimwe.yatta.ui.designsystem.GlassContentColor
 import com.jpishimwe.yatta.ui.designsystem.GlassMutedColor
 import com.jpishimwe.yatta.ui.designsystem.Spacing
 import com.jpishimwe.yatta.ui.designsystem.YattaIcons
 import com.jpishimwe.yatta.ui.designsystem.bidiIsolate
-import com.jpishimwe.yatta.ui.theme.BricolageGrotesque
 import com.jpishimwe.yatta.ui.theme.YattaTheme
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
@@ -134,28 +132,12 @@ fun CrashLogScreenContent(
             }
         }
 
-        Row(
+        GlassBackBar(
+            title = stringResource(R.string.crash_log_title),
+            onBack = onBack,
+            hazeState = hazeState,
             modifier = Modifier.align(Alignment.TopStart).statusBarsPadding().padding(Spacing.lg),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            FloatingGlassCircle(onClick = onBack, hazeState = hazeState) {
-                Icon(
-                    imageVector = YattaIcons.ArrowBack,
-                    contentDescription = stringResource(R.string.reader_back),
-                )
-            }
-            FloatingGlassPill(hazeState = hazeState) {
-                Text(
-                    text = stringResource(R.string.crash_log_title),
-                    style =
-                        MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = BricolageGrotesque,
-                            fontWeight = FontWeight.SemiBold,
-                        ),
-                )
-            }
-        }
+        )
 
         Row(
             modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(Spacing.lg),

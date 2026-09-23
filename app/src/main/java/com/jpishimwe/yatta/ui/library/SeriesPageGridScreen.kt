@@ -1,14 +1,11 @@
 package com.jpishimwe.yatta.ui.library
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -17,17 +14,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.model.Comic
-import com.jpishimwe.yatta.ui.designsystem.FloatingGlassCircle
-import com.jpishimwe.yatta.ui.designsystem.FloatingGlassPill
+import com.jpishimwe.yatta.ui.designsystem.GlassBackBar
 import com.jpishimwe.yatta.ui.designsystem.Spacing
-import com.jpishimwe.yatta.ui.designsystem.YattaIcons
 import com.jpishimwe.yatta.ui.reader.PageThumbnailGrid
-import com.jpishimwe.yatta.ui.theme.BricolageGrotesque
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import java.io.File
@@ -103,31 +96,15 @@ fun SeriesPageGridScreenContent(
             }
         }
 
-        Row(
+        GlassBackBar(
+            title = title,
+            onBack = onBack,
+            hazeState = hazeState,
             modifier =
                 Modifier
                     .align(Alignment.TopStart)
                     .statusBarsPadding()
                     .padding(Spacing.lg),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            FloatingGlassCircle(onClick = onBack, hazeState = hazeState) {
-                Icon(
-                    imageVector = YattaIcons.ArrowBack,
-                    contentDescription = stringResource(R.string.reader_back),
-                )
-            }
-            FloatingGlassPill(hazeState = hazeState) {
-                Text(
-                    text = title,
-                    style =
-                        MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = BricolageGrotesque,
-                            fontWeight = FontWeight.SemiBold,
-                        ),
-                )
-            }
-        }
+        )
     }
 }
