@@ -33,6 +33,11 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import java.io.File
 
+// Every reader below keeps `hazeState: HazeState` required (not LocalHazeState-defaulted): each
+// owns the `hazeSource(state = hazeState)` call defining the reader's own backdrop, so it needs the
+// concrete instance ReaderScreenContent created, not an ambient fallback. PageSelector, rendered by
+// all four, no longer needs it passed through — it resolves the same instance from LocalHazeState.
+
 // -------------------------------------------------------------------------------------
 // Single-page paged mode
 // -------------------------------------------------------------------------------------
@@ -115,7 +120,6 @@ internal fun SinglePager(
             onSeekTo = { scope.launch { pagerState.scrollToPage(it) } },
             thumbnailFile = thumbnailFile,
             chromeVisible = state.chromeVisible,
-            hazeState = hazeState,
             modifier = Modifier.fillMaxSize(),
             expanded = gridExpanded,
             onExpandedChange = onGridExpandedChange,
@@ -247,7 +251,6 @@ internal fun SpreadPager(
             },
             thumbnailFile = thumbnailFile,
             chromeVisible = state.chromeVisible,
-            hazeState = hazeState,
             modifier = Modifier.fillMaxSize(),
             expanded = gridExpanded,
             onExpandedChange = onGridExpandedChange,
@@ -353,7 +356,6 @@ internal fun WebtoonReader(
             onSeekTo = { scope.launch { lazyListState.scrollToItem(it) } },
             thumbnailFile = thumbnailFile,
             chromeVisible = state.chromeVisible,
-            hazeState = hazeState,
             modifier = Modifier.fillMaxSize(),
             expanded = gridExpanded,
             onExpandedChange = onGridExpandedChange,
@@ -461,7 +463,6 @@ internal fun ContinuousHorizontalReader(
             onSeekTo = { scope.launch { lazyListState.scrollToItem(it) } },
             thumbnailFile = thumbnailFile,
             chromeVisible = state.chromeVisible,
-            hazeState = hazeState,
             modifier = Modifier.fillMaxSize(),
             expanded = gridExpanded,
             onExpandedChange = onGridExpandedChange,

@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,6 +45,7 @@ import com.jpishimwe.yatta.ui.designsystem.FloatingGlassCircle
 import com.jpishimwe.yatta.ui.designsystem.GlassModalHost
 import com.jpishimwe.yatta.ui.designsystem.HeroGround
 import com.jpishimwe.yatta.ui.designsystem.HeroGroundOverhang
+import com.jpishimwe.yatta.ui.designsystem.LocalHazeState
 import com.jpishimwe.yatta.ui.designsystem.MaxContentWidth
 import com.jpishimwe.yatta.ui.designsystem.ModalAnchor
 import com.jpishimwe.yatta.ui.designsystem.Motion
@@ -118,6 +120,11 @@ fun SeriesDetailScreenContent(
     var matchBarHeight by remember { mutableStateOf(0.dp) }
     val gridState = rememberLazyGridState()
     val loadedSeries = (uiState as? SeriesDetailUiState.Loaded)?.series
+    // Hoisted out of the tree below, where the deeper CompositionLocalProvider indent pushed these
+    // past ktlint's 100-col wrap.
+    val matchBarInset = if (review != null) matchBarHeight + Spacing.lg else 0.dp
+    val closeButtonDescriptionRes =
+        if (review != null) R.string.metadata_match_close else R.string.reader_back
 
     // The hero's info glyph always opens the *series* sheet — the subject on this screen is a
     // Collection by construction, so there is no comic case to branch on.
@@ -129,168 +136,168 @@ fun SeriesDetailScreenContent(
     // discard the in-progress match.
     BackHandler(enabled = review != null) { match?.onExit?.invoke() }
 
-    Box(modifier = modifier.fillMaxSize()) {
-        val heroSubject = (uiState as? SeriesDetailUiState.Loaded)?.heroSubject
-        val heroHeight = rememberHeroHeight()
-        val seedColor =
-            rememberCoverSeedColor(
+    CompositionLocalProvider(LocalHazeState provides hazeState) {
+        Box(modifier = modifier.fillMaxSize()) {
+            val heroSubject = (uiState as? SeriesDetailUiState.Loaded)?.heroSubject
+            val heroHeight = rememberHeroHeight()
+            val seedColor =
+                rememberCoverSeedColor(
+                    coverPath = heroSubject?.coverPath,
+                    paletteCache = paletteCache,
+                )
+
+            // Keyed on the state's class, not the state itself, so a Loaded->Loaded refresh (a new
+            // data-class instance on every write-state tick) never restarts this transition — only an
+            // actual Loading/Loaded crossing does. Mirrors the library's own crossfade
+            // (motion-grounding §4.1) — the skeleton below gives Loading the same architecture as
+            // Loaded so nothing pops when the swap happens.
+            AnimatedContent(
+                targetState = uiState,
+                contentKey = { it::class },
+                transitionSpec = { fadeIn(Motion.effects).togetherWith(fadeOut(Motion.effects)) },
+                label = "SeriesDetailStateCrossfade",
+            ) { currentState ->
+                when (currentState) {
+                    SeriesDetailUiState.Loading -> SeriesDetailSkeleton()
+
+                    is SeriesDetailUiState.Loaded ->
+                        SeriesDetailGrid(
+                            state = currentState,
+                            hazeState = hazeState,
+                            onComicTap = onComicTap,
+                            gridState = gridState,
+                            match = match,
+                            onComicGridTap = onComicGridTap,
+                            onReadAgain = onReadAgain,
+                            onRescanLibrary = onRescanLibrary,
+                            // The panel's height is dynamic (loading/error/edition-notice states all
+                            // differ), so the grid can't reserve a fixed guess for it — it has to be
+                            // measured. The extra Spacing.lg is breathing room above the panel,
+                            // matching the gap its own .padding(Spacing.lg) already leaves below it.
+                            matchBarInset = matchBarInset,
+                            // Clears the ground's overhang too, not just the hero — see the library's
+                            // identical call for what happens when it doesn't.
+                            topPadding = heroHeight + HeroGroundOverhang,
+                        )
+                }
+            }
+
+            // The page's ground: hoisted out of the hero so the art reaches the true screen edges without
+            // a full-span grid item clawing back the grid's own contentPadding (what the deleted
+            // `gridHorizontalBleed` existed to do), but drawn *above* the grid — the hero is pinned and
+            // the covers scroll under it, so a ground beneath the grid would be replaced by whatever row
+            // happens to be passing. See [HeroGround].
+            HeroGround(
                 coverPath = heroSubject?.coverPath,
-                paletteCache = paletteCache,
+                seedColor = seedColor,
+                heroHeight = heroHeight,
+                modifier = Modifier.align(Alignment.TopCenter),
             )
 
-        // Keyed on the state's class, not the state itself, so a Loaded->Loaded refresh (a new
-        // data-class instance on every write-state tick) never restarts this transition — only an
-        // actual Loading/Loaded crossing does. Mirrors the library's own crossfade
-        // (motion-grounding §4.1) — the skeleton below gives Loading the same architecture as
-        // Loaded so nothing pops when the swap happens.
-        AnimatedContent(
-            targetState = uiState,
-            contentKey = { it::class },
-            transitionSpec = { fadeIn(Motion.effects).togetherWith(fadeOut(Motion.effects)) },
-            label = "SeriesDetailStateCrossfade",
-        ) { currentState ->
-            when (currentState) {
-                SeriesDetailUiState.Loading -> SeriesDetailSkeleton()
-
-                is SeriesDetailUiState.Loaded ->
-                    SeriesDetailGrid(
-                        state = currentState,
-                        hazeState = hazeState,
-                        onComicTap = onComicTap,
-                        gridState = gridState,
-                        match = match,
-                        onComicGridTap = onComicGridTap,
-                        onReadAgain = onReadAgain,
-                        onRescanLibrary = onRescanLibrary,
-                        // The panel's height is dynamic (loading/error/edition-notice states all
-                        // differ), so the grid can't reserve a fixed guess for it — it has to be
-                        // measured. The extra Spacing.lg is breathing room above the panel,
-                        // matching the gap its own .padding(Spacing.lg) already leaves below it.
-                        matchBarInset = if (review != null) matchBarHeight + Spacing.lg else 0.dp,
-                        // Clears the ground's overhang too, not just the hero — see the library's
-                        // identical call for what happens when it doesn't.
-                        topPadding = heroHeight + HeroGroundOverhang,
-                    )
+            if (heroSubject != null) {
+                YattaHero(
+                    subject = heroSubject,
+                    seedColor = seedColor,
+                    onPrimaryClick = { heroSubject.next?.let(onComicTap) },
+                    onInfoClick = { anchor ->
+                        seriesSheetAnchor = anchor
+                        seriesSheetOpen = true
+                    },
+                    // Series detail is the one place this series' cover is on screen, so it claims the
+                    // key and receives the morph from the library card that opened it (motion-grounding
+                    // §1) — the library's own hero can't, since the grid behind it shows the same series.
+                    sharedElementKey = heroSubject.sharedElementKey,
+                    // Match mode's primary would open the reader on top of the in-progress match session
+                    // and silently discard it (item 6, series-page review). The name, cover and facts
+                    // stay; only the one destructive affordance goes.
+                    primaryEnabled = review == null,
+                    modifier =
+                        Modifier
+                            .align(Alignment.TopStart)
+                            .widthIn(max = MaxContentWidth)
+                            .height(heroHeight),
+                )
             }
-        }
 
-        // The page's ground: hoisted out of the hero so the art reaches the true screen edges without
-        // a full-span grid item clawing back the grid's own contentPadding (what the deleted
-        // `gridHorizontalBleed` existed to do), but drawn *above* the grid — the hero is pinned and
-        // the covers scroll under it, so a ground beneath the grid would be replaced by whatever row
-        // happens to be passing. See [HeroGround].
-        HeroGround(
-            coverPath = heroSubject?.coverPath,
-            seedColor = seedColor,
-            heroHeight = heroHeight,
-            modifier = Modifier.align(Alignment.TopCenter),
-        )
+            if (seriesSheetOpen && heroSubject != null) {
+                SeriesSheet(
+                    seriesId = heroSubject.series.id,
+                    onDismiss = { seriesSheetOpen = false },
+                    anchor = seriesSheetAnchor,
+                    onReadNext = {
+                        heroSubject.next?.let(onComicTap)
+                        seriesSheetOpen = false
+                    },
+                    onMatchMetadata = {
+                        onFindMetadata?.invoke(seriesSheetAnchor)
+                        seriesSheetOpen = false
+                    },
+                )
+            }
 
-        if (heroSubject != null) {
-            YattaHero(
-                subject = heroSubject,
-                seedColor = seedColor,
-                onPrimaryClick = { heroSubject.next?.let(onComicTap) },
-                onInfoClick = { anchor ->
-                    seriesSheetAnchor = anchor
-                    seriesSheetOpen = true
-                },
-                // Series detail is the one place this series' cover is on screen, so it claims the
-                // key and receives the morph from the library card that opened it (motion-grounding
-                // §1) — the library's own hero can't, since the grid behind it shows the same series.
-                sharedElementKey = heroSubject.sharedElementKey,
-                // Match mode's primary would open the reader on top of the in-progress match session
-                // and silently discard it (item 6, series-page review). The name, cover and facts
-                // stay; only the one destructive affordance goes.
-                primaryEnabled = review == null,
+            // In match mode, back leaves the mode rather than the series — the covers underneath are
+            // the thing being matched, so leaving the screen would throw the match away by surprise.
+            FloatingGlassCircle(
+                onClick = if (review != null) match.onExit else onBack,
                 modifier =
                     Modifier
                         .align(Alignment.TopStart)
-                        .widthIn(max = MaxContentWidth)
-                        .height(heroHeight),
-            )
-        }
-
-        if (seriesSheetOpen && heroSubject != null) {
-            SeriesSheet(
-                seriesId = heroSubject.series.id,
-                onDismiss = { seriesSheetOpen = false },
-                anchor = seriesSheetAnchor,
-                onReadNext = {
-                    heroSubject.next?.let(onComicTap)
-                    seriesSheetOpen = false
-                },
-                onMatchMetadata = {
-                    onFindMetadata?.invoke(seriesSheetAnchor)
-                    seriesSheetOpen = false
-                },
-            )
-        }
-
-        // In match mode, back leaves the mode rather than the series — the covers underneath are
-        // the thing being matched, so leaving the screen would throw the match away by surprise.
-        FloatingGlassCircle(
-            onClick = if (review != null) match.onExit else onBack,
-            hazeState = hazeState,
-            modifier = Modifier.align(Alignment.TopStart).statusBarsPadding().padding(Spacing.lg),
-        ) {
-            Icon(
-                if (review != null) YattaIcons.Close else YattaIcons.ArrowBack,
-                contentDescription =
-                    stringResource(
-                        if (review != null) R.string.metadata_match_close else R.string.reader_back,
-                    ),
-            )
-        }
-
-        if (onFindMetadata != null && match == null) {
-            Box(
-                modifier =
-                    Modifier
-                        .align(Alignment.TopEnd)
                         .statusBarsPadding()
                         .padding(Spacing.lg),
             ) {
-                FloatingGlassCircle(
-                    onClick = { onFindMetadata(ModalAnchor.Live(findMetadataAnchorKey)) },
-                    hazeState = hazeState,
-                    modifier = Modifier.modalAnchor(findMetadataAnchorKey),
+                Icon(
+                    if (review != null) YattaIcons.Close else YattaIcons.ArrowBack,
+                    contentDescription = stringResource(closeButtonDescriptionRes),
+                )
+            }
+
+            if (onFindMetadata != null && match == null) {
+                Box(
+                    modifier =
+                        Modifier
+                            .align(Alignment.TopEnd)
+                            .statusBarsPadding()
+                            .padding(Spacing.lg),
                 ) {
-                    Icon(
-                        YattaIcons.FindMetadata,
-                        contentDescription = stringResource(R.string.metadata_find_action),
-                    )
-                }
-                // The match signal moved off the hero's text column onto the action that would
-                // fix it (item 1, series-page review): a plain, non-interactive dot — not a
-                // second button — so it costs no extra tap target and no layout shift.
-                if (loadedSeries?.matched == false) {
-                    Box(
-                        modifier =
-                            Modifier
-                                .align(Alignment.TopEnd)
-                                .offset(x = 2.dp, y = (-2).dp)
-                                .size(7.dp)
-                                .background(MaterialTheme.colorScheme.primary, CircleShape),
-                    )
+                    FloatingGlassCircle(
+                        onClick = { onFindMetadata(ModalAnchor.Live(findMetadataAnchorKey)) },
+                        modifier = Modifier.modalAnchor(findMetadataAnchorKey),
+                    ) {
+                        Icon(
+                            YattaIcons.FindMetadata,
+                            contentDescription = stringResource(R.string.metadata_find_action),
+                        )
+                    }
+                    // The match signal moved off the hero's text column onto the action that would
+                    // fix it (item 1, series-page review): a plain, non-interactive dot — not a
+                    // second button — so it costs no extra tap target and no layout shift.
+                    if (loadedSeries?.matched == false) {
+                        Box(
+                            modifier =
+                                Modifier
+                                    .align(Alignment.TopEnd)
+                                    .offset(x = 2.dp, y = (-2).dp)
+                                    .size(7.dp)
+                                    .background(MaterialTheme.colorScheme.primary, CircleShape),
+                        )
+                    }
                 }
             }
-        }
 
-        if (review != null) {
-            MatchModeBar(
-                review = review,
-                onEvent = match.onEvent,
-                hazeState = hazeState,
-                modifier =
-                    Modifier
-                        .align(Alignment.BottomCenter)
-                        .navigationBarsPadding()
-                        .padding(Spacing.lg)
-                        .onSizeChanged { size ->
-                            matchBarHeight = with(density) { size.height.toDp() }
-                        },
-            )
+            if (review != null) {
+                MatchModeBar(
+                    review = review,
+                    onEvent = match.onEvent,
+                    modifier =
+                        Modifier
+                            .align(Alignment.BottomCenter)
+                            .navigationBarsPadding()
+                            .padding(Spacing.lg)
+                            .onSizeChanged { size ->
+                                matchBarHeight = with(density) { size.height.toDp() }
+                            },
+                )
+            }
         }
     }
 }

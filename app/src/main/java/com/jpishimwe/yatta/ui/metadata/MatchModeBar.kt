@@ -21,19 +21,21 @@ import androidx.compose.ui.unit.dp
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.ui.designsystem.FloatingGlassPanel
 import com.jpishimwe.yatta.ui.designsystem.GlassMutedColor
+import com.jpishimwe.yatta.ui.designsystem.LocalHazeState
 import com.jpishimwe.yatta.ui.designsystem.Spacing
 import com.jpishimwe.yatta.ui.designsystem.YattaPrimaryButton
 import dev.chrisbanes.haze.HazeState
 
 /**
- * Match mode's control surface, floating over the covers it is about.
+ * Match mode's control surface, floating over the covers it is about. [hazeState] defaults to
+ * [LocalHazeState] — the series-detail screen's own ambient backdrop.
  */
 @Composable
 fun MatchModeBar(
     review: MetadataMatchUiState.Review,
     onEvent: (MetadataMatchEvent) -> Unit,
     modifier: Modifier = Modifier,
-    hazeState: HazeState? = null,
+    hazeState: HazeState? = LocalHazeState.current,
 ) {
     FloatingGlassPanel(modifier = modifier.fillMaxWidth(), hazeState = hazeState) {
         Column(

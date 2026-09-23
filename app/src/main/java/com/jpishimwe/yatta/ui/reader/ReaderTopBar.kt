@@ -15,6 +15,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,6 +30,7 @@ import com.jpishimwe.yatta.model.ReadingMode
 import com.jpishimwe.yatta.ui.designsystem.FloatingGlassCircle
 import com.jpishimwe.yatta.ui.designsystem.FloatingGlassPill
 import com.jpishimwe.yatta.ui.designsystem.GlassModalHost
+import com.jpishimwe.yatta.ui.designsystem.LocalHazeState
 import com.jpishimwe.yatta.ui.designsystem.LocalReducedMotion
 import com.jpishimwe.yatta.ui.designsystem.ModalAnchor
 import com.jpishimwe.yatta.ui.designsystem.Motion
@@ -37,10 +39,15 @@ import com.jpishimwe.yatta.ui.designsystem.modalAnchor
 import com.jpishimwe.yatta.ui.theme.YattaTheme
 import dev.chrisbanes.haze.HazeState
 
+/**
+ * Back + series/volume identity + direction toggle + overflow, floating over the page. Reads its
+ * backdrop from [LocalHazeState] (provided once by `ReaderScreenContent`) via
+ * [FloatingGlassCircle]/[FloatingGlassPill]'s own defaults rather than taking a `hazeState`
+ * parameter itself.
+ */
 @Composable
 fun ReaderTopBar(
     state: ReaderUiState.Loaded,
-    hazeState: HazeState,
     onBack: () -> Unit,
     onEvent: (ReaderEvent) -> Unit,
     modifier: Modifier = Modifier,
@@ -75,7 +82,6 @@ fun ReaderTopBar(
     ) {
         TopBarContent(
             state = state,
-            hazeState = hazeState,
             onBack = onBack,
             onEvent = onEvent,
             onOpenDisplay = onOpenDisplay,
@@ -93,7 +99,6 @@ fun ReaderTopBar(
 @Composable
 private fun TopBarContent(
     state: ReaderUiState.Loaded,
-    hazeState: HazeState,
     onBack: () -> Unit,
     onEvent: (ReaderEvent) -> Unit,
     onOpenDisplay: (ModalAnchor?) -> Unit,
@@ -117,13 +122,13 @@ private fun TopBarContent(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            FloatingGlassCircle(onClick = onBack, hazeState = hazeState) {
+            FloatingGlassCircle(onClick = onBack) {
                 Icon(
                     imageVector = YattaIcons.ArrowBack,
                     contentDescription = stringResource(R.string.reader_back),
                 )
             }
-            FloatingGlassPill(hazeState = hazeState) {
+            FloatingGlassPill {
                 Text(
                     text = identityLabel ?: numericLabel,
                     style = MaterialTheme.typography.labelLarge,
@@ -147,7 +152,6 @@ private fun TopBarContent(
         ) {
             if (state.readingMode != ReadingMode.WebtoonVertical) {
                 FloatingGlassPill(
-                    hazeState = hazeState,
                     onClick = {
                         onEvent(
                             ReaderEvent.SetDirection(
@@ -175,7 +179,6 @@ private fun TopBarContent(
 
             FloatingGlassCircle(
                 onClick = { onOpenDisplay(ModalAnchor.Live(overflowAnchorKey)) },
-                hazeState = hazeState,
                 // Modifier.modalAnchor lives on the button itself, not on the panel it opens: the
                 // panel's content only composes once open, and this button must already be reporting
                 // its bounds before the first tap that would need them.
@@ -197,13 +200,16 @@ private fun ReaderTopBarPreview() {
         // ReaderTopBar reaches requireGlassModalController() during composition (its overflow
         // menu's modalAnchor), so the preview must mirror the real composition root
         // (YattaNavHost) by wrapping in GlassModalHost — otherwise it throws instead of rendering.
+        // LocalHazeState mirrors ReaderScreenContent's own provider — without it the glass falls
+        // back to its flat-fill (non-blur) rendering, same as an unset hazeState always has.
         GlassModalHost {
-            ReaderTopBar(
-                state = fakeReaderStateLoaded(),
-                hazeState = remember { HazeState() },
-                onBack = {},
-                onEvent = {},
-            )
+            CompositionLocalProvider(LocalHazeState provides remember { HazeState() }) {
+                ReaderTopBar(
+                    state = fakeReaderStateLoaded(),
+                    onBack = {},
+                    onEvent = {},
+                )
+            }
         }
     }
 }

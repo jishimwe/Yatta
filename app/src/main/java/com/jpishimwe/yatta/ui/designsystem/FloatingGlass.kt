@@ -126,8 +126,10 @@ internal fun Modifier.floatingGlassSurface(
 
 /**
  * Floating icon-only chrome control — back, overflow, grid. 44dp circle, always clickable.
- * Pass [hazeState] to blur whatever backdrop is behind it; leave null on screens with no
- * meaningful backdrop to blur (falls back to a flat translucent fill).
+ * [hazeState] defaults to [LocalHazeState] — the ambient backdrop for whatever screen this is
+ * composed under — so most call sites don't pass it at all; pass an explicit [HazeState] only to
+ * blur a *different* backdrop than the ambient one, or `null` on a screen with no meaningful
+ * backdrop to blur (falls back to a flat translucent fill).
  *
  * [minimumInteractiveComponentSize] reserves a 48dp touch target around the 44dp visual (#107) —
  * the circle itself keeps drawing at 44dp, only the tappable/layout footprint grows.
@@ -136,7 +138,7 @@ internal fun Modifier.floatingGlassSurface(
 fun FloatingGlassCircle(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    hazeState: HazeState? = null,
+    hazeState: HazeState? = LocalHazeState.current,
     content: @Composable () -> Unit,
 ) {
     Box(
@@ -156,12 +158,13 @@ fun FloatingGlassCircle(
  * Floating label-bearing chrome control — series/volume identity, direction toggle, "left"
  * count. 44dp tall pill, intrinsic width. [onClick] is optional: omit it for a purely
  * informational pill (no ripple, no button semantics). [onLongClick] is only meaningful when
- * [onClick] is also set — a long-press-only pill isn't a supported shape.
+ * [onClick] is also set — a long-press-only pill isn't a supported shape. [hazeState] defaults to
+ * [LocalHazeState]; see [FloatingGlassCircle]'s doc for when to override it.
  */
 @Composable
 fun FloatingGlassPill(
     modifier: Modifier = Modifier,
-    hazeState: HazeState? = null,
+    hazeState: HazeState? = LocalHazeState.current,
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
     content: @Composable RowScope.() -> Unit,
@@ -199,11 +202,12 @@ fun FloatingGlassPill(
  * Independent controls still get their own [FloatingGlassCircle] / [FloatingGlassPill].
  *
  * Intrinsic height, so the panel can grow when content expands into it (the thumbnail grid).
+ * [hazeState] defaults to [LocalHazeState]; see [FloatingGlassCircle]'s doc for when to override it.
  */
 @Composable
 fun FloatingGlassPanel(
     modifier: Modifier = Modifier,
-    hazeState: HazeState? = null,
+    hazeState: HazeState? = LocalHazeState.current,
     shape: Shape = YattaShapes.panel,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -227,10 +231,11 @@ fun FloatingGlassPanel(
  * overload requires) desynchronises the IME buffer — the cursor snaps to 0 and fast typing reorders
  * characters — which is exactly what this overload avoids.
  *
- * Leave [hazeState] null on screens with no backdrop worth blurring (the library) — it falls back
- * to the flat translucent fill, exactly like the other primitives. The leading glyph tints to the
- * accent while the field holds focus. The accent count chip shows only while the text is non-blank
- * and [matchCount] is known; the clear (×) shows only while the text is non-empty.
+ * [hazeState] defaults to [LocalHazeState]; pass `null` explicitly on a screen with no backdrop
+ * worth blurring (the library) to fall back to the flat translucent fill, exactly like the other
+ * primitives. The leading glyph tints to the accent while the field holds focus. The accent count
+ * chip shows only while the text is non-blank and [matchCount] is known; the clear (×) shows only
+ * while the text is non-empty.
  */
 @Composable
 fun FloatingGlassSearchField(
@@ -239,7 +244,7 @@ fun FloatingGlassSearchField(
     focusRequester: FocusRequester,
     matchCount: Int?,
     modifier: Modifier = Modifier,
-    hazeState: HazeState? = null,
+    hazeState: HazeState? = LocalHazeState.current,
 ) {
     var focused by remember { mutableStateOf(false) }
     val accent = MaterialTheme.colorScheme.primary

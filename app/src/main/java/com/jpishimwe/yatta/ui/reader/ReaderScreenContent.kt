@@ -50,6 +50,7 @@ import com.jpishimwe.yatta.reader.PageError
 import com.jpishimwe.yatta.reader.PageResult
 import com.jpishimwe.yatta.ui.comic.ComicSheet
 import com.jpishimwe.yatta.ui.designsystem.GlassModalHost
+import com.jpishimwe.yatta.ui.designsystem.LocalHazeState
 import com.jpishimwe.yatta.ui.designsystem.LocalReducedMotion
 import com.jpishimwe.yatta.ui.designsystem.ModalAnchor
 import com.jpishimwe.yatta.ui.designsystem.Motion
@@ -335,6 +336,11 @@ private fun LoadedReader(
     CompositionLocalProvider(
         LocalReaderGestureState provides gestureState,
         LocalSharpenShader provides sharpenShader,
+        // The reader's own ambient glass backdrop — see LocalHazeState's doc. SinglePager/
+        // SpreadPager/WebtoonReader/ContinuousHorizontalReader still take hazeState explicitly
+        // (they own the hazeSource marking it), but ReaderTopBar/PageTracker/PageSelector below
+        // no longer need it threaded through as a parameter.
+        LocalHazeState provides hazeState,
     ) {
         Box(
             modifier =
@@ -425,7 +431,6 @@ private fun LoadedReader(
 
             ReaderTopBar(
                 state = state,
-                hazeState = hazeState,
                 // Same recede as drag-dismiss/predictive-back rather than an instant cut to
                 // onBack() (motion-grounding §3 exit symmetry).
                 onBack = { scope.launch { gestureState.commitExit() } },

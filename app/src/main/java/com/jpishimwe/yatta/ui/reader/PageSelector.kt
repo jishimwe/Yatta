@@ -18,6 +18,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.jpishimwe.yatta.model.ReadingDirection
 import com.jpishimwe.yatta.model.ReadingMode
+import com.jpishimwe.yatta.ui.designsystem.LocalHazeState
 import com.jpishimwe.yatta.ui.designsystem.YattaTransitions
 import com.jpishimwe.yatta.ui.theme.YattaTheme
 import dev.chrisbanes.haze.HazeState
@@ -28,6 +29,10 @@ import java.io.File
  * with LTR/RTL support and horizontal/vertical rails. Expanded: a lazy thumbnail grid.
  *
  * Works entirely in **content-page** space: [currentPage] and [onSeekTo] are content indices.
+ *
+ * [hazeState] defaults to [LocalHazeState] — the reader screen's own ambient backdrop — so
+ * [SinglePager]/`SpreadPager`/`WebtoonReader`/`ContinuousHorizontalReader` no longer need to thread
+ * it through explicitly on top of the `hazeSource` marking they already own.
  */
 @Composable
 fun PageSelector(
@@ -36,8 +41,8 @@ fun PageSelector(
     onSeekTo: (Int) -> Unit,
     thumbnailFile: suspend (Int) -> File?,
     chromeVisible: Boolean,
-    hazeState: HazeState,
     modifier: Modifier = Modifier,
+    hazeState: HazeState? = LocalHazeState.current,
     expanded: Boolean? = null,
     onExpandedChange: ((Boolean) -> Unit)? = null,
     comicKey: String = "",

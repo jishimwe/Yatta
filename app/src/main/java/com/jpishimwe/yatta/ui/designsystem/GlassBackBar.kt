@@ -43,7 +43,7 @@ fun GlassBackBar(
     title: String,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    hazeState: HazeState? = null,
+    hazeState: HazeState? = LocalHazeState.current,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     Row(

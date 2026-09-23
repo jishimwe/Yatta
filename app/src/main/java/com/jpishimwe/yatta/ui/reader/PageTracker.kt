@@ -43,6 +43,7 @@ import com.jpishimwe.yatta.ui.designsystem.FloatingGlassPanel
 import com.jpishimwe.yatta.ui.designsystem.GlassBorderColor
 import com.jpishimwe.yatta.ui.designsystem.GlassContentColor
 import com.jpishimwe.yatta.ui.designsystem.GlassMutedColor
+import com.jpishimwe.yatta.ui.designsystem.LocalHazeState
 import com.jpishimwe.yatta.ui.designsystem.LocalReducedMotion
 import com.jpishimwe.yatta.ui.designsystem.Motion
 import com.jpishimwe.yatta.ui.designsystem.YattaIcons
@@ -52,6 +53,11 @@ import com.jpishimwe.yatta.ui.theme.HankenGrotesk
 import com.jpishimwe.yatta.ui.theme.YattaTheme
 import dev.chrisbanes.haze.HazeState
 
+/**
+ * [hazeState] defaults to [LocalHazeState] — the reader screen's own ambient backdrop, provided
+ * once by `ReaderScreenContent` and consumed here and by [FloatingGlassPanel] without either of
+ * [PageSelector]/[SinglePager] having to thread it through as a parameter.
+ */
 @Composable
 fun PageTracker(
     pageCount: Int,
@@ -61,8 +67,8 @@ fun PageTracker(
     readingMode: ReadingMode,
     direction: ReadingDirection,
     seedColor: Color,
-    hazeState: HazeState,
     modifier: Modifier = Modifier,
+    hazeState: HazeState? = LocalHazeState.current,
     content: @Composable (() -> Unit)? = null,
 ) {
     val reducedMotion = LocalReducedMotion.current
@@ -131,6 +137,7 @@ fun PageTracker(
     )
 }
 
+/** [hazeState] defaults to [LocalHazeState]; see [PageTracker]'s doc. */
 @Composable
 fun PageTrackerContent(
     pageCount: Int,
@@ -142,8 +149,8 @@ fun PageTrackerContent(
     readingMode: ReadingMode,
     direction: ReadingDirection,
     seedColor: Color,
-    hazeState: HazeState,
     modifier: Modifier = Modifier,
+    hazeState: HazeState? = LocalHazeState.current,
     content: @Composable (() -> Unit)? = null,
 ) {
     val lastIndex = (pageCount - 1).coerceAtLeast(1)
