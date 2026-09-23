@@ -30,7 +30,7 @@ The most beautiful, fastest, highest-fidelity **local** comic reader on Android 
 | DB              | Room                               | 2.8.5 (schema **v7**) |
 | Preferences     | DataStore (preferences)            | 1.2.1      |
 | Background work | WorkManager                        | 2.11.2     |
-| Images          | Coil 3                             | 3.1.0      |
+| Images          | Coil 3                             | 3.6.3      |
 | Zoom / fidelity | telephoto (sub-sampling image)     | 0.19.0     |
 | Adaptive UI     | material3-adaptive                 | 1.3.0      |
 | Color           | Palette KTX                        | 1.0.0      |
@@ -38,7 +38,7 @@ The most beautiful, fastest, highest-fidelity **local** comic reader on Android 
 | KSP             | KSP                                | 2.3.6      |
 | Tests           | JUnit 5 + Turbine + MockK          | 6.1.3 / 1.2.1 / 1.14.11 |
 | Screenshots     | Robolectric + Roborazzi            | 4.16.1 / 1.71.0 |
-| Glass           | Haze                               | 1.6.7      |
+| Glass           | Haze                               | 1.7.2      |
 
 Format/decode libraries (PDFium for PDF, Commons Compress for CB7/CBT, junrar + native unrar for CBR) are added **behind the `ComicSource` interface** in the phase that needs them (PDF Phase 1; CBR/CB7/CBT Phase 5). **See `docs/dependencies.md` for full stack details and AGP 9 compatibility notes.**
 

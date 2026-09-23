@@ -31,7 +31,7 @@ work = "2.11.2"
 androidxHilt = "1.4.0"
 
 # Images / rendering
-coil = "3.1.0"
+coil = "3.6.3"
 telephoto = "0.19.0"
 palette = "1.0.0"
 
@@ -46,12 +46,12 @@ junrar = "7.6.0"
 xz = "1.12"
 
 # Glass blur
-haze = "1.6.7"
+haze = "1.7.2"
 
 # Metadata fetch — network layer (MangaDex client)
 kotlinxSerialization = "1.11.0"
 retrofit = "3.0.0"
-okhttp = "5.4.0"
+okhttp = "5.5.0"
 
 # Baseline Profile generation (Phase 6 — ship-to-device)
 baselineProfile = "1.5.0"
@@ -85,16 +85,18 @@ composablePreviewScanner = "0.9.1"
 
 # ExifInterface — androidTest-only, writes genuine EXIF orientation into a real JPEG for
 # ExifOrientationReaderAndroidTest (test-layer plan Task 2b); ExifOrientationReader itself stays
-# dependency-free (see its own KDoc). Pinned to 1.4.1 (not the newer 1.4.2) — Gradle's consistent
-# resolution otherwise fails: some other androidx artifact already constrains this module to
-# "strictly 1.4.1" transitively, and androidTestRuntimeClasspath must resolve consistently with
-# debugRuntimeClasspath.
-exifinterface = "1.4.1"
+# dependency-free (see its own KDoc). Was force-pinned to 1.4.1 because some other androidx
+# artifact transitively constrained this module to "strictly 1.4.1" and androidTestRuntimeClasspath
+# must resolve consistently with debugRuntimeClasspath — that transitive constraint moved to 1.4.2
+# once the surrounding androidx bump landed (#75, 2026-09-23), so this now tracks latest stable.
+# If a future bump of some other androidx library re-forks the two classpaths, re-pin here.
+exifinterface = "1.4.2"
 
 # concurrent-futures — never declared as a dependency, only constrained (see app/build.gradle.kts).
 # `work-runtime` puts 1.1.0 on debugRuntimeClasspath while `androidx.test.ext:junit` 1.3.0 and
 # `work-testing` pull 1.2.0 onto androidTestRuntimeClasspath, and AGP's consistent resolution
-# requires the two to agree — the same trap as `exifinterface` above, from the other direction.
+# requires the two to agree — the same class of trap `exifinterface` above hit, from the other
+# direction.
 concurrentFutures = "1.2.0"
 
 [libraries]

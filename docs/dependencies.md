@@ -71,7 +71,7 @@ All dependencies are managed via the Gradle version catalog: `gradle/libs.versio
 
 | Library                       | Version | Group ID         | Notes                                              |
 |-------------------------------|---------|------------------|----------------------------------------------------|
-| Coil 3                        | 3.1.0   | io.coil-kt.coil3 | **Group changed in v3** (was `io.coil-kt`)         |
+| Coil 3                        | 3.6.3   | io.coil-kt.coil3 | **Group changed in v3** (was `io.coil-kt`)         |
 | telephoto `zoomable-image-coil3` | 0.19.0 | me.saket.telephoto | Subsampled huge-image zoom; the core of fidelity |
 | telephoto `sub-sampling-image`   | 0.19.0 | me.saket.telephoto | Tile-based subsampling primitive                 |
 | Palette KTX                   | 1.0.0   | androidx.palette | Cover-driven theming (color extraction)            |
@@ -84,8 +84,8 @@ All dependencies are managed via the Gradle version catalog: `gradle/libs.versio
 | kotlinx-serialization-json     | 1.11.0  | org.jetbrains.kotlinx                | DTOs + `MetadataWritePlan` (WorkManager cache-file handoff) |
 | Retrofit                       | 3.0.0   | com.squareup.retrofit2               | Bundles OkHttp 4.12                                |
 | Retrofit kotlinx converter     | 3.0.0   | com.squareup.retrofit2               | Official first-party converter (was JakeWharton's) |
-| OkHttp logging interceptor     | 4.12.0  | com.squareup.okhttp3                 | `debugImplementation` only — contributed into `NetworkModule`'s `@Multibinds Set<Interceptor>` via a debug-source-set `@IntoSet` module, since `NetworkModule` itself compiles for every variant |
-| Coil 3 network (OkHttp)        | 3.1.0   | io.coil-kt.coil3                     | Lets Coil load `http(s)` cover URLs (MangaDex covers); self-registers via ServiceLoader |
+| OkHttp logging interceptor     | 5.5.0   | com.squareup.okhttp3                 | `debugImplementation` only — contributed into `NetworkModule`'s `@Multibinds Set<Interceptor>` via a debug-source-set `@IntoSet` module, since `NetworkModule` itself compiles for every variant |
+| Coil 3 network (OkHttp)        | 3.6.3   | io.coil-kt.coil3                     | Lets Coil load `http(s)` cover URLs (MangaDex covers); self-registers via ServiceLoader |
 
 ### Testing
 
@@ -108,7 +108,7 @@ All dependencies are managed via the Gradle version catalog: `gradle/libs.versio
 | ComposablePreviewScanner | 0.9.1   | io.github.sergio-sastre.ComposablePreviewScanner | `android` artifact; backs `roborazzi { generateComposePreviewRobolectricTests { ... } }` |
 | JUnit 4                  | 4.13.2  | junit                | Robolectric/Roborazzi tests are `@RunWith(RobolectricTestRunner::class)` (JUnit 4), not JUnit 5 |
 | JUnit Vintage Engine     | reuses `junit5 = "6.1.3"` | org.junit.vintage | Lets the JUnit 4 Robolectric tests run under the same `unitTests.all { it.useJUnitPlatform() }` as the rest of the suite. Confirmed still working after the JUnit 5 → 6 bump: all 8 Roborazzi/Robolectric classes execute |
-| ExifInterface             | 1.4.1   | androidx.exifinterface | `androidTestImplementation` only — writes genuine EXIF orientation into a real JPEG for `ExifOrientationReaderAndroidTest`. **Pinned below latest** (1.4.2 is current stable) — see the gotcha below |
+| ExifInterface             | 1.4.2   | androidx.exifinterface | `androidTestImplementation` only — writes genuine EXIF orientation into a real JPEG for `ExifOrientationReaderAndroidTest`. Bumped 2026-09-23: the transitive constraint that forced `strictly 1.4.1` moved to 1.4.2 once other androidx libs (compose-bom/lifecycle/navigation/room, #75) landed — see the gotcha below, now historical |
 
 ### Code Quality
 
@@ -332,4 +332,4 @@ dependencies {
 | `recordRoborazzi` records 0 goldens from `generateComposePreviewRobolectricTests` with no error | Every `@Preview` in this codebase is `private fun`; `includePrivatePreviews` defaults to `false` | Set `includePrivatePreviews = true` in the `generateComposePreviewRobolectricTests { }` block |
 | `PackageParser$PackageParserException: Requires newer sdk version #34 (current version is #33)` running a generator-produced preview test | The generated test hardcodes `@Config(sdk = [33])`, below this project's `minSdk = 34` | `robolectricConfig.put("sdk", "[34]")` — bracket-string form; a bare `"34"` templates an `Int` scalar where `@Config.sdk` needs an `IntArray` and fails to compile. See the gotchas above for how this was confirmed by decompiling the plugin jar |
 | `Cannot access 'val RowColumnParentData?.weight: Float': it is internal in file` calling `.weight()` inside a `ColumnScope`/`RowScope` | An explicit `import androidx.compose.foundation.layout.weight` shadows the member extension with an internal top-level symbol of the same name | Delete the import — `weight()` resolves via the `ColumnScope`/`RowScope` receiver, no import needed |
-| `Could not resolve androidx.exifinterface:exifinterface:1.4.2` — `Cannot find a version ... that satisfies ... {strictly 1.4.1}` on `debugAndroidTestRuntimeClasspath` | Gradle's dependency-consistency check: some other androidx artifact already constrains this module to `strictly 1.4.1` transitively, and the androidTest classpath must resolve consistently with `debugRuntimeClasspath` | Pin `exifinterface` to `1.4.1` in the catalog instead of the newer `1.4.2` |
+| `Could not resolve androidx.exifinterface:exifinterface:<newer>` — `Cannot find a version ... that satisfies ... {strictly <older>}` on `debugAndroidTestRuntimeClasspath` | Gradle's dependency-consistency check: some other androidx artifact already constrains this module to an older version transitively, and the androidTest classpath must resolve consistently with `debugRuntimeClasspath`. Hit this at `1.4.1`/`1.4.2` until the surrounding androidx bump (#75, 2026-09-23) moved the transitive constraint forward | Pin `exifinterface` in the catalog to whatever version the transitive constraint demands — check with `./gradlew.bat app:dependencies --configuration debugAndroidTestRuntimeClasspath` |
