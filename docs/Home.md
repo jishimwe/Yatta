@@ -72,6 +72,7 @@ the code shipped.
 |---|---|
 | anchored-modals | [[anchored-modals-plan]] |
 | comic-identity | [[comic-identity-plan]] |
+| file-cap-refactor | [[file-cap-refactor-plan]] |
 
 ## Open — in progress
 
