@@ -36,13 +36,24 @@ class FolderComicSourceAndroidTest {
 
     private val sourceFactory = FileSubSamplingSourceFactory()
 
-    /** Wraps a real on-disk directory — the instrumented-test analogue of production's SAF-backed provider. */
+    /**
+     * Wraps a real on-disk directory — the instrumented-test analogue of production's SAF-backed
+     * provider. Recurses into subdirectories, joining relative paths with `/` regardless of the
+     * platform separator, matching [ContentResolverFolderProvider]'s contract.
+     */
     private class RealDirectoryProvider(
         private val dir: File,
     ) : FolderPageProvider {
-        override fun listNames(): List<String> = dir.list()?.toList() ?: emptyList()
+        private val relativeToFile: Map<String, File> by lazy {
+            dir
+                .walkTopDown()
+                .filter { it.isFile }
+                .associateBy { it.relativeTo(dir).invariantSeparatorsPath }
+        }
 
-        override fun open(name: String): InputStream = File(dir, name).inputStream()
+        override fun listNames(): List<String> = relativeToFile.keys.toList()
+
+        override fun open(name: String): InputStream = relativeToFile.getValue(name).inputStream()
     }
 
     private fun cache() = PageExtractionCache(File(temp.root, "cache"), maxBytes = 200_000_000)
@@ -73,6 +84,27 @@ class FolderComicSourceAndroidTest {
 
         assertEquals(3, source.pageCount)
         assertEquals(listOf("page1.png", "page2.png", "page10.png"), source.pageNames())
+    }
+
+    @Test
+    fun recursesIntoRealSubdirectoriesAndIgnoresHiddenOnes() {
+        val dir = newComicDir()
+        DecodeCorpus.writePng(DecodeCorpus.solid(10, 10), File(dir, "cover.jpg"))
+        val ch01 = File(dir, "ch01").apply { mkdirs() }
+        DecodeCorpus.writePng(DecodeCorpus.solid(10, 10), File(ch01, "001.jpg"))
+        DecodeCorpus.writePng(DecodeCorpus.solid(10, 10), File(ch01, "002.jpg"))
+        val ch02 = File(dir, "ch02").apply { mkdirs() }
+        DecodeCorpus.writePng(DecodeCorpus.solid(10, 10), File(ch02, "001.jpg"))
+        val macosx = File(dir, "__MACOSX").apply { mkdirs() }
+        DecodeCorpus.writePng(DecodeCorpus.solid(10, 10), File(macosx, "001.jpg"))
+
+        val source = source(dir)
+
+        assertEquals(4, source.pageCount)
+        assertEquals(
+            listOf("ch01/001.jpg", "ch01/002.jpg", "ch02/001.jpg", "cover.jpg"),
+            source.pageNames(),
+        )
     }
 
     @Test

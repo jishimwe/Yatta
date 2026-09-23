@@ -7,15 +7,17 @@ import java.io.FileNotFoundException
 import java.io.InputStream
 
 /**
- * Enumerates the image children of a SAF tree URI via a single `ContentResolver` query (not the slow
- * `DocumentFile` API). Maps display name → child document URI once, so [open] is a direct PFD open.
- * Top-level children only in Phase 1 (nested-folder recursion is a later concern).
+ * Enumerates the image children of a SAF tree URI, recursively, via one `ContentResolver` query per
+ * directory (not the slow `DocumentFile` API). Maps a `/`-joined relative path → child document URI,
+ * so [open] is a direct PFD open regardless of nesting depth. Hidden/system directories
+ * ([hasHiddenOrSystemSegment]) are pruned during the walk rather than descended into, so a
+ * `.thumbnails` or `__MACOSX` tree never costs a query.
  */
 class ContentResolverFolderProvider(
     private val context: Context,
     private val treeUri: Uri,
 ) : FolderPageProvider {
-    private val nameToUri: Map<String, Uri> by lazy { queryChildren() }
+    private val nameToUri: Map<String, Uri> by lazy { queryChildrenRecursive() }
 
     override fun listNames(): List<String> = nameToUri.keys.toList()
 
@@ -24,30 +26,54 @@ class ContentResolverFolderProvider(
         return context.contentResolver.openInputStream(uri) ?: throw FileNotFoundException(name)
     }
 
-    private fun queryChildren(): Map<String, Uri> {
+    private fun queryChildrenRecursive(): Map<String, Uri> {
+        val result = LinkedHashMap<String, Uri>()
         val treeDocId = DocumentsContract.getTreeDocumentId(treeUri)
-        val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, treeDocId)
+        walk(treeDocId, pathPrefix = "", result)
+        return result
+    }
+
+    /** Depth-first: recurse into subdirectories eagerly, so [result]'s insertion order is stable. */
+    private fun walk(
+        dirDocId: String,
+        pathPrefix: String,
+        result: MutableMap<String, Uri>,
+    ) {
+        val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, dirDocId)
         val projection =
             arrayOf(
                 DocumentsContract.Document.COLUMN_DOCUMENT_ID,
                 DocumentsContract.Document.COLUMN_DISPLAY_NAME,
                 DocumentsContract.Document.COLUMN_MIME_TYPE,
             )
-        val result = LinkedHashMap<String, Uri>()
+
+        data class Child(
+            val docId: String,
+            val name: String,
+            val mime: String,
+        )
+        val children = mutableListOf<Child>()
         context.contentResolver.query(childrenUri, projection, null, null, null)?.use { cursor ->
-            val idCol = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
-            val nameCol =
-                cursor.getColumnIndexOrThrow(
-                    DocumentsContract.Document.COLUMN_DISPLAY_NAME,
-                )
-            val mimeCol = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_MIME_TYPE)
+            val idCol = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
+            val nameCol = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+            val mimeCol = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_MIME_TYPE)
+            if (idCol < 0 || nameCol < 0 || mimeCol < 0) return
             while (cursor.moveToNext()) {
-                if (cursor.getString(mimeCol) == DocumentsContract.Document.MIME_TYPE_DIR) continue
                 val name = cursor.getString(nameCol) ?: continue
                 val docId = cursor.getString(idCol) ?: continue
-                result[name] = DocumentsContract.buildDocumentUriUsingTree(treeUri, docId)
+                val mime = cursor.getString(mimeCol) ?: ""
+                children.add(Child(docId, name, mime))
             }
         }
-        return result
+        for (child in children) {
+            if (hasHiddenOrSystemSegment(child.name)) continue
+            val relativeName = if (pathPrefix.isEmpty()) child.name else "$pathPrefix/${child.name}"
+            if (child.mime == DocumentsContract.Document.MIME_TYPE_DIR) {
+                walk(child.docId, relativeName, result)
+            } else {
+                result[relativeName] =
+                    DocumentsContract.buildDocumentUriUsingTree(treeUri, child.docId)
+            }
+        }
     }
 }

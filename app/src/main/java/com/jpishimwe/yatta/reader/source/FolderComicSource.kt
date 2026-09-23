@@ -15,9 +15,12 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
- * Reads a folder of images as a comic (an unpacked CBZ). Image children are natural-sorted by name;
- * each page is opened via the [FolderPageProvider] and copied into the disk page-cache for a uniform
- * file-backed telephoto path. Broken/missing/over-budget pages degrade to [PageResult.Failed].
+ * Reads a folder of images as a comic (an unpacked CBZ), recursing into subfolders — a common shape
+ * for per-chapter dumps (`ch01/001.jpg`, `ch02/001.jpg`, …). Image children are natural-sorted by
+ * their full relative path, so chapters interleave correctly; hidden/system entries at any depth
+ * ([hasHiddenOrSystemSegment]) are ignored. Each page is opened via the [FolderPageProvider] and
+ * copied into the disk page-cache for a uniform file-backed telephoto path. Broken/missing/over-budget
+ * pages degrade to [PageResult.Failed].
  *
  * The page list is snapshotted at construction; cache keys ignore content changes within a session
  * (a folder's children can change between sessions — full invalidation lands with the Phase 2 library).
@@ -33,7 +36,7 @@ class FolderComicSource(
     private val names: List<String> =
         provider
             .listNames()
-            .filter { isImageName(it) }
+            .filter { isImageName(it) && !hasHiddenOrSystemSegment(it) }
             .sortedWith(NaturalOrderComparator)
 
     override val pageCount: Int get() = names.size

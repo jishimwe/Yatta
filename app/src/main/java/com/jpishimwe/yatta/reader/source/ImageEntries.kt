@@ -12,6 +12,16 @@ fun isImageName(name: String): Boolean {
 }
 
 /**
+ * True if [name] — a single entry name, or a `/`-separated relative path for a nested one — has a
+ * hidden or system path segment: a dotfile/dot-directory (`.thumbnails`, `.DS_Store`) or a
+ * `__MACOSX` resource-fork directory (left behind by zip tools on macOS). Folder comics ignore
+ * these at every level, not just the leaf, so a hidden *directory* is skipped wholesale rather than
+ * merely excluding its own direct children.
+ */
+fun hasHiddenOrSystemSegment(name: String): Boolean =
+    name.split('/').any { it.startsWith(".") || it == "__MACOSX" }
+
+/**
  * Natural ("human") order so `page1, page2, page10` sort correctly instead of `page1, page10, page2`.
  * Compares digit runs numerically and other runs lexicographically (case-insensitive). Pure JVM.
  */

@@ -102,4 +102,39 @@ class FolderComicSourceTest {
             val source = source(mapOf("p.png" to Fixtures.png(10, 10)))
             assertEquals(PageResult.Failed(3, PageError.MissingEntry), source.openPage(3))
         }
+
+    @Test
+    fun `recurses into subfolders and orders pages by natural-sorted relative path`() {
+        val source =
+            source(
+                linkedMapOf(
+                    "ch02/001.jpg" to Fixtures.png(10, 10),
+                    "ch01/002.jpg" to Fixtures.png(10, 10),
+                    "ch01/001.jpg" to Fixtures.png(10, 10),
+                    "cover.jpg" to Fixtures.png(10, 10),
+                    "ch10/001.jpg" to Fixtures.png(10, 10),
+                ),
+            )
+        assertEquals(5, source.pageCount)
+        assertEquals(
+            listOf("ch01/001.jpg", "ch01/002.jpg", "ch02/001.jpg", "ch10/001.jpg", "cover.jpg"),
+            source.pageNames(),
+        )
+    }
+
+    @Test
+    fun `ignores hidden and system entries even when nested`() {
+        val source =
+            source(
+                linkedMapOf(
+                    "1.png" to Fixtures.png(10, 10),
+                    ".hidden.png" to Fixtures.png(10, 10),
+                    "__MACOSX/1.png" to Fixtures.png(10, 10),
+                    "ch01/.hidden.png" to Fixtures.png(10, 10),
+                    ".thumbnails/1.png" to Fixtures.png(10, 10),
+                ),
+            )
+        assertEquals(1, source.pageCount)
+        assertEquals(listOf("1.png"), source.pageNames())
+    }
 }
