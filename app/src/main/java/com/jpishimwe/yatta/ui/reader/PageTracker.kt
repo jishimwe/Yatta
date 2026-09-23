@@ -41,6 +41,7 @@ import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.model.ReadingDirection
 import com.jpishimwe.yatta.model.ReadingMode
 import com.jpishimwe.yatta.ui.designsystem.FloatingGlassPanel
+import com.jpishimwe.yatta.ui.designsystem.GlassBorderColor
 import com.jpishimwe.yatta.ui.designsystem.GlassContentColor
 import com.jpishimwe.yatta.ui.designsystem.GlassMutedColor
 import com.jpishimwe.yatta.ui.designsystem.LocalReducedMotion
@@ -163,13 +164,14 @@ fun PageTrackerContent(
             FloatingGlassPanel(hazeState = hazeState, modifier = Modifier.fillMaxWidth()) {
                 if (content != null) {
                     content()
-                    // A thin divider between content and slider
+                    // A thin divider between content and slider — the same glass-edge hairline
+                    // every other divider on glass uses (#107).
                     Box(
                         modifier =
                             Modifier
                                 .fillMaxWidth()
                                 .height(1.dp)
-                                .background(Color.White.copy(alpha = 0.1f)),
+                                .background(GlassBorderColor),
                     )
                 }
 
