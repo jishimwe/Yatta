@@ -113,7 +113,7 @@ private fun DialogBody(
 @Composable
 private fun YattaDialogPreview() {
     YattaTheme {
-        Column(modifier = Modifier.background(Color.Black).padding(24.dp).width(320.dp)) {
+        Column(modifier = Modifier.background(Color.Black).padding(Spacing.xl).width(320.dp)) {
             DialogBody(
                 title = "Remove library?",
                 body = "Manga will be removed from Yatta. Your files on disk are never touched.",

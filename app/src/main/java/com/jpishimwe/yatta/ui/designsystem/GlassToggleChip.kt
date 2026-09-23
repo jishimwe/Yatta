@@ -73,8 +73,8 @@ fun GlassToggleChip(
 private fun GlassToggleChipPreview() {
     val seed = clampSeedFill(Color(0xFFC49BE0))
     YattaTheme {
-        Box(modifier = Modifier.background(Color(0xFF17181C)).padding(24.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box(modifier = Modifier.background(Color(0xFF17181C)).padding(Spacing.xl)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 GlassToggleChip(
                     label = "Grayscale",
                     checked = false,

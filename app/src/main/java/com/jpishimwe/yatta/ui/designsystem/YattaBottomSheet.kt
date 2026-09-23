@@ -185,7 +185,7 @@ private fun YattaActionSheetBody(
             Modifier
                 .fillMaxWidth()
                 .then(heightModifier)
-                .padding(bottom = 16.dp),
+                .padding(bottom = Spacing.lg),
     ) {
         TaskPanelHeader(
             title = title,
@@ -207,7 +207,7 @@ private fun YattaActionSheetPreview() {
     // standing in for the live-glass fill.
     YattaTheme {
         Surface(color = Color(0xFF1A1B1F)) {
-            Column(modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
+            Column(modifier = Modifier.fillMaxWidth().padding(bottom = Spacing.lg)) {
                 // With art and detail — the cover long-press case.
                 TaskPanelHeader(
                     title = "Wind Breaker — Vol. 03",

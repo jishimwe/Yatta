@@ -91,7 +91,7 @@ fun <T> GlassSegmentedControl(
                 .clip(YattaShapes.button)
                 .background(RecessFill)
                 .border(1.dp, RecessBorder, YattaShapes.button)
-                .padding(4.dp)
+                .padding(Spacing.xs)
                 .selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -189,7 +189,7 @@ private fun Segment(
 private fun GlassSegmentedControlPreview() {
     val seed = clampSeedFill(Color(0xFFC49BE0))
     YattaTheme {
-        Box(modifier = Modifier.background(Color(0xFF17181C)).padding(24.dp)) {
+        Box(modifier = Modifier.background(Color(0xFF17181C)).padding(Spacing.xl)) {
             GlassSegmentedControl(
                 options = listOf("Single", "Spread", "Webtoon", "Continuous"),
                 selectedOption = "Spread",

@@ -136,7 +136,7 @@ internal fun ComicSheetProgressRow(
         CoverProgress(
             fraction = cwp.progressFraction,
             color = progressColor,
-            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = Spacing.xs),
         )
     }
 }

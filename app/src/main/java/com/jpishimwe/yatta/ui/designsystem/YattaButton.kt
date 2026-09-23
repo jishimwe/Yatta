@@ -142,8 +142,8 @@ private fun YattaButtonPreview() {
             modifier =
                 Modifier
                     .background(MaterialTheme.colorScheme.background)
-                    .padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                    .padding(Spacing.xl),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {
             YattaPrimaryButton(text = "Read", onClick = {})
             YattaPrimaryButton(

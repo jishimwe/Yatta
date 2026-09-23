@@ -185,7 +185,7 @@ fun FloatingGlassPill(
                     } else {
                         Modifier
                     },
-                ).padding(horizontal = 16.dp),
+                ).padding(horizontal = Spacing.lg),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CompositionLocalProvider(LocalContentColor provides GlassContentColor) {
@@ -256,7 +256,7 @@ fun FloatingGlassSearchField(
                 .minimumInteractiveComponentSize()
                 .height(44.dp)
                 .floatingGlassSurface(hazeState, YattaShapes.button)
-                .padding(start = 16.dp, end = 4.dp),
+                .padding(start = Spacing.lg, end = Spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
@@ -298,7 +298,7 @@ fun FloatingGlassSearchField(
             Box(
                 modifier =
                     Modifier
-                        .padding(horizontal = 4.dp)
+                        .padding(horizontal = Spacing.xs)
                         .background(accent, CircleShape)
                         .padding(horizontal = 9.dp, vertical = 2.dp)
                         .clearAndSetSemantics { contentDescription = countDesc },
@@ -335,8 +335,8 @@ fun FloatingGlassSearchField(
 @Composable
 private fun FloatingGlassPreview() {
     YattaTheme {
-        Box(modifier = Modifier.background(Color.Black).padding(24.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(modifier = Modifier.background(Color.Black).padding(Spacing.xl)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
                 FloatingGlassCircle(onClick = {}) {
                     Icon(
                         imageVector = YattaIcons.ArrowBack,
@@ -361,7 +361,7 @@ private fun FloatingGlassPreview() {
 @Composable
 private fun FloatingGlassSearchFieldPreview() {
     YattaTheme {
-        Box(modifier = Modifier.background(Color.Black).padding(24.dp).fillMaxWidth()) {
+        Box(modifier = Modifier.background(Color.Black).padding(Spacing.xl).fillMaxWidth()) {
             FloatingGlassSearchField(
                 state = rememberTextFieldState(initialText = "wind"),
                 onSearch = {},

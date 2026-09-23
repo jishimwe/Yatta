@@ -383,7 +383,7 @@ internal fun SheetSeedGradient(seedColor: Color?) {
 @Composable
 private fun DragHandle(modifier: Modifier = Modifier) {
     Box(
-        modifier = modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp),
+        modifier = modifier.fillMaxWidth().padding(top = Spacing.md, bottom = Spacing.xs),
         contentAlignment = Alignment.TopCenter,
     ) {
         Box(

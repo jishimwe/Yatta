@@ -260,7 +260,7 @@ fun CoverCard(
 @Composable
 private fun CoverCardSelectionPreview() {
     YattaTheme {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             CoverCard(
                 coverPath = null,
                 title = "Claymore — Vol. 01",

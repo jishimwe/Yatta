@@ -247,10 +247,10 @@ private fun ComicMetadataTextField(
         if (isOverridden && fetchedValue != null) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
                 modifier =
                     Modifier
-                        .padding(top = 4.dp, start = Spacing.sm)
+                        .padding(top = Spacing.xs, start = Spacing.sm)
                         .clickable(onClick = { actions.onReset(field) }),
             ) {
                 Icon(
