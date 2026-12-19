@@ -21,3 +21,9 @@ local.properties
 # app/build.gradle.kts and docs/features/ship-to-device/ship-to-device-design.md)
 *.jks
 *.keystore
+
+# Per-machine / generated state — keep local, never track
+/.kotlin/
+/.claude/settings.local.json
+Thumbs.db
+*.hprof

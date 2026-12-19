@@ -1,9 +1,10 @@
 # Yatta
 
-![Kotlin](https://img.shields.io/badge/Kotlin-2.2.10-FF6B35?style=flat-square&labelColor=0B0C0F)
+![Kotlin](https://img.shields.io/badge/Kotlin-2.4.10-FF6B35?style=flat-square&labelColor=0B0C0F)
 ![Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-FF6B35?style=flat-square&labelColor=0B0C0F)
 ![minSdk](https://img.shields.io/badge/minSdk-34-FF6B35?style=flat-square&labelColor=0B0C0F)
 ![Status](https://img.shields.io/badge/status-personal%20project-FF6B35?style=flat-square&labelColor=0B0C0F)
+![License](https://img.shields.io/badge/license-PolyForm%20Noncommercial-FF6B35?style=flat-square&labelColor=0B0C0F)
 
 A **local** comic reader for Android — tablet-first — built around the page: subsampled
 high-fidelity zoom, a gallery-like library that themes itself off your covers, and proper
@@ -54,20 +55,20 @@ Real renders, not mockups — these are two of the app's own Roborazzi visual-re
 
 | Category         | Library                                                      | Version                |
 |------------------|--------------------------------------------------------------|------------------------|
-| Language         | Kotlin                                                       | 2.2.10                 |
+| Language         | Kotlin                                                       | 2.4.10                 |
 | UI               | Jetpack Compose + Material 3 (Expressive) + Compose Adaptive | —                      |
 | DI               | Hilt                                                         | 2.60.1                 |
-| Database         | Room                                                         | 2.8.4 (schema v6)      |
+| Database         | Room                                                         | 2.8.5 (schema v7)      |
 | Preferences      | DataStore                                                    | 1.2.1                  |
 | Background work  | WorkManager                                                  | 2.11.2                 |
-| Images           | Coil 3                                                       | 3.1.0                  |
+| Images           | Coil 3                                                       | 3.6.3                  |
 | Zoom / fidelity  | telephoto (sub-sampling image)                               | 0.19.0                 |
-| Adaptive UI      | material3-adaptive                                           | 1.2.0                  |
+| Adaptive UI      | material3-adaptive                                           | 1.3.0                  |
 | Color            | Palette KTX                                                  | 1.0.0                  |
-| Glass UI         | Haze                                                         | 1.6.7                  |
-| Navigation       | Navigation Compose                                           | 2.9.0                  |
-| Tests            | JUnit 6 platform, Turbine, MockK                             | 6.1.2 / 1.2.1 / 1.14.9 |
-| Screenshot tests | Robolectric + Roborazzi                                      | 4.16.1 / 1.70.0        |
+| Glass UI         | Haze                                                         | 1.7.2                  |
+| Navigation       | Navigation Compose                                           | 2.10.1                 |
+| Tests            | JUnit 6 platform, Turbine, MockK                             | 6.1.3 / 1.2.1 / 1.14.11 |
+| Screenshot tests | Robolectric + Roborazzi                                      | 4.16.1 / 1.71.0        |
 
 Build: AGP 9.3.1, Gradle 9.5.0, compileSdk 37, min SDK 34, target SDK 36. Single app module
 (`:app`), plus `:baselineprofile` for Macrobenchmark-generated baseline profiles; package-by-feature,
@@ -78,26 +79,32 @@ Full stack details, rationale, and AGP 9 compatibility notes: `docs/dependencies
 
 ## Getting started
 
-Requires Android Studio (AGP 9 / Kotlin 2.2 bundled) and JDK 21 for Robolectric-backed tasks.
+Requires Android Studio (AGP 9 / Kotlin 2.4 bundled) and JDK 21 for Robolectric-backed tasks.
+The commands below use `./gradlew` (macOS / Linux / Git Bash); on Windows PowerShell or `cmd`, use
+`.\gradlew.bat` instead.
 
 ```bash
 git clone https://github.com/jishimwe/Yatta.git
 cd Yatta
 git config core.hooksPath .githooks   # one-time: enables the ktlint pre-push hook
 
-.\gradlew.bat assembleDebug            # build a debug APK
-.\gradlew.bat test                     # unit tests
-.\gradlew.bat verifyRoborazzi          # screenshot goldens (JVM, no device)
-.\gradlew.bat connectedAndroidTest     # instrumented tests on an attached device
-.\gradlew.bat ktlintFormat             # auto-fix formatting
+./gradlew assembleDebug            # build a debug APK
+./gradlew test                     # unit tests
+./gradlew verifyRoborazzi          # screenshot goldens (JVM, no device) — see note below
+./gradlew connectedAndroidTest     # instrumented tests on an attached device
+./gradlew ktlintFormat             # auto-fix formatting
 ```
 
-> Robolectric needs JDK 21 — if your machine default is newer, point `JAVA_HOME` at Android
-> Studio's bundled JBR before running `test` or `verifyRoborazzi`. Screenshot goldens are recorded
-> in CI only (`record-goldens.yml`); a golden recorded locally will fail verification on the
-> runner.
+Set `JAVA_HOME` to a JDK 21 before running tests, e.g. `export JAVA_HOME=/path/to/jdk-21` on
+macOS / Linux, or `$env:JAVA_HOME = "C:\Path\To\jdk-21"` in PowerShell. You also need the Android
+SDK (Android Studio installs it); if Gradle can't find it, put `sdk.dir=/path/to/Android/Sdk` in a
+`local.properties` file at the repo root (it is gitignored).
 
-No release keystore is tracked in the repo (`*.jks` is gitignored) — `release.ps1` and
+> Screenshot goldens are recorded in CI only (`record-goldens.yml`, on Linux); a golden recorded
+> locally will fail verification on the runner, and `verifyRoborazzi` run on Windows fails against
+> the Linux-recorded goldens with sub-threshold antialiasing diffs — treat it as a CI-only gate.
+
+No release keystore is tracked in the repo (`*.jks` is gitignored) — `release.ps1` (PowerShell) and
 `release.yml` expect one supplied via env vars (`RELEASE_KEYSTORE_PATH`, `RELEASE_KEYSTORE_PASSWORD`,
 `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`), set locally or by CI secrets. `assembleDebug` and the
 test/lint tasks above don't need it.
@@ -131,18 +138,25 @@ point). Start with `CLAUDE.md` at the repo root for the quick-reference index, o
 
 ## Status
 
-Phase 6 (ship-to-device CI/release pipeline) is complete, proven end-to-end through a real signed
-release. Phase 4 (window adaptivity) is implementation-complete and device-verified on a real Tab
-S11 Ultra, with one task left open (a design-doc write-up and a final verification pass). Phase 5
-(breadth & power features) is in progress — archive formats, metadata fetch, and page filters/
-auto-crop are shipped; the next unit adds real full-text search (today's search is a substring
-filter). `docs/project-history.md` has the phase-by-phase breakdown of what shipped;
-`docs/project-state-2026-08-10.md` is the most recent audit; outstanding work is in
+Releases are cut by tagging; the latest is **v1.0.7** (see the
+[Releases page](https://github.com/jishimwe/Yatta/releases)). The ship-to-device CI/release
+pipeline and window adaptivity (verified on a real Tab S11 Ultra) are complete. Phase 5 (breadth
+& power features) is in progress — archive formats, metadata fetch, multi-root libraries and page
+filters/auto-crop are shipped; the next unit adds real full-text search (today's search is a
+substring filter). `docs/project-history.md` has the phase-by-phase breakdown of what shipped;
+`docs/project-state-2026-08-19.md` is the most recent audit; outstanding work is in
 [GitHub Issues](https://github.com/jishimwe/Yatta/issues).
+
+The suite is 800+ JVM unit tests plus Roborazzi screenshot goldens, with a further ~175
+instrumented tests that run on a device or Gradle Managed Device (CI does not run these yet — see
+issue #77).
 
 ## License
 
-This is a personal project without a declared open-source license for the app's own source.
+Yatta's source is licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE.md): you may
+read, run, modify and share it for any noncommercial purpose; commercial use needs a separate
+license from the author.
+
 Third-party assets are used under their own licenses, included in `licenses/`:
 
 - Bricolage Grotesque and Hanken Grotesk (SIL Open Font License)
