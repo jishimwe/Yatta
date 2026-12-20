@@ -124,7 +124,7 @@ Examples of what to record:
 # Persistent Agent Memory
 
 You have a persistent, file-based memory system at
-`C:\Users\ishim\AndroidStudioProjects\Yatta\.claude\agent-memory\code-reviewer\`. Write to it directly
+`.claude/agent-memory/code-reviewer/` (relative to the repo root). Write to it directly
 with the Write tool (create the directory if needed).
 
 Build up this memory over time so future conversations have a complete picture of who the user is, how

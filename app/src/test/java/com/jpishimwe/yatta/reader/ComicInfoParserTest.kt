@@ -1,4 +1,4 @@
-package com.jpishimwe.yatta.data.scan
+package com.jpishimwe.yatta.reader
 
 import com.jpishimwe.yatta.model.ReadingDirection
 import org.junit.jupiter.api.Assertions.assertEquals

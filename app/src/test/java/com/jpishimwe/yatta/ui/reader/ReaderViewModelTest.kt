@@ -157,6 +157,22 @@ class ReaderViewModelTest {
                 ComicMetadata(pageCount = pages, readingDirection = direction)
         }
 
+    /**
+     * Injects `input` as [VolumeNavigator.nextInput] on this VM's `volumeNavigator` collaborator,
+     * bypassing two reflection hops (VM -> collaborator -> its private-setter field) because
+     * `Uri.parse` is unavailable in JVM unit tests — [ComicWithProgress.toReaderInput] silently
+     * fails to populate it via the real `resolveNeighbours` path, so tests exercising
+     * `OpenAdjacent`/`ResolveVolumeSwitch` need to set it directly.
+     */
+    private fun ReaderViewModel.injectNextInput(input: ComicInput) {
+        val navigator =
+            javaClass.getDeclaredField("volumeNavigator").apply { isAccessible = true }.get(this)
+        navigator.javaClass.getDeclaredField("nextInput").apply {
+            isAccessible = true
+            set(navigator, input)
+        }
+    }
+
     @Test
     fun `open emits Loaded with the source page count`() =
         runTest(dispatcher) {
@@ -732,10 +748,7 @@ class ReaderViewModelTest {
             // Inject nextInput directly (Uri.parse is unavailable in JVM unit tests — see the
             // OpenAdjacent test's identical trick) and switch to comic B in place.
             val nextUri = mockk<Uri>(relaxed = true)
-            vm.javaClass.getDeclaredField("nextInput").apply {
-                isAccessible = true
-                set(vm, ComicInput.Archive(nextUri))
-            }
+            vm.injectNextInput(ComicInput.Archive(nextUri))
             vm.onEvent(ReaderEvent.OpenAdjacent(AdjacentDirection.Next))
             dispatcher.scheduler.advanceUntilIdle()
 
@@ -998,10 +1011,7 @@ class ReaderViewModelTest {
                 // Inject nextInput (Uri.parse is unavailable in JVM unit tests, so toReaderInput()
                 // returns null; bypass that via reflection to test the openAdjacent dispatch path)
                 val nextUri = mockk<Uri>(relaxed = true)
-                vm.javaClass.getDeclaredField("nextInput").apply {
-                    isAccessible = true
-                    set(vm, ComicInput.Archive(nextUri))
-                }
+                vm.injectNextInput(ComicInput.Archive(nextUri))
 
                 vm.onEvent(ReaderEvent.OpenAdjacent(AdjacentDirection.Next))
                 val loading = assertInstanceOf(ReaderUiState.Loading::class.java, awaitItem())
@@ -1060,10 +1070,7 @@ class ReaderViewModelTest {
             // caveat) — inject it directly. nextSavedPage has no such dependency: it reads
             // ComicWithProgress.progress.page directly, so it's already populated for real above.
             val nextUri = mockk<Uri>(relaxed = true)
-            vm.javaClass.getDeclaredField("nextInput").apply {
-                isAccessible = true
-                set(vm, ComicInput.Archive(nextUri))
-            }
+            vm.injectNextInput(ComicInput.Archive(nextUri))
 
             vm.onEvent(ReaderEvent.OpenAdjacent(AdjacentDirection.Next))
 
@@ -1094,10 +1101,7 @@ class ReaderViewModelTest {
             dispatcher.scheduler.advanceUntilIdle()
 
             val nextUri = mockk<Uri>(relaxed = true)
-            vm.javaClass.getDeclaredField("nextInput").apply {
-                isAccessible = true
-                set(vm, ComicInput.Archive(nextUri))
-            }
+            vm.injectNextInput(ComicInput.Archive(nextUri))
 
             vm.uiState.test {
                 skipItems(1) // the Loaded state from Open, above
@@ -1145,10 +1149,7 @@ class ReaderViewModelTest {
             dispatcher.scheduler.advanceUntilIdle()
 
             val nextUri = mockk<Uri>(relaxed = true)
-            vm.javaClass.getDeclaredField("nextInput").apply {
-                isAccessible = true
-                set(vm, ComicInput.Archive(nextUri))
-            }
+            vm.injectNextInput(ComicInput.Archive(nextUri))
 
             vm.onEvent(ReaderEvent.OpenAdjacent(AdjacentDirection.Next))
             assertNotNull(
@@ -1176,10 +1177,7 @@ class ReaderViewModelTest {
             dispatcher.scheduler.advanceUntilIdle()
 
             val nextUri = mockk<Uri>(relaxed = true)
-            vm.javaClass.getDeclaredField("nextInput").apply {
-                isAccessible = true
-                set(vm, ComicInput.Archive(nextUri))
-            }
+            vm.injectNextInput(ComicInput.Archive(nextUri))
 
             vm.uiState.test {
                 skipItems(1) // the Loaded state from Open, above

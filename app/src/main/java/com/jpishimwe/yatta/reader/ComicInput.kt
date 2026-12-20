@@ -23,7 +23,7 @@ sealed interface ComicInput {
 
 /**
  * The `comics.format` value the scanner writes for a folder-of-images comic
- * (`LibraryScanWorker.formatOf`) — the one format that maps to [ComicInput.Folder] rather than
+ * (`LibraryCandidateFormat.formatOf`) — the one format that maps to [ComicInput.Folder] rather than
  * [ComicInput.Archive]. This is only the reader-input side's own copy of that literal (item 8,
  * series-page review) — the scan/data layer has its own private copies it writes/reads from, and
  * this move doesn't touch those or the DB schema.

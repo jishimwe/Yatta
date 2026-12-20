@@ -13,7 +13,6 @@ import com.jpishimwe.yatta.data.scan.CoverThumbnailExtractor
 import com.jpishimwe.yatta.data.scan.VolumeAvailability
 import com.jpishimwe.yatta.di.IoDispatcher
 import com.jpishimwe.yatta.model.Comic
-import com.jpishimwe.yatta.model.ComicDisplayName
 import com.jpishimwe.yatta.model.CropBounds
 import com.jpishimwe.yatta.model.FitMode
 import com.jpishimwe.yatta.model.PageFilterSpec
@@ -40,7 +39,6 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -89,18 +87,24 @@ class ReaderViewModel
         private var currentComicDbId: Long? = null
         private var currentSeriesId: Long? = null
 
-        /** Neighbour inputs resolved from series order — VM-private, never in UI state. */
-        private var prevInput: ComicInput? = null
-        private var nextInput: ComicInput? = null
+        /** Neighbour resolution and volume-switch decisions — VM-private, never in UI state. See
+         * [VolumeNavigator]'s class KDoc for why it's a plain collaborator, not `@Inject`ed. */
+        private val volumeNavigator = VolumeNavigator(libraryRepository)
 
-        /** The next volume's saved page, resolved alongside [nextInput] — null when it has no
-         * progress row. Drives the [openAdjacent] `Next` prompt (#24); [prevInput] has no equivalent
-         * because a `Previous` over-pull never prompts (see [ReaderUiState.Loaded.pendingVolumeSwitch]). */
-        private var nextSavedPage: Int? = null
+        /** Per-comic settings persistence + the debounced filter-save pipeline. See
+         * [ReaderSettingsPersister]'s class KDoc, especially the debounce subtlety. */
+        private val settingsPersister =
+            ReaderSettingsPersister(
+                settingsStore,
+                appSettingsStore,
+                filterSettingsStore,
+                viewModelScope,
+                currentComicId = { currentComicId },
+            )
 
         /**
          * Which rung of [resolveReadingDirection] supplied [ReaderUiState.Loaded.direction],
-         * assigned on every [open]. VM-private (same idiom as [prevInput]/[nextInput]) — the UI
+         * assigned on every [open]. VM-private (same idiom as [VolumeNavigator]'s fields) — the UI
          * never needs to know where the direction came from. [loadMetadataSummary]'s late-arriving
          * `ComicInfo.xml` direction consults this to decide whether it's still allowed to apply, and
          * [setDirection] advances it to [DirectionOrigin.Pinned] so the choice survives a
@@ -115,36 +119,12 @@ class ReaderViewModel
         private val prefetcher = Prefetcher(scope = viewModelScope, ioDispatcher = ioDispatcher)
 
         /**
-         * Debounced filter persistence. Sliders in the filter sheet emit continuously via
-         * [setFilter]; writing [FilterSettingsStore] on every frame would be a write storm, so the
-         * spec lands here first and only the value still standing after 400ms of silence is saved.
-         *
-         * `null` means "nothing pending for the current comic" — [open] sets it on every (re)open,
-         * which matters as much as the [setFilter] case: it is itself a real emission that resets
-         * [kotlinx.coroutines.flow.debounce]'s timer, so a still-debouncing edit from the comic just
-         * left cannot fire after the switch and land under the new comic's id. Using
-         * `filterNotNull()` upstream of `debounce` instead would silently swallow that emission
-         * without resetting the timer, which is exactly the stale-write bug this shape avoids.
-         */
-        private val pendingFilterSave = MutableStateFlow<PageFilterSpec?>(null)
-
-        /**
          * Auto-crop boxes for the open comic, keyed by page index. Deliberately a plain map rather
          * than the `LruCache` the plan sketched: it is cleared on every [open], so it is already
          * bounded by one comic's page count, and each entry is four floats — an eviction policy
          * would cost more than it saves. Not persisted; re-deriving a box is one 128 px decode.
          */
         private val cropBoundsCache = mutableMapOf<Int, CropBounds>()
-
-        init {
-            viewModelScope.launch {
-                pendingFilterSave.debounce(FILTER_SAVE_DEBOUNCE_MS).collect { spec ->
-                    if (spec == null) return@collect
-                    val comicId = currentComicId ?: return@collect
-                    filterSettingsStore.save(comicId, spec)
-                }
-            }
-        }
 
         fun onEvent(event: ReaderEvent) {
             when (event) {
@@ -242,7 +222,7 @@ class ReaderViewModel
             _uiState.value = ReaderUiState.Loading(isReopening = isReopening)
             // Drop any filter edit still debouncing for the comic being left — it must never land
             // against the comic being opened next.
-            pendingFilterSave.value = null
+            settingsPersister.resetPendingFilterSave()
             // Crop boxes are per-page of *this* comic; carrying them across an open would apply one
             // page's margins to a different comic's page of the same index.
             cropBoundsCache.clear()
@@ -383,35 +363,42 @@ class ReaderViewModel
          * saved page > 0 (#24) doesn't open immediately — it publishes
          * [ReaderUiState.Loaded.pendingVolumeSwitch] and waits for [resolveVolumeSwitch] instead, so
          * finishing a volume and continuing into one that's genuinely part-read asks rather than
-         * silently resuming there. `Previous`, and a `Next` with no progress, are unaffected.
+         * silently resuming there. `Previous`, and a `Next` with no progress, are unaffected. The
+         * resolution itself (which input, or whether to prompt) is [VolumeNavigator.resolveAdjacent];
+         * the VM stays the only writer of `_uiState`.
          */
         private fun openAdjacent(direction: AdjacentDirection) {
-            val input =
-                when (direction) {
-                    AdjacentDirection.Previous -> prevInput
-                    AdjacentDirection.Next -> nextInput
-                } ?: return
-
-            val savedPage = nextSavedPage
-            if (direction == AdjacentDirection.Next && savedPage != null && savedPage > 0) {
-                val title = (_uiState.value as? ReaderUiState.Loaded)?.next?.title ?: return
-                _uiState.update { state ->
-                    if (state is ReaderUiState.Loaded) {
-                        state.copy(pendingVolumeSwitch = PendingVolumeSwitch(title, savedPage))
-                    } else {
-                        state
+            when (val resolution = volumeNavigator.resolveAdjacent(direction)) {
+                null -> return
+                is VolumeNavigator.AdjacentResolution.Open ->
+                    open(
+                        resolution.input,
+                        isReopening = true,
+                    )
+                is VolumeNavigator.AdjacentResolution.Prompt -> {
+                    val title = (_uiState.value as? ReaderUiState.Loaded)?.next?.title ?: return
+                    _uiState.update { state ->
+                        if (state is ReaderUiState.Loaded) {
+                            state.copy(
+                                pendingVolumeSwitch =
+                                    PendingVolumeSwitch(
+                                        title,
+                                        resolution.savedPage,
+                                    ),
+                            )
+                        } else {
+                            state
+                        }
                     }
                 }
-                return
             }
-            open(input, isReopening = true)
         }
 
         /** The user's answer to [ReaderUiState.Loaded.pendingVolumeSwitch] — opens the pending next
-         * volume at page 0 or its saved page. A stale/absent [nextInput] (e.g. the comic was closed
+         * volume at page 0 or its saved page. A stale/absent pending input (e.g. the comic was closed
          * before answering) is a silent no-op, matching [openAdjacent]. */
         private fun resolveVolumeSwitch(startFromBeginning: Boolean) {
-            val input = nextInput ?: return
+            val input = volumeNavigator.resolveVolumeSwitch() ?: return
             open(input, isReopening = true, startPage = if (startFromBeginning) 0 else null)
         }
 
@@ -435,7 +422,8 @@ class ReaderViewModel
          * (hoisted in [open] so the series-direction lookup and this share one `getComicByUri`
          * round-trip). Runs off the main thread; updates [Loaded.previous] / [Loaded.next] after the
          * Loaded state is published. A null [comic] (not in DB) is a silent no-op, matching the
-         * previous behaviour — neighbours stay null.
+         * previous behaviour — neighbours stay null. The DB read and [VolumeNavigator]'s own field
+         * updates live in [VolumeNavigator.resolveNeighbours]; only the `_uiState` write stays here.
          *
          * [comicKey] guards the D5 race: boundary over-pull can re-open a different comic in place
          * while this is in flight, so the update is dropped if it no longer matches
@@ -446,36 +434,18 @@ class ReaderViewModel
             if (comic == null) return
             val comicKey = currentComicId
             viewModelScope.launch(ioDispatcher) {
-                val seriesId = comic.seriesId
-                val ordered =
-                    runCatching {
-                        libraryRepository.getComicsForSeries(seriesId).first()
-                    }.getOrNull() ?: return@launch
-
-                // UI descriptor update first — no Android APIs, always succeeds.
-                val adjacent = selectAdjacentComics(ordered, comic.comicHash)
-                val label = ComicDisplayName.label(comic, comic.seriesName)
+                val resolution = volumeNavigator.resolveNeighbours(comic) ?: return@launch
                 _uiState.update { state ->
                     if (state is ReaderUiState.Loaded && state.comicKey == comicKey) {
                         state.copy(
-                            previous = adjacent.previous,
-                            next = adjacent.next,
-                            seriesVolumeLabel = label,
-                            comicId = comic.id,
+                            previous = resolution.previous,
+                            next = resolution.next,
+                            seriesVolumeLabel = resolution.seriesVolumeLabel,
+                            comicId = resolution.comicId,
                         )
                     } else {
                         state
                     }
-                }
-
-                // Navigation inputs require Uri.parse; failures are silently tolerated.
-                val idx = ordered.indexOfFirst { it.comic.comicHash == comic.comicHash }
-                if (idx >= 0) {
-                    prevInput =
-                        runCatching { ordered.getOrNull(idx - 1)?.toReaderInput() }.getOrNull()
-                    val nextComic = ordered.getOrNull(idx + 1)
-                    nextInput = runCatching { nextComic?.toReaderInput() }.getOrNull()
-                    nextSavedPage = nextComic?.progress?.page
                 }
             }
         }
@@ -597,7 +567,8 @@ class ReaderViewModel
         }
 
         /** Updates [ReaderUiState.Loaded.filterSpec] immediately (sliders must feel live) and queues
-         * [pendingFilterSave] for debounced persistence — see its KDoc. A no-op when not [Loaded]. */
+         * it for debounced persistence — see [ReaderSettingsPersister]'s KDoc. A no-op when not
+         * [Loaded]. */
         private fun setFilter(spec: PageFilterSpec) {
             var applied = false
             _uiState.update { state ->
@@ -608,51 +579,37 @@ class ReaderViewModel
                     state
                 }
             }
-            if (applied) pendingFilterSave.value = spec
+            if (applied) settingsPersister.queueFilterSave(spec)
         }
 
         /**
          * Writes the current on-screen [ReaderUiState.Loaded.filterSpec] to the global key
-         * (`comicId = null`) — this comic's own per-comic entry is untouched. Saved immediately,
-         * bypassing [pendingFilterSave]'s debounce entirely: this is a discrete button press, not a
-         * continuously-emitting slider, so there is nothing to coalesce. A no-op when not [Loaded].
+         * (`comicId = null`) — this comic's own per-comic entry is untouched. A no-op when not
+         * [Loaded]. See [ReaderSettingsPersister.saveFilterAsDefault].
          */
         private fun saveFilterAsDefault() {
             val state = _uiState.value as? ReaderUiState.Loaded ?: return
-            viewModelScope.launch { filterSettingsStore.save(null, state.filterSpec) }
+            settingsPersister.saveFilterAsDefault(state.filterSpec)
         }
 
         /** #32/N7: the direction pill's long-press — writes the current on-screen direction to
          * rung 4 of [resolveReadingDirection]'s chain. Deliberately does not touch [directionOrigin]
          * or call [persistSettings]: this is a global write, not a change to this comic's own
-         * pin/origin, mirroring [saveFilterAsDefault]'s shape exactly. */
+         * pin/origin, mirroring [saveFilterAsDefault]'s shape exactly. See
+         * [ReaderSettingsPersister.promoteDirectionToDefault]. */
         private fun promoteDirectionToDefault() {
             val state = _uiState.value as? ReaderUiState.Loaded ?: return
-            viewModelScope.launch { appSettingsStore.setDefaultReadingDirection(state.direction) }
+            settingsPersister.promoteDirectionToDefault(state.direction)
         }
 
         private fun persistSettings() {
             val state = _uiState.value as? ReaderUiState.Loaded ?: return
             val comicId = currentComicId ?: return
-            viewModelScope.launch {
-                settingsStore.save(
-                    comicId,
-                    ComicSettings(
-                        page = state.currentPage,
-                        readingMode = state.readingMode,
-                        direction = state.direction,
-                        fitMode = state.fitMode,
-                        // OR, not derive: a page turn may only ever *add* completion, never remove it
-                        // (see Loaded.completed's KDoc) — state.completed already carries the latch
-                        // from onPageChanged; the right-hand side just covers the same-tick case.
-                        completed = state.completed || state.currentPage >= state.pageCount - 1,
-                        readingModePinned = state.readingModeUserPinned,
-                        // Anti-pollution invariant: a page turn persists the direction as a cache
-                        // but only pins it when it actually came from an explicit user choice.
-                        directionPinned = directionOrigin == DirectionOrigin.Pinned,
-                    ),
-                )
-            }
+            settingsPersister.persistSettings(
+                comicId = comicId,
+                state = state,
+                directionPinned = directionOrigin == DirectionOrigin.Pinned,
+            )
         }
 
         private suspend fun closeSource() {
@@ -660,9 +617,7 @@ class ReaderViewModel
             layoutJob?.cancel()
             layoutJob = null
             _spreadLayout.value = null
-            prevInput = null
-            nextInput = null
-            nextSavedPage = null
+            volumeNavigator.clear()
             currentComicDbId = null
             currentSeriesId = null
             source?.close()
@@ -737,7 +692,6 @@ class ReaderViewModel
             const val TAG = "ReaderViewModel"
             const val WEBTOON_CHECK_PAGES = 3
             const val WEBTOON_RATIO = 2.5f
-            const val FILTER_SAVE_DEBOUNCE_MS = 400L
         }
     }
 

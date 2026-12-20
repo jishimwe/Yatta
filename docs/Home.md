@@ -96,6 +96,7 @@ the code shipped.
 | crash-visibility | [[crash-visibility-design]] · [[crash-visibility-plan]] |
 | design-language | [[design-language-plan]] |
 | design-motion | [[design-motion-design]] · [[design-motion-plan]] |
+| file-cap-refactor | [[file-cap-refactor-plan]] |
 | global-filter-default | [[global-filter-default-design]] · [[global-filter-default-plan]] |
 | hero-fullbleed | [[hero-fullbleed-design]] · [[hero-fullbleed-plan]] |
 | library | [[library-design]] · [[library-plan]] |
