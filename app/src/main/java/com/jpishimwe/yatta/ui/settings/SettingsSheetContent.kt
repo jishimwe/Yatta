@@ -72,6 +72,7 @@ fun SettingsSheetContent(
     libraryStats: Map<Long, LibraryStats> = emptyMap(),
     libraryHealth: Map<Long, LibraryHealth> = emptyMap(),
     relinkError: String? = null,
+    onDebugDropGrant: ((Library) -> Unit)? = null,
 ) {
     val scrollState = rememberScrollState()
     // #21: the confirm strip needs to scroll itself into view against this exact viewport — the
@@ -104,6 +105,7 @@ fun SettingsSheetContent(
             onAddLibraryRoot = { onEvent(SettingsEvent.AddLibraryRoot) },
             scrollState = scrollState,
             scrollContainerCoordinates = scrollContainerCoordinates,
+            onDebugDropGrant = onDebugDropGrant,
         )
 
         SheetGroupLabel(

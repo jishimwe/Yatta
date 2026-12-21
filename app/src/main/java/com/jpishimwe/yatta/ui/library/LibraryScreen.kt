@@ -14,6 +14,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.net.toUri
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.jpishimwe.yatta.BuildConfig
+import com.jpishimwe.yatta.data.scan.SafPermissions
 import com.jpishimwe.yatta.model.Library
 
 /**
@@ -105,6 +107,18 @@ fun LibraryScreen(
             relinkPicker.launch(library.rootUri.toUri())
         },
         relinkError = relinkError,
+        onDebugDropGrant =
+            if (BuildConfig.DEBUG) {
+                { library ->
+                    SafPermissions.releasePersistedGrants(
+                        context.contentResolver,
+                        library.rootUri.toUri(),
+                    )
+                    viewModel.onLibraryGrantChanged()
+                }
+            } else {
+                null
+            },
         modifier = modifier,
     )
 }

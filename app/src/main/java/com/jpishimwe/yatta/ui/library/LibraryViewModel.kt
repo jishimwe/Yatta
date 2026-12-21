@@ -238,6 +238,10 @@ class LibraryViewModel
             _relinkError.value = null
         }
 
+        fun onLibraryGrantChanged() {
+            healthRefresh.value = System.currentTimeMillis()
+        }
+
         fun onSeriesRead(seriesId: Long) {
             viewModelScope.launch {
                 val comics = libraryRepository.getComicsForSeries(seriesId).first()

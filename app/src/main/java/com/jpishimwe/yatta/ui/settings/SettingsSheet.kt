@@ -50,6 +50,7 @@ fun SettingsSheet(
     libraryHealth: Map<Long, LibraryHealth> = emptyMap(),
     onRelinkLibrary: (Library) -> Unit = {},
     relinkError: String? = null,
+    onDebugDropGrant: ((Library) -> Unit)? = null,
 ) {
     val viewModel = hiltViewModel<SettingsViewModel>()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -89,6 +90,7 @@ fun SettingsSheet(
             libraryStats = libraryStats,
             libraryHealth = libraryHealth,
             relinkError = relinkError,
+            onDebugDropGrant = onDebugDropGrant,
             modifier = Modifier.weight(1f, fill = false),
         )
     }

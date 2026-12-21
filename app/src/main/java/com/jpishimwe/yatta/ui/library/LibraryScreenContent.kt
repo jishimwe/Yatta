@@ -72,6 +72,7 @@ fun LibraryScreenContent(
     onOpenLicenses: () -> Unit = {},
     onOpenCrashLogs: () -> Unit = {},
     relinkError: String? = null,
+    onDebugDropGrant: ((Library) -> Unit)? = null,
 ) {
     var searchActive by rememberSaveable { mutableStateOf(false) }
     var actionsSheetSeries by remember { mutableStateOf<Series?>(null) }
@@ -260,6 +261,7 @@ fun LibraryScreenContent(
                 onRelinkLibrary = onRelinkLibrary,
                 onRemoveLibrary = onRemoveLibrary,
                 onAddLibraryRoot = onAddLibraryRoot,
+                onDebugDropGrant = onDebugDropGrant,
             )
         }
     }

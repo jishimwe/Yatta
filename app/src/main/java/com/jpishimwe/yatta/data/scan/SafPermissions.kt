@@ -1,6 +1,7 @@
 package com.jpishimwe.yatta.data.scan
 
 import android.content.ContentResolver
+import android.content.Intent
 import android.net.Uri
 
 /**
@@ -42,4 +43,30 @@ object SafPermissions {
         contentResolver.persistedUriPermissions.any {
             it.uri == rootUri && it.isReadPermission
         }
+
+    /**
+     * Drops whatever persisted read/write grants this install holds on [rootUri] (#66). Used by
+     * the debug-only revoke hook in the library settings row so `LibraryHealth.GrantMissing` and
+     * the re-link recovery flow can be exercised repeatedly on device without an uninstall/restore
+     * dance.
+     */
+    fun releasePersistedGrants(
+        contentResolver: ContentResolver,
+        rootUri: Uri,
+    ): Boolean {
+        val permission =
+            contentResolver.persistedUriPermissions.firstOrNull { it.uri == rootUri }
+                ?: return false
+        var flags = 0
+        if (permission.isReadPermission) {
+            flags = flags or Intent.FLAG_GRANT_READ_URI_PERMISSION
+        }
+        if (permission.isWritePermission) {
+            flags = flags or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+        }
+        if (flags == 0) return false
+        return runCatching {
+            contentResolver.releasePersistableUriPermission(rootUri, flags)
+        }.isSuccess
+    }
 }
