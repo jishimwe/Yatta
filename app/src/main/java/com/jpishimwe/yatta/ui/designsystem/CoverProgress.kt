@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.jpishimwe.yatta.ui.theme.YattaAccent
 import com.jpishimwe.yatta.ui.theme.YattaTheme
 
 /**
@@ -21,7 +22,7 @@ import com.jpishimwe.yatta.ui.theme.YattaTheme
 fun CoverProgress(
     fraction: Float,
     modifier: Modifier = Modifier,
-    color: Color = Color(0xFFFF6B35),
+    color: Color = YattaAccent,
     height: Dp = 3.dp,
 ) {
     if (fraction <= 0f) return

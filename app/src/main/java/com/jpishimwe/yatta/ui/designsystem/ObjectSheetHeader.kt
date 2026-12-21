@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.jpishimwe.yatta.ui.theme.YattaAccent
 import com.jpishimwe.yatta.ui.theme.YattaTheme
 
 /** One art size across the whole object-sheet family, so the same long-press gesture never
@@ -64,7 +65,7 @@ fun ObjectSheetHeader(
     eyebrow: String? = null,
     facts: (@Composable ColumnScope.() -> Unit)? = null,
     progressFraction: Float? = null,
-    progressColor: Color = Color(0xFFFF6B35),
+    progressColor: Color = YattaAccent,
     handoffs: (@Composable RowScope.() -> Unit)? = null,
     onEdit: (() -> Unit)? = null,
     editContentDescription: String? = null,
