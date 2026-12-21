@@ -1,5 +1,9 @@
 package com.jpishimwe.yatta.ui.metadata
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -84,7 +88,22 @@ class MetadataMatchSheetContentTest {
 
     @Test
     fun typingReportsTheQuery() {
-        setContent(MetadataMatchUiState.Search(query = ""))
+        compose.setYattaContent {
+            // Host mutable query state like the real ViewModel: passing a frozen query = "" causes
+            // Android 16 / One UI's IME to emit a trailing reset back to "" after performTextInput.
+            var state by remember { mutableStateOf(MetadataMatchUiState.Search(query = "")) }
+            MetadataMatchSheetContent(
+                uiState = state,
+                localSeries = fakeSeries(0),
+                onEvent = { event ->
+                    events += event
+                    if (event is MetadataMatchEvent.QueryChanged) {
+                        state = state.copy(query = event.query)
+                    }
+                },
+                onDismiss = {},
+            )
+        }
 
         compose.onNode(hasSetTextAction()).performTextInput("berserk")
         compose.waitForIdle()
