@@ -10,6 +10,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -18,8 +19,11 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.model.Comic
+import com.jpishimwe.yatta.ui.designsystem.CoverPaletteCache
 import com.jpishimwe.yatta.ui.designsystem.GlassBackBar
 import com.jpishimwe.yatta.ui.designsystem.Spacing
+import com.jpishimwe.yatta.ui.designsystem.clampSeed
+import com.jpishimwe.yatta.ui.designsystem.rememberCoverSeedColor
 import com.jpishimwe.yatta.ui.reader.PageThumbnailGrid
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
@@ -39,6 +43,7 @@ fun SeriesPageGridScreen(
         onBack = onBack,
         onPageTap = onNavigateToReader,
         modifier = modifier,
+        paletteCache = viewModel.paletteCache,
     )
 }
 
@@ -49,8 +54,15 @@ fun SeriesPageGridScreenContent(
     onBack: () -> Unit,
     onPageTap: (Comic, Int) -> Unit,
     modifier: Modifier = Modifier,
+    paletteCache: CoverPaletteCache = CoverPaletteCache(),
 ) {
     val hazeState = rememberHazeState()
+    val rawSeedColor =
+        rememberCoverSeedColor(
+            coverPath = (uiState as? SeriesPageGridUiState.Loaded)?.comic?.coverThumbPath,
+            paletteCache = paletteCache,
+        )
+    val seedColor = remember(rawSeedColor) { clampSeed(rawSeedColor) }
     val title =
         when (uiState) {
             is SeriesPageGridUiState.Loaded -> {
@@ -87,7 +99,7 @@ fun SeriesPageGridScreenContent(
                     currentPage = uiState.currentPage,
                     thumbnailFile = thumbnailFile,
                     comicKey = uiState.comic.comicHash,
-                    seedColor = uiState.seedColor,
+                    seedColor = seedColor,
                     onSeekTo = { page ->
                         onPageTap(uiState.comic, page)
                     },

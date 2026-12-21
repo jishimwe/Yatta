@@ -1,7 +1,6 @@
 package com.jpishimwe.yatta.ui.library
 
 import android.util.Log
-import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -35,7 +34,6 @@ sealed interface SeriesPageGridUiState {
     data class Loaded(
         val comic: Comic,
         val currentPage: Int,
-        val seedColor: Color,
     ) : SeriesPageGridUiState
 }
 
@@ -92,16 +90,10 @@ class SeriesPageGridViewModel
                         }
                     }
 
-                    val seedColor =
-                        cwp.comic.coverThumbPath?.let { path ->
-                            paletteCache.seedColorFor(path)
-                        } ?: Color.DarkGray
-
                     _uiState.value =
                         SeriesPageGridUiState.Loaded(
                             comic = cwp.comic,
                             currentPage = cwp.progress?.page ?: 0,
-                            seedColor = seedColor,
                         )
                 }
             }

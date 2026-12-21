@@ -10,8 +10,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.toArgb
-import androidx.core.graphics.ColorUtils
+import com.jpishimwe.yatta.ui.theme.OnCanvas
+import com.jpishimwe.yatta.ui.theme.YattaAccent
 
 /**
  * Returns a seed [Color] extracted from the cover thumbnail at [coverPath], or the theme primary
@@ -64,26 +64,24 @@ fun clampSeed(
     color: Color,
     onColor: Color = Color.Black,
 ): Color {
-    val hsl = FloatArray(3)
-    ColorUtils.colorToHSL(color.toArgb(), hsl)
-
     // Clamp saturation/lightness into a tasteful band (no neon, no mud)
-    hsl[1] = hsl[1].coerceIn(0.35f, 0.85f)
-    hsl[2] = hsl[2].coerceIn(0.40f, 0.75f)
-
-    val adjustedInt = ColorUtils.HSLToColor(hsl)
-    val contrast = ColorUtils.calculateContrast(adjustedInt, onColor.toArgb())
-    if (contrast >= 4.5) {
-        return Color(adjustedInt)
+    val hsl = color.toHsl()
+    val adjusted =
+        hslToColor(
+            hue = hsl[0],
+            saturation = hsl[1].coerceIn(0.35f, 0.85f),
+            lightness = hsl[2].coerceIn(0.40f, 0.75f),
+        )
+    if (contrastRatio(adjusted, onColor) >= 4.5f) {
+        return adjusted
     }
 
-    // Fall back to brand accent (#FF6B35) if contrast >= 4.5:1 on onColor, otherwise onCanvas (#F2F3F5)
-    val accentInt = android.graphics.Color.parseColor("#FF6B35")
-    if (ColorUtils.calculateContrast(accentInt, onColor.toArgb()) >= 4.5) {
-        return Color(accentInt)
+    // Fall back to brand accent if contrast >= 4.5:1 on onColor, otherwise OnCanvas
+    if (contrastRatio(YattaAccent, onColor) >= 4.5f) {
+        return YattaAccent
     }
 
-    return Color(0xFFF2F3F5)
+    return OnCanvas
 }
 
 /**

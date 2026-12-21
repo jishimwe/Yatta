@@ -2,7 +2,6 @@ package com.jpishimwe.yatta.ui.library
 
 import android.net.Uri
 import android.util.Log
-import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import com.jpishimwe.yatta.data.LibraryRepository
@@ -102,13 +101,12 @@ class SeriesPageGridViewModelTest {
     )
 
     @Test
-    fun `emits Loading then Loaded state with correct page count, progress and seed color`() =
+    fun `emits Loading then Loaded state with correct page count and progress`() =
         runTest(dispatcher) {
             every { libraryRepository.getComicWithProgressById(123L) } returns
                 flowOf(fakeComicWithProgress)
             val mockSource = mockk<ComicSource>(relaxed = true)
             coEvery { sourceFactory.open(any()) } returns mockSource
-            coEvery { paletteCache.seedColorFor("cover.jpg") } returns Color.Red
 
             viewModel().uiState.test {
                 var item = awaitItem()
@@ -118,7 +116,6 @@ class SeriesPageGridViewModelTest {
                 val loaded = assertInstanceOf(SeriesPageGridUiState.Loaded::class.java, item)
                 assertEquals(123L, loaded.comic.id)
                 assertEquals(5, loaded.currentPage)
-                assertEquals(Color.Red, loaded.seedColor)
             }
         }
 }

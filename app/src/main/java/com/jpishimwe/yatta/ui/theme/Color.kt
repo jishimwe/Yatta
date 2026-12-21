@@ -10,7 +10,7 @@ private val YattaBlueDark = Color(0xFF6AABFF)
 private val BlueDim = Color(0xFF003EA0)
 private val BlueContainer = Color(0xFFD7E3FF)
 private val OnBlueContainer = Color(0xFF001944)
-private val YattaAccent = Color(0xFFFF6B35)
+internal val YattaAccent = Color(0xFFFF6B35)
 private val AccentDark = Color(0xFFFFB59B)
 private val AccentContainer = Color(0xFFFFDBCD)
 private val OnAccentContainer = Color(0xFF3A0A00)
@@ -18,7 +18,7 @@ private val WarmSurface = Color(0xFFFAF8F5)
 
 // ---------- dark editorial canvas (design-language §2) ----------
 private val Canvas = Color(0xFF0B0C0F)
-private val OnCanvas = Color(0xFFF2F3F5)
+internal val OnCanvas = Color(0xFFF2F3F5)
 private val OnCanvasSecondary = Color(0xFFA8ADB7)
 
 // ---------- light scheme ----------
