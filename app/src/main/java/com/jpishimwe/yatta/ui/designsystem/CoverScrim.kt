@@ -68,7 +68,7 @@ private fun CoverScrimPreview() {
     // Pure white ground — the worst case the alpha floor in CoverScrimTopAlpha's own doc is tuned
     // against.
     YattaTheme {
-        Box(modifier = Modifier.width(160.dp).height(220.dp).background(Color.White)) {
+        Box(modifier = Modifier.width(Sizing.coverRail).height(220.dp).background(Color.White)) {
             Column(modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth()) {
                 CoverScrimRamp(modifier = Modifier.fillMaxWidth())
                 Box(

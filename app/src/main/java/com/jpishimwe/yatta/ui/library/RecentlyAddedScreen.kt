@@ -21,7 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jpishimwe.yatta.R
@@ -29,6 +28,7 @@ import com.jpishimwe.yatta.ui.designsystem.CoverCard
 import com.jpishimwe.yatta.ui.designsystem.CoverCardMinWidth
 import com.jpishimwe.yatta.ui.designsystem.EmptyState
 import com.jpishimwe.yatta.ui.designsystem.GlassBackBar
+import com.jpishimwe.yatta.ui.designsystem.Sizing
 import com.jpishimwe.yatta.ui.designsystem.Spacing
 import com.jpishimwe.yatta.ui.designsystem.YattaIcons
 import com.jpishimwe.yatta.ui.theme.YattaTheme
@@ -88,7 +88,7 @@ fun RecentlyAddedScreenContent(
                             end = Spacing.lg,
                             top =
                                 WindowInsets.statusBars.asPaddingValues().calculateTopPadding() +
-                                    44.dp + Spacing.lg * 2,
+                                    Sizing.chrome + Spacing.lg * 2,
                             bottom =
                                 WindowInsets.navigationBars
                                     .asPaddingValues()

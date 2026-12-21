@@ -115,7 +115,7 @@ private fun CoverSection() {
                 title = "Batman: The Dark Knight Returns",
                 badgeLabel = "3 vols",
                 primaryAction = CoverPrimaryAction.Read(onClick = {}),
-                modifier = Modifier.width(160.dp),
+                modifier = Modifier.width(Sizing.coverRail),
             )
             CoverCard(
                 coverPath = null,
@@ -123,7 +123,7 @@ private fun CoverSection() {
                 titleStyle = CoverTitleStyle.Overlay,
                 progressFraction = 0.6f,
                 badgeLabel = "6 vols",
-                modifier = Modifier.width(160.dp),
+                modifier = Modifier.width(Sizing.coverRail),
             )
         }
     }

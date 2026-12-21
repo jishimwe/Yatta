@@ -38,6 +38,7 @@ import com.jpishimwe.yatta.ui.designsystem.FloatingGlassSearchField
 import com.jpishimwe.yatta.ui.designsystem.LocalReducedMotion
 import com.jpishimwe.yatta.ui.designsystem.ModalAnchor
 import com.jpishimwe.yatta.ui.designsystem.Motion
+import com.jpishimwe.yatta.ui.designsystem.Sizing
 import com.jpishimwe.yatta.ui.designsystem.Spacing
 import com.jpishimwe.yatta.ui.designsystem.YattaIcons
 import com.jpishimwe.yatta.ui.designsystem.YattaShapes
@@ -158,7 +159,7 @@ private fun RestingCluster(
             containerColor = MaterialTheme.colorScheme.primary,
             elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 2.dp),
             // 44dp visual, 48dp touch target (#107) — matches FloatingGlassCircle beside it.
-            modifier = Modifier.minimumInteractiveComponentSize().size(44.dp),
+            modifier = Modifier.minimumInteractiveComponentSize().size(Sizing.chrome),
         ) {
             Icon(
                 imageVector = YattaIcons.Add,

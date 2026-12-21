@@ -213,9 +213,9 @@ private fun EdgeGlassSheet(
     val alignment = if (isExpanded) Alignment.CenterEnd else Alignment.BottomCenter
     val padding =
         if (isExpanded) {
-            PaddingValues(top = 16.dp, bottom = 16.dp, end = 16.dp)
+            PaddingValues(top = Spacing.lg, bottom = Spacing.lg, end = Spacing.lg)
         } else {
-            PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp)
+            PaddingValues(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.lg)
         }
     val widthModifier =
         if (isExpanded) {

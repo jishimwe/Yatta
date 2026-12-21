@@ -28,6 +28,7 @@ import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.ui.designsystem.GlassBackBar
 import com.jpishimwe.yatta.ui.designsystem.GlassContentColor
 import com.jpishimwe.yatta.ui.designsystem.GlassMutedColor
+import com.jpishimwe.yatta.ui.designsystem.Sizing
 import com.jpishimwe.yatta.ui.designsystem.Spacing
 import com.jpishimwe.yatta.ui.theme.YattaTheme
 import dev.chrisbanes.haze.hazeSource
@@ -64,7 +65,7 @@ fun AboutLicensesScreenContent(
                             end = Spacing.lg,
                             top =
                                 WindowInsets.statusBars.asPaddingValues().calculateTopPadding() +
-                                    44.dp + Spacing.lg * 2,
+                                    Sizing.chrome + Spacing.lg * 2,
                             bottom =
                                 WindowInsets.navigationBars
                                     .asPaddingValues()

@@ -41,6 +41,7 @@ import com.jpishimwe.yatta.model.ReadingMode
 import com.jpishimwe.yatta.ui.designsystem.GlassBorderColor
 import com.jpishimwe.yatta.ui.designsystem.LocalReducedMotion
 import com.jpishimwe.yatta.ui.designsystem.Motion
+import com.jpishimwe.yatta.ui.designsystem.Sizing
 import com.jpishimwe.yatta.ui.designsystem.Spacing
 import com.jpishimwe.yatta.ui.theme.BricolageGrotesque
 import com.jpishimwe.yatta.ui.theme.HankenGrotesk
@@ -372,7 +373,7 @@ private fun ScrubCard(
                 ).background(Color(0xFF16171B), RoundedCornerShape(12.dp))
                 // Same glass-edge hairline every other floating card border uses (#107); the fill
                 // above already matches GlassFlatColor's base hue.
-                .border(1.dp, GlassBorderColor, RoundedCornerShape(12.dp))
+                .border(Sizing.hairline, GlassBorderColor, RoundedCornerShape(12.dp))
                 .padding(vertical = 7.dp, horizontal = Spacing.md),
         contentAlignment = Alignment.Center,
     ) {

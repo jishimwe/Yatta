@@ -62,11 +62,11 @@ fun <T> YattaSlidingPillToggle(
         modifier =
             modifier
                 .fillMaxWidth()
-                .height(44.dp)
+                .height(Sizing.chrome)
                 .clip(YattaShapes.button)
                 .background(containerColor)
-                .border(1.dp, GlassBorderColor, YattaShapes.button)
-                .padding(4.dp),
+                .border(Sizing.hairline, GlassBorderColor, YattaShapes.button)
+                .padding(Spacing.xs),
     ) {
         val totalWidth = maxWidth
         val tabWidth = totalWidth / options.size
@@ -147,7 +147,7 @@ private fun YattaSlidingPillTogglePreview() {
             modifier =
                 Modifier
                     .background(MaterialTheme.colorScheme.background)
-                    .padding(24.dp)
+                    .padding(Spacing.xl)
                     .width(240.dp),
         ) {
             YattaSlidingPillToggle(

@@ -11,7 +11,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import com.jpishimwe.yatta.ui.theme.YattaTheme
 
 /**
@@ -57,11 +56,11 @@ private fun CoverBottomStripPreview() {
             modifier = Modifier.background(Color.Black).padding(Spacing.lg),
             horizontalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {
-            Column(modifier = Modifier.width(160.dp)) {
+            Column(modifier = Modifier.width(Sizing.coverRail)) {
                 Column(
                     modifier =
                         Modifier
-                            .width(160.dp)
+                            .width(Sizing.coverRail)
                             .background(MaterialTheme.colorScheme.surfaceVariant),
                 ) {
                     CoverProgressSeam(fraction = 0.4f, color = null)
@@ -75,7 +74,7 @@ private fun CoverBottomStripPreview() {
                     )
                 }
             }
-            Column(modifier = Modifier.width(160.dp)) {
+            Column(modifier = Modifier.width(Sizing.coverRail)) {
                 CoverBottomStrip(
                     title = "One-Punch Man",
                     completed = false,

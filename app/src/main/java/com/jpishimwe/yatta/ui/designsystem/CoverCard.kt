@@ -37,7 +37,7 @@ import com.jpishimwe.yatta.ui.theme.YattaTheme
  * instead of three divergent strategies, keeping card width in a narrow, consistent band across
  * window classes.
  */
-val CoverCardMinWidth = 160.dp
+val CoverCardMinWidth = Sizing.coverRail
 
 /** Thick enough to read as deliberate against busy cover art, thin enough not to crop it. */
 private val CoverOutlineWidth = 2.dp
@@ -299,7 +299,7 @@ private fun CoverCardCaptionPreview() {
             title = "Batman: The Dark Knight Returns",
             badgeLabel = "3 vols",
             primaryAction = CoverPrimaryAction.Read(onClick = {}),
-            modifier = Modifier.width(160.dp),
+            modifier = Modifier.width(Sizing.coverRail),
         )
     }
 }
@@ -315,7 +315,7 @@ private fun CoverCardCaptionInProgressPreview() {
             badgeLabel = "212 pages",
             completed = false,
             primaryAction = CoverPrimaryAction.Grid(onClick = {}),
-            modifier = Modifier.width(160.dp),
+            modifier = Modifier.width(Sizing.coverRail),
         )
     }
 }
@@ -331,7 +331,7 @@ private fun CoverCardCaptionCompletedPreview() {
             badgeLabel = "212 pages",
             completed = true,
             primaryAction = CoverPrimaryAction.Grid(onClick = {}),
-            modifier = Modifier.width(160.dp),
+            modifier = Modifier.width(Sizing.coverRail),
         )
     }
 }
@@ -345,7 +345,7 @@ private fun CoverCardOverlayRailPreview() {
             title = "One-Punch Man",
             titleStyle = CoverTitleStyle.Overlay,
             badgeLabel = "6 vols",
-            modifier = Modifier.width(160.dp),
+            modifier = Modifier.width(Sizing.coverRail),
         )
     }
 }

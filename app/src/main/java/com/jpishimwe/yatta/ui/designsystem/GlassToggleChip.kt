@@ -51,8 +51,11 @@ fun GlassToggleChip(
                 .heightIn(min = 36.dp)
                 .clip(YattaShapes.button)
                 .background(if (checked) selectedColor else RecessFill)
-                .border(1.dp, if (checked) Color.Transparent else RecessBorder, YattaShapes.button)
-                .toggleable(
+                .border(
+                    Sizing.hairline,
+                    if (checked) Color.Transparent else RecessBorder,
+                    YattaShapes.button,
+                ).toggleable(
                     value = checked,
                     role = Role.Checkbox,
                     onValueChange = onCheckedChange,

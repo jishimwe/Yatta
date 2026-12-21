@@ -36,7 +36,7 @@ import androidx.compose.ui.util.fastForEach
 import com.jpishimwe.yatta.ui.theme.YattaTheme
 
 private val SegmentSize = 36.dp
-private val ControlHeight = 44.dp
+private val ControlHeight = Sizing.chrome
 
 /**
  * A **segmented control that names its own selection** — the selected segment carries a word on a
@@ -90,7 +90,7 @@ fun <T> GlassSegmentedControl(
                 .height(ControlHeight)
                 .clip(YattaShapes.button)
                 .background(RecessFill)
-                .border(1.dp, RecessBorder, YattaShapes.button)
+                .border(Sizing.hairline, RecessBorder, YattaShapes.button)
                 .padding(Spacing.xs)
                 .selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(2.dp),

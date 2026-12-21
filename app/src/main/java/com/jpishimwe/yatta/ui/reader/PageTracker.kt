@@ -46,6 +46,7 @@ import com.jpishimwe.yatta.ui.designsystem.GlassMutedColor
 import com.jpishimwe.yatta.ui.designsystem.LocalHazeState
 import com.jpishimwe.yatta.ui.designsystem.LocalReducedMotion
 import com.jpishimwe.yatta.ui.designsystem.Motion
+import com.jpishimwe.yatta.ui.designsystem.Sizing
 import com.jpishimwe.yatta.ui.designsystem.Spacing
 import com.jpishimwe.yatta.ui.designsystem.YattaIcons
 import com.jpishimwe.yatta.ui.designsystem.YattaShapes
@@ -178,7 +179,7 @@ fun PageTrackerContent(
                         modifier =
                             Modifier
                                 .fillMaxWidth()
-                                .height(1.dp)
+                                .height(Sizing.hairline)
                                 .background(GlassBorderColor),
                     )
                 }
@@ -344,17 +345,17 @@ private fun LeftCountPill(
 
 /**
  * The dock's one independently tappable control — 44dp, matching the chrome module up top.
- * The caller's `modifier = Modifier.size(44.dp)` used to be the outermost link in the chain,
+ * The caller's `modifier = Modifier.size(Sizing.chrome)` used to be the outermost link in the chain,
  * which fixed [IconButton]'s incoming constraints at 44dp and clobbered its own internal
  * `minimumInteractiveComponentSize()` before it ever ran; `minimumInteractiveComponentSize()`
- * ahead of `.size(44.dp)` here restores the 48dp touch target while the icon still draws at 44dp
+ * ahead of `.size(Sizing.chrome)` here restores the 48dp touch target while the icon still draws at 44dp
  * (#107).
  */
 @Composable
 private fun GridButton(onExpand: () -> Unit) {
     IconButton(
         onClick = onExpand,
-        modifier = Modifier.minimumInteractiveComponentSize().size(44.dp),
+        modifier = Modifier.minimumInteractiveComponentSize().size(Sizing.chrome),
     ) {
         Icon(
             imageVector = YattaIcons.Grid,

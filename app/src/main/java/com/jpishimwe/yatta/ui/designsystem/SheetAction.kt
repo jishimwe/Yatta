@@ -57,7 +57,7 @@ fun SheetAction(
             modifier =
                 modifier
                     .fillMaxWidth()
-                    .heightIn(min = 44.dp)
+                    .heightIn(min = Sizing.chrome)
                     .clickable(enabled = enabled, onClick = onClick)
                     .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
             verticalAlignment = Alignment.CenterVertically,

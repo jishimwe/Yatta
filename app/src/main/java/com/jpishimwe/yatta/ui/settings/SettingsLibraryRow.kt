@@ -27,7 +27,6 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.model.ComicFilePath
 import com.jpishimwe.yatta.model.GrantLossCause
@@ -190,7 +189,11 @@ internal fun LibraryRow(
         // lie about what the app can actually do, so it is not something to hide behind a tap.
         if (grantMissing != null) {
             Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
+                modifier =
+                    Modifier.fillMaxWidth().padding(
+                        horizontal = Spacing.xl,
+                        vertical = Spacing.sm,
+                    ),
             ) {
                 Text(
                     text =
@@ -253,7 +256,7 @@ internal fun LibraryRow(
                 onConfirm = onConfirmRemove,
                 modifier =
                     Modifier
-                        .padding(horizontal = 24.dp, vertical = 8.dp)
+                        .padding(horizontal = Spacing.xl, vertical = Spacing.sm)
                         .onGloballyPositioned { stripCoordinates = it },
             )
         }

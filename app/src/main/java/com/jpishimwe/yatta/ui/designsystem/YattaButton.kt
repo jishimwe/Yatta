@@ -25,7 +25,7 @@ import com.jpishimwe.yatta.ui.theme.YattaTheme
  * [FloatingGlassCircle]/[FloatingGlassPill] so a button sitting near the floating chrome reads as
  * the same family rather than as a stock Material control (Material's own default is 40dp).
  */
-internal val YattaButtonHeight = 44.dp
+internal val YattaButtonHeight = Sizing.chrome
 
 /**
  * The horizontal inset every *filled* Yatta button gives its label. [YattaTextButton] does **not**
@@ -37,7 +37,7 @@ internal val YattaButtonHeight = 44.dp
  * must line up: right-aligned containers with unequal insets leave the *words* misaligned, which is
  * what the settings storage rows' two "Clear" buttons did.
  */
-internal val ButtonPadding = PaddingValues(horizontal = 24.dp, vertical = 0.dp)
+internal val ButtonPadding = PaddingValues(horizontal = Spacing.xl, vertical = 0.dp)
 
 /**
  * The app's primary call-to-action — a filled pill (Resume / Read / Save / Write back).

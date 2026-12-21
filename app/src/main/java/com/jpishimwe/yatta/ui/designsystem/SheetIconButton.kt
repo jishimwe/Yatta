@@ -49,7 +49,7 @@ fun SheetIconButton(
                 .size(SheetIconButtonSize)
                 .clip(CircleShape)
                 .background(SheetIconButtonFill)
-                .border(1.dp, GlassBorderColor, CircleShape)
+                .border(Sizing.hairline, GlassBorderColor, CircleShape)
                 .clickable(onClick = onClick, role = Role.Button),
         contentAlignment = Alignment.Center,
     ) {

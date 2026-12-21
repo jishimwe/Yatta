@@ -16,7 +16,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.ui.theme.BricolageGrotesque
 import com.jpishimwe.yatta.ui.theme.YattaTheme
@@ -75,7 +74,7 @@ fun GlassBackBar(
 @Composable
 private fun GlassBackBarPreview() {
     YattaTheme {
-        Box(modifier = Modifier.background(Color.Black).padding(24.dp)) {
+        Box(modifier = Modifier.background(Color.Black).padding(Spacing.xl)) {
             GlassBackBar(title = "Recently Added", onBack = {})
         }
     }

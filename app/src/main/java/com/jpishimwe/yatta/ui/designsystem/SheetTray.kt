@@ -57,13 +57,13 @@ fun SheetTray(
                         ),
                     )
                     // Bottom inner highlight — the far lip catching light.
-                    val hairline = 1.dp.toPx()
+                    val hairline = Sizing.hairline.toPx()
                     drawRect(
                         color = Color.White.copy(alpha = 0.07f),
                         topLeft = Offset(0f, size.height - hairline),
                         size = Size(size.width, hairline),
                     )
-                }.border(1.dp, RecessBorder, YattaShapes.card)
+                }.border(Sizing.hairline, RecessBorder, YattaShapes.card)
                 .padding(vertical = Spacing.xs),
         content = content,
     )

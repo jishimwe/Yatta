@@ -54,7 +54,7 @@ import kotlin.math.roundToInt
  * exactly what `SettingsSheetGoldenTest` was doing before it referenced this.
  */
 internal val AnchoredSheetMaxWidth = 620.dp
-private val AnchoredSheetMargin = 16.dp
+private val AnchoredSheetMargin = Spacing.lg
 private val AnchoredDismissDistance = 140.dp
 private const val ANCHORED_SHEET_MAX_HEIGHT_FRACTION = 0.7f
 private const val ANCHORED_COMMIT_FRACTION = 0.65f

@@ -82,7 +82,7 @@ private fun HeroCoverPlatePreview() {
                 coverPath = null,
                 contentDescription = null,
                 sharedElementKey = null,
-                modifier = Modifier.width(160.dp),
+                modifier = Modifier.width(Sizing.coverRail),
             )
         }
     }

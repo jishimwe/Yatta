@@ -39,6 +39,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.jpishimwe.yatta.ui.designsystem.GlassContentColor
 import com.jpishimwe.yatta.ui.designsystem.GlassMutedColor
+import com.jpishimwe.yatta.ui.designsystem.Sizing
 import com.jpishimwe.yatta.ui.theme.HankenGrotesk
 
 private val LabelWidth = 76.dp
@@ -48,7 +49,7 @@ private val ThumbSize = 16.dp
 
 /** The rail's own touch target — 44 dp, matching every other chrome control in the reader. The rail
  * itself is 4 dp; the rest is the grab area a finger actually needs. */
-private val SliderHeight = 44.dp
+private val SliderHeight = Sizing.chrome
 
 /**
  * One adjustment: name on the left, track in the middle, value on the right.

@@ -35,6 +35,7 @@ import com.jpishimwe.yatta.ui.designsystem.ModalAnchor
 import com.jpishimwe.yatta.ui.designsystem.RecessBorder
 import com.jpishimwe.yatta.ui.designsystem.RecessFill
 import com.jpishimwe.yatta.ui.designsystem.SheetIconButton
+import com.jpishimwe.yatta.ui.designsystem.Sizing
 import com.jpishimwe.yatta.ui.designsystem.Spacing
 import com.jpishimwe.yatta.ui.designsystem.YattaIcons
 import com.jpishimwe.yatta.ui.designsystem.clampSeedFill
@@ -203,11 +204,14 @@ private fun PanelCircleButton(
         modifier =
             modifier
                 .minimumInteractiveComponentSize()
-                .size(44.dp)
+                .size(Sizing.chrome)
                 .clip(CircleShape)
                 .background(if (selected) selectedColor else RecessFill)
-                .border(1.dp, if (selected) Color.Transparent else RecessBorder, CircleShape)
-                .toggleable(
+                .border(
+                    Sizing.hairline,
+                    if (selected) Color.Transparent else RecessBorder,
+                    CircleShape,
+                ).toggleable(
                     value = selected,
                     role = Role.Button,
                     onValueChange = { onClick() },

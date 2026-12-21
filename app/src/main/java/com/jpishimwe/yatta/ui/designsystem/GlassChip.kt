@@ -13,7 +13,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import com.jpishimwe.yatta.ui.theme.YattaTheme
 
 /**
@@ -26,8 +25,8 @@ fun GlassChip(label: String) {
         modifier =
             Modifier
                 .clip(YattaShapes.chip)
-                .border(1.dp, GlassBorderColor, YattaShapes.chip)
-                .padding(horizontal = Spacing.sm, vertical = 4.dp),
+                .border(Sizing.hairline, GlassBorderColor, YattaShapes.chip)
+                .padding(horizontal = Spacing.sm, vertical = Spacing.xs),
     ) {
         Text(text = label, style = MaterialTheme.typography.labelMedium, color = GlassContentColor)
     }

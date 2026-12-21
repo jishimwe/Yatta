@@ -122,7 +122,7 @@ internal fun Modifier.floatingGlassSurface(
             } else {
                 base.background(GlassFlatColor)
             }
-        }.border(1.dp, GlassBorderColor, shape)
+        }.border(Sizing.hairline, GlassBorderColor, shape)
 
 /**
  * Floating icon-only chrome control — back, overflow, grid. 44dp circle, always clickable.
@@ -145,7 +145,7 @@ fun FloatingGlassCircle(
         modifier =
             modifier
                 .minimumInteractiveComponentSize()
-                .size(44.dp)
+                .size(Sizing.chrome)
                 .floatingGlassSurface(hazeState, CircleShape)
                 .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -173,7 +173,7 @@ fun FloatingGlassPill(
         modifier =
             modifier
                 .minimumInteractiveComponentSize()
-                .height(44.dp)
+                .height(Sizing.chrome)
                 .floatingGlassSurface(hazeState, YattaShapes.button)
                 .then(
                     if (onClick != null) {
@@ -254,7 +254,7 @@ fun FloatingGlassSearchField(
         modifier =
             modifier
                 .minimumInteractiveComponentSize()
-                .height(44.dp)
+                .height(Sizing.chrome)
                 .floatingGlassSurface(hazeState, YattaShapes.button)
                 .padding(start = Spacing.lg, end = Spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
