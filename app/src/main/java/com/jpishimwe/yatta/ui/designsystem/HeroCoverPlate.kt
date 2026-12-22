@@ -12,7 +12,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.tooling.preview.Preview
@@ -45,14 +44,16 @@ fun HeroCoverPlate(
     modifier: Modifier = Modifier,
 ) {
     Box(
-        modifier =
-            modifier
-                .aspectRatio(HERO_COVER_ASPECT)
-                .clip(YattaShapes.cover)
-                .background(MaterialTheme.colorScheme.surfaceVariant),
+        modifier = modifier.aspectRatio(HERO_COVER_ASPECT),
     ) {
+        // Place the placeholder surface inside the shared-element modifier so lifting the cover
+        // into the transition overlay (including predictive-back scrubbing) doesn't leave a solid
+        // gray box behind on the exiting screen.
         val imageModifier =
-            Modifier.fillMaxSize().coverSharedElement(sharedElementKey, YattaShapes.cover)
+            Modifier
+                .fillMaxSize()
+                .coverSharedElement(sharedElementKey, YattaShapes.cover)
+                .background(MaterialTheme.colorScheme.surfaceVariant)
         if (coverPath != null) {
             AsyncImage(
                 model = coverPath,
