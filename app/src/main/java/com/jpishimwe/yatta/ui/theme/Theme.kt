@@ -53,7 +53,11 @@ fun YattaTheme(
             else -> LightColorScheme
         }
 
-    val reducedMotion = effectiveReducedMotion(rememberIsReducedMotion(), reduceMotionOverride)
+    val reducedMotion =
+        effectiveReducedMotion(
+            system = rememberIsReducedMotion() || LocalReducedMotion.current,
+            override = reduceMotionOverride,
+        )
 
     CompositionLocalProvider(LocalReducedMotion provides reducedMotion) {
         MaterialTheme(

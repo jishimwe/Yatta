@@ -62,7 +62,7 @@ fun HeroCarousel(
     if (subjects.isEmpty()) return
 
     val pagerState = rememberPagerState { subjects.size }
-    val reducedMotion = rememberIsReducedMotion()
+    val reducedMotion = LocalReducedMotion.current
 
     if (!reducedMotion && subjects.size > 1) {
         LaunchedEffect(pagerState) {

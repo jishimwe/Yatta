@@ -91,7 +91,7 @@ fun HeroGround(
     heroHeight: Dp,
     modifier: Modifier = Modifier,
 ) {
-    val reducedMotion = rememberIsReducedMotion()
+    val reducedMotion = LocalReducedMotion.current
 
     // Reduced motion never creates the infinite transition at all — rather than creating it and
     // discarding its values, which would keep an 8-11s animation loop ticking (and recomposing

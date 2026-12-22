@@ -55,7 +55,7 @@ fun HeroFactLineView(
     val texts = facts.map { factText(it) }.filter { it.isNotBlank() }
     if (texts.isEmpty()) return
 
-    val reducedMotion = rememberIsReducedMotion()
+    val reducedMotion = LocalReducedMotion.current
     var index by remember(texts.size) { mutableIntStateOf(0) }
 
     if (!reducedMotion && texts.size > 1) {
