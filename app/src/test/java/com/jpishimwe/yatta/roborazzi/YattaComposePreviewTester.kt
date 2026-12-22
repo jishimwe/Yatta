@@ -13,6 +13,7 @@ import com.github.takahirom.roborazzi.ComposePreviewTester
 import com.github.takahirom.roborazzi.ComposePreviewTester.TestParameter.JUnit4TestParameter.AndroidPreviewJUnit4TestParameter
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.jpishimwe.yatta.ui.designsystem.LocalReducedMotion
 
 /**
  * A flat, obviously-synthetic brand-orange fill standing in for every cover/thumbnail
@@ -76,9 +77,12 @@ fun YattaDeterministicPreviewContent(
     // remember(coverColor), not inline in the CompositionLocalProvider call below, so the handler
     // isn't reallocated on every recomposition.
     val handler = remember(coverColor) { yattaPreviewAsyncImageHandler(coverColor) }
+    // LocalReducedMotion = true freezes infinite hero drift (HeroGround) and timed hero
+    // transitions (HeroCarousel, HeroFactLine) so Roborazzi captures are deterministic across runs.
     CompositionLocalProvider(
         LocalInspectionMode provides true,
         LocalAsyncImagePreviewHandler provides handler,
+        LocalReducedMotion provides true,
         content = content,
     )
 }
