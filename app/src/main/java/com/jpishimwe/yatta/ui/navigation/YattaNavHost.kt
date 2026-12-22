@@ -1,6 +1,7 @@
 package com.jpishimwe.yatta.ui.navigation
 
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
@@ -125,6 +126,11 @@ fun YattaNavHost(navController: NavHostController = rememberNavController()) {
                                 },
                             ),
                     ) { backStackEntry ->
+                        // Route system back through popBackStack() instead of NavHost's internal
+                        // SeekableTransitionState predictive-back path, which shrinks/offsets the
+                        // exiting destination inside SharedTransitionLayout on navigation-compose
+                        // 2.10+ / Android 16. Inner BackHandlers (match mode, modals) still run first.
+                        BackHandler { navController.popBackStack() }
                         CompositionLocalProvider(LocalAnimatedVisibilityScope provides this) {
                             val seriesId =
                                 backStackEntry.arguments?.getLong(Routes.ARG_SERIES_ID) ?: -1L
