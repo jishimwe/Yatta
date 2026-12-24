@@ -18,6 +18,8 @@ import java.io.File
  * 3. No un-tokenized `Spacing` literals (`4, 8, 12, 16, 24, 32, 48.dp`) inside `padding(...)`,
  *    `PaddingValues(...)`, or `spacedBy(...)`, and no raw `Sizing` literals (`44.dp`, `.width(160.dp)`,
  *    `.border(1.dp, ...)`) outside `Spacing.kt` and `DesignSystemGallery.kt`.
+ * 4. No raw `RoundedCornerShape(...)` calls outside `designsystem/YattaShapes.kt` (except the
+ *    dynamic animated `lerp(...)` radius in `reader/ReaderPagerSurface.kt`).
  */
 class DesignSystemConventionsTest {
     private val uiRoot: File by lazy {
@@ -197,6 +199,30 @@ class DesignSystemConventionsTest {
         assertTrue(
             violations.isEmpty(),
             "Found un-tokenized Spacing/Sizing .dp literals:\n" + violations.joinToString("\n"),
+        )
+    }
+
+    @Test
+    fun `no raw RoundedCornerShape literals outside YattaShapes`() {
+        val rawShapeRegex = Regex("""\bRoundedCornerShape\s*\(""")
+        val violations = mutableListOf<String>()
+
+        for (file in uiKotlinFiles()) {
+            val rel = file.relativeTo(uiRoot).invariantSeparatorsPath
+            if (rel == "designsystem/YattaShapes.kt") continue
+            for ((lineNum, line) in productionCodeLines(file)) {
+                if (rawShapeRegex.containsMatchIn(line)) {
+                    if (rel == "reader/ReaderPagerSurface.kt" && "lerp(" in line) continue
+                    violations += "$rel:$lineNum uses raw RoundedCornerShape: ${line.trim()}"
+                }
+            }
+        }
+
+        assertTrue(
+            violations.isEmpty(),
+            "Found raw RoundedCornerShape(...) call(s) outside YattaShapes.kt. " +
+                "Use a YattaShapes token or CircleShape instead:\n" +
+                violations.joinToString("\n"),
         )
     }
 }

@@ -103,7 +103,6 @@ private fun ShapeSection() {
                 "cover" to YattaShapes.cover,
                 "chip" to YattaShapes.chip,
                 "card" to YattaShapes.card,
-                "hero" to YattaShapes.hero,
                 "fab" to YattaShapes.fab,
                 "button" to YattaShapes.button,
                 "sheet" to YattaShapes.sheet,

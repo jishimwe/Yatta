@@ -8,14 +8,13 @@ object YattaShapes {
     val cover = RoundedCornerShape(8.dp)
     val chip = RoundedCornerShape(4.dp)
     val card = RoundedCornerShape(12.dp)
-    val hero = RoundedCornerShape(16.dp)
     val fab = RoundedCornerShape(20.dp)
 
     /** Every push-button — a full pill, matching the 44dp glass chrome's rounded silhouette. */
     val button = RoundedCornerShape(percent = 50)
 
-    /** Modal bottom sheets — top corners only; the sheet is anchored to the bottom edge. */
-    val sheet = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+    /** Floating glass sheets ([GlassSheet]) — all four corners rounded so the sheet floats cleanly. */
+    val sheet = RoundedCornerShape(28.dp)
 
     /** Confirmation dialogs. */
     val dialog = RoundedCornerShape(24.dp)
