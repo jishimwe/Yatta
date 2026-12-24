@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
@@ -268,7 +267,7 @@ private fun EdgeGlassSheet(
                         }
                     }.graphicsLayer {
                         alpha = entryProgress
-                    }.floatingGlassSurface(hazeState, RoundedCornerShape(28.dp))
+                    }.floatingGlassSurface(hazeState, YattaShapes.sheet)
                     .pointerInput(isExpanded, dismissState) {
                         val velocityTracker = VelocityTracker()
                         if (isExpanded) {

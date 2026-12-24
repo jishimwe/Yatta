@@ -20,7 +20,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -50,6 +49,7 @@ import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.reader.decode.THUMB_TARGET_PX
 import com.jpishimwe.yatta.ui.designsystem.Spacing
 import com.jpishimwe.yatta.ui.designsystem.YattaIcons
+import com.jpishimwe.yatta.ui.designsystem.YattaShapes
 import com.jpishimwe.yatta.ui.theme.HankenGrotesk
 import java.io.File
 
@@ -163,7 +163,7 @@ fun PageThumbnailCell(
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
 
-    val shape = RoundedCornerShape(4.dp)
+    val shape = YattaShapes.chip
     // Keyboard/DPad focus takes visual priority over the static "current page" ring — same
     // treatment, but the theme's primary color rather than the cover-seeded one, so a keyboard user
     // can always tell where focus is even on the page already marked NOW below.

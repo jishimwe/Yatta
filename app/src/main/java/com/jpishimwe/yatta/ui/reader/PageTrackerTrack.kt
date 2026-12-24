@@ -16,7 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -43,6 +43,7 @@ import com.jpishimwe.yatta.ui.designsystem.LocalReducedMotion
 import com.jpishimwe.yatta.ui.designsystem.Motion
 import com.jpishimwe.yatta.ui.designsystem.Sizing
 import com.jpishimwe.yatta.ui.designsystem.Spacing
+import com.jpishimwe.yatta.ui.designsystem.YattaShapes
 import com.jpishimwe.yatta.ui.theme.BricolageGrotesque
 import com.jpishimwe.yatta.ui.theme.HankenGrotesk
 import kotlin.math.roundToInt
@@ -189,8 +190,8 @@ internal fun HorizontalTrack(
                     .graphicsLayer {
                         translationX = playheadOffset - 7.dp.toPx()
                     }.size(14.dp)
-                    .background(seedColor, RoundedCornerShape(50))
-                    .border(2.5.dp, Color.Black, RoundedCornerShape(50)),
+                    .background(seedColor, CircleShape)
+                    .border(2.5.dp, Color.Black, CircleShape),
         )
 
         // Page-number card rising 30dp above
@@ -326,8 +327,8 @@ internal fun VerticalTrack(
                     .graphicsLayer {
                         translationY = playheadOffset - 7.dp.toPx()
                     }.size(14.dp)
-                    .background(seedColor, RoundedCornerShape(50))
-                    .border(2.5.dp, Color.Black, RoundedCornerShape(50)),
+                    .background(seedColor, CircleShape)
+                    .border(2.5.dp, Color.Black, CircleShape),
         )
 
         // Page-number card showing to the side
@@ -366,14 +367,14 @@ private fun ScrubCard(
             modifier
                 .shadow(
                     elevation = 16.dp,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = YattaShapes.card,
                     clip = false,
                     ambientColor = Color.Black.copy(alpha = 0.6f),
                     spotColor = Color.Black.copy(alpha = 0.6f),
-                ).background(Color(0xFF16171B), RoundedCornerShape(12.dp))
+                ).background(Color(0xFF16171B), YattaShapes.card)
                 // Same glass-edge hairline every other floating card border uses (#107); the fill
                 // above already matches GlassFlatColor's base hue.
-                .border(Sizing.hairline, GlassBorderColor, RoundedCornerShape(12.dp))
+                .border(Sizing.hairline, GlassBorderColor, YattaShapes.card)
                 .padding(vertical = 7.dp, horizontal = Spacing.md),
         contentAlignment = Alignment.Center,
     ) {

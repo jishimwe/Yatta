@@ -152,15 +152,20 @@ Tokens (`Spacing.kt`) are fine; the fix is **usage** — today spacing is faked 
 
 ## 5. Shape & elevation
 
-- **Cover radius:** 12 dp (`YattaShapes.cover`), clipped on the image itself.
+- **Cover radius:** 8 dp (`YattaShapes.cover`, and `YattaShapes.coverTop` for caption mode),
+  clipped on the image itself. Reconciled 2026-12-23 (#103): this line previously said 12 dp, but
+  8 dp shipped everywhere and stays concentric with `24–28 dp` glass sheets at `16–20 dp` padding
+  while keeping `72 dp` sheet thumbnails print-like and distinct from `YattaShapes.card` (12 dp).
 - **No-card rule:** covers are **never** wrapped in a Material `Card` and carry **no elevation
   surface**. A single optional soft ambient shadow may be drawn on the image (y+4, blur 16, ~25%
   black) for a "lifted print" feel — never the grey Material card.
-- **Hero:** 20 dp radius.
-- **Sheets/dialogs:** `YattaShapes.sheet` (28 dp, top corners only) / `YattaShapes.dialog` (24 dp),
-  on `#15171C`. Reconciled 2026-07-17 by [[unified-controls-plan]]: this line previously said
-  "16 dp (`card`)", but `card` is 12 dp and nothing ever used it here — the sheets were on M3's
-  defaults. 28/24 matches `YattaShapes.panel` (the reader dock) and M3's sheet default.
+- **Hero:** full-bleed edge-to-edge (`HeroCarousel` / `HeroBackdrop`); no rounded hero card token
+  (the unused `YattaShapes.hero` was deleted in #103). Its inset cover uses `YattaShapes.cover`.
+- **Sheets/dialogs:** `YattaShapes.sheet` (28 dp, all four corners — floating `GlassSheet`) /
+  `YattaShapes.dialog` (24 dp — `GlassDialog` and `AnchoredGlassSheet`), on `#15171C`. Reconciled
+  2026-07-17 by [[unified-controls-plan]] and updated 2026-12-23 (#103) when sheets moved from
+  edge-flush top-only corners to floating glass. 28/24 matches `YattaShapes.panel` (the reader dock)
+  and M3's sheet scale.
 - **Buttons:** `YattaShapes.button` — a full pill, 44 dp tall, matching the floating-glass chrome.
 
 > ⚠️ **Token trap.** The `#15171C` above is **`colorScheme.surfaceContainer`**, *not*
@@ -174,7 +179,7 @@ Tokens (`Spacing.kt`) are fine; the fix is **usage** — today spacing is faked 
 ## 6. Components (anatomy + do/don't)
 
 ### CoverCard (grid + rail)
-- **Anatomy:** flat 2:3 image, 12 dp clip, optional soft shadow, a thin bottom **progress bar**
+- **Anatomy:** flat 2:3 image, 8 dp clip, optional soft shadow, a thin bottom **progress bar**
   tinted by cover-seed (or `accent`). **No surface card. No 2-line title under grid covers.** Rails
   may show a single-line `labelMedium` caption beneath.
 - **Do:** let art bleed; `ContentScale.Crop`; keep 2:3.
@@ -352,7 +357,7 @@ Layout (home/library, top to bottom):
   pulled from that cover, an uppercase tracked eyebrow "CONTINUE READING", a big headline title,
   a "series · p.142" subtitle, a Resume button, and a thin progress bar.
 - A "Recently added" horizontal rail of flat covers (132dp wide, no card chrome).
-- A "Series" grid: flat 2:3 covers, 12dp rounded corners, NO Material cards, NO elevation, NO
+- A "Series" grid: flat 2:3 covers, 8dp rounded corners, NO Material cards, NO elevation, NO
   2-line titles under each cover — just the art with a thin bottom progress bar.
 
 Color: canvas #0B0C0F; text #F2F3F5 / secondary #A8ADB7; fixed brand accent #FF6B35 (FAB, resume,

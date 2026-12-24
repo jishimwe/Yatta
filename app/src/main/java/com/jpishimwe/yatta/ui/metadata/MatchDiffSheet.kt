@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -31,6 +30,7 @@ import com.jpishimwe.yatta.ui.designsystem.SheetCover
 import com.jpishimwe.yatta.ui.designsystem.Spacing
 import com.jpishimwe.yatta.ui.designsystem.YattaActionSheet
 import com.jpishimwe.yatta.ui.designsystem.YattaIcons
+import com.jpishimwe.yatta.ui.designsystem.YattaShapes
 
 /**
  * A volume's field-by-field diff, opened from [MatchModeCoverCard]'s Info button
@@ -91,7 +91,7 @@ private fun DiffFieldRowSkeleton() {
                 Modifier
                     .fillMaxWidth(0.25f)
                     .height(12.dp)
-                    .clip(RoundedCornerShape(4.dp))
+                    .clip(YattaShapes.chip)
                     .background(GlassBorderColor),
         )
         Box(
@@ -99,7 +99,7 @@ private fun DiffFieldRowSkeleton() {
                 Modifier
                     .fillMaxWidth(0.6f)
                     .height(16.dp)
-                    .clip(RoundedCornerShape(4.dp))
+                    .clip(YattaShapes.chip)
                     .background(GlassBorderColor),
         )
     }

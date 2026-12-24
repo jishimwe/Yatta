@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -121,7 +120,7 @@ fun MetadataSearchResultCard(
                         color = MaterialTheme.colorScheme.onPrimary,
                         modifier =
                             Modifier
-                                .clip(RoundedCornerShape(4.dp))
+                                .clip(YattaShapes.chip)
                                 .background(MaterialTheme.colorScheme.primary)
                                 .padding(horizontal = 6.dp, vertical = 2.dp),
                     )
@@ -141,7 +140,7 @@ fun MetadataSearchResultCard(
                         color = badgeText,
                         modifier =
                             Modifier
-                                .clip(RoundedCornerShape(4.dp))
+                                .clip(YattaShapes.chip)
                                 .background(badgeBg)
                                 .padding(horizontal = 6.dp, vertical = 2.dp),
                     )
@@ -194,7 +193,7 @@ fun MetadataSearchResultSkeleton(modifier: Modifier = Modifier) {
                     Modifier
                         .fillMaxWidth(0.7f)
                         .height(16.dp)
-                        .clip(RoundedCornerShape(4.dp))
+                        .clip(YattaShapes.chip)
                         .background(GlassBorderColor),
             )
             Box(
@@ -202,7 +201,7 @@ fun MetadataSearchResultSkeleton(modifier: Modifier = Modifier) {
                     Modifier
                         .fillMaxWidth(0.4f)
                         .height(12.dp)
-                        .clip(RoundedCornerShape(4.dp))
+                        .clip(YattaShapes.chip)
                         .background(GlassBorderColor),
             )
         }
