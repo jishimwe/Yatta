@@ -328,10 +328,8 @@ Issues** ([[bug-tracking-plan]], Decision 1).
    every write-back and `ConvertComicWorker` repacks on convert, so a byte-derived key would orphan
    progress during ordinary use.
 
-**Order: 5c-A Search → comic-identity → 5c-D.** saf-grant-recovery is no longer a verification task
-but a **fix** task: the 2026-08-13 device pass showed an unmounted volume never reaches `GrantMissing`
-at all (#47), so the Reconnect flow's own checklist (#66, successor to the closed #30) is still
-unexercised and needs a forced `GrantMissing` to test against.
+**Order: 5c-A Search → comic-identity → 5c-D.** `saf-grant-recovery` is verified on hardware
+(Tab S11, 2026-12-27, #66) using the `BuildConfig.DEBUG` revoke hook (`c4a4e4c`).
 
 ### Open plans with no implementation yet
 

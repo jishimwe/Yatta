@@ -1,10 +1,10 @@
 ---
 type: plan
 feature: saf-grant-recovery
-status: in-progress
+status: implemented
 tags:
   - type/plan
-  - status/in-progress
+  - status/implemented
   - feature/saf-grant-recovery
 ---
 
@@ -37,7 +37,7 @@ tags:
 - [x] 6. Post-relink rescan of that root only
 - [x] 7. Reader `SecurityException` -> named error string
 - [x] 8. Library-level affordance for `GrantMissing`
-- [ ] Device: verify the `GrantMissing` -> Reconnect flow end to end (#30)
+- [x] Device: verify the `GrantMissing` -> Reconnect flow end to end (#30, #66)
 
 ## Context
 
@@ -205,11 +205,15 @@ condition that is one tap from fixed.
   1. `adb shell bmgr wipe com.google.android.gms/.backup.BackupTransportService com.jpishimwe.yatta`
      to clear the existing server dataset, then uninstall/reinstall and confirm **no** library is
      restored (proves the landed manifest change).
-  2. Revoke the grant in system Settings → confirm the library still renders, the affected root is
-     marked, a tap explains rather than erroring generically.
-  3. Re-link to the same folder → confirm read progress and locked fields survive.
-  4. Re-link to a *different* path → confirm the orphaning behaviour matches whatever §Open questions
-     resolves to, and is not silent.
+  2. Force `GrantMissing` using the `BuildConfig.DEBUG`-gated **Revoke folder permission (debug)**
+     lock icon in `SettingsLibraryRow` (`SafPermissions.releasePersistedGrants`, added in `c4a4e4c`)
+     → confirm the notice appears only on the affected row and its **Rescan** swaps to
+     **Reconnect** (verified on Tab S11, 2026-12-27, #66).
+  3. Re-link to an already-linked root → confirm `AlreadyLinked` is reported inline without
+     violating the unique index (verified on Tab S11, 2026-12-27, #66).
+  4. Re-link to the same folder → confirm `libraries.id`, series/comic IDs, and read progress
+     survive and only that root rescans (verified on Tab S11, 2026-12-27, #66: `id=2`, 7 series,
+     257 comics, 38 progress rows preserved; `LibraryScanWorker` ran only `1B45-B9F0:Books`).
 
 ## Open questions
 

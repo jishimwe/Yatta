@@ -81,7 +81,6 @@ the code shipped.
 | floating-glass-chrome | [[floating-glass-chrome-plan]] |
 | hero-marquee | [[hero-marquee-plan]] |
 | phase5-remainder | [[phase5-remainder-plan]] |
-| saf-grant-recovery | [[saf-grant-recovery-plan]] |
 
 ## Implemented
 
@@ -116,6 +115,7 @@ the code shipped.
 | reader-immersion | [[reader-immersion-design]] · [[reader-immersion-plan]] |
 | reader-mode-default | [[reader-mode-default-design]] · [[reader-mode-default-plan]] |
 | reader-tracker | [[reader-tracker-plan]] |
+| saf-grant-recovery | [[saf-grant-recovery-plan]] |
 | settings-about | [[settings-about-design]] · [[settings-about-plan]] |
 | settings-language | [[settings-language-design]] · [[settings-language-plan]] |
 | settings-metadata-consent | [[settings-metadata-consent-design]] · [[settings-metadata-consent-fix-plan]] · [[settings-metadata-consent-plan]] |
