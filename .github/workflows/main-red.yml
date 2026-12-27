@@ -1,9 +1,9 @@
-name: Master Red Notifier
+name: Main Red Notifier
 
-# Closes the other half of #64: nothing previously told anyone when master went red between pushes
+# Closes the other half of #64: nothing previously told anyone when main went red between pushes
 # — golden drift accumulated silently for four consecutive pushes before the 2026-08-19 audit
 # noticed by hand. This watches every completed run of the "CI" workflow (ci.yml) triggered by a
-# push to master and opens/updates a single tracking issue on failure, closing it again on the
+# push to main and opens/updates a single tracking issue on failure, closing it again on the
 # next green run. It never gates anything itself — CI (verify.yml) already does that; this is
 # pure notification.
 on:
@@ -17,10 +17,10 @@ permissions:
 
 jobs:
   notify:
-    # Only the CI runs that verify master itself — not PR runs (head_branch would be the PR
+    # Only the CI runs that verify main itself — not PR runs (head_branch would be the PR
     # branch) and not manual workflow_dispatch runs against some other ref.
     if: >
-      github.event.workflow_run.head_branch == 'master' &&
+      github.event.workflow_run.head_branch == 'main' &&
       github.event.workflow_run.event == 'push' &&
       (github.event.workflow_run.conclusion == 'success' || github.event.workflow_run.conclusion == 'failure')
     runs-on: ubuntu-latest
@@ -38,7 +38,7 @@ jobs:
           gh label create ci-red \
             --repo "$REPO" \
             --color B60205 \
-            --description "master's CI (verify) is currently red" \
+            --description "main's CI (verify) is currently red" \
             || true
 
       - name: Find the existing open ci-red issue, if any
@@ -56,12 +56,12 @@ jobs:
               --repo "$REPO" \
               --body "Still red at $short_sha: $RUN_URL"
           else
-            body="CI failed on master at $short_sha: $RUN_URL
+            body="CI failed on main at $short_sha: $RUN_URL
 
-          This issue is opened automatically by master-red.yml and closes itself on the next green CI run on master."
+          This issue is opened automatically by main-red.yml and closes itself on the next green CI run on main."
             gh issue create \
               --repo "$REPO" \
-              --title "master is red" \
+              --title "main is red" \
               --label ci-red \
               --body "$body"
           fi
@@ -72,4 +72,4 @@ jobs:
           short_sha=$(echo "$RUN_SHA" | cut -c1-7)
           gh issue close "${{ steps.existing.outputs.number }}" \
             --repo "$REPO" \
-            --comment "master is green again at $short_sha: $RUN_URL"
+            --comment "main is green again at $short_sha: $RUN_URL"

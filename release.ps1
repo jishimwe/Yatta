@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Tags HEAD as vX.Y.Z and (after confirmation) pushes the tag — triggering
     .github/workflows/release.yml, which derives versionCode/versionName from the tag itself.
@@ -36,14 +36,14 @@ if (git tag --list "v$Version") {
     exit 1
 }
 
-# There's no commit step anymore, so HEAD must already BE origin/master — otherwise a tag-only
-# push would succeed even for a stale/diverged local master, silently releasing a commit that was
+# There's no commit step anymore, so HEAD must already BE origin/main — otherwise a tag-only
+# push would succeed even for a stale/diverged local main, silently releasing a commit that was
 # never actually the published tip.
-git fetch origin master
+git fetch origin main
 $localHead = git rev-parse HEAD
-$remoteHead = git rev-parse origin/master
+$remoteHead = git rev-parse origin/main
 if ($localHead -ne $remoteHead) {
-    Write-Error "HEAD ($($localHead.Substring(0,7))) does not match origin/master ($($remoteHead.Substring(0,7))) — push your commits to master first, then re-run this script."
+    Write-Error "HEAD ($($localHead.Substring(0,7))) does not match origin/main ($($remoteHead.Substring(0,7))) — push your commits to main first, then re-run this script."
     exit 1
 }
 

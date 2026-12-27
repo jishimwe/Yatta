@@ -78,7 +78,7 @@ A tracked `pre-push` hook (`.githooks/pre-push`) runs `ktlintCheck` and `track.p
 the push if either fails — mirrors `verify.yml`'s first check so unformatted code never leaves the
 machine. It also warns (never blocks) when the pushed commits touch a `ui/**.kt` file that declares
 `@Preview` or has a matching `*GoldenTest`, since goldens have no other local signal — see
-`.github/workflows/master-red.yml` for the companion check that flags a red master after the fact.
+`.github/workflows/main-red.yml` for the companion check that flags a red main after the fact.
 One-time setup per clone:
 
 ```bash

@@ -50,10 +50,10 @@ if command -v git >/dev/null 2>&1 && command -v grep >/dev/null 2>&1 && command 
 
         range=""
         if is_zero_sha "$remote_sha"; then
-            # New branch/ref: no remote tip to diff against. Fall back to origin/master if we
+            # New branch/ref: no remote tip to diff against. Fall back to origin/main if we
             # have it locally; otherwise there's nothing sane to diff, so skip this ref quietly.
-            if git rev-parse --verify -q origin/master >/dev/null 2>&1; then
-                base=$(git merge-base origin/master "$local_sha" 2>/dev/null)
+            if git rev-parse --verify -q origin/main >/dev/null 2>&1; then
+                base=$(git merge-base origin/main "$local_sha" 2>/dev/null)
                 [ -n "$base" ] && range="$base..$local_sha"
             fi
         else
@@ -92,7 +92,7 @@ if command -v git >/dev/null 2>&1 && command -v grep >/dev/null 2>&1 && command 
             echo "  - $f"
         done
         echo "pre-push: if this changed how anything renders, dispatch:"
-        echo "  gh workflow run record-goldens.yml --ref master"
+        echo "  gh workflow run record-goldens.yml --ref main"
         echo ""
     fi
 fi

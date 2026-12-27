@@ -18,7 +18,7 @@ permissions:
   contents: read
 
 jobs:
-  # Gate the release on the exact same checks CI runs, so a red master can never be tagged and
+  # Gate the release on the exact same checks CI runs, so a red main can never be tagged and
   # shipped as a signed Release. Same reusable definition ci.yml uses — they can't drift.
   verify:
     uses: ./.github/workflows/verify.yml
