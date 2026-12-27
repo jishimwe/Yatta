@@ -175,9 +175,18 @@ telephoto's `SubSamplingImageSource` mocks fine with `mockk(relaxed = true)`.
 Checked against the tree on 2026-08-20. Four of five resolved as the heading claims; the EXIF one
 did not.
 
-- **EXIF orientation is carried but still not applied at display → #78.** This section promised the
-  transform for 1c (task 21); 1c's own gap list then re-deferred it, and nothing consumes
-  `PageImage.orientation` today. The `PageImage` KDoc still claims otherwise.
+- **EXIF orientation across the reader pipeline — fixed (#78).** Bytecode inspection of telephoto
+  0.19.0 (`FileImageSource` → `PooledAndroidImageRegionDecoder` → `ExifMetadata.read` →
+  `AndroidImageRegionDecoder` + `ExifAwareBitmapPainter`) confirmed it already auto-orients tiled
+  decode for all 8 EXIF orientations via `ExifInterface`, so display surfaces must not re-apply
+  `PageImage.orientation`. The real gaps were elsewhere and are now fixed: `SpreadCompositor`
+  decodes upright via `decodeScaledLongestEdge` (`ImageDecoder` + EXIF-aware `BitmapFactory`
+  fallback) instead of raw `BitmapFactory.decodeFile`; `ImageHeaderReader.read(file)` reads up to
+  64 KB so APP1 segments no longer hide SOF markers; `PageResolution` and all five file/archive
+  `ComicSource.pageDimensions` implementations return EXIF-oriented dimensions via
+  `ImageHeaderReader.readOriented`; `BitmapDownscaler`'s legacy `BitmapFactory` fallback applies
+  EXIF orientation; and the misleading KDocs on `PageImage`, `ExifOrientation`, and
+  `ExifOrientationReader` are corrected.
 - **Prefetch** was resolved in 1c — `Prefetcher.kt`, with every `ComicSource` implementing
   `prefetch`.
 - **Single / Ltr / Screen only** was resolved in 1b: spread, webtoon and horizontal-continuous all
@@ -368,6 +377,7 @@ Checked against the tree on 2026-08-20 — two of the four have since been close
 - **Webtoon page zoom — fixed.** Closed. `WebtoonPage` renders through the shared `PageImageSurface`
   (`ReaderPage.kt:206`), which attaches telephoto's `.zoomable(...)`; webtoon pages are no longer
   non-zoomable.
-- **EXIF orientation display → #78.** Still carried on `PageImage.orientation` and still never
-  applied. The per-page transform needs a custom `SubSamplingImageSource` or telephoto support —
-  or normalisation where pages are already written into `PageExtractionCache`.
+- **EXIF orientation display — fixed (#78).** See Sub-milestone 1a-ii's gap note above: telephoto
+  0.19.0 already auto-orients `FileImageSource` tiles; the actual bugs in `SpreadCompositor`,
+  `ImageHeaderReader`, `PageResolution`, `ComicSource.pageDimensions`, and `BitmapDownscaler`'s
+  legacy fallback are fixed.

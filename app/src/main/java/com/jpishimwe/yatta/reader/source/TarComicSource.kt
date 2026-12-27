@@ -82,7 +82,7 @@ class TarComicSource(
             runCatching {
                 mutex.withLock {
                     tarFile.getInputStream(entry).use { input ->
-                        ImageHeaderReader.read(input, ImageHeaderReader.SCAN_HEADER_BYTES)
+                        ImageHeaderReader.readOriented(input, ImageHeaderReader.SCAN_HEADER_BYTES)
                     }
                 }
             }.getOrNull()?.let { IntSize(it.width, it.height) }

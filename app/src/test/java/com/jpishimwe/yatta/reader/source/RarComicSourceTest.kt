@@ -89,6 +89,16 @@ class RarComicSourceTest {
         }
 
     @Test
+    fun `pageDimensions swaps width and height for an EXIF-rotated JPEG`() =
+        runTest {
+            val source =
+                source(
+                    listOf("rot.jpg" to Fixtures.jpeg(orientation = 6, width = 800, height = 1200)),
+                )
+            assertEquals(IntSize(1200, 800), source.pageDimensions(0))
+        }
+
+    @Test
     fun `pageDimensions out of range returns null`() =
         runTest {
             val source = source(listOf("p1.png" to Fixtures.png(10, 10)))

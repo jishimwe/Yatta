@@ -1,5 +1,7 @@
 package com.jpishimwe.yatta.reader.decode
 
+import com.jpishimwe.yatta.model.ExifOrientation
+import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.InputStream
 
@@ -10,6 +12,10 @@ data class ImageSize(
 ) {
     val pixels: Long get() = width.toLong() * height
     val longestEdge: Int get() = maxOf(width, height)
+
+    /** Returns display-oriented dimensions, swapping width and height when [orientation] does. */
+    fun oriented(orientation: ExifOrientation): ImageSize =
+        if (orientation.swapsDimensions) ImageSize(width = height, height = width) else this
 }
 
 /**
@@ -29,8 +35,45 @@ object ImageHeaderReader {
      */
     const val SCAN_HEADER_BYTES = 64 * 1024
 
-    /** Reads enough leading bytes to size any supported format. */
-    fun read(file: File): ImageSize? = file.inputStream().use { read(it, DEFAULT_HEADER_BYTES) }
+    /**
+     * Reads enough leading bytes to size any supported format, including JPEGs whose EXIF/APP1
+     * segment pushes the SOF marker past [DEFAULT_HEADER_BYTES].
+     */
+    fun read(file: File): ImageSize? {
+        val cap =
+            file
+                .length()
+                .takeIf { it > 0L }
+                ?.coerceAtMost(SCAN_HEADER_BYTES.toLong())
+                ?.toInt()
+                ?: SCAN_HEADER_BYTES
+        return file.inputStream().use { read(it, cap) }
+    }
+
+    /**
+     * Reads display-oriented image dimensions from a single pass over at most [maxBytes] leading
+     * bytes (critical for single-cursor archive streams). Returns `null` if the format is unknown
+     * or truncated before its dimension header.
+     */
+    fun readOriented(
+        input: InputStream,
+        maxBytes: Int = SCAN_HEADER_BYTES,
+    ): ImageSize? {
+        val head = ByteArray(maxBytes)
+        val n = input.readNBytesCompat(head)
+        if (n < 24) return null
+        return readOriented(head, n)
+    }
+
+    /** Reads display-oriented image dimensions from the first [len] bytes of [d]. */
+    fun readOriented(
+        d: ByteArray,
+        len: Int = d.size,
+    ): ImageSize? {
+        val raw = read(d, len) ?: return null
+        val orientation = ExifOrientationReader.read(ByteArrayInputStream(d, 0, len))
+        return raw.oriented(orientation)
+    }
 
     /** Reads image dimensions from a stream, consuming at most [maxBytes] leading bytes. */
     fun read(

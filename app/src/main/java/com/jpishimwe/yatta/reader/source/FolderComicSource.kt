@@ -77,7 +77,7 @@ class FolderComicSource(
             val name = names.getOrNull(index) ?: return@withContext null
             runCatching {
                 provider.open(name).use { input ->
-                    ImageHeaderReader.read(input, ImageHeaderReader.SCAN_HEADER_BYTES)
+                    ImageHeaderReader.readOriented(input, ImageHeaderReader.SCAN_HEADER_BYTES)
                 }
             }.getOrNull()?.let { IntSize(it.width, it.height) }
         }

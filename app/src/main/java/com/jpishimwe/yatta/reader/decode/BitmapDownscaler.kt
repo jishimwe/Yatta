@@ -3,6 +3,8 @@ package com.jpishimwe.yatta.reader.decode
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
+import android.graphics.Matrix
+import com.jpishimwe.yatta.model.ExifOrientation
 import java.io.File
 import java.io.InputStream
 import java.nio.ByteBuffer
@@ -50,6 +52,98 @@ private fun decodeScaled(
     }.getOrNull()
 
 /**
+ * Applies [orientation] to [bitmap] (horizontal flip first, then clockwise rotation — matching
+ * `ExifInterface` and telephoto's `ExifAwareBitmapPainter`). Recycles [bitmap] if a new instance is
+ * allocated.
+ */
+internal fun applyExifOrientation(
+    bitmap: Bitmap,
+    orientation: ExifOrientation,
+): Bitmap {
+    if (orientation == ExifOrientation.Normal) return bitmap
+    val matrix =
+        Matrix().apply {
+            if (orientation.isFlippedHorizontally) postScale(-1f, 1f)
+            if (orientation.rotationDegrees != 0) postRotate(orientation.rotationDegrees.toFloat())
+        }
+    val transformed = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+    if (transformed !== bitmap) bitmap.recycle()
+    return transformed
+}
+
+/**
+ * Decodes [src] upright (EXIF-oriented) so its longest edge is at most [maxLongestEdge]. Primary
+ * path uses [ImageDecoder] (auto-orients and filters during decode); falls back to EXIF-aware
+ * two-pass [BitmapFactory] if [ImageDecoder] refuses the input.
+ */
+fun decodeScaledLongestEdge(
+    src: File,
+    maxLongestEdge: Int,
+): Bitmap? =
+    decodeScaledLongestEdgeImageDecoder(src, maxLongestEdge)
+        ?: decodeScaledLongestEdgeLegacy(src, maxLongestEdge)
+
+private fun decodeScaledLongestEdgeImageDecoder(
+    src: File,
+    maxLongestEdge: Int,
+): Bitmap? =
+    runCatching {
+        ImageDecoder.decodeBitmap(ImageDecoder.createSource(src)) { decoder, info, _ ->
+            decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+            decoder.isMutableRequired = false
+            val srcWidth = info.size.width
+            val srcHeight = info.size.height
+            val longest = maxOf(srcWidth, srcHeight)
+            if (longest > maxLongestEdge && srcWidth > 0 && srcHeight > 0) {
+                val targetWidth =
+                    (srcWidth.toLong() * maxLongestEdge / longest).toInt().coerceAtLeast(1)
+                val targetHeight =
+                    (srcHeight.toLong() * maxLongestEdge / longest).toInt().coerceAtLeast(1)
+                decoder.setTargetSize(targetWidth, targetHeight)
+            }
+        }
+    }.getOrNull()
+
+private fun decodeScaledLongestEdgeLegacy(
+    src: File,
+    maxLongestEdge: Int,
+): Bitmap? =
+    runCatching {
+        val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(src.path, opts)
+        val longestEdge = maxOf(opts.outWidth, opts.outHeight)
+        if (longestEdge <= 0) return@runCatching null
+        val sampleSize =
+            if (longestEdge > maxLongestEdge) {
+                Integer.highestOneBit(longestEdge / maxLongestEdge)
+            } else {
+                1
+            }
+        val decoded =
+            BitmapFactory.decodeFile(
+                src.path,
+                BitmapFactory.Options().apply { inSampleSize = sampleSize },
+            ) ?: return@runCatching null
+        val oriented = applyExifOrientation(decoded, ExifOrientationReader.read(src))
+        val orientedLongest = maxOf(oriented.width, oriented.height)
+        if (orientedLongest > maxLongestEdge) {
+            val w =
+                (oriented.width.toLong() * maxLongestEdge / orientedLongest)
+                    .toInt()
+                    .coerceAtLeast(1)
+            val h =
+                (oriented.height.toLong() * maxLongestEdge / orientedLongest)
+                    .toInt()
+                    .coerceAtLeast(1)
+            val scaled = Bitmap.createScaledBitmap(oriented, w, h, true)
+            if (scaled !== oriented) oriented.recycle()
+            scaled
+        } else {
+            oriented
+        }
+    }.getOrNull()
+
+/**
  * Legacy two-pass [BitmapFactory] downscale, kept **only** as a fallback for sources [ImageDecoder]
  * refuses. It carries the PNG point-sampling flaw described on [decodeScaled], so it must never
  * become the primary path — if a format ever needs it routinely, fix the format instead.
@@ -59,9 +153,12 @@ private fun decodeScaledLegacy(
     targetPx: Int,
 ): Bitmap? =
     runCatching {
+        val orientation = openStream().use { ExifOrientationReader.read(it) }
         val boundsOpts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         openStream().use { BitmapFactory.decodeStream(it, null, boundsOpts) }
-        val srcWidth = boundsOpts.outWidth.takeIf { it > 0 } ?: return@runCatching null
+        if (boundsOpts.outWidth <= 0 || boundsOpts.outHeight <= 0) return@runCatching null
+        val srcWidth =
+            if (orientation.swapsDimensions) boundsOpts.outHeight else boundsOpts.outWidth
 
         var sampleSize = 1
         var halfWidth = srcWidth
@@ -74,14 +171,15 @@ private fun decodeScaledLegacy(
         val decoded =
             openStream().use { BitmapFactory.decodeStream(it, null, decodeOpts) }
                 ?: return@runCatching null
+        val oriented = applyExifOrientation(decoded, orientation)
 
-        if (decoded.width > targetPx) {
-            val h = (decoded.height.toLong() * targetPx / decoded.width).toInt().coerceAtLeast(1)
-            val scaled = Bitmap.createScaledBitmap(decoded, targetPx, h, true)
-            decoded.recycle()
+        if (oriented.width > targetPx) {
+            val h = (oriented.height.toLong() * targetPx / oriented.width).toInt().coerceAtLeast(1)
+            val scaled = Bitmap.createScaledBitmap(oriented, targetPx, h, true)
+            if (scaled !== oriented) oriented.recycle()
             scaled
         } else {
-            decoded
+            oriented
         }
     }.getOrNull()
 

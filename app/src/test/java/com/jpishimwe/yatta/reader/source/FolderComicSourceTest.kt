@@ -183,4 +183,14 @@ class FolderComicSourceTest {
                 (second as PageResult.Image).page.intrinsicSize,
             )
         }
+
+    @Test
+    fun `pageDimensions swaps width and height for an EXIF-rotated JPEG`() =
+        runTest {
+            val source =
+                source(
+                    mapOf("rot.jpg" to Fixtures.jpeg(orientation = 6, width = 800, height = 1200)),
+                )
+            assertEquals(IntSize(1200, 800), source.pageDimensions(0))
+        }
 }

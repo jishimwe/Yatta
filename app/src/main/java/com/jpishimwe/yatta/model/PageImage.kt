@@ -10,8 +10,12 @@ import me.saket.telephoto.subsamplingimage.SubSamplingImageSource
  *
  * @param index zero-based page index within the comic.
  * @param source telephoto source — file-backed for ZIP/folder/PDF-capped, or a custom PDF tile source.
- * @param intrinsicSize page size in px if known cheaply (for fit/aspect before decode); else `null`.
- * @param orientation EXIF orientation, applied at display time (see [ExifOrientation]).
+ * @param intrinsicSize display-oriented page size in px (already swapped when
+ *   [ExifOrientation.swapsDimensions] is true) if known cheaply (for fit/aspect before decode);
+ *   else `null`.
+ * @param orientation EXIF orientation read from the source file (see [ExifOrientation]).
+ *   Telephoto's file-backed [SubSamplingImageSource] reads and applies EXIF automatically at tile
+ *   decode/draw time, so display surfaces must not re-apply it.
  */
 data class PageImage(
     val index: Int,

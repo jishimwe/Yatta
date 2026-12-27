@@ -47,12 +47,15 @@ internal suspend fun resolveCachedPage(
         return PageResult.Failed(index, PageError.OverBudget)
     }
 
+    val orientation = ExifOrientationReader.read(file)
+    val orientedSize = size?.oriented(orientation)
+
     return PageResult.Image(
         PageImage(
             index = index,
             source = sourceFactory.create(file),
-            intrinsicSize = size?.let { IntSize(it.width, it.height) },
-            orientation = ExifOrientationReader.read(file),
+            intrinsicSize = orientedSize?.let { IntSize(it.width, it.height) },
+            orientation = orientation,
         ),
     )
 }
