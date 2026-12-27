@@ -6,10 +6,14 @@ import java.io.File
 import java.io.InputStream
 
 /**
- * Minimal, pure-JVM reader for the JPEG EXIF `Orientation` tag (0x0112). Returns [ExifOrientation]
- * to be applied as a **display transform** (telephoto's tiling path does not auto-orient). Non-JPEG
- * inputs and JPEGs without EXIF return [ExifOrientation.Normal]. Self-contained (no `androidx`
- * `ExifInterface`) so the engine is unit-testable without Android.
+ * Minimal, pure-JVM reader for the JPEG EXIF `Orientation` tag (0x0112). Non-JPEG inputs and JPEGs
+ * without EXIF return [ExifOrientation.Normal]. Self-contained (no `androidx` `ExifInterface`) so
+ * the engine is unit-testable without Android.
+ *
+ * Telephoto's `FileImageSource` auto-orients tiled decode via `ExifInterface` and `ImageDecoder`
+ * auto-orients decoded bitmaps; this reader supplies orientation for oriented header sizing
+ * ([ImageHeaderReader.readOriented], `PageResolution`, `ComicSource.pageDimensions`) and for the
+ * legacy `BitmapFactory` fallback in `BitmapDownscaler`.
  */
 object ExifOrientationReader {
     fun read(file: File): ExifOrientation = file.inputStream().buffered().use { read(it) }

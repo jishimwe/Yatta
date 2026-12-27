@@ -1,6 +1,7 @@
 package com.jpishimwe.yatta.reader.source
 
 import android.graphics.BitmapFactory
+import androidx.compose.ui.unit.IntSize
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jpishimwe.yatta.model.ExifOrientation
 import com.jpishimwe.yatta.reader.DecodeCorpus
@@ -146,6 +147,8 @@ class FolderComicSourceAndroidTest {
             val page = (source.openPage(0) as PageResult.Image).page
 
             assertEquals(ExifOrientation.Rotate270, page.orientation)
+            assertEquals(IntSize(300, 200), page.intrinsicSize)
+            assertEquals(IntSize(300, 200), source.pageDimensions(0))
         }
 
     /**

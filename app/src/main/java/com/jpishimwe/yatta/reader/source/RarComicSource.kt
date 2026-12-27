@@ -85,7 +85,7 @@ class RarComicSource(
             runCatching {
                 mutex.withLock {
                     archive.getInputStream(header).use { input ->
-                        ImageHeaderReader.read(input, ImageHeaderReader.SCAN_HEADER_BYTES)
+                        ImageHeaderReader.readOriented(input, ImageHeaderReader.SCAN_HEADER_BYTES)
                     }
                 }
             }.getOrNull()?.let { IntSize(it.width, it.height) }

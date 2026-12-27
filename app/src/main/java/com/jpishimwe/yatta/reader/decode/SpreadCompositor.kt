@@ -1,7 +1,6 @@
 package com.jpishimwe.yatta.reader.decode
 
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import com.jpishimwe.yatta.di.IoDispatcher
@@ -24,10 +23,12 @@ import javax.inject.Singleton
  * `SubSamplingImageSource` that dispatches tile requests to the appropriate half-page file so that no
  * full-page decode is ever required. For Phase 1b the stitch is correct and is fast because:
  * 1. Each page is already extracted to the disk cache by the time [stitch] is called.
- * 2. We decode at half the [MemoryBudget.maxPageDimensionPx] to keep the combined bitmap in budget.
+ * 2. We decode each half upright (EXIF-oriented via `ImageDecoder`, with EXIF-aware
+ *    `BitmapFactory` fallback) at half the [MemoryBudget.maxPageDimensionPx] to keep the combined
+ *    bitmap in budget.
  * 3. The combined PNG is cached under a spread key so subsequent visits are instant.
  *
- * Android-coupled (uses `Bitmap` / `Canvas` / `BitmapFactory`); tests are instrumented or use
+ * Android-coupled (uses `Bitmap` / `Canvas` / `ImageDecoder`); tests are instrumented or use
  * MockK static mocking.
  */
 @Singleton
@@ -84,8 +85,8 @@ class SpreadCompositor
         ) {
             // Half the per-page budget per side, so the combined stays within budget.
             val maxSideH = budget.maxPageDimensionPx / 2
-            val leftBmp = leftFile?.let { decodeScaled(it, maxSideH) }
-            val rightBmp = rightFile?.let { decodeScaled(it, maxSideH) }
+            val leftBmp = leftFile?.let { decodeScaledLongestEdge(it, maxSideH) }
+            val rightBmp = rightFile?.let { decodeScaledLongestEdge(it, maxSideH) }
 
             val totalW = (leftBmp?.width ?: 0) + (rightBmp?.width ?: 0)
             val totalH = maxOf(leftBmp?.height ?: 0, rightBmp?.height ?: 0)
@@ -109,26 +110,5 @@ class SpreadCompositor
             } finally {
                 combined.recycle()
             }
-        }
-
-        /** Decodes [file] scaled down so its longest edge fits within [maxLongestEdge]. */
-        private fun decodeScaled(
-            file: File,
-            maxLongestEdge: Int,
-        ): Bitmap? {
-            val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeFile(file.path, opts)
-            val longestEdge = maxOf(opts.outWidth, opts.outHeight)
-            if (longestEdge <= 0) return null
-            val sampleSize =
-                if (longestEdge > maxLongestEdge) {
-                    Integer.highestOneBit(longestEdge / maxLongestEdge)
-                } else {
-                    1
-                }
-            return BitmapFactory.decodeFile(
-                file.path,
-                BitmapFactory.Options().apply { inSampleSize = sampleSize },
-            )
         }
     }

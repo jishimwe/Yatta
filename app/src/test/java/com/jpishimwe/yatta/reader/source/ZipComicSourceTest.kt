@@ -80,6 +80,19 @@ class ZipComicSourceTest {
             val source = source(listOf("rot.jpg" to Fixtures.jpeg(orientation = 6)))
             val page = (source.openPage(0) as PageResult.Image).page
             assertEquals(ExifOrientation.Rotate90, page.orientation)
+            assertEquals(IntSize(150, 100), page.intrinsicSize)
+        }
+
+    @Test
+    fun `pageDimensions swaps width and height for an EXIF-rotated JPEG`() =
+        runTest {
+            val source =
+                source(
+                    listOf(
+                        "rot.jpg" to Fixtures.jpeg(orientation = 6, width = 1600, height = 1000),
+                    ),
+                )
+            assertEquals(IntSize(1000, 1600), source.pageDimensions(0))
         }
 
     @Test

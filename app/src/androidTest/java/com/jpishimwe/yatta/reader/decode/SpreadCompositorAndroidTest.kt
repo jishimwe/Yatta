@@ -1,6 +1,8 @@
 package com.jpishimwe.yatta.reader.decode
 
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
 import android.graphics.Color
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jpishimwe.yatta.reader.DecodeCorpus
@@ -122,5 +124,46 @@ class SpreadCompositorAndroidTest {
             val result = compositor().stitch("none", 0, 1, null, null)
 
             assertEquals(PageResult.Failed(0, PageError.MissingEntry), result)
+        }
+
+    @Test
+    fun stitchedSpreadAppliesExifOrientationToRotatedJpeg() =
+        runTest {
+            val bitmap = Bitmap.createBitmap(200, 300, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bitmap)
+            canvas.save()
+            canvas.clipRect(0, 0, 200, 150)
+            canvas.drawColor(Color.RED)
+            canvas.restore()
+            canvas.save()
+            canvas.clipRect(0, 150, 200, 300)
+            canvas.drawColor(Color.BLUE)
+            canvas.restore()
+            val rotated =
+                DecodeCorpus.writeJpegWithExifOrientation(
+                    bitmap,
+                    File(temp.root, "rot.jpg"),
+                    orientation = 6,
+                )
+
+            val result = compositor().stitch("rot", 0, -1, rotated, null)
+
+            assertTrue("expected a real composited image, got $result", result is PageResult.Image)
+            val decoded = decodeStitched("rot", 0, -1)
+            assertEquals("90° CW swaps width and height", 300, decoded.width)
+            assertEquals("90° CW swaps width and height", 200, decoded.height)
+            // Top half (RED) rotated 90° CW lands on the right; bottom half (BLUE) lands on the left.
+            val leftPx = decoded.getPixel(50, 100)
+            val rightPx = decoded.getPixel(250, 100)
+            assertTrue(
+                "left side should be near-BLUE after 90° CW rotation, got " +
+                    Integer.toHexString(leftPx),
+                Color.blue(leftPx) > 200 && Color.red(leftPx) < 55,
+            )
+            assertTrue(
+                "right side should be near-RED after 90° CW rotation, got " +
+                    Integer.toHexString(rightPx),
+                Color.red(rightPx) > 200 && Color.blue(rightPx) < 55,
+            )
         }
 }
