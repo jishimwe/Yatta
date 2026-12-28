@@ -1,7 +1,9 @@
 package com.jpishimwe.yatta.ui.reader
 
+import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
@@ -34,6 +36,16 @@ class ReaderGestureState(
     var onGridExpand: () -> Unit = {},
     var onGridCollapse: () -> Unit = {},
 ) {
+    /** Mirrors [LocalReducedMotion] — collapses exits and spring-backs when true. */
+    var reducedMotion: Boolean = false
+
+    /**
+     * Launches [commitExit] on the screen's composition scope so a drag-dismiss release can finish
+     * animating off-screen instead of being cancelled with the pointer coroutine or jumping straight
+     * to [onDismiss].
+     */
+    var onCommitExitRequest: (() -> Unit)? = null
+
     /**
      * Mirrors [LoadedReader]'s gridExpanded boolean. Updated via SideEffect so the cross-axis
      * detector can check grid state without threading lambdas through every pager signature.
@@ -107,7 +119,8 @@ class ReaderGestureState(
 
     /** Springs the dismiss transform back to rest (predictive-back cancel). */
     suspend fun springBackExit() {
-        animate(exitProgress, 0f, animationSpec = spring(stiffness = 300f)) { v, _ ->
+        val spec: AnimationSpec<Float> = if (reducedMotion) tween(150) else spring(stiffness = 300f)
+        animate(exitProgress, 0f, animationSpec = spec) { v, _ ->
             exitProgress = v
         }
     }
@@ -115,33 +128,38 @@ class ReaderGestureState(
     /**
      * Plays the same recede — scale down, round the corners, fade — that a committed drag-dismiss
      * or predictive-back gesture already produces via [exitProgress], then fires [onDismiss].
-     * Used by button-back and by a non-gesture (three-button/no predictive-back-info) system back,
-     * so every exit reads as one (motion-grounding §3). A no-op animation when [exitProgress] is
-     * already near 1 — a real predictive-back gesture that drove it there via [seekExit].
+     * Used by button-back, drag-down commit, and a non-gesture (three-button/no predictive-back)
+     * system back, so every exit reads as one (motion-grounding §3). A no-op animation when
+     * [exitProgress] is already near 1 (predictive-back gesture) or when [reducedMotion] is on
+     * (§0.6 — caller's `overlayExit` fade handles the degraded exit).
      */
     suspend fun commitExit() {
         if (exiting) return
         exiting = true
-        animate(exitProgress, 1f, animationSpec = Motion.spatial) { v, _ ->
-            exitProgress = v
+        if (!reducedMotion) {
+            animate(exitProgress, 1f, animationSpec = Motion.spatial) { v, _ ->
+                exitProgress = v
+            }
         }
         onDismiss()
     }
 
     /**
      * Called by the cross-axis detector on pointer-up. Resolves the current gesture and either
-     * commits (fires [onDismiss]/[onGridExpand]) or cancels (springs back). [velocityY] is positive
-     * downward, negative upward. On a dismiss commit, [onDismiss] is invoked **immediately** so the
-     * back navigation can't be lost to a cancelled animation.
+     * commits (fires [onCommitExitRequest]/[commitExit] or [onGridExpand]) or cancels (springs
+     * back). [velocityY] is positive downward, negative upward.
      */
     suspend fun onRelease(velocityY: Float) {
         when {
             exitProgress > 0f -> {
                 val commit = resolveDismiss(exitProgress, velocityY, FLING_THRESHOLD)
                 if (commit) {
-                    onDismiss()
+                    val request = onCommitExitRequest
+                    if (request != null) request() else commitExit()
                 } else {
-                    animate(exitProgress, 0f, animationSpec = spring(stiffness = 300f)) { v, _ ->
+                    val spec: AnimationSpec<Float> =
+                        if (reducedMotion) tween(150) else spring(stiffness = 300f)
+                    animate(exitProgress, 0f, animationSpec = spec) { v, _ ->
                         exitProgress = v
                     }
                 }

@@ -125,8 +125,36 @@ sweep replaced every remaining ad-hoc `tween` in `ui/` with one of the two.
   doesn't exist anywhere in the codebase, which is more machinery than the item's stated weight
   justified given the skeleton + backdrop crossfade + synchronous seed already close the "arrives
   naked" gap for warm covers. Worth revisiting only if cold-start hero pop is visible on device.
-- **The 7-item choreography checklist has never been run → #91.** Corner radius through flight, hole
-  masking, exit symmetry, cold-start skeleton, hero colour sync, reduced-motion collapse, keyless
-  rail fade-through. The 2026-07-18 device pass cleared the wave of unverified UI work around it,
-  but this checklist survived that pass and every one since. `assembleDebug`, `ktlintCheck` and the
-  full unit suite are clean — which says nothing about motion.
+- **The 7-item choreography checklist — verified on Tab S11 (2026-12-28, #91), with one sub-case
+  left for a multi-item library.** Three defects caught during the pass were fixed in the same
+  session and re-verified on hardware:
+  - *Corner radius through flight*: **pass** on Library ↔ SeriesDetail (full-res mid-flight PNG
+    captured at 5× animator scale confirms crisp rounded 8 dp corners on all four corners) and on
+    SeriesDetail → Reader after fixing the `ReaderOverlay` flight below.
+  - *Hole masking*: **fixed on Reader open** (`YattaNavHost`'s `ReaderOverlay` `AnimatedContent`
+    now uses `.using(null)` and `Modifier.fillMaxSize()` to eliminate the `TopStart` `SizeTransform`
+    crop, and `CoverOverlay` moved out of the state crossfade as a sibling backed by
+    `LocalReaderOpeningKey` + `sharedElementWithCallerManagedVisibility` so the cover flies and
+    melts into page 1 instead of tearing down mid-flight). `CoverOverlay` uses
+    `Modifier.aspectRatio(2f / 3f)` without `fillMaxHeight()`, fitting cleanly inside both portrait
+    and landscape windows without zooming past page 1. On Library ↔ SeriesDetail, no grey
+    placeholder box is exposed, though symmetric `routeEnter`/`routeExit` `Motion.effects` fades
+    still produce a brief midpoint double-exposure.
+  - *Exit symmetry*: **pass** across all three exits after routing `ReaderGestureState.onRelease()`
+    drag-dismiss commits through `commitExit()` (via `onCommitExitRequest`), eliminating the
+    `SizeTransform` crop that previously fired when `onDismiss()` ran before `exitProgress` hit
+    `1f`. Button-back, drag-down, and gesture predictive-back all play the same recede.
+  - *Cold-start skeleton*: **pass.** `LibrarySkeleton` renders cleanly and crossfades into `Loaded`
+    with no raw black gap inside hero bounds (`LibraryTopBar` sits outside the `AnimatedContent`
+    and appears ~2 frames before `Loaded` begins fading).
+  - *Hero colour sync*: **partial (device state).** Only one `ContinueReading` tome (`Bleach Vol.
+    36`) existed on the device, so multi-page `HeroCarousel` auto-advance (backdrop + glow + dots +
+    CTA moving together) could not be exercised without altering reading progress. Seed-color
+    animation via `animateColorAsState(Motion.effectsColor)` *was* observed on route arrival and
+    cold start.
+  - *Reduced-motion collapse*: **pass** for both system `animator_duration_scale = 0` and the
+    in-app toggle after two fixes: `ReaderGestureState.commitExit()` (and `springBackExit()` /
+    cancel spring-back) now respects `reducedMotion`, and `rememberIsReducedMotion()` now observes
+    `ANIMATOR_DURATION_SCALE` live via a `ContentObserver` instead of caching once per composition.
+  - *Keyless rail fade-through*: **pass.** Tapping a Recently Added rail card runs a clean ~330 ms
+    fade-through with no shared-element flight.

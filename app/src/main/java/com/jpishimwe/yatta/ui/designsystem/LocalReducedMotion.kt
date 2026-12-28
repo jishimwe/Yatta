@@ -1,9 +1,17 @@
 package com.jpishimwe.yatta.ui.designsystem
 
+import android.content.Context
+import android.database.ContentObserver
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 
 /**
@@ -13,20 +21,39 @@ import androidx.compose.ui.platform.LocalContext
  */
 val LocalReducedMotion = compositionLocalOf { false }
 
+private fun readSystemReducedMotion(context: Context): Boolean =
+    try {
+        Settings.Global.getFloat(
+            context.contentResolver,
+            Settings.Global.ANIMATOR_DURATION_SCALE,
+            1f,
+        ) == 0f
+    } catch (_: Settings.SettingNotFoundException) {
+        false
+    }
+
 @Composable
 fun rememberIsReducedMotion(): Boolean {
     val context = LocalContext.current
-    return remember(context) {
-        try {
-            Settings.Global.getFloat(
-                context.contentResolver,
-                Settings.Global.ANIMATOR_DURATION_SCALE,
-                1f,
-            ) == 0f
-        } catch (_: Settings.SettingNotFoundException) {
-            false
+    var reduced by remember(context) { mutableStateOf(readSystemReducedMotion(context)) }
+    DisposableEffect(context) {
+        val observer =
+            object : ContentObserver(Handler(Looper.getMainLooper())) {
+                override fun onChange(selfChange: Boolean) {
+                    reduced = readSystemReducedMotion(context)
+                }
+            }
+        runCatching {
+            val uri = Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE)
+            if (uri != null) {
+                context.contentResolver.registerContentObserver(uri, false, observer)
+            }
+        }
+        onDispose {
+            runCatching { context.contentResolver.unregisterContentObserver(observer) }
         }
     }
+    return reduced
 }
 
 /**

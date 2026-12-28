@@ -80,11 +80,13 @@ no size, placement, or behavior change.
 
 ## Known gaps
 
-- **RTL back-button flip → #91.** The one correctness-risk item in the plan (auto-mirroring). The
-  code path was verified by reading AOSP's `XmlVectorParser`/`ImageVector.Builder`/`VectorPainter`
-  (per the plan's own citation) and `ph_arrow_left.xml` carries `android:autoMirrored="true"`, but it
-  has never been seen flipping on a live RTL device. #27's RTL pass covered the direction pills
-  (which deliberately do *not* mirror) and anchored placement — not the back button.
+- **RTL back-button flip — verified on device (2026-12-28, Tab S11, #91).** Verified under a
+  per-app Arabic RTL locale (`cmd locale set-app-locales com.jpishimwe.yatta --locales ar`;
+  `debug.force_rtl` did not flip Compose `LayoutDirection` because `service call activity
+  1599295570` failed on Android 16 / One UI). All three back-button call sites —
+  `SeriesDetailChrome`, `ReaderTopBar`, and `GlassBackBar` (Recently Added) — sit on the top-right
+  (start edge in RTL) and visibly mirror `ph_arrow_left.xml` (`android:autoMirrored="true"`) to
+  point right (`→`).
 - **Visual sweep — done.** Closed. The 2026-08-10 device pass screenshotted the library grid, series
   detail, the object sheets and the reader chrome on v1.0.6 with the Phosphor set in place; nothing
   in the icon language was flagged.
