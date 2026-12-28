@@ -18,13 +18,16 @@ permissions:
   contents: read
 
 jobs:
-  # Gate the release on the exact same checks CI runs, so a red main can never be tagged and
-  # shipped as a signed Release. Same reusable definition ci.yml uses — they can't drift.
+  # Gate the release on both the fast verify checks and the full instrumented suite, in parallel,
+  # so a red main or a broken androidTest can never be tagged and shipped as a signed Release.
   verify:
     uses: ./.github/workflows/verify.yml
 
+  instrumented:
+    uses: ./.github/workflows/instrumented.yml
+
   build-and-release:
-    needs: verify
+    needs: [verify, instrumented]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
