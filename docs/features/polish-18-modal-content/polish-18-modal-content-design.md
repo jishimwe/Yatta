@@ -150,7 +150,7 @@ chrome, not modal content, and the diff sheet belongs to the sibling
   caller) that caps the whole sheet — header included — at that fraction via `BoxWithConstraints`,
   the same ceiling-not-target recipe `ComicSheetContent` already used; the match sheet is the one
   caller that opts in (`0.92f`), replacing `fillMaxHeight(0.92f)`. The empty-results state gains a
-  `"No match — leave as is"` button that just dismisses (see Known gaps on persistence). The sheet
+  `"No match — leave as is"` button that just dismisses (see Design decisions on persistence). The sheet
   now uses `YattaActionSheet`'s header: `leading` is the **local** series' cover (`localSeries`,
   threaded from `SeriesDetailScreen`'s own `SeriesDetailViewModel` state — not
   `MetadataMatchUiState.Review.series`, the remote MangaDex result, which doesn't exist yet at the
@@ -199,10 +199,10 @@ same session:
   time. Given the row is otherwise free (the callback already exists), the plain label was chosen —
   cheaper, and consistent with `CoverActionsSheet`'s comic case, which doesn't label its own actions
   with previews either.
-- **Task 28 has no persistence, by design.** "No match — leave as is" exits the flow; nothing is
-  written. A `series.match_declined` column is a schema change this content-only pass explicitly
-  avoids (per its own scope note), and the match-review-diff plan already opens the `series` table —
-  that is the natural place for this if it's wanted.
+- **Task 28 has no persistence, by design (#92).** "No match — leave as is" exits the flow and
+  writes nothing. Because metadata matching is purely user-initiated (no auto-match pass or
+  unmatched filter), persisting a `series.match_declined` flag would add a schema column with no
+  active consumer. Revisit if automatic/batch matching is ever introduced.
 - **Task 23 is inline confirm, not undo.** The plan flagged undo-via-snackbar as arguably the more
   correct fix (removal is fully reversible — one Room row, FK cascade, files untouched) but noted the
   app has no `SnackbarHost` at all. Inline confirm was the plan's own "cheaper fix," kept as-is; a

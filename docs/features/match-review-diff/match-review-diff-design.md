@@ -148,6 +148,3 @@ surfaces. No schema change — `series.fetched_json`'s existing presence is enou
   issue: deliberate.* Fixing it here meant either diverging from `MatchModeBar`'s own still-current
   pattern or pre-empting `polish-18`'s stage 6. Retiring that spinner app-wide belongs to
   `design-language-plan` §6.
-- **`series.match_declined` → #92.** polish-18 task 28's open question was deferred *to* this plan
-  and declined *by* it (no series-table migration was needed here, per the no-timestamp decision
-  above), leaving it owned by nobody across three docs and one code comment. It now has an issue.

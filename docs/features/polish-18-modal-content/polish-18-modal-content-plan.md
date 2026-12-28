@@ -182,9 +182,9 @@ Two rules hold throughout:
 - **Task 17's label.** "Read next" as an *action* is free. Labelling it *Continue: Vol. 4 · page 12*
   requires resolving the target eagerly when the sheet opens (one `getComicsForSeries` +
   `selectReadTarget`). Worth the query, or ship the unlabelled row?
-- **Task 28's persistence.** "No match" needs somewhere to live. A `series.match_declined` column is a
-  schema change this plan otherwise avoids — defer to [[match-review-diff-plan]], which already opens
-  the series table, or accept a `3 → 4`-style migration here?
+- **Task 28's persistence (resolved, #92).** Deliberately unpersisted: matching is user-initiated,
+  not automatic, so "No match — leave as is" is a plain exit. Revisit a `series.match_declined`
+  column only if auto/batch matching or an unmatched filter is added later.
 - **Undo instead of confirm (task 23).** Removing a root is fully reversible (one Room row; FK cascade;
   files untouched), which argues for optimistic removal plus undo over any confirmation. The app has no
   snackbar host at all, so this means a new design-system component. Inline confirm is planned as the
