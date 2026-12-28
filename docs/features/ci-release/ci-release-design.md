@@ -155,16 +155,12 @@ is entirely `.github/`, `release.ps1`, and docs.
   or code-scanning integration, and `abortOnError = false` means a new lint warning won't fail CI.
   Revisit if lint noise ever needs a hard gate; the 2026-08-19 audit measured zero lint errors, so it
   doesn't yet.
-- **No instrumented / `connectedAndroidTest` coverage in CI — the emulator will not boot on this
-  repo's runners.** *(Corrected 2026-08-20. This bullet previously said instrumented CI was skipped
-  because emulator jobs are "slow/flaky" and that `instrumented.yml` "was not built". Both are
-  wrong, and the mistake matters: it reads as a preference, which invites a fix that has already
-  failed.)* The plan's §7 workflow **was** built, dispatched four times across two independent
-  mechanisms — GMD and `reactivecircus/android-emulator-runner` — and failed at the same point every
-  time: the emulator process never starts. It was deleted at `0e058c3` rather than committed red.
-  The attempt table, symptoms and the nested-virtualisation diagnosis are in
-  [[test-layer-design]] § *Known gaps*; that section is authoritative here and this doc must not
-  restate it. Consequence for any future attempt: adding an instrumented lane is **not** a workflow
-  edit — it starts by re-testing whether the emulator boots on the runners this repository gets, and
-  a lane on the release path is blocked by exactly the same thing as a lane on push. See #77.
+- **~~No instrumented / `connectedAndroidTest` coverage in CI.~~ Closed 2026-12-28 (#77).** The
+  original 2026-08-02 attempts failed across both GMD and `reactivecircus/android-emulator-runner`
+  and `instrumented.yml` was deleted at `0e058c3`. After the repo moved to public (2026-12-20,
+  PR #113), `ubuntu-latest` moved to 4-vCPU AMD-V runners with usable `/dev/kvm`, and the re-test
+  passed 176/176 in 7m 23s (`aosp_atd`, `profile: pixel_tablet`, run `52306052841`).
+  `.github/workflows/instrumented.yml` now runs as a parallel `release.yml` gate (alongside
+  `verify.yml`), plus a nightly `schedule` and manual `workflow_dispatch`; see [[test-layer-design]]
+  § *Known gaps* for the runner/emulator details and historical failure table.
   Baseline-profile generation stays the manual physical-tablet step from [[ship-to-device-design]].

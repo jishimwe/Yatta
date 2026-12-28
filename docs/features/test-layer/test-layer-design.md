@@ -21,7 +21,7 @@ Three test layers, each one command, two needing no device:
 |---|---|---|---|
 | Unit / pure logic | `test` | no | blocking |
 | Visual regression (Robolectric) | `verifyRoborazzi` | no | blocking |
-| Instrumented (GMD or tablet) | `pixelTabletApi34DebugAndroidTest` / `connectedDebugAndroidTest` | emulator / tablet | **local only** — see Known gaps |
+| Instrumented (GMD or tablet) | `pixelTabletApi34DebugAndroidTest` / `connectedDebugAndroidTest` | emulator / tablet | release gate + nightly + dispatch |
 
 Counts at close: **605 unit**, **129 instrumented**, **67 goldens** (2.5 MB).
 
@@ -31,8 +31,10 @@ Counts at close: **605 unit**, **129 instrumented**, **67 goldens** (2.5 MB).
 > remaining suites); Layer 3 gained `ReaderScreenContentTest`, `SeriesDetailScreenContentTest`,
 > `ComicSheetContentTest`, the shared accessibility sweep, and finally `MetadataMatchSheetContentTest`
 > (7/7); Layer 5's three named gaps (error states, match mode, a stacked modal) all closed. Counts
-> moved from 598/80/60 to 605/129/67. **Every suite the plan named is now built** — the two remaining
-> gaps (the SAF tree walk, instrumented tests in CI) are blocked, not unbuilt.
+> moved from 598/80/60 to 605/129/67. **Every suite the plan named is now built** — the two gaps
+> remaining at close (the SAF tree walk, instrumented tests in CI) were blocked rather than unbuilt.
+> The CI instrumented lane was later unblocked and shipped on 2026-12-28 (#77), leaving only the SAF
+> tree walk (#82) blocked.
 
 ## What was built
 
@@ -88,7 +90,10 @@ decision below).
 
 **Layer 6 — CI.** `verifyRoborazzi` blocking in `verify.yml`; `record-goldens.yml` (dispatch,
 `contents: write`); and a `:baselineprofile:compileNonMinifiedReleaseSources` step. A nightly
-instrumented workflow was attempted and **abandoned** — see Known gaps.
+instrumented workflow was originally attempted and abandoned in 2026-08 — see Known gaps. On
+2026-12-28 (#77), `.github/workflows/instrumented.yml` shipped as a reusable `workflow_call` gate
+on `release.yml` (running in parallel with `verify.yml`), plus a nightly `schedule` and manual
+`workflow_dispatch`.
 
 ## Design decisions
 
@@ -103,8 +108,9 @@ JPEG come from" is unanswerable a year on. `DecodeCorpus` round-trips through th
 app decodes with.
 
 **Instrumented tests stay off the per-push path.** [[ci-release-plan]] §7 already decided this; the
-orchestrator's per-test process restart makes ~130 tests take minutes. In the end they stay off CI
-entirely — see Known gaps.
+orchestrator's per-test process restart makes ~176 tests take ~5–6 minutes on CI (and longer locally).
+They stay off `ci.yml` per-push and instead run via `.github/workflows/instrumented.yml` as a
+parallel `release.yml` gate, a nightly `schedule` against `main`, and manual `workflow_dispatch`.
 
 **The repo-bloat budget was unnecessary.** The plan argued hard for a single qualifier to protect a
 16 MB repo. Reality: 67 goldens weigh 2.5 MB. The constraint was relaxed.
@@ -188,8 +194,8 @@ issue: both are deliberate deletions, not missing coverage.*
 ### Planned suites not yet written
 
 Updated 2026-08-02 (follow-up pass). Every suite [[test-layer-plan]] named is now built. This section is kept as the record of what was
-closed and, below, of what remains genuinely uncovered — the SAF tree walk and CI-side instrumented
-runs, both blocked rather than unbuilt.
+closed and, below, of what remained genuinely uncovered — the SAF tree walk (#82, still blocked) and
+CI-side instrumented runs (resolved 2026-12-28, #77).
 
 **Layer 2 — done, 6 of 6.** `ExifOrientationReaderAndroidTest`, `ZipComicSourceAndroidTest`,
 `FolderComicSourceAndroidTest`, and `SpreadCompositorAndroidTest` are all built, alongside the four
@@ -222,8 +228,8 @@ the state machine on the JVM.
 design decision above for why there's no single named production flow to golden instead) are all
 covered. `LibrarySkeleton` was already covered before this pass.
 
-**No instrumented tests run in CI — the emulator will not boot on this repo's runners (#77).** Four
-dispatched attempts, two independent mechanisms, one symptom:
+**~~No instrumented tests run in CI — the emulator will not boot on this repo's runners (#77).~~ RESOLVED (2026-12-28, #77).**
+On 2026-08-02, four dispatched attempts failed across two independent mechanisms:
 
 | Attempt | Result |
 |---|---|
@@ -232,12 +238,17 @@ dispatched attempts, two independent mechanisms, one symptom:
 | `reactivecircus/android-emulator-runner`, `aosp_atd` + `pixel_tablet` | AVD never reachable — `could not connect to TCP port 5554`, then boot timeout |
 | same action, vanilla `default` target, no profile | identical timeout |
 
-The `Enable KVM` udev step reports success in every run, so the likely cause is that nested
-virtualisation is not actually usable on the runners available to this repository. `instrumented.yml`
-was **deleted rather than committed red**: a scheduled job that always fails teaches you to ignore
-CI, which costs more than the missing signal.
+`instrumented.yml` was deleted at `0e058c3` rather than committed red. After the repo moved to
+public (2026-12-20, PR #113), `ubuntu-latest` moved to 4-vCPU AMD-V runners (`Ubuntu 26.04.1 LTS`,
+15 GiB RAM, usable `/dev/kvm`). Re-testing on 2026-12-28 confirmed `reactivecircus/android-emulator-runner@v2`
+boots cleanly in ~24–26s:
 
-Instrumented tests therefore run **locally only** — `pixelTabletApi34DebugAndroidTest` on GMD (no
-device needed, which is the bulk of the value and works reliably), or `connectedDebugAndroidTest`
-against the physical Tab S11. Worth re-testing if GitHub's runner virtualisation changes; the deleted
-workflow is recoverable from git history.
+| Re-test configuration | Run | Boot | Result |
+|---|---|---|---|
+| `api-level: 34`, `target: default` (no profile) | `52299795992` | 26s | 167/176 passed; all 9 failures were viewport/scroll assertions from the 320px-wide phone default profile, confirming `profile: pixel_tablet` is required |
+| `api-level: 34`, `target: aosp_atd`, `profile: pixel_tablet` | `52306052841` | 24s | **176/176 passed** (0 skipped, 0 failed), Gradle build + tests in 5m 18s (7m 23s total job time) |
+
+`.github/workflows/instrumented.yml` now runs `connectedDebugAndroidTest` on that configuration as a
+reusable `workflow_call` gate on `release.yml` (in parallel with `verify.yml`), plus a nightly
+`schedule` (`20 3 * * *`) and manual `workflow_dispatch`. Local `pixelTabletApi34DebugAndroidTest`
+(GMD) and `connectedDebugAndroidTest` (physical Tab S11) remain unchanged.

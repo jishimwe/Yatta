@@ -1,0 +1,88 @@
+name: Instrumented
+
+# The device-side half of the test layer, kept deliberately OFF the per-push path so ci.yml stays
+# fast. One reusable definition serves all three triggers so the release gate and nightly run can
+# never drift:
+#   - workflow_call: called by release.yml in parallel with verify.yml, so a red instrumented suite
+#     can never be tagged and published.
+#   - schedule: nightly run against main so regressions surface within 24 hours rather than only at
+#     release time.
+#   - workflow_dispatch: manual on-demand run before a release or after touching androidTest, Room,
+#     Workers, decode, or UI.
+#
+# Uses reactivecircus/android-emulator-runner on GitHub's 4-vCPU ubuntu-latest runner (AMD-V /
+# /dev/kvm), with a Pixel Tablet API 34 AVD matching local GMD geometry.
+on:
+  workflow_call:
+  workflow_dispatch:
+  schedule:
+    # 03:20 UTC nightly. Off the hour on purpose — GitHub's scheduler is busiest on the hour and
+    # delays cron runs accordingly.
+    - cron: "20 3 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  instrumented:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # Job-level concurrency so calling this via workflow_call from release.yml cannot interact with
+    # release.yml's top-level concurrency group. Never cancel in progress: a half-finished emulator
+    # run tells you nothing and the next one pays another full boot.
+    concurrency:
+      group: instrumented-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6.2.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      # Repo authored on Windows — gradlew is tracked 100644 with no exec bit.
+      - name: Make Gradle wrapper executable
+        run: chmod +x ./gradlew
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          # Only main writes the shared cache; PR/tag runs read it (avoids cache churn/poisoning).
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+
+      # GitHub's ubuntu-latest x64 runners expose /dev/kvm (AMD-V) but not to the runner user by
+      # default. Verify read/write access explicitly so a runner without KVM fails fast instead of
+      # hanging on emulator boot timeout.
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -la /dev/kvm
+          test -r /dev/kvm && test -w /dev/kvm
+
+      - name: Instrumented tests (emulator)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: aosp_atd
+          arch: x86_64
+          profile: pixel_tablet
+          disable-animations: true
+          emulator-boot-timeout: 600
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -no-metrics
+          script: ./gradlew connectedDebugAndroidTest
+
+      - name: Upload instrumented reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: instrumented-reports
+          path: |
+            app/build/reports/androidTests/**
+            app/build/outputs/androidTest-results/**
+          if-no-files-found: ignore
