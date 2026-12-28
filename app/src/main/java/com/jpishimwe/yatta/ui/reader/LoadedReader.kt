@@ -71,6 +71,8 @@ internal fun LoadedReader(
     // Wire all callbacks via SideEffect so they always capture the current lambda values.
     SideEffect {
         gestureState.onDismiss = onBack
+        gestureState.reducedMotion = reducedMotion
+        gestureState.onCommitExitRequest = { scope.launch { gestureState.commitExit() } }
         gestureState.onGridExpand = { scope.launch { gridExpanded = true } }
         gestureState.onGridCollapse = { scope.launch { gridExpanded = false } }
         gestureState.isGridOpen = gridExpanded

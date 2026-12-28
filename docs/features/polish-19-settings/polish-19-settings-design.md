@@ -96,13 +96,15 @@ feature that happened to extend the same new scaffolding.
 
 ## Known gaps
 
-- **Device verification — mostly closed, remainder in #91.** The implementing session had no
-  emulator. Three of the plan's four manual bullets have since been seen on hardware in the
-  2026-08-10 device pass: the sheet opens/dismisses and re-anchors live across a rotation, clearing
-  the page cache drops the reported size (528 MB → 0 B) with covers untouched, and the sheet scrolls
-  to its last row at `fontScale 2.0` in landscape. RTL direction was covered by #27 (per-app locale).
-  The one bullet still outstanding — transitions collapsing under reduce-motion — is a motion check,
-  so it rides with the rest of them in #91.
+- **Device verification — closed (2026-12-28, Tab S11, #91).** The implementing session had no
+  emulator. The 2026-08-10 device pass verified rotation re-anchoring, clearing the page cache
+  (528 MB → 0 B with covers untouched), and scrolling to the last row at `fontScale 2.0` in
+  landscape; RTL direction was covered by #27. The final bullet — Settings sheet and transitions
+  collapsing under reduce-motion — was verified on 2026-12-28 under both the in-app **Reduce
+  motion** toggle and system `animator_duration_scale = 0`. Two gaps caught during that pass were
+  fixed and re-verified on device: `AnchoredGlassSheet` now fades in/out in place under
+  `LocalReducedMotion` instead of running a 150 ms anchor rect morph, and
+  `rememberIsReducedMotion()` now observes `ANIMATOR_DURATION_SCALE` live via `ContentObserver`.
 - Deferred items from the plan's Scope section (light theme, cover-derived-colour toggle, default fit
   mode, grid density, the graduated `SettingsScreen`) remain out of scope — *no issue: deliberate*,
   and the settings surface's own follow-on backlog is the 2026-08-08 audit's Pass 3 (#32–#38).

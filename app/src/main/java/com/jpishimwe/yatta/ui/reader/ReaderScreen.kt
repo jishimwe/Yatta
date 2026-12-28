@@ -26,6 +26,7 @@ fun ReaderScreen(
     comicHash: String? = null,
     startPage: Int? = null,
     viewModel: ReaderViewModel = hiltViewModel(),
+    onCoverOverlayFinished: () -> Unit = {},
     /** See [ReaderScreenContent]'s parameters of the same name (modal-grammar plan Stage 4). */
     onOpenSeries: ((seriesId: Long) -> Unit)? = null,
     onMatchMetadata: ((seriesId: Long) -> Unit)? = null,
@@ -64,6 +65,7 @@ fun ReaderScreen(
         spreadLayout = spreadLayout,
         coverThumbPath = coverThumbPath,
         sharedElementKey = if (comicHash != null) "comic-cover-$comicHash" else null,
+        onCoverOverlayFinished = onCoverOverlayFinished,
         getPageFile = viewModel::pageFileForShare,
         seedColor = clampedColor,
         onOpenSeries = onOpenSeries,

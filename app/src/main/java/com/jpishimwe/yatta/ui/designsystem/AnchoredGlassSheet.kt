@@ -277,6 +277,9 @@ internal fun AnchoredGlassSheet(
     val settleSpec: AnimationSpec<Rect> = if (reducedMotion) tween(150) else Motion.spatialRect
     val exitSpec: AnimationSpec<Rect> = if (reducedMotion) tween(150) else Motion.exitRect
     val commitDistancePx = with(density) { AnchoredDismissDistance.toPx() }
+    // Deliberately not keyed on reducedMotion: toggling Reduce motion inside Settings while the
+    // sheet is already open must not flash its alpha back to 0.
+    var reducedMotionAlpha by remember { mutableFloatStateOf(if (reducedMotion) 0f else 1f) }
 
     // The very first restingRect is computed from measuredHeightPx's placeholder guess, not the
     // content's real height — onSizeChanged corrects it moments later. Rather than visibly animate
@@ -309,6 +312,15 @@ internal fun AnchoredGlassSheet(
         if (!hasMeasuredOnce || isExiting) return@LaunchedEffect
         if (hasPlayedEntry) {
             rectState.snapIdle(restingRect)
+        } else if (reducedMotion) {
+            hasStartedEntry = true
+            rectState.snapIdle(restingRect)
+            animate(
+                initialValue = reducedMotionAlpha,
+                targetValue = 1f,
+                animationSpec = tween(150),
+            ) { value, _ -> reducedMotionAlpha = value }
+            hasPlayedEntry = true
         } else {
             if (!hasStartedEntry) {
                 hasStartedEntry = true
@@ -329,17 +341,26 @@ internal fun AnchoredGlassSheet(
     val currentOnDismiss by rememberUpdatedState(onDismiss)
     val currentCollapsedRect by rememberUpdatedState(collapsedRect)
     val currentExitSpec by rememberUpdatedState(exitSpec)
+    val currentReducedMotion by rememberUpdatedState(reducedMotion)
     val requestDismiss: () -> Unit =
         remember(rectState, scope) {
             {
                 if (!isExiting) {
                     isExiting = true
                     scope.launch {
-                        rectState.settle(
-                            currentCollapsedRect,
-                            currentExitSpec,
-                            restAtEnd = false,
-                        )
+                        if (currentReducedMotion) {
+                            animate(
+                                initialValue = reducedMotionAlpha,
+                                targetValue = 0f,
+                                animationSpec = tween(150),
+                            ) { value, _ -> reducedMotionAlpha = value }
+                        } else {
+                            rectState.settle(
+                                currentCollapsedRect,
+                                currentExitSpec,
+                                restAtEnd = false,
+                            )
+                        }
                         currentOnDismiss()
                     }
                 }
@@ -410,8 +431,8 @@ internal fun AnchoredGlassSheet(
                         // 0 exactly as the panel arrives on the anchor.
                         alpha =
                             when {
-                                rectState.isIdle -> 1f
                                 !hasMeasuredOnce -> 0f
+                                rectState.isIdle -> reducedMotionAlpha
                                 else ->
                                     fadeSegment(
                                         revealFraction(
