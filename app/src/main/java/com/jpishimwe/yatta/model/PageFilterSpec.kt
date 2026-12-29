@@ -66,6 +66,14 @@ fun PageFilterSpec.toReportString(): String =
 fun PageFilterSpec.needsRenderEffect(): Boolean = denoise > 0f || sharpen
 
 /**
+ * True when the spatial `RenderEffect` should be active right now: denoise/sharpen is enabled
+ * AND the reader is settled ([isScrolling] is false). Dropping the full-bleed offscreen buffer
+ * during scroll/fling prevents 120 Hz frame drops on high-res tablets (#80).
+ */
+fun PageFilterSpec.shouldApplyRenderEffect(isScrolling: Boolean): Boolean =
+    !isScrolling && needsRenderEffect()
+
+/**
  * The pure colour half of [PageFilterSpec]: composes saturation/grayscale, sepia, contrast and
  * brightness into one [ColorMatrix], in that order. Returns `null` for [PageFilterSpec.None] so the
  * unfiltered path never attaches a [ColorFilter] at all.

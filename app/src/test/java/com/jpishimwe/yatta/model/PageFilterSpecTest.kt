@@ -121,4 +121,29 @@ class PageFilterSpecTest {
         assertTrue(PageFilterSpec(denoise = 0.1f).needsRenderEffect())
         assertTrue(PageFilterSpec(sharpen = true).needsRenderEffect())
     }
+
+    @Test
+    fun `shouldApplyRenderEffect matches needsRenderEffect when settled`() {
+        assertFalse(PageFilterSpec.None.shouldApplyRenderEffect(isScrolling = false))
+        assertFalse(
+            PageFilterSpec(grayscale = true, brightness = 0.5f)
+                .shouldApplyRenderEffect(isScrolling = false),
+        )
+        assertTrue(PageFilterSpec(denoise = 0.5f).shouldApplyRenderEffect(isScrolling = false))
+        assertTrue(PageFilterSpec(sharpen = true).shouldApplyRenderEffect(isScrolling = false))
+        assertTrue(
+            PageFilterSpec(denoise = 0.5f, sharpen = true)
+                .shouldApplyRenderEffect(isScrolling = false),
+        )
+    }
+
+    @Test
+    fun `shouldApplyRenderEffect is false while scrolling even with spatial filters on`() {
+        assertFalse(PageFilterSpec(denoise = 0.75f).shouldApplyRenderEffect(isScrolling = true))
+        assertFalse(PageFilterSpec(sharpen = true).shouldApplyRenderEffect(isScrolling = true))
+        assertFalse(
+            PageFilterSpec(denoise = 0.75f, sharpen = true)
+                .shouldApplyRenderEffect(isScrolling = true),
+        )
+    }
 }

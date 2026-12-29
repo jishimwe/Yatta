@@ -48,6 +48,13 @@ identity. Together with `toColorFilter()` returning `null` for `PageFilterSpec.N
 makes the promise in `PageFilterSpec`'s KDoc true: **unfiltered reading is byte-identical to the
 pre-5b path.** Nothing is attached, so nothing can regress.
 
+**Spatial filters drop during scroll/fling (#80).** Inside `spatialFilterModifier`'s
+`Modifier.graphicsLayer`, `renderEffect` is gated on
+`PageFilterSpec.shouldApplyRenderEffect(isScrolling())`, fed by `pagerState.isScrollInProgress` /
+`lazyListState.isScrollInProgress` across all four readers in `SinglePager.kt`. Reading
+`isScrolling()` strictly inside the `graphicsLayer` lambda keeps scroll-state changes out of
+composition and adds zero cost when `needsRenderEffect()` is `false`.
+
 ## The colour matrix
 
 All five colour fields compose into **one** `ColorMatrix` (`model/PageFilterSpec.kt`), visually
@@ -193,13 +200,22 @@ coalesce — and writes only the global key, leaving this comic's own entry unto
 
 `ktlintCheck` / `assembleDebug` / `test` / `verifyRoborazzi` green.
 
-**Unit (40 tests across five new suites):** `PageFilterSpecTest` (12) asserts real matrix cells
-against the Rec.709 weights and the identity-⇒-`null` contract; `FilterSettingsStoreTest` (6)
-covers the fall-through and the `"set"` sentinel; `CropBoundsAnalyzerTest` (9) includes
-*a speck of dust in the margin does not anchor the crop* and the `MIN_KEPT_AREA` rejection;
-`CropTransformTest` (7) covers the scale/alignment maths **and** telephoto's clamp range;
-`PageFilterFormatTest` (6) covers the readout. Plus 8 filter tests in `ReaderViewModelTest`
-(debounce, reset, cross-comic drop).
+**Unit (42 tests across five new suites):** `PageFilterSpecTest` (14) asserts real matrix cells
+against the Rec.709 weights, the identity-⇒-`null` contract, and the `shouldApplyRenderEffect`
+scroll-state gate; `FilterSettingsStoreTest` (6) covers the fall-through and the `"set"` sentinel;
+`CropBoundsAnalyzerTest` (9) includes *a speck of dust in the margin does not anchor the crop* and
+the `MIN_KEPT_AREA` rejection; `CropTransformTest` (7) covers the scale/alignment maths **and**
+telephoto's clamp range; `PageFilterFormatTest` (6) covers the readout. Plus 8 filter tests in
+`ReaderViewModelTest` (debounce, reset, cross-comic drop).
+
+**Macrobenchmark (Tab S11 Ultra, `SM-X930`, 1848 × 2960 @ 120 Hz, `8.33 ms` budget):**
+`PageFilterFlingBenchmark` in `:baselineprofile` (`CompilationMode.Full()`, 5 iterations per case,
+`denoise ≈ 0.75` + `sharpen = true` vs. `PageFilterSpec.None`). Single-page missed 120 Hz frames
+dropped from **42.9% (1,208/2,813)** to **5.4% (151/2,801)** after adding the scroll-state gate
+(overrun P50 `-0.75 → -5.15 ms`, P90 `+4.53 → -2.17 ms`, matching unfiltered baseline at **7.1%**).
+In Webtoon, clean iterations hit `0–2` missed frames at `2.82–3.26 ms` median CPU (matching
+baseline `3.15–3.24 ms`), with two bimodal `~8.4 ms` plateau iterations appearing both before and
+after the gate (and in single-page baseline before the gate).
 
 **Roborazzi:** `PageFilterSectionKt.PageFilterSectionPreview.W420dp`. The old
 `FilterSheet` golden was dropped as orphaned in `2469a58` when the sheet became a section.
@@ -209,11 +225,15 @@ see [[reader-display-panel-design]] §Verification.
 
 ## Known gaps
 
-- **The §4.2 perf risk was never measured under a profiler → #80.** A `RenderEffect` on a full-bleed
-  page forces an offscreen buffer at viewport resolution; denoise/sharpen were exercised on device
-  and did not visibly stutter, but that is the whole of the evidence, and the planned fallback (gate
-  spatial filters to non-scrolling states — apply on settle, drop during fling) remains unbuilt and
-  unneeded so far. Colour-matrix and auto-crop carry no such risk.
+- **~~The §4.2 perf risk was never measured under a profiler~~ — closed 2026-12-29 (#80):** Measured
+  via `PageFilterFlingBenchmark` on the Tab S11 Ultra (`SM-X930`, 1848 × 2960 @ 120 Hz,
+  `benchmarkRelease`, 5 iterations per case, `denoise ≈ 0.75` + `sharpen = true` vs. `None`).
+  Un-gated single-page flings missed **42.9%** of 120 Hz frames (`+4.53 ms` P90 overrun, `+9.21 ms`
+  P99), so the §4.2 scroll-state fallback gate (`shouldApplyRenderEffect(isScrolling())`) was built.
+  Re-measuring dropped single-page misses to **5.4%** (`-5.15 ms` P50 / `-2.17 ms` P90 overrun),
+  matching unfiltered baseline (**7.1%**); clean Webtoon iterations dropped to `0–2` missed frames
+  at `2.82–3.26 ms` median CPU (matching baseline `3.15–3.24 ms`). Colour-matrix and auto-crop carry
+  no such risk.
 - **Auto-crop analysis is synchronous per page on first view** — *no issue: accepted cost.* One
   128 px decode off the main thread via `produceState`, cached thereafter, not prefetched alongside
   the page prefetcher. Fold it into the prefetcher only if #80's profiling shows it mattering.

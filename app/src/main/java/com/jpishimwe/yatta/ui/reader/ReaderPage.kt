@@ -43,6 +43,7 @@ import com.jpishimwe.yatta.model.FitMode
 import com.jpishimwe.yatta.model.PageFilterSpec
 import com.jpishimwe.yatta.model.needsRenderEffect
 import com.jpishimwe.yatta.model.resolveForSize
+import com.jpishimwe.yatta.model.shouldApplyRenderEffect
 import com.jpishimwe.yatta.model.toColorFilter
 import com.jpishimwe.yatta.reader.PageResult
 import com.jpishimwe.yatta.ui.designsystem.ModalAnchor
@@ -70,6 +71,7 @@ fun ReaderPage(
     modifier: Modifier = Modifier,
     filterSpec: PageFilterSpec = PageFilterSpec.None,
     loadCropBounds: suspend (Int) -> CropBounds = { CropBounds.Full },
+    isScrolling: () -> Boolean = { false },
 ) {
     var retryKey by remember(index) { mutableIntStateOf(0) }
     val result by produceState<PageResult?>(initialValue = null, index, retryKey) {
@@ -92,6 +94,7 @@ fun ReaderPage(
                     onToggleChrome = onToggleChrome,
                     filterSpec = filterSpec,
                     cropBounds = cropBounds,
+                    isScrolling = isScrolling,
                     modifier = Modifier.fillMaxSize(),
                 )
             is PageResult.Failed -> PageErrorTile(onRetry = { retryKey++ })
@@ -119,6 +122,7 @@ fun SpreadPage(
     onToggleChrome: () -> Unit,
     modifier: Modifier = Modifier,
     filterSpec: PageFilterSpec = PageFilterSpec.None,
+    isScrolling: () -> Boolean = { false },
 ) {
     var retryKey by remember(leftIndex, rightIndex) { mutableIntStateOf(0) }
     val result by produceState<PageResult?>(initialValue = null, leftIndex, rightIndex, retryKey) {
@@ -135,6 +139,7 @@ fun SpreadPage(
                     fitMode = fitMode,
                     onToggleChrome = onToggleChrome,
                     filterSpec = filterSpec,
+                    isScrolling = isScrolling,
                     modifier = Modifier.fillMaxSize(),
                 )
             is PageResult.Failed -> PageErrorTile(onRetry = { retryKey++ })
@@ -156,6 +161,7 @@ fun WebtoonPage(
     modifier: Modifier = Modifier,
     filterSpec: PageFilterSpec = PageFilterSpec.None,
     loadCropBounds: suspend (Int) -> CropBounds = { CropBounds.Full },
+    isScrolling: () -> Boolean = { false },
 ) {
     var retryKey by remember(index) { mutableIntStateOf(0) }
     val result by produceState<PageResult?>(initialValue = null, index, retryKey) {
@@ -189,6 +195,7 @@ fun WebtoonPage(
                 onToggleChrome = onToggleChrome,
                 filterSpec = filterSpec,
                 cropBounds = cropBounds,
+                isScrolling = isScrolling,
                 modifier = pageModifier,
             )
         }
@@ -209,6 +216,7 @@ internal fun PageImageSurface(
     modifier: Modifier = Modifier,
     filterSpec: PageFilterSpec = PageFilterSpec.None,
     cropBounds: CropBounds = CropBounds.Full,
+    isScrolling: () -> Boolean = { false },
 ) {
     val zoomableState = rememberZoomableState()
     // Auto-crop rides on telephoto's own scale/alignment rather than a graphicsLayer transform, so
@@ -258,7 +266,12 @@ internal fun PageImageSurface(
     val spatialFilterModifier =
         if (filterSpec.needsRenderEffect()) {
             Modifier.graphicsLayer {
-                renderEffect = buildRenderEffect(filterSpec, size, sharpenShader)
+                renderEffect =
+                    if (filterSpec.shouldApplyRenderEffect(isScrolling())) {
+                        buildRenderEffect(filterSpec, size, sharpenShader)
+                    } else {
+                        null
+                    }
             }
         } else {
             Modifier
