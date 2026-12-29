@@ -1,6 +1,8 @@
 package com.jpishimwe.yatta.ui.designsystem
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -9,6 +11,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.tooling.preview.Preview
+import com.jpishimwe.yatta.ui.theme.YattaTheme
 
 /**
  * A destructive action's confirmation, revealed in place rather than behind a second scrim or
@@ -51,6 +56,29 @@ fun InlineConfirmStrip(
                 text = confirmLabel,
                 onClick = onConfirm,
                 contentColor = GlassErrorColor,
+            )
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun InlineConfirmStripPreview() {
+    YattaTheme {
+        Box(
+            modifier =
+                Modifier
+                    .background(Color(0xFF1A1B1F))
+                    .padding(Spacing.lg),
+        ) {
+            InlineConfirmStrip(
+                body =
+                    "Mark all 12 issues in this series as unread? " +
+                        "Your reading progress will be reset.",
+                cancelLabel = "Cancel",
+                confirmLabel = "Mark unread",
+                onCancel = {},
+                onConfirm = {},
             )
         }
     }

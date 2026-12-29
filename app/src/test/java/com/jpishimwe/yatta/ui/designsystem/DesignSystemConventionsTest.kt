@@ -20,6 +20,9 @@ import java.io.File
  *    `.border(1.dp, ...)`) outside `Spacing.kt` and `DesignSystemGallery.kt`.
  * 4. No raw `RoundedCornerShape(...)` calls outside `designsystem/YattaShapes.kt` (except the
  *    dynamic animated `lerp(...)` radius in `reader/ReaderPagerSurface.kt`).
+ * 5. Every visual component file under `ui/designsystem/` declares a `@Preview` or has a sibling
+ *    `<BaseName>Previews.kt` file declaring one (non-visual plumbing/token files are explicitly
+ *    listed in the test).
  */
 class DesignSystemConventionsTest {
     private val uiRoot: File by lazy {
@@ -223,6 +226,64 @@ class DesignSystemConventionsTest {
             "Found raw RoundedCornerShape(...) call(s) outside YattaShapes.kt. " +
                 "Use a YattaShapes token or CircleShape instead:\n" +
                 violations.joinToString("\n"),
+        )
+    }
+
+    @Test
+    fun `every visual designsystem component has a Preview`() {
+        val designSystemDir = File(uiRoot, "designsystem")
+        val previewAnnotationRegex = Regex("""@Preview\b""")
+
+        // Explicitly allowlisted non-visual / plumbing / token files under ui/designsystem/.
+        // Keep this exact: new visual components must add a @Preview (or <BaseName>Previews.kt),
+        // and removing a non-visual file should shrink this set.
+        val expectedNonVisualFiles =
+            setOf(
+                "AnchoredPlacement.kt",
+                "BidiIsolate.kt",
+                "CoverPaletteCache.kt",
+                "CoverSeedColor.kt",
+                "CoverSharedElement.kt",
+                "GlassModalHost.kt",
+                "LocalHazeState.kt",
+                "LocalReducedMotion.kt",
+                "Motion.kt",
+                "ObjectFacts.kt",
+                "ScopedViewModelStoreOwner.kt",
+                "SharedTransitionLocals.kt",
+                "Spacing.kt",
+                "YattaIcons.kt",
+                "YattaShapes.kt",
+                "YattaTransitions.kt",
+            )
+
+        val ktFiles =
+            designSystemDir
+                .listFiles { file -> file.isFile && file.extension == "kt" }
+                ?.sortedBy { it.name }
+                ?: error("Could not list ${designSystemDir.absolutePath}")
+
+        val uncovered =
+            ktFiles
+                .filter { file ->
+                    !file.name.endsWith("Previews.kt") &&
+                        !file.name.startsWith("DesignSystemGallery")
+                }.filterNot { file ->
+                    val hasOwnPreview = previewAnnotationRegex.containsMatchIn(file.readText())
+                    val siblingPreviews =
+                        File(designSystemDir, "${file.nameWithoutExtension}Previews.kt")
+                    val hasSiblingPreview =
+                        siblingPreviews.isFile &&
+                            previewAnnotationRegex.containsMatchIn(siblingPreviews.readText())
+                    hasOwnPreview || hasSiblingPreview
+                }.map { it.name }
+                .toSet()
+
+        assertEquals(
+            expectedNonVisualFiles,
+            uncovered,
+            "Every visual component in ui/designsystem/ must declare a @Preview or have a " +
+                "sibling <BaseName>Previews.kt with @Preview.",
         )
     }
 }
