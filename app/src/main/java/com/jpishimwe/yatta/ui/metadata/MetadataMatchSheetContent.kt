@@ -166,10 +166,10 @@ private fun MetadataSearchBody(
                             color = GlassMutedColor,
                         )
                     }
-                    // No persisted "declined" state (task 28) — a `series.match_declined` column is
-                    // a schema change this content-only pass avoids; the match-review-diff plan
-                    // already opens the series table and is the natural place to add one. This exit
-                    // just leaves the flow, same as dismissing, but names the reason.
+                    // Deliberately unpersisted (#92): matching is user-initiated rather than
+                    // automatic, so this exit simply leaves the flow while naming the reason.
+                    // Reconsider a `series.match_declined` column only if auto/batch matching or
+                    // an unmatched filter is added later.
                     YattaTonalButton(
                         text = stringResource(R.string.metadata_match_no_match_action),
                         onClick = onDismiss,
