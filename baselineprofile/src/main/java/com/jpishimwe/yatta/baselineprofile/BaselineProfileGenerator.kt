@@ -9,8 +9,9 @@ import org.junit.Test
 /**
  * Drives cold start -> library grid scroll -> open a comic -> page forward/back -> pinch-zoom ->
  * back to library on the physical tablet's real library, so the recorded profile reflects actual
- * usage. UiAutomator finds elements via the `cover_card` / `reader_page` testTags exposed as
- * resource-ids by MainActivity's `testTagsAsResourceId = true` (see app/src/main/.../MainActivity.kt).
+ * usage. UiAutomator finds elements via the `cover_card` / `reader_page` testTags exposed as bare
+ * resource-ids (no `<package>:id/` prefix) by YattaApp's `testTagsAsResourceId = true` (see
+ * app/src/main/.../ui/YattaApp.kt).
  */
 class BaselineProfileGenerator {
     @get:Rule
@@ -22,7 +23,7 @@ class BaselineProfileGenerator {
             pressHome()
             startActivityAndWait()
 
-            device.wait(Until.hasObject(By.res(packageName, "cover_card")), 5_000)
+            device.wait(Until.hasObject(By.res("cover_card")), 5_000)
             device.swipe(
                 device.displayWidth / 2,
                 (device.displayHeight * 0.8).toInt(),
@@ -32,11 +33,21 @@ class BaselineProfileGenerator {
             )
             device.waitForIdle()
 
-            val cover = device.wait(Until.findObject(By.res(packageName, "cover_card")), 5_000)
+            val cover = device.wait(Until.findObject(By.res("cover_card")), 5_000)
             cover?.click()
             device.waitForIdle()
 
-            val page = device.wait(Until.findObject(By.res(packageName, "reader_page")), 5_000)
+            // Tapping a series card opens SeriesDetail rather than the reader directly; tap
+            // "Start Reading" or the first volume card if reader_page hasn't appeared yet.
+            var page = device.wait(Until.findObject(By.res("reader_page")), 4_000)
+            if (page == null) {
+                val startReading =
+                    device.findObject(By.text("Start Reading"))
+                        ?: device.findObject(By.res("cover_card"))
+                startReading?.click()
+                device.waitForIdle()
+                page = device.wait(Until.findObject(By.res("reader_page")), 5_000)
+            }
             if (page != null) {
                 repeat(2) {
                     device.swipe(
@@ -59,16 +70,22 @@ class BaselineProfileGenerator {
 
                 val zoomTarget =
                     device.wait(
-                        Until.findObject(By.res(packageName, "reader_page")),
+                        Until.findObject(By.res("reader_page")),
                         5_000,
                     )
                 zoomTarget?.pinchOpen(0.7f)
                 device.waitForIdle()
                 zoomTarget?.pinchClose(0.7f)
                 device.waitForIdle()
+
+                device.pressBack()
+                device.waitForIdle()
             }
 
-            device.pressBack()
-            device.waitForIdle()
+            // Return from SeriesDetail to the library if we stepped through it.
+            if (device.hasObject(By.text("Start Reading"))) {
+                device.pressBack()
+                device.waitForIdle()
+            }
         }
 }

@@ -98,6 +98,7 @@ internal fun SinglePager(
             isRtl = rtl,
             onOpen = { onEvent(ReaderEvent.OpenAdjacent(it)) },
         ) {
+            val isScrolling = remember(pagerState) { { pagerState.isScrollInProgress } }
             HorizontalPager(
                 state = pagerState,
                 reverseLayout = rtl,
@@ -110,6 +111,7 @@ internal fun SinglePager(
                     onToggleChrome = { onEvent(ReaderEvent.ToggleChrome) },
                     filterSpec = state.filterSpec,
                     loadCropBounds = loadCropBounds,
+                    isScrolling = isScrolling,
                 )
             }
         }
@@ -216,6 +218,7 @@ internal fun SpreadPager(
             isRtl = rtl,
             onOpen = { onEvent(ReaderEvent.OpenAdjacent(it)) },
         ) {
+            val isScrolling = remember(pagerState) { { pagerState.isScrollInProgress } }
             HorizontalPager(
                 state = pagerState,
                 reverseLayout = rtl,
@@ -230,6 +233,7 @@ internal fun SpreadPager(
                     loadSpread = loadSpread,
                     onToggleChrome = { onEvent(ReaderEvent.ToggleChrome) },
                     filterSpec = state.filterSpec,
+                    isScrolling = isScrolling,
                 )
             }
         }
@@ -332,6 +336,7 @@ internal fun WebtoonReader(
             isVertical = true,
             onOpen = { onEvent(ReaderEvent.OpenAdjacent(it)) },
         ) {
+            val isScrolling = remember(lazyListState) { { lazyListState.isScrollInProgress } }
             LazyColumn(
                 state = lazyListState,
                 modifier = Modifier.fillMaxSize().hazeSource(state = hazeState),
@@ -345,6 +350,7 @@ internal fun WebtoonReader(
                         defaultHeight = screenHeight,
                         filterSpec = state.filterSpec,
                         loadCropBounds = loadCropBounds,
+                        isScrolling = isScrolling,
                     )
                 }
             }
@@ -438,6 +444,7 @@ internal fun ContinuousHorizontalReader(
             isRtl = rtl,
             onOpen = { onEvent(ReaderEvent.OpenAdjacent(it)) },
         ) {
+            val isScrolling = remember(lazyListState) { { lazyListState.isScrollInProgress } }
             LazyRow(
                 state = lazyListState,
                 modifier = Modifier.fillMaxSize().hazeSource(state = hazeState),
@@ -452,6 +459,7 @@ internal fun ContinuousHorizontalReader(
                         modifier = Modifier.width(screenWidth).fillMaxHeight(),
                         filterSpec = state.filterSpec,
                         loadCropBounds = loadCropBounds,
+                        isScrolling = isScrolling,
                     )
                 }
             }
