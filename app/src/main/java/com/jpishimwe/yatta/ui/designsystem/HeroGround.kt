@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -44,6 +45,13 @@ val HeroGroundOverhang = 48.dp
 
 /** How many stops the base dissolve is sampled at — enough that the curve reads as a curve. */
 private const val DISSOLVE_STOPS = 16
+
+internal const val HERO_GROUND_CROSSFADE_MS = 200
+
+internal fun heroGroundCrossfadeMillis(
+    reducedMotion: Boolean,
+    inspectionMode: Boolean,
+): Int = if (reducedMotion || inspectionMode) 0 else HERO_GROUND_CROSSFADE_MS
 
 /**
  * The ramp that fades the ground's art into the canvas.
@@ -92,6 +100,8 @@ fun HeroGround(
     modifier: Modifier = Modifier,
 ) {
     val reducedMotion = LocalReducedMotion.current
+    val inspectionMode = LocalInspectionMode.current
+    val crossfadeMillis = heroGroundCrossfadeMillis(reducedMotion, inspectionMode)
 
     // Reduced motion never creates the infinite transition at all — rather than creating it and
     // discarding its values, which would keep an 8-11s animation loop ticking (and recomposing
@@ -152,12 +162,15 @@ fun HeroGround(
         AsyncImage(
             // Crossfades onto the seed-glow underlay below instead of popping in bare
             // (motion-grounding §4) — the raw background is never visible while this decodes.
+            // Disabled under reduced motion and inspection/preview mode because Coil's crossfade
+            // advances on wall-clock time independently of Compose/system animator scale, which
+            // both violates reduced motion and races Roborazzi golden captures (#121).
             model =
-                remember(coverPath, context) {
+                remember(coverPath, context, crossfadeMillis) {
                     ImageRequest
                         .Builder(context)
                         .data(coverPath)
-                        .crossfade(200)
+                        .crossfade(crossfadeMillis)
                         .build()
                 },
             contentDescription = null,
