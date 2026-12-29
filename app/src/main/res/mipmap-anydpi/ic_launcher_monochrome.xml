@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Left arm of the Y, clipped cleanly before the overlapping right arm -->
+    <path
+        android:fillColor="#000000"
+        android:pathData="M35.97,35.22L33.15,30.95C32.89,30.55 33.17,30.03 33.64,30.02L43.27,29.81C43.48,29.81 43.67,29.91 43.79,30.09L53.41,44.95L47.85,53.51L35.97,35.22Z" />
+    <!-- Right arm / main diagonal stroke of the Y -->
+    <path
+        android:fillColor="#000000"
+        android:pathData="M72.33,35.81L50.45,69.50C50.01,70.18 48.96,69.85 48.98,69.05L49.02,67.51C49.04,67.05 48.66,66.67 48.20,66.69L42.72,66.84C42.07,66.86 41.67,66.15 42.03,65.61L64.40,31.16C64.54,30.94 64.78,30.80 65.05,30.79L74.08,30.54C74.71,30.52 75.11,31.21 74.78,31.75L72.33,35.81Z" />
+    <!-- Exclamation square dot -->
+    <path
+        android:fillColor="#000000"
+        android:pathData="M37.96,69.43C37.96,68.99 38.32,68.64 38.76,68.64L46.66,68.69C47.11,68.69 47.46,69.05 47.46,69.49L47.41,77.39C47.41,77.84 47.05,78.19 46.60,78.19L38.70,78.14C38.26,78.14 37.91,77.78 37.91,77.33L37.96,69.43Z" />
+</vector>
