@@ -162,7 +162,7 @@ class ConvertComicWorkerTest {
             val result = runConvert(cbtFile)
             assertTrue(
                 "expected Result.Success, got $result",
-                result is ListenableWorker.Result.Success,
+                result == ListenableWorker.Result.success(),
             )
             assertConvertedToZip(cbtFile)
 
@@ -187,7 +187,7 @@ class ConvertComicWorkerTest {
             val result = runConvert(cb7File)
             assertTrue(
                 "expected Result.Success, got $result",
-                result is ListenableWorker.Result.Success,
+                result == ListenableWorker.Result.success(),
             )
             assertConvertedToZip(cb7File)
 

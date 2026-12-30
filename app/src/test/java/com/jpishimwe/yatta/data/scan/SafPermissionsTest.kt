@@ -12,6 +12,9 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
+// MockK's `any()` matcher returns an arbitrary Int, tripping Lint's @IntDef check on
+// ContentResolver.releasePersistableUriPermission.
+@Suppress("WrongConstant")
 class SafPermissionsTest {
     private val root = mockk<Uri>()
     private val other = mockk<Uri>()

@@ -4,8 +4,8 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-private const val FSI = "⁨"
-private const val PDI = "⁩"
+private const val FSI = "\u2068"
+private const val PDI = "\u2069"
 
 /**
  * Unit coverage for the bidi isolate behind #46 — a size like `508 MB` rendering as
@@ -36,7 +36,7 @@ class BidiIsolateTest {
         // U+2066 (LRI) and U+2067 (RLI) would pin the direction; the whole point is that the value
         // decides for itself, so neither may appear.
         val wrapped = bidiIsolate("508 MB")
-        assertTrue(wrapped.none { it == '⁦' || it == '⁧' })
+        assertTrue(wrapped.none { it == '\u2066' || it == '\u2067' })
     }
 
     @Test

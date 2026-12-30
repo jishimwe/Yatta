@@ -139,11 +139,18 @@ android {
         buildConfig = true
     }
     lint {
-        abortOnError = false
+        abortOnError = true
+        warningsAsErrors = true
+        checkTestSources = true
         // compileSdk tracks the latest stable release for early API access; targetSdk stays one
         // behind until Play's own targetSdk deadline forces it up. The gap is deliberate, not a
         // stale bump — silence the warning rather than re-litigate it every audit.
         disable += "OldTargetApi"
+        // Dependency version updates are already tracked weekly by .github/dependabot.yml; keeping
+        // these enabled drowns real Compose/Android findings in 40+ version notices.
+        disable += listOf("AndroidGradlePluginVersion", "GradleDependency", "NewerVersionAvailable")
+        // Cosmetic Kotlin KTX extension suggestions (e.g. String.toUri, createBitmap) — not bugs.
+        disable += "UseKtx"
     }
     @Suppress("UnstableApiUsage")
     testOptions {

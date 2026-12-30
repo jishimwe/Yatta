@@ -285,10 +285,13 @@ Issues** ([[bug-tracking-plan]], Decision 1).
 - **What has shipped** → [[project-history]] (phases 0–6, the §12 polish backlog, the modal/motion
   waves). Narrative, not state.
 - **Latest audit** → [[project-state-2026-08-19]] (build/static; issues #63–#77). It found `master`
-  red two ways. The goldens are **fixed** — re-recorded in `97b9869`, CI green (#63 closed). Still
-  open: **9 instrumented tests fail** in `SettingsSheetContentTest` (#76), and no CI lane runs them
-  (#77), so a green CI badge does not mean the instrumented suite passes. For on-device behaviour,
-  [[project-state-2026-08-10]] is still the reference — it is the pass that ran on hardware.
+  red two ways. The goldens are **fixed** — re-recorded in `97b9869`, CI green (#63 closed).
+  `SettingsSheetContentTest` (#76) is **fixed** — scroll fix in `31c2ca8`, verified 32/32 on the
+  API 36 GMD and on the Tab S11 at `fontScale 2.0` (landscape and portrait). `#77` is also **fixed**
+  — `508de9b` added the nightly/release `instrumented.yml` emulator lane (plus `main-red.yml` tracks
+  it separately under `instrumented-red`).
+  For on-device behaviour, [[project-state-2026-08-10]] is still the reference — it is the pass that
+  ran on hardware.
 - **The product plan** → `docs/comic-reader-android-plan.md`.
 
 ### Where the build is
