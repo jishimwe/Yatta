@@ -2,7 +2,6 @@ package com.jpishimwe.yatta.data.scan
 
 import android.content.Context
 import android.net.Uri
-import android.provider.DocumentsContract
 import android.util.Log
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
@@ -80,7 +79,7 @@ class LibraryScanWorker
                 // ── Phase 1: enumerate the tree ──────────────────────────────────────
                 val candidates = mutableListOf<ComicCandidate>()
                 runCatching {
-                    val rootDocId = DocumentsContract.getTreeDocumentId(rootUri)
+                    val rootDocId = treeWalker.rootDocumentId(rootUri)
                     Log.d(TAG, "doWork: rootDocId=$rootDocId")
                     treeWalker.walkTree(rootUri, rootDocId, null, candidates)
                 }.onFailure { e ->
