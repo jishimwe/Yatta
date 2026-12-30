@@ -2,7 +2,6 @@ package com.jpishimwe.yatta.data.scan
 
 import android.content.Context
 import android.net.Uri
-import android.provider.DocumentsContract
 import android.util.Log
 import com.jpishimwe.yatta.data.LibraryRepository
 import com.jpishimwe.yatta.model.ComicMetadata
@@ -22,16 +21,16 @@ private const val TAG = "LibraryTreeWalker"
 /**
  * [LibraryScanWorker]'s SAF tree walk and per-candidate metadata collection — a plain, testable
  * class split out so `LibraryScanWorker` itself stays orchestration (`doWork`'s four phases) rather
- * than the tree walk and the fast-path heal logic both living inline in the worker. See #82 (no SAF
- * walk test coverage): this is the seam that gap needs, not a fix for it — [walkTree] still needs a
- * real SAF `DocumentsProvider` to exercise (blocked — see the test-layer design doc's "Known gaps"),
- * while [collectMetadata] is directly callable with a hand-built [ComicCandidate].
+ * than the tree walk and the fast-path heal logic both living inline in the worker. Tree queries
+ * go through [SafDocumentSource] so [walkTree] is unit-testable on the JVM without a privileged
+ * `DocumentsProvider` (#82).
  */
 @Singleton
 class LibraryTreeWalker
     @Inject
     constructor(
         @ApplicationContext private val context: Context,
+        private val documentSource: SafDocumentSource,
         private val libraryRepository: LibraryRepository,
         private val comicSourceFactory: ComicSourceFactory,
         private val filenameParser: FilenameParser,
@@ -155,93 +154,34 @@ class LibraryTreeWalker
             )
         }
 
+        fun rootDocumentId(treeUri: Uri): String = documentSource.rootDocumentId(treeUri)
+
         suspend fun walkTree(
             treeUri: Uri,
             dirDocId: String,
             dirDisplayName: String?,
             candidates: MutableList<ComicCandidate>,
         ) {
-            val childrenUri =
-                DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, dirDocId)
-            val projection =
-                arrayOf(
-                    DocumentsContract.Document.COLUMN_DOCUMENT_ID,
-                    DocumentsContract.Document.COLUMN_DISPLAY_NAME,
-                    DocumentsContract.Document.COLUMN_MIME_TYPE,
-                    DocumentsContract.Document.COLUMN_SIZE,
-                )
-
-            data class Child(
-                val docId: String,
-                val name: String,
-                val mime: String,
-                val size: Long,
-            )
-
-            Log.d(TAG, "walkTree: querying $childrenUri")
-            val children = mutableListOf<Child>()
-            val cursor =
-                context.contentResolver.query(childrenUri, projection, null, null, null)
-            Log.d(
-                TAG,
-                "walkTree: cursor=${cursor?.let {
-                    "${it.count} rows, cols=${it.columnNames.toList()}"
-                } ?: "null"}",
-            )
-            cursor?.use {
-                val idCol =
-                    it.getColumnIndex(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
-                val nameCol =
-                    it.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
-                val mimeCol =
-                    it.getColumnIndex(DocumentsContract.Document.COLUMN_MIME_TYPE)
-                val sizeCol =
-                    it.getColumnIndex(DocumentsContract.Document.COLUMN_SIZE)
-                if (idCol < 0 || nameCol < 0 || mimeCol < 0) {
-                    Log.w(
-                        TAG,
-                        "walkTree: missing required columns idCol=$idCol nameCol=$nameCol mimeCol=$mimeCol",
-                    )
-                    return
-                }
-                while (it.moveToNext()) {
-                    val name = it.getString(nameCol) ?: continue
-                    val docId = it.getString(idCol) ?: continue
-                    val mime = it.getString(mimeCol) ?: ""
-                    val size =
-                        if (sizeCol >= 0 && !it.isNull(sizeCol)) it.getLong(sizeCol) else 0L
-                    Log.d(TAG, "walkTree: child name=$name mime=$mime size=$size")
-                    children.add(Child(docId, name, mime, size))
-                }
-            }
+            val children = documentSource.listChildren(treeUri, dirDocId)
 
             val hasArchive =
-                children.any {
-                    it.mime != DocumentsContract.Document.MIME_TYPE_DIR &&
-                        isArchiveFilename(it.name)
-                }
+                children.any { !it.isDirectory && isArchiveFilename(it.displayName) }
             val hasImages =
-                children.any {
-                    it.mime != DocumentsContract.Document.MIME_TYPE_DIR && isImageName(it.name)
-                }
+                children.any { !it.isDirectory && isImageName(it.displayName) }
 
             when {
                 hasArchive -> {
                     for (child in children) {
                         when {
-                            child.mime == DocumentsContract.Document.MIME_TYPE_DIR ->
-                                walkTree(treeUri, child.docId, child.name, candidates)
+                            child.isDirectory ->
+                                walkTree(treeUri, child.docId, child.displayName, candidates)
 
-                            isArchiveFilename(child.name) -> {
-                                val docUri =
-                                    DocumentsContract.buildDocumentUriUsingTree(
-                                        treeUri,
-                                        child.docId,
-                                    )
+                            isArchiveFilename(child.displayName) -> {
+                                val docUri = documentSource.childDocumentUri(treeUri, child.docId)
                                 candidates.add(
                                     ComicCandidate(
                                         uri = docUri,
-                                        displayName = child.name,
+                                        displayName = child.displayName,
                                         contentSignature = child.size,
                                         isFolder = false,
                                     ),
@@ -252,9 +192,9 @@ class LibraryTreeWalker
                 }
 
                 hasImages -> {
-                    val imageCount = children.count { isImageName(it.name) }.toLong()
-                    val folderUri =
-                        DocumentsContract.buildTreeDocumentUri(treeUri.authority!!, dirDocId)
+                    val imageCount =
+                        children.count { !it.isDirectory && isImageName(it.displayName) }.toLong()
+                    val folderUri = documentSource.folderDocumentUri(treeUri, dirDocId)
                     candidates.add(
                         ComicCandidate(
                             uri = folderUri,
@@ -268,10 +208,8 @@ class LibraryTreeWalker
                 }
 
                 else -> {
-                    for (child in children.filter {
-                        it.mime == DocumentsContract.Document.MIME_TYPE_DIR
-                    }) {
-                        walkTree(treeUri, child.docId, child.name, candidates)
+                    for (child in children.filter { it.isDirectory }) {
+                        walkTree(treeUri, child.docId, child.displayName, candidates)
                     }
                 }
             }
