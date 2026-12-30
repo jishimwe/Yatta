@@ -7,7 +7,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
-import androidx.window.core.layout.WindowWidthSizeClass
+import androidx.window.core.layout.WindowSizeClass
 import com.jpishimwe.yatta.model.ReadingMode
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -106,21 +106,21 @@ internal fun ReaderGridRevealEffect(
 // that still holds the current page doesn't rewrite it — a mid-read resize holds the reader's place.
 @Composable
 internal fun ReaderModeResolverEffect(
-    windowWidthSizeClass: WindowWidthSizeClass,
+    windowSizeClass: WindowSizeClass,
     windowIsLandscape: Boolean,
     readingMode: ReadingMode,
     readingModeUserPinned: Boolean,
     onEvent: (ReaderEvent) -> Unit,
 ) {
     LaunchedEffect(
-        windowWidthSizeClass,
+        windowSizeClass,
         windowIsLandscape,
         readingMode,
         readingModeUserPinned,
     ) {
         val resolved =
             resolveReadingMode(
-                width = windowWidthSizeClass,
+                windowSizeClass = windowSizeClass,
                 isLandscape = windowIsLandscape,
                 current = readingMode,
                 userPinned = readingModeUserPinned,

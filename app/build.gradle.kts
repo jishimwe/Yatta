@@ -242,6 +242,17 @@ android {
     }
 }
 
+// Enforce zero Kotlin warnings on production compilations (debug + release). Test compilations are
+// excluded for now because migrating the 24 `createComposeRule` call sites to the v2 API swaps
+// UnconfinedTestDispatcher for StandardTestDispatcher and belongs in its own dedicated pass.
+tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+    if (!name.contains("Test")) {
+        compilerOptions {
+            allWarningsAsErrors = true
+        }
+    }
+}
+
 // Roborazzi's preview-scanner integration: turns every @Preview under ui/ into a Robolectric
 // screenshot test with zero per-screen authoring — Layer 5 of the test-layer plan. Layer 0b only
 // wires this up and runs the spike (`recordRoborazzi`) to measure output size / Haze blur support /

@@ -3,7 +3,7 @@ package com.jpishimwe.yatta.ui.reader
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
-import androidx.window.core.layout.WindowWidthSizeClass
+import androidx.window.core.layout.WindowSizeClass
 import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.model.ReadingDirection
 import com.jpishimwe.yatta.model.ReportContext
@@ -27,7 +27,7 @@ internal fun ReaderModalLayer(
     gestureState: ReaderGestureState,
     thumbnailFile: suspend (Int) -> File?,
     getPageFile: suspend (Int) -> File?,
-    windowWidthSizeClass: WindowWidthSizeClass,
+    windowSizeClass: WindowSizeClass,
     showComicInfo: Boolean,
     comicInfoAnchor: ModalAnchor?,
     onOpenComicInfo: (ModalAnchor?) -> Unit,
@@ -72,7 +72,7 @@ internal fun ReaderModalLayer(
                         pageIndex = state.currentPage,
                         pageCount = state.pageCount,
                         direction = state.direction.name,
-                        windowWidthSizeClass = windowWidthSizeClass.toString(),
+                        windowWidthSizeClass = windowSizeClass.widthClassLabel(),
                         filterSpec = state.filterSpec.toReportString(),
                     )
                 onOpenReportProblem(anchor, context)
@@ -173,3 +173,12 @@ internal fun ReaderModalLayer(
         )
     }
 }
+
+private fun WindowSizeClass.widthClassLabel(): String =
+    when {
+        isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXTRA_LARGE_LOWER_BOUND) -> "EXTRA_LARGE"
+        isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_LARGE_LOWER_BOUND) -> "LARGE"
+        isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND) -> "EXPANDED"
+        isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND) -> "MEDIUM"
+        else -> "COMPACT"
+    }

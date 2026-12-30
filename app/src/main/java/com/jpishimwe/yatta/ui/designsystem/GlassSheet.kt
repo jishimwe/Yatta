@@ -25,7 +25,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -49,7 +49,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.window.core.layout.WindowWidthSizeClass
+import androidx.window.core.layout.WindowSizeClass
 import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
@@ -137,8 +137,10 @@ fun GlassSheet(
     anchor: ModalAnchor? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val windowWidthSizeClass = currentWindowAdaptiveInfo().windowSizeClass.windowWidthSizeClass
-    if (anchor != null && windowWidthSizeClass != WindowWidthSizeClass.COMPACT) {
+    val windowSizeClass = currentWindowAdaptiveInfoV2().windowSizeClass
+    val isCompact =
+        !windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
+    if (anchor != null && !isCompact) {
         AnchoredGlassSheet(
             onDismiss = onDismiss,
             modifier = modifier,
@@ -174,8 +176,9 @@ private fun EdgeGlassSheet(
     isTopmost: Boolean,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val windowWidthSizeClass = currentWindowAdaptiveInfo().windowSizeClass.windowWidthSizeClass
-    val isExpanded = windowWidthSizeClass == WindowWidthSizeClass.EXPANDED
+    val windowSizeClass = currentWindowAdaptiveInfoV2().windowSizeClass
+    val isExpanded =
+        windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND)
 
     val reducedMotion = LocalReducedMotion.current
     val scope = rememberCoroutineScope()

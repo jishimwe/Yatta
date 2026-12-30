@@ -37,11 +37,9 @@ object ExifOrientationReader {
                     return ExifOrientation.Normal
                 }
 
-                id in 0xD0..0xD7 || id == 0x01 -> {
-                    Unit
-                }
-
                 // standalone markers, no length
+                id in 0xD0..0xD7 || id == 0x01 -> {}
+
                 else -> {
                     val len = read16(s)
                     if (len < 2) return ExifOrientation.Normal

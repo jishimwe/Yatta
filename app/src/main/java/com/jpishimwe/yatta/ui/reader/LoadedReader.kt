@@ -3,8 +3,7 @@ package com.jpishimwe.yatta.ui.reader
 import android.graphics.RuntimeShader
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
-import androidx.compose.material3.adaptive.currentWindowSize
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
@@ -18,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalWindowInfo
 import com.jpishimwe.yatta.model.CropBounds
 import com.jpishimwe.yatta.model.ReadingMode
 import com.jpishimwe.yatta.model.ReportContext
@@ -103,11 +103,11 @@ internal fun LoadedReader(
         onEvent = onEvent,
     )
 
-    val windowWidthSizeClass = currentWindowAdaptiveInfo().windowSizeClass.windowWidthSizeClass
-    val windowSize = currentWindowSize()
+    val windowSizeClass = currentWindowAdaptiveInfoV2().windowSizeClass
+    val windowSize = LocalWindowInfo.current.containerSize
     val windowIsLandscape = windowSize.width >= windowSize.height
     ReaderModeResolverEffect(
-        windowWidthSizeClass = windowWidthSizeClass,
+        windowSizeClass = windowSizeClass,
         windowIsLandscape = windowIsLandscape,
         readingMode = state.readingMode,
         readingModeUserPinned = state.readingModeUserPinned,
@@ -186,7 +186,7 @@ internal fun LoadedReader(
             gestureState = gestureState,
             thumbnailFile = thumbnailFile,
             getPageFile = getPageFile,
-            windowWidthSizeClass = windowWidthSizeClass,
+            windowSizeClass = windowSizeClass,
             showComicInfo = showComicInfo,
             comicInfoAnchor = comicInfoAnchor,
             onOpenComicInfo = { anchor ->

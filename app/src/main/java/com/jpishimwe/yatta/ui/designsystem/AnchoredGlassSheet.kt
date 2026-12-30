@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.adaptive.currentWindowSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -37,6 +36,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -229,7 +229,7 @@ internal fun AnchoredGlassSheet(
             is ModalAnchor.Live -> controller.anchorFor(anchor.key)
         }
 
-    val windowSizePx = currentWindowSize()
+    val windowSizePx = LocalWindowInfo.current.containerSize
     val windowSize =
         remember(windowSizePx) { Size(windowSizePx.width.toFloat(), windowSizePx.height.toFloat()) }
     val marginPx = with(density) { AnchoredSheetMargin.toPx() }

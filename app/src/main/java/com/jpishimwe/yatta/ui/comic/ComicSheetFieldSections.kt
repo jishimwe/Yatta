@@ -215,7 +215,6 @@ private fun ComicMetadataTextField(
     val base = stringResource(labelRes)
     val isLocked = field in actions.locked
     val fetchedValue = actions.fetchedValues[field]
-    val isOverridden = fetchedValue != null && fetchedValue != value
 
     Column(modifier = modifier) {
         YattaField(
@@ -244,7 +243,7 @@ private fun ComicMetadataTextField(
             },
             modifier = Modifier.fillMaxWidth(),
         )
-        if (isOverridden && fetchedValue != null) {
+        if (fetchedValue != null && fetchedValue != value) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Spacing.xs),

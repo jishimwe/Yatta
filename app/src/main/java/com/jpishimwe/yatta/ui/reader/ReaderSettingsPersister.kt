@@ -7,6 +7,7 @@ import com.jpishimwe.yatta.data.FilterSettingsStore
 import com.jpishimwe.yatta.model.PageFilterSpec
 import com.jpishimwe.yatta.model.ReadingDirection
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.launch
@@ -36,6 +37,11 @@ class ReaderSettingsPersister(
     private val pendingFilterSave = MutableStateFlow<PageFilterSpec?>(null)
 
     init {
+        startFilterSaveCollector()
+    }
+
+    @OptIn(FlowPreview::class)
+    private fun startFilterSaveCollector() {
         scope.launch {
             pendingFilterSave.debounce(FILTER_SAVE_DEBOUNCE_MS).collect { spec ->
                 if (spec == null) return@collect
