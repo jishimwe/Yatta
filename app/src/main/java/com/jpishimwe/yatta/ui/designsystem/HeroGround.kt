@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -25,9 +25,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -111,8 +112,8 @@ fun HeroGround(
     val driftScale: State<Float>
     val driftX: State<Float>
     if (reducedMotion) {
-        driftScale = remember { mutableStateOf(1.20f) }
-        driftX = remember { mutableStateOf(0f) }
+        driftScale = remember { mutableFloatStateOf(1.20f) }
+        driftX = remember { mutableFloatStateOf(0f) }
     } else {
         val infiniteTransition = rememberInfiniteTransition(label = "heroGroundDrift")
         driftScale =
@@ -242,8 +243,10 @@ fun HeroGround(
  */
 @Composable
 fun rememberHeroHeight(): Dp {
-    val screenHeightDp = LocalConfiguration.current.screenHeightDp
-    return (screenHeightDp * 0.40f).dp.coerceIn(220.dp, 520.dp)
+    val density = LocalDensity.current
+    val containerHeightPx = LocalWindowInfo.current.containerSize.height
+    val containerHeightDp = with(density) { containerHeightPx.toDp() }
+    return (containerHeightDp * 0.40f).coerceIn(220.dp, 520.dp)
 }
 
 @Preview(heightDp = 420)

@@ -67,10 +67,10 @@ fun BoundaryOverpull(
     nextNeighbour: NeighbourComic?,
     isAtStart: Boolean,
     isAtEnd: Boolean,
-    isRtl: Boolean = false,
-    isVertical: Boolean = false,
     onOpen: (AdjacentDirection) -> Unit,
     modifier: Modifier = Modifier,
+    isRtl: Boolean = false,
+    isVertical: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val reducedMotion = LocalReducedMotion.current

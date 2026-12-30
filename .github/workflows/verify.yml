@@ -34,7 +34,25 @@ jobs:
           # Only main writes the shared cache; PR/tag runs read it (avoids cache churn/poisoning).
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
+      # Robolectric's MavenArtifactFetcher downloads android-all-instrumented SDK jars into
+      # ~/.m2/repository at test startup; caching it avoids transient Maven Central HTTP failures.
+      - name: Cache Robolectric SDK jars
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-m2-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: |
+            robolectric-m2-${{ runner.os }}-
+
       # Tasks in cheapest-fails-first order, one job to keep the Gradle daemon + config cache warm.
+      # Feature/task/tech-stack consistency — mirrors .githooks/pre-push so skipped local hooks or
+      # GitHub-side PRs (e.g. Dependabot bumps) can't drift CLAUDE.md or docs/Home.md silently.
+      # Skipped on tag pushes (release.yml): release.ps1 tags HEAD as vX.Y.Z before CLAUDE.md's
+      # "latest release" line is updated, so checking against the newly pushed tag would block release.
+      - name: Docs tracker check
+        if: github.ref_type != 'tag'
+        run: python3 docs/tools/track.py check
+
       - name: Ktlint
         run: ./gradlew ktlintCheck
 
@@ -64,8 +82,15 @@ jobs:
       - name: Compile baseline profile module
         run: ./gradlew :baselineprofile:compileNonMinifiedReleaseSources
 
-      # abortOnError=false in the build config — lint reports, it doesn't block. The report upload
-      # below is how regressions stay visible.
+      # Instrumented tests only execute on the nightly emulator run (instrumented.yml) and on
+      # release tags, so an API change in app/ can silently break androidTest compilation on main
+      # for up to 24 hours. Compiling androidTest here catches broken test builds on every push/PR
+      # in seconds without booting an emulator.
+      - name: Compile instrumented tests
+        run: ./gradlew compileDebugAndroidTestKotlin
+
+      # Hard gate: abortOnError=true, warningsAsErrors=true, and checkTestSources=true in
+      # app/build.gradle.kts (with Dependabot-duplicate checks and UseKtx disabled).
       - name: Android lint
         run: ./gradlew lintDebug
 

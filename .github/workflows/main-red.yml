@@ -2,13 +2,14 @@ name: Main Red Notifier
 
 # Closes the other half of #64: nothing previously told anyone when main went red between pushes
 # — golden drift accumulated silently for four consecutive pushes before the 2026-08-19 audit
-# noticed by hand. This watches every completed run of the "CI" workflow (ci.yml) triggered by a
-# push to main and opens/updates a single tracking issue on failure, closing it again on the
-# next green run. It never gates anything itself — CI (verify.yml) already does that; this is
-# pure notification.
+# noticed by hand. This watches completed runs of both "CI" (pushes to main, tracked with `ci-red`)
+# and "Instrumented" (nightly schedule / manual dispatch on main, tracked separately with
+# `instrumented-red` so a green CI run can't prematurely close a broken nightly emulator issue or
+# vice versa). It never gates anything itself — CI (verify.yml) and Instrumented (instrumented.yml)
+# already do that; this is pure notification.
 on:
   workflow_run:
-    workflows: ["CI"]
+    workflows: ["CI", "Instrumented"]
     types: [completed]
 
 permissions:
@@ -20,6 +21,7 @@ jobs:
     # Only the CI runs that verify main itself — not PR runs (head_branch would be the PR
     # branch) and not manual workflow_dispatch runs against some other ref.
     if: >
+      github.event.workflow_run.name == 'CI' &&
       github.event.workflow_run.head_branch == 'main' &&
       github.event.workflow_run.event == 'push' &&
       (github.event.workflow_run.conclusion == 'success' || github.event.workflow_run.conclusion == 'failure')
@@ -73,3 +75,60 @@ jobs:
           gh issue close "${{ steps.existing.outputs.number }}" \
             --repo "$REPO" \
             --comment "main is green again at $short_sha: $RUN_URL"
+
+  notify-instrumented:
+    # Track nightly/manual Instrumented runs on main under a separate label so CI and emulator
+    # status never clobber each other.
+    if: >
+      github.event.workflow_run.name == 'Instrumented' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      (github.event.workflow_run.event == 'schedule' || github.event.workflow_run.event == 'workflow_dispatch') &&
+      (github.event.workflow_run.conclusion == 'success' || github.event.workflow_run.conclusion == 'failure')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REPO: ${{ github.repository }}
+      RUN_URL: ${{ github.event.workflow_run.html_url }}
+      RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - name: Ensure the instrumented-red label exists
+        run: |
+          gh label create instrumented-red \
+            --repo "$REPO" \
+            --color D93F0B \
+            --description "main's Instrumented suite is currently red" \
+            || true
+
+      - name: Find the existing open instrumented-red issue, if any
+        id: existing
+        run: |
+          number=$(gh issue list --repo "$REPO" --label instrumented-red --state open --limit 1 --json number --jq '.[0].number // empty')
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+
+      - name: Open or update the tracking issue on failure
+        if: github.event.workflow_run.conclusion == 'failure'
+        run: |
+          short_sha=$(echo "$RUN_SHA" | cut -c1-7)
+          if [ -n "${{ steps.existing.outputs.number }}" ]; then
+            gh issue comment "${{ steps.existing.outputs.number }}" \
+              --repo "$REPO" \
+              --body "Instrumented suite still red at $short_sha: $RUN_URL"
+          else
+            body="Instrumented suite failed on main at $short_sha: $RUN_URL
+
+          This issue is opened automatically by main-red.yml and closes itself on the next green Instrumented run on main."
+            gh issue create \
+              --repo "$REPO" \
+              --title "main instrumented suite is red" \
+              --label instrumented-red \
+              --body "$body"
+          fi
+
+      - name: Close the tracking issue on success
+        if: github.event.workflow_run.conclusion == 'success' && steps.existing.outputs.number != ''
+        run: |
+          short_sha=$(echo "$RUN_SHA" | cut -c1-7)
+          gh issue close "${{ steps.existing.outputs.number }}" \
+            --repo "$REPO" \
+            --comment "main instrumented suite is green again at $short_sha: $RUN_URL"

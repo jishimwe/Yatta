@@ -153,8 +153,8 @@ fun YattaActionSheet(
                     title = title,
                     leading = leading,
                     supporting = supporting,
-                    heightModifier = Modifier.heightIn(max = maxHeight * maxHeightFraction),
                     onDismiss = onDismiss,
+                    modifier = Modifier.heightIn(max = maxHeight * maxHeightFraction),
                     content = content,
                 )
             }
@@ -163,7 +163,6 @@ fun YattaActionSheet(
                 title = title,
                 leading = leading,
                 supporting = supporting,
-                heightModifier = Modifier,
                 onDismiss = onDismiss,
                 content = content,
             )
@@ -176,15 +175,15 @@ private fun YattaActionSheetBody(
     title: String,
     leading: (@Composable () -> Unit)?,
     supporting: (@Composable ColumnScope.() -> Unit)?,
-    heightModifier: Modifier,
     onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .then(heightModifier)
+                .then(modifier)
                 .padding(bottom = Spacing.lg),
     ) {
         TaskPanelHeader(

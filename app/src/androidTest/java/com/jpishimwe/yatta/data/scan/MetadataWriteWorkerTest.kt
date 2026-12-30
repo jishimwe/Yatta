@@ -217,7 +217,7 @@ class MetadataWriteWorkerTest {
             val result = worker.startWork().get()
             assertTrue(
                 "expected Result.Success, got $result",
-                result is ListenableWorker.Result.Success,
+                result == ListenableWorker.Result.success(result.outputData),
             )
 
             val written = readComicInfo(comicFile)
@@ -335,7 +335,7 @@ class MetadataWriteWorkerTest {
             val result = worker.startWork().get()
             assertTrue(
                 "expected Result.Success, got $result",
-                result is ListenableWorker.Result.Success,
+                result == ListenableWorker.Result.success(result.outputData),
             )
 
             val written = readComicInfo(comicFile)
@@ -426,7 +426,7 @@ class MetadataWriteWorkerTest {
             val result = worker.startWork().get()
             assertTrue(
                 "expected Result.Success even though the write was skipped, got $result",
-                result is ListenableWorker.Result.Success,
+                result == ListenableWorker.Result.success(result.outputData),
             )
 
             assertTrue(

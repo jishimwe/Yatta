@@ -22,8 +22,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import com.jpishimwe.yatta.model.CropBounds
 import com.jpishimwe.yatta.model.ReadingDirection
 import com.jpishimwe.yatta.reader.PageResult
@@ -282,7 +282,9 @@ internal fun WebtoonReader(
     onGridExpandedChange: (Boolean) -> Unit = {},
     seedColor: Color = Color.White,
 ) {
-    val screenHeight = LocalConfiguration.current.screenHeightDp.dp
+    val density = LocalDensity.current
+    val containerHeightPx = LocalWindowInfo.current.containerSize.height
+    val screenHeight = with(density) { containerHeightPx.toDp() }
     val lazyListState =
         key(state.comicKey) {
             rememberLazyListState(initialFirstVisibleItemIndex = state.currentPage)
@@ -356,9 +358,13 @@ internal fun WebtoonReader(
             }
         }
 
+        val currentPage by remember(lazyListState) {
+            derivedStateOf { lazyListState.firstVisibleItemIndex }
+        }
+
         PageSelector(
             pageCount = state.pageCount,
-            currentPage = lazyListState.firstVisibleItemIndex,
+            currentPage = currentPage,
             onSeekTo = { scope.launch { lazyListState.scrollToItem(it) } },
             thumbnailFile = thumbnailFile,
             chromeVisible = state.chromeVisible,
@@ -390,7 +396,9 @@ internal fun ContinuousHorizontalReader(
     seedColor: Color = Color.White,
 ) {
     val rtl = state.direction == ReadingDirection.Rtl
-    val screenWidth = LocalConfiguration.current.screenWidthDp.dp
+    val density = LocalDensity.current
+    val containerWidthPx = LocalWindowInfo.current.containerSize.width
+    val screenWidth = with(density) { containerWidthPx.toDp() }
     val lazyListState =
         key(state.comicKey) {
             rememberLazyListState(initialFirstVisibleItemIndex = state.currentPage)
@@ -465,9 +473,13 @@ internal fun ContinuousHorizontalReader(
             }
         }
 
+        val currentPage by remember(lazyListState) {
+            derivedStateOf { lazyListState.firstVisibleItemIndex }
+        }
+
         PageSelector(
             pageCount = state.pageCount,
-            currentPage = lazyListState.firstVisibleItemIndex,
+            currentPage = currentPage,
             onSeekTo = { scope.launch { lazyListState.scrollToItem(it) } },
             thumbnailFile = thumbnailFile,
             chromeVisible = state.chromeVisible,
