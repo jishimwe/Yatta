@@ -89,6 +89,11 @@ jobs:
       - name: Compile instrumented tests
         run: ./gradlew compileDebugAndroidTestKotlin
 
+      # Dry-run R8 minification without release signing so missing ProGuard keep rules fail on
+      # pushes/PRs rather than ambushing a release tag in release.yml.
+      - name: Verify R8 minification
+        run: ./gradlew :app:minifyReleaseWithR8
+
       # Hard gate: abortOnError=true, warningsAsErrors=true, and checkTestSources=true in
       # app/build.gradle.kts (with Dependabot-duplicate checks and UseKtx disabled).
       - name: Android lint

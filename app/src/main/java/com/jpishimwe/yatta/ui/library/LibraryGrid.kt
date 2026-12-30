@@ -92,7 +92,7 @@ private fun ScanBanner(scanState: ScanState) {
     ) {
         if (scanState.error != null) {
             Text(
-                text = stringResource(R.string.library_scan_failed, scanState.error ?: ""),
+                text = stringResource(R.string.library_scan_failed, scanState.error),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.error,
             )

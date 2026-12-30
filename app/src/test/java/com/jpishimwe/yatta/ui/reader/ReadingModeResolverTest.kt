@@ -1,6 +1,6 @@
 package com.jpishimwe.yatta.ui.reader
 
-import androidx.window.core.layout.WindowWidthSizeClass
+import androidx.window.core.layout.WindowSizeClass
 import com.jpishimwe.yatta.model.ReadingMode
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -13,25 +13,26 @@ class ReadingModeResolverTest {
     private val pagedModes = listOf(ReadingMode.Single, ReadingMode.Spread)
     private val continuousModes =
         listOf(ReadingMode.WebtoonVertical, ReadingMode.ContinuousHorizontal)
-    private val allWidths =
-        listOf(
-            WindowWidthSizeClass.COMPACT,
-            WindowWidthSizeClass.MEDIUM,
-            WindowWidthSizeClass.EXPANDED,
-        )
+    private val compactWidth = WindowSizeClass(0, 0)
+    private val mediumWidth = WindowSizeClass(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND, 0)
+    private val expandedWidth = WindowSizeClass(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND, 0)
+    private val largeWidth = WindowSizeClass(WindowSizeClass.WIDTH_DP_LARGE_LOWER_BOUND, 0)
+    private val allWidths = listOf(compactWidth, mediumWidth, expandedWidth, largeWidth)
 
     @Test
-    fun `expanded landscape window defaults a paged mode to Spread when unpinned`() {
-        for (mode in pagedModes) {
-            assertEquals(
-                ReadingMode.Spread,
-                resolveReadingMode(
-                    WindowWidthSizeClass.EXPANDED,
-                    isLandscape = true,
-                    current = mode,
-                    userPinned = false,
-                ),
-            )
+    fun `expanded and large landscape windows default a paged mode to Spread when unpinned`() {
+        for (width in listOf(expandedWidth, largeWidth)) {
+            for (mode in pagedModes) {
+                assertEquals(
+                    ReadingMode.Spread,
+                    resolveReadingMode(
+                        windowSizeClass = width,
+                        isLandscape = true,
+                        current = mode,
+                        userPinned = false,
+                    ),
+                )
+            }
         }
     }
 
@@ -43,7 +44,7 @@ class ReadingModeResolverTest {
             assertEquals(
                 ReadingMode.Single,
                 resolveReadingMode(
-                    WindowWidthSizeClass.EXPANDED,
+                    windowSizeClass = expandedWidth,
                     isLandscape = false,
                     current = mode,
                     userPinned = false,
@@ -54,13 +55,13 @@ class ReadingModeResolverTest {
 
     @Test
     fun `medium and compact windows default a paged mode to Single at any aspect`() {
-        for (width in listOf(WindowWidthSizeClass.MEDIUM, WindowWidthSizeClass.COMPACT)) {
+        for (width in listOf(mediumWidth, compactWidth)) {
             for (mode in pagedModes) {
                 for (landscape in listOf(true, false)) {
                     assertEquals(
                         ReadingMode.Single,
                         resolveReadingMode(
-                            width,
+                            windowSizeClass = width,
                             isLandscape = landscape,
                             current = mode,
                             userPinned = false,
@@ -79,7 +80,7 @@ class ReadingModeResolverTest {
                     assertEquals(
                         mode,
                         resolveReadingMode(
-                            width,
+                            windowSizeClass = width,
                             isLandscape = landscape,
                             current = mode,
                             userPinned = true,
@@ -98,7 +99,7 @@ class ReadingModeResolverTest {
                     assertEquals(
                         mode,
                         resolveReadingMode(
-                            width,
+                            windowSizeClass = width,
                             isLandscape = landscape,
                             current = mode,
                             userPinned = false,

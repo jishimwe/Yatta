@@ -2,13 +2,13 @@ package com.jpishimwe.yatta.ui.reader
 
 import android.app.Activity
 import android.view.WindowManager
-import androidx.compose.material3.adaptive.currentWindowSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -58,7 +58,7 @@ fun ImmersiveReaderEffect(chromeVisible: Boolean) {
 
     // Bar behaviour + visibility re-assert. Keyed on the window's own size, not identity, so a
     // multi-window enter/exit or DeX drag-resize re-applies both instead of leaking a visible bar.
-    val windowSize = currentWindowSize()
+    val windowSize = LocalWindowInfo.current.containerSize
     LaunchedEffect(controller, chromeVisible, windowSize) {
         controller.systemBarsBehavior =
             WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
