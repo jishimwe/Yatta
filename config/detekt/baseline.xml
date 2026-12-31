@@ -1,0 +1,171 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ComplexCondition:CoverSharedElement.kt:key == null || sharedTransitionScope == null || reducedMotion || (!isComicCover &amp;&amp; animatedVisibilityScope == null)</ID>
+    <ID>ComplexCondition:ImageHeaderReader.kt:ImageHeaderReader$marker == 0xD8 || marker == 0xD9 || marker == 0x01 || marker in 0xD0..0xD7</ID>
+    <ID>ComplexCondition:LibraryMappers.kt:page != null &amp;&amp; mode != null &amp;&amp; dir != null &amp;&amp; fit != null</ID>
+    <ID>ComplexCondition:ReaderEffects.kt:chromeVisible &amp;&amp; !gridExpanded &amp;&amp; !pageActionsOpen &amp;&amp; !showDisplay &amp;&amp; !showFilters &amp;&amp; !showComicInfo &amp;&amp; !showReportProblem &amp;&amp; !showDirectionDefaultPrompt &amp;&amp; !pendingVolumeSwitchActive &amp;&amp; !isScrubbing</ID>
+    <ID>ComposableParamOrder:AnchoredGlassSheet.kt:@Composable internal fun AnchoredGlassSheet</ID>
+    <ID>ComposableParamOrder:GlassSheet.kt:@Composable private fun EdgeGlassSheet</ID>
+    <ID>ComposableParamOrder:LoadedReader.kt:@Composable internal fun LoadedReader</ID>
+    <ID>ContentSlotReused:GlassModalHost.kt:content: @Composable () -&gt; Unit</ID>
+    <ID>CyclomaticComplexMethod:AnchoredGlassSheet.kt:@Composable internal fun AnchoredGlassSheet</ID>
+    <ID>CyclomaticComplexMethod:BoundaryOverpull.kt:@Composable private fun PeekPanel</ID>
+    <ID>CyclomaticComplexMethod:ComicInfoParser.kt:ComicInfoParser$private fun parseDocument: ComicMetadata?</ID>
+    <ID>CyclomaticComplexMethod:ComicInfoWriter.kt:ComicInfoWriter$fun write: ByteArray</ID>
+    <ID>CyclomaticComplexMethod:ComicNameFormatter.kt:ComicNameFormatter$fun canonical: String</ID>
+    <ID>CyclomaticComplexMethod:ComicNameParser.kt:ComicNameParser$fun parse: ParsedComicName</ID>
+    <ID>CyclomaticComplexMethod:ComicSheetViewModel.kt:ComicSheetViewModel$fun onEvent</ID>
+    <ID>CyclomaticComplexMethod:ContentResolverFolderProvider.kt:ContentResolverFolderProvider$private fun walk</ID>
+    <ID>CyclomaticComplexMethod:ConvertComicWorker.kt:ConvertComicWorker$override suspend fun doWork: Result</ID>
+    <ID>CyclomaticComplexMethod:ExifOrientationReader.kt:ExifOrientationReader$fun read: ExifOrientation</ID>
+    <ID>CyclomaticComplexMethod:GlassSheet.kt:@Composable private fun EdgeGlassSheet</ID>
+    <ID>CyclomaticComplexMethod:ImageHeaderReader.kt:ImageHeaderReader$private fun jpeg: ImageSize?</ID>
+    <ID>CyclomaticComplexMethod:LibraryScanWorker.kt:LibraryScanWorker$override suspend fun doWork: Result</ID>
+    <ID>CyclomaticComplexMethod:LibraryScreenContent.kt:@Composable fun LibraryScreenContent</ID>
+    <ID>CyclomaticComplexMethod:LibraryTreeWalker.kt:LibraryTreeWalker$internal suspend fun collectMetadata: ScannedComic?</ID>
+    <ID>CyclomaticComplexMethod:MatchScorer.kt:MatchScorer$private fun jaroDistance: Float</ID>
+    <ID>CyclomaticComplexMethod:MetadataApplier.kt:MetadataApplier$fun buildComicMetadata: ComicMetadata</ID>
+    <ID>CyclomaticComplexMethod:MetadataWriteWorker.kt:MetadataWriteWorker$override suspend fun doWork: Result</ID>
+    <ID>CyclomaticComplexMethod:PageTrackerTrack.kt:@Composable internal fun HorizontalTrack</ID>
+    <ID>CyclomaticComplexMethod:ReaderPage.kt:private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.detectCrossAxisGesture</ID>
+    <ID>CyclomaticComplexMethod:ReaderScreenContent.kt:@OptIn(ExperimentalSharedTransitionApi::class) @Composable fun ReaderScreenContent</ID>
+    <ID>CyclomaticComplexMethod:ReaderViewModel.kt:ReaderViewModel$fun onEvent</ID>
+    <ID>CyclomaticComplexMethod:SafDocumentSource.kt:ContentResolverSafDocumentSource$override fun listChildren: List&lt;SafChild&gt;</ID>
+    <ID>CyclomaticComplexMethod:SettingsLibraryRow.kt:@Composable internal fun LibraryRow</ID>
+    <ID>CyclomaticComplexMethod:SettingsViewModel.kt:SettingsViewModel$fun onEvent</ID>
+    <ID>CyclomaticComplexMethod:VolumeMatcher.kt:VolumeMatcher$fun match: MatchPlan</ID>
+    <ID>LambdaParameterInRestartableEffect:HeroCarousel.kt:onPageChanged: (Int) -&gt; Unit = {}</ID>
+    <ID>LambdaParameterInRestartableEffect:LibraryScreen.kt:onComicTap: (com.jpishimwe.yatta.model.ComicWithProgress) -&gt; Unit</ID>
+    <ID>LambdaParameterInRestartableEffect:LibraryTopBar.kt:onSearchQuery: (String) -&gt; Unit</ID>
+    <ID>LambdaParameterInRestartableEffect:MatchMode.kt:onExit: () -&gt; Unit</ID>
+    <ID>LambdaParameterInRestartableEffect:PageActionsSheet.kt:thumbnailFile: suspend (Int) -&gt; File?</ID>
+    <ID>LambdaParameterInRestartableEffect:PageThumbnailGrid.kt:thumbnailFile: suspend (Int) -&gt; File?</ID>
+    <ID>LambdaParameterInRestartableEffect:ReaderEffects.kt:onEvent: (ReaderEvent) -&gt; Unit</ID>
+    <ID>LambdaParameterInRestartableEffect:ReaderPage.kt:loadCropBounds: suspend (Int) -&gt; CropBounds = { CropBounds.Full }</ID>
+    <ID>LambdaParameterInRestartableEffect:ReaderPage.kt:loadPage: suspend (Int) -&gt; PageResult</ID>
+    <ID>LambdaParameterInRestartableEffect:ReaderPage.kt:loadSpread: suspend (Int, Int) -&gt; PageResult</ID>
+    <ID>LambdaParameterInRestartableEffect:ReaderScreenContent.kt:onCoverOverlayFinished: () -&gt; Unit = {}</ID>
+    <ID>LambdaParameterInRestartableEffect:SinglePager.kt:onEvent: (ReaderEvent) -&gt; Unit</ID>
+    <ID>LargeClass:ReaderViewModelTest.kt:ReaderViewModelTest</ID>
+    <ID>LongMethod:AboutLicensesScreenContent.kt:@Composable fun AboutLicensesScreenContent</ID>
+    <ID>LongMethod:AnchoredGlassSheet.kt:@Composable internal fun AnchoredGlassSheet</ID>
+    <ID>LongMethod:BoundaryOverpull.kt:@Composable private fun PeekPanel</ID>
+    <ID>LongMethod:ComicInfoParser.kt:ComicInfoParser$private fun parseDocument: ComicMetadata?</ID>
+    <ID>LongMethod:ComicNameParser.kt:ComicNameParser$fun parse: ParsedComicName</ID>
+    <ID>LongMethod:ComicSheetContent.kt:@Composable private fun ComicSheetViewBody</ID>
+    <ID>LongMethod:ComicSheetEditBody.kt:@Composable internal fun ComicSheetEditBody</ID>
+    <ID>LongMethod:ComicSheetHeader.kt:@Composable internal fun ComicSheetHeader</ID>
+    <ID>LongMethod:ContentResolverFolderProvider.kt:ContentResolverFolderProvider$private fun walk</ID>
+    <ID>LongMethod:ConvertComicWorker.kt:ConvertComicWorker$override suspend fun doWork: Result</ID>
+    <ID>LongMethod:CoverCard.kt:@Composable fun CoverCard</ID>
+    <ID>LongMethod:CrashLogEntryRow.kt:@Composable internal fun CrashLogEntryRow</ID>
+    <ID>LongMethod:CrashLogScreenContent.kt:@Composable fun CrashLogScreenContent</ID>
+    <ID>LongMethod:FloatingGlass.kt:@Composable fun FloatingGlassSearchField</ID>
+    <ID>LongMethod:GlassSheet.kt:@Composable private fun EdgeGlassSheet</ID>
+    <ID>LongMethod:HeroGround.kt:@Composable fun HeroGround</ID>
+    <ID>LongMethod:LibraryGrid.kt:@Composable internal fun LibraryGrid</ID>
+    <ID>LongMethod:LibraryMappers.kt:internal fun ComicWithProgressData.toDomain: ComicWithProgress</ID>
+    <ID>LongMethod:LibraryScanWorker.kt:LibraryScanWorker$override suspend fun doWork: Result</ID>
+    <ID>LongMethod:LibraryScreen.kt:@Composable fun LibraryScreen</ID>
+    <ID>LongMethod:LibraryScreenContent.kt:@Composable fun LibraryScreenContent</ID>
+    <ID>LongMethod:LibraryTreeWalker.kt:LibraryTreeWalker$internal suspend fun collectMetadata: ScannedComic?</ID>
+    <ID>LongMethod:LoadedReader.kt:@Composable internal fun LoadedReader</ID>
+    <ID>LongMethod:MatchModeBar.kt:@Composable private fun MatchModeControls</ID>
+    <ID>LongMethod:MatchModeCoverCard.kt:@Composable fun MatchModeCoverCard</ID>
+    <ID>LongMethod:MetadataDiff.kt:MetadataDiff$fun project: List&lt;MetadataFieldDiff&gt;</ID>
+    <ID>LongMethod:MetadataMatchSheetContent.kt:@Composable private fun MetadataSearchBody</ID>
+    <ID>LongMethod:MetadataSearchResultCard.kt:@Composable fun MetadataSearchResultCard</ID>
+    <ID>LongMethod:MetadataWriteWorker.kt:MetadataWriteWorker$override suspend fun doWork: Result</ID>
+    <ID>LongMethod:ObjectSheetHeader.kt:@Composable fun ObjectSheetHeader</ID>
+    <ID>LongMethod:PageActionsSheet.kt:@Composable fun PageActionsSheet</ID>
+    <ID>LongMethod:PageFilterSection.kt:@Composable fun PageFilterSection</ID>
+    <ID>LongMethod:PageThumbnailGrid.kt:@Composable fun PageThumbnailCell</ID>
+    <ID>LongMethod:PageThumbnailGrid.kt:@Composable fun PageThumbnailGrid</ID>
+    <ID>LongMethod:PageTracker.kt:@Composable fun PageTrackerContent</ID>
+    <ID>LongMethod:PageTrackerTrack.kt:@Composable internal fun HorizontalTrack</ID>
+    <ID>LongMethod:PageTrackerTrack.kt:@Composable internal fun VerticalTrack</ID>
+    <ID>LongMethod:ReaderDisplayPanelContent.kt:@Composable fun ReaderDisplayPanelContent</ID>
+    <ID>LongMethod:ReaderModalLayer.kt:@Composable internal fun ReaderModalLayer</ID>
+    <ID>LongMethod:ReaderPage.kt:@Composable internal fun PageImageSurface</ID>
+    <ID>LongMethod:ReaderPagerSurface.kt:@Composable internal fun ReaderPagerSurface</ID>
+    <ID>LongMethod:ReaderScreenContent.kt:@OptIn(ExperimentalSharedTransitionApi::class) @Composable fun ReaderScreenContent</ID>
+    <ID>LongMethod:ReaderTopBar.kt:@Composable private fun TopBarContent</ID>
+    <ID>LongMethod:RecentlyAddedScreen.kt:@Composable fun RecentlyAddedScreenContent</ID>
+    <ID>LongMethod:SeriesDetailGrid.kt:@Composable internal fun SeriesDetailGrid</ID>
+    <ID>LongMethod:SeriesDetailScreenContent.kt:@Composable fun SeriesDetailScreenContent</ID>
+    <ID>LongMethod:SeriesPageGridScreen.kt:@Composable fun SeriesPageGridScreenContent</ID>
+    <ID>LongMethod:SeriesSheetContent.kt:@Composable private fun SeriesSheetBody</ID>
+    <ID>LongMethod:SettingsLibraryRow.kt:@Composable internal fun LibraryRow</ID>
+    <ID>LongMethod:SettingsLibrarySection.kt:@Composable fun SettingsLibrarySection</ID>
+    <ID>LongMethod:SettingsSheetContent.kt:@Composable fun SettingsSheetContent</ID>
+    <ID>LongMethod:SettingsStorageSection.kt:@Composable fun SettingsStorageSection</ID>
+    <ID>LongMethod:SinglePager.kt:@Composable internal fun ContinuousHorizontalReader</ID>
+    <ID>LongMethod:SinglePager.kt:@Composable internal fun SinglePager</ID>
+    <ID>LongMethod:SinglePager.kt:@Composable internal fun SpreadPager</ID>
+    <ID>LongMethod:SinglePager.kt:@Composable internal fun WebtoonReader</ID>
+    <ID>LongMethod:YattaNavHost.kt:@OptIn(ExperimentalSharedTransitionApi::class) @Composable fun YattaNavHost</ID>
+    <ID>LongMethod:YattaSlidingPillToggle.kt:@Composable fun &lt;T&gt; YattaSlidingPillToggle</ID>
+    <ID>LoopWithTooManyJumpStatements:ArchiveToCbzConverter.kt:ArchiveToCbzConverter$for</ID>
+    <ID>LoopWithTooManyJumpStatements:ComicFilePath.kt:ComicFilePath$for</ID>
+    <ID>LoopWithTooManyJumpStatements:ComicNameParser.kt:ComicNameParser$for</ID>
+    <ID>LoopWithTooManyJumpStatements:ComicNameParser.kt:ComicNameParser.Companion$for</ID>
+    <ID>LoopWithTooManyJumpStatements:ContentResolverFolderProvider.kt:ContentResolverFolderProvider$while</ID>
+    <ID>LoopWithTooManyJumpStatements:DesignSystemConventionsTest.kt:DesignSystemConventionsTest$for</ID>
+    <ID>LoopWithTooManyJumpStatements:ImageHeaderReader.kt:ImageHeaderReader$while</ID>
+    <ID>LoopWithTooManyJumpStatements:MatchScorer.kt:MatchScorer$for</ID>
+    <ID>LoopWithTooManyJumpStatements:ReaderPage.kt:while</ID>
+    <ID>LoopWithTooManyJumpStatements:SafDocumentSource.kt:ContentResolverSafDocumentSource$while</ID>
+    <ID>MatchingDeclarationName:AboutLicenses.kt:BundledLicense</ID>
+    <ID>MatchingDeclarationName:ComicSheetFieldSections.kt:ComicFieldActions</ID>
+    <ID>MatchingDeclarationName:SpreadLayout.kt:SpreadSlot</ID>
+    <ID>MayBeConstant:AnchoredGlassSheet.kt:/** * The panel's own container — position and size, before any content-internal (start/end-aware) * layout runs inside it. `internal` so a test can assert *placement* (this tag) independently of * *content alignment* (which legitimately differs under RTL — Column's default `Alignment.Start` * flips a child to the opposite physical edge, correctly, and is not part of what this tag proves). */ internal val AnchoredGlassSheetPanelTestTag = "anchored_glass_sheet_panel"</ID>
+    <ID>MayBeConstant:CoverBadges.kt:/** * Locates the title [Text] node in [CoverCardOverlayContrastTest] without depending on measured * geometry — same precedent as [CoverCard]'s own `testTag("cover_card")` macrobenchmark anchor. */ internal val CoverTitleTestTag = "cover_title"</ID>
+    <ID>MayBeConstant:CoverScrim.kt:/** * Scrim alpha at the point an overlay title begins — the floor for every pixel a glyph can land on. * * White text over `Black.copy(alpha = a)` composited over **pure white** artwork (the worst case; * manga covers hit it routinely) clears WCAG AA iff `a &gt;= 0.535`: AA needs relative luminance * `L &lt;= 1.05/4.5 - 0.05 = 0.1833`, which inverts through sRGB gamma to a composite grey of * `0.4653`, i.e. `a = 1 - 0.4653`. 0.62 buys ~38% headroom over that floor (6.21:1) to absorb * antialiased glyph edges. Locked by `CoverScrimTest`. */ internal val CoverScrimTopAlpha = 0.62f</ID>
+    <ID>MayBeConstant:CoverScrim.kt:/** Scrim alpha at the card's bottom edge. Deepens downward so the card reads as grounded and the * seeded inline progress bar has something dark to sit on; also clears AA on its own. */ internal val CoverScrimBottomAlpha = 0.88f</ID>
+    <ID>MayBeConstant:SheetControlRow.kt:private val ControlWeight = 1.5f</ID>
+    <ID>MayBeConstant:SheetControlRow.kt:private val LabelWeight = 1f</ID>
+    <ID>MayBeConstant:YattaField.kt:/** Placeholder text sits a step below the label rather than at full strength — it is a hint, not a value. */ private val PlaceholderAlpha = 0.55f</ID>
+    <ID>MayBeConstant:YattaField.kt:private val DisabledAlpha = 0.38f</ID>
+    <ID>ModifierComposed:GlassModalController.kt:fun Modifier.modalAnchor: Modifier</ID>
+    <ID>ModifierMissing:GlassChip.kt:@Composable fun GlassChip</ID>
+    <ID>ModifierMissing:MatchDiffSheet.kt:@Composable fun MatchDiffSheet</ID>
+    <ID>ModifierMissing:MetadataWriteBanner.kt:@Composable fun MetadataWriteBanner</ID>
+    <ID>ModifierMissing:PageThumbnailGrid.kt:@Composable fun PageThumbnailCell</ID>
+    <ID>ModifierMissing:Theme.kt:@Composable fun YattaTheme</ID>
+    <ID>ModifierMissing:YattaApp.kt:@Composable fun YattaApp</ID>
+    <ID>ModifierMissing:YattaNavHost.kt:@OptIn(ExperimentalSharedTransitionApi::class) @Composable fun YattaNavHost</ID>
+    <ID>MultipleEmitters:MatchModeBar.kt:@Composable private fun MatchModeControls</ID>
+    <ID>MultipleEmitters:YattaDialog.kt:@Composable private fun DialogBody</ID>
+    <ID>NestedBlockDepth:ArchiveToCbzConverter.kt:ArchiveToCbzConverter$fun convertRar: Boolean</ID>
+    <ID>NestedBlockDepth:ArchiveToCbzConverter.kt:ArchiveToCbzConverter$fun convertSevenZip: Boolean</ID>
+    <ID>NestedBlockDepth:ArchiveToCbzConverter.kt:ArchiveToCbzConverter$fun convertTar: Boolean</ID>
+    <ID>NestedBlockDepth:SeriesRenormalizer.kt:SeriesRenormalizer$suspend fun renormalizeIfNeeded</ID>
+    <ID>ParameterNaming:ComicSheetFieldSections.kt:onDirectionSelected: (ReadingDirection?) -&gt; Unit</ID>
+    <ID>ParameterNaming:GlassSegmentedControl.kt:onOptionSelected: (T) -&gt; Unit</ID>
+    <ID>ParameterNaming:HeroCarousel.kt:onPageChanged: (Int) -&gt; Unit = {}</ID>
+    <ID>ParameterNaming:LibraryGrid.kt:onSeeAllRecentlyAdded: () -&gt; Unit</ID>
+    <ID>ParameterNaming:LibraryScreen.kt:onSeeAllRecentlyAdded: () -&gt; Unit</ID>
+    <ID>ParameterNaming:LibraryScreenContent.kt:onSearchQueryChanged: (String) -&gt; Unit</ID>
+    <ID>ParameterNaming:LibraryScreenContent.kt:onSeeAllRecentlyAdded: () -&gt; Unit</ID>
+    <ID>ParameterNaming:ReaderScreen.kt:onCoverOverlayFinished: () -&gt; Unit = {}</ID>
+    <ID>ParameterNaming:ReaderScreenContent.kt:onCoverOverlayFinished: () -&gt; Unit = {}</ID>
+    <ID>ParameterNaming:YattaSlidingPillToggle.kt:onOptionSelected: (T) -&gt; Unit</ID>
+    <ID>SwallowedException:PageResolution.kt:e: IOException</ID>
+    <ID>SwallowedException:PageResolution.kt:e: IllegalStateException</ID>
+    <ID>SwallowedException:PdfComicSource.kt:PdfComicSource$e: Exception</ID>
+    <ID>SwallowedException:SpreadCompositor.kt:SpreadCompositor$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:PdfComicSource.kt:PdfComicSource$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:SeriesPageGridViewModel.kt:SeriesPageGridViewModel$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:SpreadCompositor.kt:SpreadCompositor$e: Exception</ID>
+    <ID>TooManyFunctions:ComicDao.kt:ComicDao</ID>
+    <ID>TooManyFunctions:ComicSheetViewModel.kt:ComicSheetViewModel : ViewModel</ID>
+    <ID>TooManyFunctions:CrashLogStore.kt:CrashLogStore</ID>
+    <ID>TooManyFunctions:ImageHeaderReader.kt:ImageHeaderReader</ID>
+    <ID>TooManyFunctions:LibraryRepository.kt:LibraryRepository</ID>
+    <ID>TooManyFunctions:PageExtractionCache.kt:PageExtractionCache</ID>
+    <ID>TooManyFunctions:ReaderViewModel.kt:ReaderViewModel : ViewModel</ID>
+    <ID>TooManyFunctions:SeriesDao.kt:SeriesDao</ID>
+  </CurrentIssues>
+</SmellBaseline>

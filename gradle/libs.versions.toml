@@ -61,6 +61,12 @@ uiautomator = "2.4.0"
 
 # Code quality
 ktlint = "14.2.0"
+# Detekt 2.0 + Compose Rules — both target Kotlin 2.4.10 on this pairing.
+detekt = "2.0.0-alpha.7"
+composeRules = "0.6.10"
+konsist = "0.18.1"
+kover = "0.9.11"
+leakcanary = "2.14"
 
 # kxml2 — XmlPullParser implementation for JVM unit tests (Android SDK bundles it but not in test stubs)
 kxml2 = "2.3.0"
@@ -223,6 +229,11 @@ junit5-vintage-engine = { group = "org.junit.vintage", name = "junit-vintage-eng
 # ExifInterface — androidTest-only, see the [versions] entry above for why
 androidx-exifinterface = { group = "androidx.exifinterface", name = "exifinterface", version.ref = "exifinterface" }
 
+# Code quality & runtime leak detection
+compose-rules-detekt = { group = "io.nlopez.compose.rules", name = "detekt", version.ref = "composeRules" }
+konsist = { group = "com.lemonappdev", name = "konsist", version.ref = "konsist" }
+leakcanary-android = { group = "com.squareup.leakcanary", name = "leakcanary-android", version.ref = "leakcanary" }
+
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 android-test = { id = "com.android.test", version.ref = "agp" }
@@ -231,5 +242,7 @@ kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", versi
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
 ktlint = { id = "org.jlleitschuh.gradle.ktlint", version.ref = "ktlint" }
+detekt = { id = "dev.detekt", version.ref = "detekt" }
+kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }
 androidx-baselineprofile = { id = "androidx.baselineprofile", version.ref = "baselineProfile" }
 roborazzi = { id = "io.github.takahirom.roborazzi", version.ref = "roborazzi" }
