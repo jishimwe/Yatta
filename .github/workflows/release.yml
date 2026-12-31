@@ -21,6 +21,9 @@ jobs:
   # Gate the release on both the fast verify checks and the full instrumented suite, in parallel,
   # so a red main or a broken androidTest can never be tagged and shipped as a signed Release.
   verify:
+    permissions:
+      contents: read
+      security-events: write
     uses: ./.github/workflows/verify.yml
 
   instrumented:
