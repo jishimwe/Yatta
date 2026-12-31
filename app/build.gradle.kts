@@ -5,6 +5,8 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
     alias(libs.plugins.ktlint)
+    alias(libs.plugins.detekt)
+    alias(libs.plugins.kover)
     alias(libs.plugins.androidx.baselineprofile)
     alias(libs.plugins.roborazzi)
 }
@@ -253,6 +255,37 @@ tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach 
     }
 }
 
+detekt {
+    buildUponDefaultConfig = true
+    parallel = true
+    config.setFrom(rootProject.file("config/detekt/detekt.yml"))
+    baseline.set(rootProject.file("config/detekt/baseline.xml"))
+}
+
+kover {
+    reports {
+        filters {
+            excludes {
+                annotatedBy(
+                    "androidx.compose.ui.tooling.preview.Preview",
+                    "javax.annotation.processing.Generated",
+                )
+                classes(
+                    "*.BuildConfig",
+                    "*.R",
+                    "*.R$*",
+                    "*_Factory*",
+                    "*_HiltModules*",
+                    "*_MembersInjector*",
+                    "*_Impl*",
+                    "hilt_aggregated_deps.*",
+                    "dagger.hilt.*",
+                )
+            }
+        }
+    }
+}
+
 // Roborazzi's preview-scanner integration: turns every @Preview under ui/ into a Robolectric
 // screenshot test with zero per-screen authoring — Layer 5 of the test-layer plan. Layer 0b only
 // wires this up and runs the spike (`recordRoborazzi`) to measure output size / Haze blur support /
@@ -373,6 +406,8 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.turbine)
     testImplementation(libs.mockk)
+    testImplementation(libs.konsist)
+    detektPlugins(libs.compose.rules.detekt)
 
     // Robolectric + Roborazzi — JVM screenshot testing (test-layer plan, Layer 0b/5). These are
     // JUnit 4 (@RunWith(RobolectricTestRunner::class)); the vintage engine below lets them run
@@ -423,5 +458,6 @@ dependencies {
 
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
+    debugImplementation(libs.leakcanary.android)
     debugImplementation(libs.androidx.customview.poolingcontainer)
 }

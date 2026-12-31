@@ -1,0 +1,53 @@
+# Focused Detekt 2.0 + Compose Rules configuration for Yatta.
+# Formatting rules already enforced by ktlint are disabled here to avoid duplicate noise.
+
+style:
+  MaxLineLength:
+    active: false
+  WildcardImport:
+    active: false
+  UnusedImport:
+    active: false
+  MagicNumber:
+    active: false
+  ReturnCount:
+    active: false
+  # Purely stylistic; escaped newlines/quotes are often clearer in short literals and tests.
+  StringShouldBeRawString:
+    active: false
+
+naming:
+  FunctionNaming:
+    active: true
+    ignoreAnnotated: ['Composable']
+
+complexity:
+  LongMethod:
+    active: true
+    excludes: ['**/test/**', '**/androidTest/**', '**/*Preview*.kt']
+  CyclomaticComplexMethod:
+    active: true
+    excludes: ['**/test/**', '**/androidTest/**']
+  NestedBlockDepth:
+    active: true
+    excludes: ['**/test/**', '**/androidTest/**']
+  TooManyFunctions:
+    active: true
+    excludes: ['**/test/**', '**/androidTest/**']
+
+exceptions:
+  SwallowedException:
+    active: true
+  TooGenericExceptionCaught:
+    active: true
+
+Compose:
+  # Yatta's style guide keeps @Preview functions private (Roborazzi uses includePrivatePreviews=true).
+  PreviewPublic:
+    active: false
+  # Yatta intentionally provides app-wide ambient locals (LocalHazeState, LocalReducedMotion, etc.).
+  CompositionLocalAllowlist:
+    active: false
+  # Yatta uses assisted hiltViewModel inside ScopedViewModelStoreOwner for modal sheets.
+  ViewModelInjection:
+    active: false

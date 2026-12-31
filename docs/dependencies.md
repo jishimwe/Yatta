@@ -115,6 +115,11 @@ All dependencies are managed via the Gradle version catalog: `gradle/libs.versio
 | Library                | Version | Group ID                      | Notes                          |
 |------------------------|---------|-------------------------------|--------------------------------|
 | ktlint (Gradle plugin) | 14.2.0  | org.jlleitschuh.gradle.ktlint | `ktlintFormat` / `ktlintCheck` |
+| Detekt 2.0 (Gradle plugin) | 2.0.0-alpha.7 | dev.detekt | Static analysis & complexity gate (`:app:detekt`), baselined in `config/detekt/baseline.xml`; keep in lockstep with `compose-rules` for Kotlin 2.4.10 |
+| Compose Rules (Detekt) | 0.6.10  | io.nlopez.compose.rules       | `detektPlugins` Compose-specific correctness rules (`Compose:` ruleset in `config/detekt/detekt.yml`) |
+| Konsist                | 0.18.1  | com.lemonappdev               | `testImplementation` architecture fitness functions (`YattaArchitectureTest`, JUnit 5) |
+| Kover (Gradle plugin)  | 0.9.11  | org.jetbrains.kotlinx.kover   | Coverage blind-spot reports (`:app:koverLog` / `:app:koverHtmlReport`) |
+| LeakCanary             | 2.14    | com.squareup.leakcanary       | `debugImplementation` only — automatic runtime memory leak detection (Activities/ViewModels/bitmaps) |
 
 ### Release / Baseline Profile (Phase 6 — [[ship-to-device-design]])
 
