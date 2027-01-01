@@ -16,6 +16,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
@@ -417,5 +418,21 @@ class ReaderScreenContentTest {
             .onNodeWithText(
                 pluralString(R.plurals.reader_pages_left, 19, 19),
             ).assertIsDisplayed()
+    }
+
+    @Test
+    fun errorStateShowsMessageAndBackCtaInvokesOnBack() {
+        var backCount = 0
+        setContent(
+            state = ReaderUiState.Error(R.string.reader_error_open_failed),
+            onBack = { backCount++ },
+        )
+        compose.waitForIdle()
+
+        compose.onNodeWithText(string(R.string.reader_error_open_failed)).assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.reader_back)).performClick()
+        compose.waitForIdle()
+
+        assertTrue("expected Back CTA to invoke onBack, got $backCount", backCount == 1)
     }
 }

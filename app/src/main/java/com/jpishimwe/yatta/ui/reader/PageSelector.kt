@@ -93,6 +93,7 @@ fun PageSelector(
                             },
                             onCollapse = { setExpanded(false) },
                             maxHeight = (LocalConfiguration.current.screenHeightDp * 0.45f).dp,
+                            direction = direction,
                             modifier =
                                 Modifier.pageGridKeyboard(
                                     onCollapse = { setExpanded(false) },

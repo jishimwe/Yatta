@@ -66,6 +66,7 @@ fun LibraryTopBar(
     onAddLibraryRoot: () -> Unit,
     onOpenSettings: (ModalAnchor?) -> Unit,
     modifier: Modifier = Modifier,
+    showSearch: Boolean = true,
 ) {
     val focusRequester = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
@@ -111,6 +112,7 @@ fun LibraryTopBar(
                 onSearchActivate = onSearchActivate,
                 onAddLibraryRoot = onAddLibraryRoot,
                 onOpenSettings = onOpenSettings,
+                showSearch = showSearch,
             )
         }
     }
@@ -123,6 +125,7 @@ private fun RestingCluster(
     onAddLibraryRoot: () -> Unit,
     onOpenSettings: (ModalAnchor?) -> Unit,
     modifier: Modifier = Modifier,
+    showSearch: Boolean = true,
 ) {
     val settingsAnchorKey = "settings-button"
 
@@ -131,17 +134,20 @@ private fun RestingCluster(
         horizontalArrangement = Arrangement.spacedBy(Spacing.sm, Alignment.End),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        FloatingGlassPill(onClick = onSearchActivate) {
-            Icon(
-                imageVector = YattaIcons.Search,
-                contentDescription = null,
-                modifier = Modifier.size(20.dp),
-            )
-            Spacer(Modifier.width(Spacing.sm))
-            Text(
-                text = stringResource(R.string.library_search_icon_desc),
-                style = MaterialTheme.typography.labelLarge,
-            )
+        // An empty library has nothing to search — the pill would be a dead control.
+        if (showSearch) {
+            FloatingGlassPill(onClick = onSearchActivate) {
+                Icon(
+                    imageVector = YattaIcons.Search,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                )
+                Spacer(Modifier.width(Spacing.sm))
+                Text(
+                    text = stringResource(R.string.library_search_icon_desc),
+                    style = MaterialTheme.typography.labelLarge,
+                )
+            }
         }
         FloatingGlassCircle(
             onClick = { onOpenSettings(ModalAnchor.Live(settingsAnchorKey)) },

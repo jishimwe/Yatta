@@ -101,7 +101,8 @@
 
     <!-- Library Screen -->
     <string name="library_empty_title">No library yet</string>
-    <string name="library_empty_subtitle">Tap + (top right) to add your comics folder</string>
+    <string name="library_empty_subtitle">Point Yatta at a folder of comics. Your files stay where they are.</string>
+    <string name="library_empty_add_folder">Add comics folder</string>
     <string name="library_search_placeholder">Search series…</string>
     <string name="library_search_icon_desc">Search</string>
     <string name="library_search_clear_desc">Clear search</string>

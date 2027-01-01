@@ -154,6 +154,10 @@ sealed interface ReaderEvent {
         val startFromBeginning: Boolean,
     ) : ReaderEvent
 
+    /** Dismisses [ReaderUiState.Loaded.pendingVolumeSwitch] via System Back or outside tap without
+     * switching volumes, keeping the reader in the current comic. */
+    data object CancelVolumeSwitch : ReaderEvent
+
     /** Long-press page action: regenerate this comic's cover thumbnail from the given page. */
     data class SetCoverFromPage(
         val pageIndex: Int,

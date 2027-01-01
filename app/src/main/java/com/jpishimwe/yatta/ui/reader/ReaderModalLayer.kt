@@ -145,6 +145,7 @@ internal fun ReaderModalLayer(
                     ReaderEvent.ResolveVolumeSwitch(startFromBeginning = false),
                 )
             },
+            onCancel = { onEvent(ReaderEvent.CancelVolumeSwitch) },
         )
     }
 

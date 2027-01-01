@@ -209,7 +209,9 @@ internal fun HorizontalTrack(
                     Modifier
                         .graphicsLayer {
                             alpha = cardAlpha
-                            translationX = cardXOffset - (cardWidthPx / 2f)
+                            val maxCardX = (trackWidth - cardWidthPx).coerceAtLeast(0f)
+                            translationX =
+                                (cardXOffset - (cardWidthPx / 2f)).coerceIn(0f, maxCardX)
                             translationY = -68.dp.toPx()
                         }.onGloballyPositioned { coords ->
                             cardWidthPx = coords.size.width.toFloat()

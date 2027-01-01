@@ -10,9 +10,11 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -230,8 +232,16 @@ internal fun AnchoredGlassSheet(
         }
 
     val windowSizePx = LocalWindowInfo.current.containerSize
+    val imeBottomPx =
+        WindowInsets.ime
+            .getBottom(density)
+            .toFloat()
+            .coerceAtLeast(0f)
+    val availableHeightPx = (windowSizePx.height.toFloat() - imeBottomPx).coerceAtLeast(1f)
     val windowSize =
-        remember(windowSizePx) { Size(windowSizePx.width.toFloat(), windowSizePx.height.toFloat()) }
+        remember(windowSizePx.width, availableHeightPx) {
+            Size(windowSizePx.width.toFloat(), availableHeightPx)
+        }
     val marginPx = with(density) { AnchoredSheetMargin.toPx() }
     val maxWidthPx = with(density) { (maxWidth ?: AnchoredSheetMaxWidth).toPx() }
     val contentWidthPx =
@@ -239,7 +249,13 @@ internal fun AnchoredGlassSheet(
             .coerceAtMost(
                 maxWidthPx,
             ).coerceAtLeast(1f)
-    val maxHeightPx = windowSize.height * ANCHORED_SHEET_MAX_HEIGHT_FRACTION
+    val fullMaxHeightPx = windowSizePx.height.toFloat() * ANCHORED_SHEET_MAX_HEIGHT_FRACTION
+    val maxHeightPx =
+        if (imeBottomPx > 0f) {
+            (availableHeightPx - 2 * marginPx).coerceAtMost(fullMaxHeightPx).coerceAtLeast(1f)
+        } else {
+            fullMaxHeightPx
+        }
 
     // Integer forms of the two, for the constraints the content is measured against. Rounded once
     // here rather than per measure pass so the content's constraints are bit-identical every frame —

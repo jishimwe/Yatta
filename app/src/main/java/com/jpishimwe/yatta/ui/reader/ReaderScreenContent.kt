@@ -1,6 +1,7 @@
 package com.jpishimwe.yatta.ui.reader
 
 import android.graphics.RuntimeShader
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.core.animate
@@ -9,10 +10,16 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,15 +38,22 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.jpishimwe.yatta.R
 import com.jpishimwe.yatta.model.CropBounds
 import com.jpishimwe.yatta.reader.PageError
 import com.jpishimwe.yatta.reader.PageResult
+import com.jpishimwe.yatta.ui.designsystem.FloatingGlassCircle
 import com.jpishimwe.yatta.ui.designsystem.GlassModalHost
 import com.jpishimwe.yatta.ui.designsystem.LocalReducedMotion
 import com.jpishimwe.yatta.ui.designsystem.LocalSharedTransitionScope
 import com.jpishimwe.yatta.ui.designsystem.Motion
+import com.jpishimwe.yatta.ui.designsystem.Spacing
+import com.jpishimwe.yatta.ui.designsystem.YattaIcons
+import com.jpishimwe.yatta.ui.designsystem.YattaTonalButton
 import com.jpishimwe.yatta.ui.designsystem.coverSharedElement
 import com.jpishimwe.yatta.ui.theme.YattaTheme
 import kotlinx.coroutines.flow.first
@@ -138,6 +152,10 @@ fun ReaderScreenContent(
         onDispose { onCoverOverlayFinished() }
     }
 
+    // LoadedReader owns PredictiveBackHandler once open; cover Loading and Error here so a failed
+    // or stalled archive open never traps the user inside the reader overlay.
+    BackHandler(enabled = state !is ReaderUiState.Loaded, onBack = onBack)
+
     Box(
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,
@@ -166,13 +184,40 @@ fun ReaderScreenContent(
                 is ReaderUiState.Error ->
                     Box(
                         modifier = Modifier.fillMaxSize().background(Color.Black),
-                        contentAlignment = Alignment.Center,
                     ) {
-                        Text(
-                            text = stringResource(currentState.messageRes),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = Color.White,
-                        )
+                        FloatingGlassCircle(
+                            onClick = onBack,
+                            modifier =
+                                Modifier
+                                    .align(Alignment.TopStart)
+                                    .statusBarsPadding()
+                                    .padding(horizontal = 18.dp, vertical = Spacing.md),
+                        ) {
+                            Icon(
+                                imageVector = YattaIcons.ArrowBack,
+                                contentDescription = stringResource(R.string.reader_back),
+                            )
+                        }
+                        Column(
+                            modifier =
+                                Modifier
+                                    .align(Alignment.Center)
+                                    .widthIn(max = 420.dp)
+                                    .padding(horizontal = Spacing.xl),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+                        ) {
+                            Text(
+                                text = stringResource(currentState.messageRes),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = Color.White,
+                                textAlign = TextAlign.Center,
+                            )
+                            YattaTonalButton(
+                                text = stringResource(R.string.reader_back),
+                                onClick = onBack,
+                            )
+                        }
                     }
                 is ReaderUiState.Loaded ->
                     LoadedReader(
