@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jpishimwe.yatta.ui.designsystem.rememberScopedViewModelStoreOwner
@@ -53,10 +54,11 @@ fun rememberMatchMode(
         )
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
+    val currentOnExit by rememberUpdatedState(onExit)
     // Write-back runs in MetadataWriteWorker; leave match mode and let series detail's existing
     // progress banner take over — it is already on screen underneath.
     LaunchedEffect(viewModel) {
-        viewModel.matchCommitted.collect { onExit() }
+        viewModel.matchCommitted.collect { currentOnExit() }
     }
 
     return MatchMode(state = state, onEvent = viewModel::onEvent, onExit = onExit)

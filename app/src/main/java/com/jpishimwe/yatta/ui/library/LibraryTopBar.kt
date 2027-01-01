@@ -23,7 +23,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,6 +70,7 @@ fun LibraryTopBar(
     modifier: Modifier = Modifier,
     showSearch: Boolean = true,
 ) {
+    val currentOnSearchQuery by rememberUpdatedState(onSearchQuery)
     val focusRequester = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     val reducedMotion = LocalReducedMotion.current
@@ -98,7 +101,7 @@ fun LibraryTopBar(
             val textState = rememberTextFieldState(initialText = searchQuery)
             LaunchedEffect(Unit) { focusRequester.requestFocus() }
             LaunchedEffect(textState) {
-                snapshotFlow { textState.text.toString() }.collect { onSearchQuery(it) }
+                snapshotFlow { textState.text.toString() }.collect { currentOnSearchQuery(it) }
             }
             FloatingGlassSearchField(
                 state = textState,

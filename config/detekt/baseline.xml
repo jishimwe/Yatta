@@ -36,18 +36,6 @@
     <ID>CyclomaticComplexMethod:SettingsLibraryRow.kt:@Composable internal fun LibraryRow</ID>
     <ID>CyclomaticComplexMethod:SettingsViewModel.kt:SettingsViewModel$fun onEvent</ID>
     <ID>CyclomaticComplexMethod:VolumeMatcher.kt:VolumeMatcher$fun match: MatchPlan</ID>
-    <ID>LambdaParameterInRestartableEffect:HeroCarousel.kt:onPageChanged: (Int) -&gt; Unit = {}</ID>
-    <ID>LambdaParameterInRestartableEffect:LibraryScreen.kt:onComicTap: (com.jpishimwe.yatta.model.ComicWithProgress) -&gt; Unit</ID>
-    <ID>LambdaParameterInRestartableEffect:LibraryTopBar.kt:onSearchQuery: (String) -&gt; Unit</ID>
-    <ID>LambdaParameterInRestartableEffect:MatchMode.kt:onExit: () -&gt; Unit</ID>
-    <ID>LambdaParameterInRestartableEffect:PageActionsSheet.kt:thumbnailFile: suspend (Int) -&gt; File?</ID>
-    <ID>LambdaParameterInRestartableEffect:PageThumbnailGrid.kt:thumbnailFile: suspend (Int) -&gt; File?</ID>
-    <ID>LambdaParameterInRestartableEffect:ReaderEffects.kt:onEvent: (ReaderEvent) -&gt; Unit</ID>
-    <ID>LambdaParameterInRestartableEffect:ReaderPage.kt:loadCropBounds: suspend (Int) -&gt; CropBounds = { CropBounds.Full }</ID>
-    <ID>LambdaParameterInRestartableEffect:ReaderPage.kt:loadPage: suspend (Int) -&gt; PageResult</ID>
-    <ID>LambdaParameterInRestartableEffect:ReaderPage.kt:loadSpread: suspend (Int, Int) -&gt; PageResult</ID>
-    <ID>LambdaParameterInRestartableEffect:ReaderScreenContent.kt:onCoverOverlayFinished: () -&gt; Unit = {}</ID>
-    <ID>LambdaParameterInRestartableEffect:SinglePager.kt:onEvent: (ReaderEvent) -&gt; Unit</ID>
     <ID>LargeClass:ReaderViewModelTest.kt:ReaderViewModelTest</ID>
     <ID>LongMethod:AboutLicensesScreenContent.kt:@Composable fun AboutLicensesScreenContent</ID>
     <ID>LongMethod:AnchoredGlassSheet.kt:@Composable internal fun AnchoredGlassSheet</ID>
@@ -152,10 +140,6 @@
     <ID>ParameterNaming:ReaderScreen.kt:onCoverOverlayFinished: () -&gt; Unit = {}</ID>
     <ID>ParameterNaming:ReaderScreenContent.kt:onCoverOverlayFinished: () -&gt; Unit = {}</ID>
     <ID>ParameterNaming:YattaSlidingPillToggle.kt:onOptionSelected: (T) -&gt; Unit</ID>
-    <ID>SwallowedException:PageResolution.kt:e: IOException</ID>
-    <ID>SwallowedException:PageResolution.kt:e: IllegalStateException</ID>
-    <ID>SwallowedException:PdfComicSource.kt:PdfComicSource$e: Exception</ID>
-    <ID>SwallowedException:SpreadCompositor.kt:SpreadCompositor$e: Exception</ID>
     <ID>TooGenericExceptionCaught:PdfComicSource.kt:PdfComicSource$e: Exception</ID>
     <ID>TooGenericExceptionCaught:SeriesPageGridViewModel.kt:SeriesPageGridViewModel$e: Exception</ID>
     <ID>TooGenericExceptionCaught:SpreadCompositor.kt:SpreadCompositor$e: Exception</ID>

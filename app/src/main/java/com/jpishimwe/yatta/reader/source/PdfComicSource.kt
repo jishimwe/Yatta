@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
+import android.util.Log
 import androidx.compose.ui.unit.IntSize
 import com.jpishimwe.yatta.model.ComicMetadata
 import com.jpishimwe.yatta.model.ExifOrientation
@@ -68,6 +69,7 @@ class PdfComicSource(
                     ),
                 )
             } catch (e: Exception) {
+                Log.w(TAG, "Failed to render PDF page $index for comic $comicId", e)
                 PageResult.Failed(index, PageError.Corrupt)
             }
         }
@@ -176,6 +178,8 @@ class PdfComicSource(
     }
 
     private companion object {
+        const val TAG = "PdfComicSource"
+
         // 3× PDF user-space units ≈ 216 DPI — sharp on modern tablet screens.
         const val PDF_RENDER_SCALE = 3.0f
     }

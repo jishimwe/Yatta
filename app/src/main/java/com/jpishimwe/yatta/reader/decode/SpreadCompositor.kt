@@ -3,6 +3,7 @@ package com.jpishimwe.yatta.reader.decode
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.util.Log
 import com.jpishimwe.yatta.di.IoDispatcher
 import com.jpishimwe.yatta.model.ExifOrientation
 import com.jpishimwe.yatta.model.PageImage
@@ -13,6 +14,8 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
+
+private const val TAG = "SpreadCompositor"
 
 /**
  * Stitches two adjacent page cache files into a single landscape PNG that telephoto tile-decodes as
@@ -73,6 +76,11 @@ class SpreadCompositor
                         ),
                     )
                 } catch (e: Exception) {
+                    Log.w(
+                        TAG,
+                        "Failed to stitch spread ($leftIndex, $rightIndex) for comic $comicId",
+                        e,
+                    )
                     PageResult.Failed(leftIndex.coerceAtLeast(0), PageError.Corrupt)
                 }
             }

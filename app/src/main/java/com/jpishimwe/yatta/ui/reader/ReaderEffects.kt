@@ -48,6 +48,7 @@ internal fun ReaderChromeAutoHideEffect(
     isScrubbing: Boolean,
     onEvent: (ReaderEvent) -> Unit,
 ) {
+    val currentOnEvent by rememberUpdatedState(onEvent)
     LaunchedEffect(
         chromeVisible,
         gridExpanded,
@@ -72,7 +73,7 @@ internal fun ReaderChromeAutoHideEffect(
             !isScrubbing
         ) {
             delay(3_000)
-            onEvent(ReaderEvent.ToggleChrome)
+            currentOnEvent(ReaderEvent.ToggleChrome)
         }
     }
 }
@@ -85,11 +86,12 @@ internal fun ReaderGridRevealEffect(
     onEvent: (ReaderEvent) -> Unit,
 ) {
     val chromeVisibleState = rememberUpdatedState(chromeVisible)
+    val currentOnEvent by rememberUpdatedState(onEvent)
     LaunchedEffect(gestureState) {
         snapshotFlow { gestureState.gridProgress > 0f }
             .collect { draggingUp ->
                 if (draggingUp && !chromeVisibleState.value) {
-                    onEvent(ReaderEvent.ToggleChrome)
+                    currentOnEvent(ReaderEvent.ToggleChrome)
                 }
             }
     }
@@ -112,6 +114,7 @@ internal fun ReaderModeResolverEffect(
     readingModeUserPinned: Boolean,
     onEvent: (ReaderEvent) -> Unit,
 ) {
+    val currentOnEvent by rememberUpdatedState(onEvent)
     LaunchedEffect(
         windowSizeClass,
         windowIsLandscape,
@@ -126,7 +129,7 @@ internal fun ReaderModeResolverEffect(
                 userPinned = readingModeUserPinned,
             )
         if (resolved != readingMode) {
-            onEvent(ReaderEvent.SetReadingMode(resolved, auto = true))
+            currentOnEvent(ReaderEvent.SetReadingMode(resolved, auto = true))
         }
     }
 }
