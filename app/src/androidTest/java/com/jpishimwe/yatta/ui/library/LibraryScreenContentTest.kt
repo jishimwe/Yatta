@@ -66,6 +66,18 @@ class LibraryScreenContentTest {
     }
 
     @Test
+    fun emptyStateAddFolderCtaTriggersPickerAndHidesSearch() {
+        var addCount = 0
+        setContent(LibraryUiState.Empty, onAddLibraryRoot = { addCount++ })
+
+        compose.onNodeWithText(string(R.string.library_search_icon_desc)).assertDoesNotExist()
+        compose.onNodeWithText(string(R.string.library_empty_add_folder)).performClick()
+        compose.waitForIdle()
+
+        assertEquals(1, addCount)
+    }
+
+    @Test
     fun loadedStateShowsTheRecentlyAddedRail() {
         setContent(fakeLibraryUiStateLoaded())
 

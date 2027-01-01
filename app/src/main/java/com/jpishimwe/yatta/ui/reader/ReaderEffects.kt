@@ -140,8 +140,8 @@ internal fun ReaderModeResolverEffect(
  * those instead of the reader. `showComicInfo` joins the list here: it had been in neither guard
  * list since the sheet was added, so back over an open comic sheet receded the whole reader.
  * `showReportProblem` joins for the same reason (crash-visibility-plan task 20). The volume-switch
- * dialog owns back the same way — its own GlassDialog PredictiveBackHandler resolves to "Resume"
- * (see YattaDialog's onDismiss).
+ * dialog owns back the same way — its own GlassDialog PredictiveBackHandler cancels the prompt
+ * via `CancelVolumeSwitch` (see YattaDialog's `onCancel`).
  */
 @Composable
 internal fun ReaderBackHandling(

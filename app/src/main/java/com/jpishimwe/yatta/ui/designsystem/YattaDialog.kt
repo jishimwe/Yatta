@@ -39,6 +39,7 @@ fun YattaDialog(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     destructive: Boolean = false,
+    onCancel: (() -> Unit)? = null,
 ) {
     val controller = requireGlassModalController()
     val key = remember { Any() }
@@ -52,11 +53,12 @@ fun YattaDialog(
     val currentOnDismiss by rememberUpdatedState(onDismiss)
     val currentModifier by rememberUpdatedState(modifier)
     val currentDestructive by rememberUpdatedState(destructive)
+    val currentOnCancel by rememberUpdatedState(onCancel)
 
     DisposableEffect(controller, key) {
         controller.push(key) { isTopmost ->
             GlassDialog(
-                onDismiss = { currentOnDismiss() },
+                onDismiss = { (currentOnCancel ?: currentOnDismiss)() },
                 modifier = currentModifier,
                 isTopmost = isTopmost,
             ) {

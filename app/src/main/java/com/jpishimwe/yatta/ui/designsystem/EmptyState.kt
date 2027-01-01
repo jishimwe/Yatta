@@ -24,6 +24,7 @@ fun EmptyState(
     title: String,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
+    action: (@Composable () -> Unit)? = null,
 ) {
     Column(
         modifier = modifier.padding(Spacing.xl),
@@ -51,6 +52,10 @@ fun EmptyState(
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                 textAlign = TextAlign.Center,
             )
+        }
+        if (action != null) {
+            Spacer(Modifier.height(Spacing.xl))
+            action()
         }
     }
 }

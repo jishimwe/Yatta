@@ -151,6 +151,8 @@ class ReaderViewModel
                         val start = if (event.startFromBeginning) 0 else null
                         open(input, isReopening = true, startPage = start)
                     }
+                ReaderEvent.CancelVolumeSwitch ->
+                    updateLoaded { it.copy(pendingVolumeSwitch = null) }
                 is ReaderEvent.SetCoverFromPage ->
                     pageLoader.setCoverFromPage(
                         source,

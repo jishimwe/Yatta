@@ -34,6 +34,7 @@ import com.jpishimwe.yatta.ui.designsystem.MaxContentWidth
 import com.jpishimwe.yatta.ui.designsystem.ModalAnchor
 import com.jpishimwe.yatta.ui.designsystem.Motion
 import com.jpishimwe.yatta.ui.designsystem.YattaIcons
+import com.jpishimwe.yatta.ui.designsystem.YattaPrimaryButton
 import com.jpishimwe.yatta.ui.designsystem.rememberCoverSeedColor
 import com.jpishimwe.yatta.ui.designsystem.rememberHeroHeight
 import com.jpishimwe.yatta.ui.series.SeriesSheet
@@ -104,6 +105,12 @@ fun LibraryScreenContent(
                             icon = YattaIcons.Book,
                             title = stringResource(R.string.library_empty_title),
                             subtitle = stringResource(R.string.library_empty_subtitle),
+                            action = {
+                                YattaPrimaryButton(
+                                    text = stringResource(R.string.library_empty_add_folder),
+                                    onClick = onAddLibraryRoot,
+                                )
+                            },
                         )
                     }
 
@@ -242,6 +249,7 @@ fun LibraryScreenContent(
                     settingsAnchor = anchor
                     settingsOpen = true
                 },
+                showSearch = loaded != null,
                 modifier = Modifier.align(Alignment.TopStart),
             )
         }

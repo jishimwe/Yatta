@@ -25,6 +25,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -38,14 +39,17 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import com.jpishimwe.yatta.R
+import com.jpishimwe.yatta.model.ReadingDirection
 import com.jpishimwe.yatta.reader.decode.THUMB_TARGET_PX
 import com.jpishimwe.yatta.ui.designsystem.Spacing
 import com.jpishimwe.yatta.ui.designsystem.YattaIcons
@@ -65,6 +69,7 @@ fun PageThumbnailGrid(
     gridState: LazyGridState = rememberLazyGridState(),
     onCollapse: (() -> Unit)? = null,
     maxHeight: Dp? = null,
+    direction: ReadingDirection = ReadingDirection.Ltr,
 ) {
     // Owns the current-page cell's focus: opening the grid should land keyboard/DPad focus on the
     // cell showing "NOW", not on this Column (#22 — that wrapper-focus bug is exactly what left
@@ -109,31 +114,46 @@ fun PageThumbnailGrid(
             }
         }
 
-        LazyVerticalGrid(
-            columns = GridCells.Adaptive(minSize = 80.dp),
-            state = gridState,
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .let {
-                        if (maxHeight != null) it.heightIn(max = maxHeight) else it
-                    }.padding(horizontal = Spacing.sm)
-                    // Lets directional (arrow-key/DPad) focus search treat the cells as a
-                    // traversable group instead of stopping at this lazily-composed container (#22).
-                    .focusGroup(),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
-            verticalArrangement = Arrangement.spacedBy(Spacing.xs),
-        ) {
-            items(count = pageCount, key = { it }) { index ->
-                PageThumbnailCell(
-                    index = index,
-                    isCurrent = index == currentPage,
-                    thumbnailFile = thumbnailFile,
-                    comicKey = comicKey,
-                    onTap = { onSeekTo(index) },
-                    seedColor = seedColor,
-                    focusRequester = if (index == currentPage) currentCellFocusRequester else null,
-                )
+        val gridLayoutDirection =
+            if (direction == ReadingDirection.Rtl) {
+                LayoutDirection.Rtl
+            } else {
+                LocalLayoutDirection.current
+            }
+        CompositionLocalProvider(LocalLayoutDirection provides gridLayoutDirection) {
+            LazyVerticalGrid(
+                columns = GridCells.Adaptive(minSize = 80.dp),
+                state = gridState,
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .let {
+                            if (maxHeight != null) it.heightIn(max = maxHeight) else it
+                        }.padding(horizontal = Spacing.sm)
+                        // Lets directional (arrow-key/DPad) focus search treat the cells as a
+                        // traversable group instead of stopping at this lazily-composed container (#22).
+                        .focusGroup(),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+                verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+            ) {
+                items(count = pageCount, key = { it }) { index ->
+                    PageThumbnailCell(
+                        index = index,
+                        isCurrent = index == currentPage,
+                        thumbnailFile = thumbnailFile,
+                        comicKey = comicKey,
+                        onTap = { onSeekTo(index) },
+                        seedColor = seedColor,
+                        focusRequester =
+                            if (index ==
+                                currentPage
+                            ) {
+                                currentCellFocusRequester
+                            } else {
+                                null
+                            },
+                    )
+                }
             }
         }
     }

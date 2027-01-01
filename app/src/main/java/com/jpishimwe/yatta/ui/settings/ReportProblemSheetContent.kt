@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -49,7 +51,12 @@ fun ReportProblemSheetContent(
         anchor = anchor,
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.lg),
+            modifier =
+                Modifier
+                    .weight(1f, fill = false)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = Spacing.lg),
             verticalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {
             YattaField(
@@ -67,20 +74,23 @@ fun ReportProblemSheetContent(
             if (context != null) {
                 ReportContextSection(context)
             }
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(top = Spacing.sm, bottom = Spacing.sm),
-                horizontalArrangement = Arrangement.End,
-            ) {
-                YattaTextButton(
-                    text = stringResource(R.string.report_problem_share),
-                    onClick = { onEvent(ReportProblemEvent.Share) },
-                    contentColor = GlassContentColor,
-                )
-                YattaTonalButton(
-                    text = stringResource(R.string.report_problem_open_github),
-                    onClick = { onEvent(ReportProblemEvent.OpenGithub) },
-                )
-            }
+        }
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            YattaTextButton(
+                text = stringResource(R.string.report_problem_share),
+                onClick = { onEvent(ReportProblemEvent.Share) },
+                contentColor = GlassContentColor,
+            )
+            YattaTonalButton(
+                text = stringResource(R.string.report_problem_open_github),
+                onClick = { onEvent(ReportProblemEvent.OpenGithub) },
+            )
         }
     }
 }

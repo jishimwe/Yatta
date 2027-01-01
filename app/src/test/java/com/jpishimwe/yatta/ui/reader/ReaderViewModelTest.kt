@@ -1163,6 +1163,37 @@ class ReaderViewModelTest {
         }
 
     @Test
+    fun `CancelVolumeSwitch clears pendingVolumeSwitch without opening the next volume`() =
+        runTest(dispatcher) {
+            coEvery { factory.open(any()) } returns fakeSource(pages = 5)
+            coEvery { libraryRepository.getComicByUri(any()) } returns
+                fakeComicRecord(hash = "current")
+            every { libraryRepository.getComicsForSeries(99L) } returns
+                flowOf(
+                    listOf(
+                        cwp(2, "current"),
+                        cwp(3, "next", progress = readProgress("next", page = 41)),
+                    ),
+                )
+
+            val vm = viewModel()
+            vm.onEvent(ReaderEvent.Open(input))
+            dispatcher.scheduler.advanceUntilIdle()
+
+            val nextUri = mockk<Uri>(relaxed = true)
+            vm.injectNextInput(ComicInput.Archive(nextUri))
+
+            vm.onEvent(ReaderEvent.OpenAdjacent(AdjacentDirection.Next))
+            assertNotNull((vm.uiState.value as ReaderUiState.Loaded).pendingVolumeSwitch)
+
+            vm.onEvent(ReaderEvent.CancelVolumeSwitch)
+
+            val loaded = assertInstanceOf(ReaderUiState.Loaded::class.java, vm.uiState.value)
+            assertNull(loaded.pendingVolumeSwitch)
+            coVerify(exactly = 1) { factory.open(any()) }
+        }
+
+    @Test
     fun `OpenAdjacent next with no saved progress opens immediately without prompting`() =
         runTest(dispatcher) {
             coEvery { factory.open(any()) } returnsMany

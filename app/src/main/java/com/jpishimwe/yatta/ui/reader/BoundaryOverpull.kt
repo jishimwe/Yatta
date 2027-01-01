@@ -17,19 +17,24 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -50,6 +55,42 @@ private const val OPEN_THRESHOLD_FRACTION = 0.45f
 private val PEEK_PANEL_SIZE_DP = 200.dp
 
 /**
+ * Which *physical* edge a horizontal peek panel emerges from. Under LTR, Previous is on the left
+ * and Next on the right; an RTL pager is reversed (page 0 on the right, the last page on the
+ * left), so both swap — the panel must come in from the edge the reader is actually pulling at.
+ */
+internal fun overpullFromLeftEdge(
+    direction: AdjacentDirection,
+    isRtl: Boolean,
+): Boolean = (direction == AdjacentDirection.Previous) != isRtl
+
+/**
+ * A peek panel's translation for [peekOffset] (0 = fully off-screen). Under [reducedMotion] the
+ * panel never slides — it fades in place — but the gesture itself still accumulates and commits.
+ */
+internal fun overpullTranslation(
+    direction: AdjacentDirection,
+    peekOffset: Float,
+    panelSizePx: Float,
+    isRtl: Boolean,
+    isVertical: Boolean,
+    reducedMotion: Boolean,
+): Offset {
+    if (reducedMotion) return Offset.Zero
+    return if (isVertical) {
+        val ty =
+            when (direction) {
+                AdjacentDirection.Previous -> peekOffset - panelSizePx
+                AdjacentDirection.Next -> panelSizePx - peekOffset
+            }
+        Offset(0f, ty)
+    } else {
+        val fromLeft = overpullFromLeftEdge(direction, isRtl)
+        Offset(if (fromLeft) peekOffset - panelSizePx else panelSizePx - peekOffset, 0f)
+    }
+}
+
+/**
  * Wraps a scrolling [content] and exposes a rubber-band over-pull that reveals a [previousNeighbour]
  * or [nextNeighbour] peek panel at the scroll boundary. A release past [OPEN_THRESHOLD_FRACTION] of
  * the panel fires [onOpen]; below threshold the panel springs back.
@@ -57,9 +98,10 @@ private val PEEK_PANEL_SIZE_DP = 200.dp
  * Uses [NestedScrollConnection.onPreScroll] to capture boundary delta BEFORE the child's internal
  * overscroll effect sees it — so the peek replaces Android's stretch overscroll at the boundary.
  *
- * [isAtStart] / [isAtEnd] should be derived from the child's scroll state (e.g.,
- * `pagerState.settledPage == 0`). [isRtl] swaps which edge maps to "next" for RTL pagers.
- * [isVertical] switches the axis for [WebtoonReader].
+ * Only the panel for the direction actually being pulled moves: a mid-series volume has both
+ * neighbours, and feeding one shared offset to both slid them in together. Reduce motion swaps the
+ * slide for a fade but keeps the gesture working (it used to stop accumulating entirely, so the
+ * over-pull could never commit). A haptic tick marks crossing the commit threshold.
  */
 @Composable
 fun BoundaryOverpull(
@@ -75,28 +117,48 @@ fun BoundaryOverpull(
 ) {
     val reducedMotion = LocalReducedMotion.current
     val density = LocalDensity.current
+    val haptic = LocalHapticFeedback.current
     val panelSizePx = with(density) { PEEK_PANEL_SIZE_DP.toPx() }
     val openThreshold = panelSizePx * OPEN_THRESHOLD_FRACTION
 
     val scope = rememberCoroutineScope()
     val peekOffset = remember { Animatable(0f) }
+    var activeDirection by remember { mutableStateOf<AdjacentDirection?>(null) }
 
     // Captured refs — updated by SideEffect so the connection never holds stale values.
     val atStartRef = remember { mutableStateOf(isAtStart) }
     val atEndRef = remember { mutableStateOf(isAtEnd) }
     val prevRef = remember { mutableStateOf(previousNeighbour) }
     val nextRef = remember { mutableStateOf(nextNeighbour) }
+    val reducedMotionRef = remember { mutableStateOf(reducedMotion) }
     SideEffect {
         atStartRef.value = isAtStart
         atEndRef.value = isAtEnd
         prevRef.value = previousNeighbour
         nextRef.value = nextNeighbour
+        reducedMotionRef.value = reducedMotion
     }
 
     val connection =
-        remember(scope, panelSizePx, openThreshold, isRtl, isVertical, reducedMotion) {
+        remember(scope, panelSizePx, openThreshold, isRtl, isVertical, haptic) {
             var peekRaw = 0f
             var peekDirection: AdjacentDirection? = null
+            var aboveThreshold = false
+
+            fun accumulate(
+                dir: AdjacentDirection,
+                axisDelta: Float,
+            ) {
+                peekDirection = dir
+                activeDirection = dir
+                peekRaw += abs(axisDelta) * RESISTANCE
+                val nowAbove = peekRaw > openThreshold
+                if (nowAbove && !aboveThreshold) {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                }
+                aboveThreshold = nowAbove
+                scope.launch { peekOffset.snapTo(peekRaw) }
+            }
 
             object : NestedScrollConnection {
                 override fun onPreScroll(
@@ -117,8 +179,12 @@ fun BoundaryOverpull(
                         if (reversing) {
                             val reduction = minOf(abs(axisDelta) * RESISTANCE, peekRaw)
                             peekRaw -= reduction
+                            aboveThreshold = peekRaw > openThreshold
                             scope.launch { peekOffset.snapTo(peekRaw) }
-                            if (peekRaw <= 0f) peekDirection = null
+                            if (peekRaw <= 0f) {
+                                peekDirection = null
+                                activeDirection = null
+                            }
                             val consumed =
                                 axisDelta * (reduction / (abs(axisDelta) * RESISTANCE + 1e-6f))
                             return if (isVertical) Offset(0f, consumed) else Offset(consumed, 0f)
@@ -126,26 +192,17 @@ fun BoundaryOverpull(
                     }
 
                     // Accumulate at boundary
-                    val atStart = atStartRef.value
-                    val atEnd = atEndRef.value
-                    val prev = prevRef.value
-                    val next = nextRef.value
-
                     return when {
-                        towards == AdjacentDirection.Next && atEnd && next != null -> {
-                            peekDirection = AdjacentDirection.Next
-                            if (!reducedMotion) {
-                                peekRaw += abs(axisDelta) * RESISTANCE
-                                scope.launch { peekOffset.snapTo(peekRaw) }
-                            }
+                        towards == AdjacentDirection.Next &&
+                            atEndRef.value &&
+                            nextRef.value != null -> {
+                            accumulate(AdjacentDirection.Next, axisDelta)
                             available
                         }
-                        towards == AdjacentDirection.Previous && atStart && prev != null -> {
-                            peekDirection = AdjacentDirection.Previous
-                            if (!reducedMotion) {
-                                peekRaw += abs(axisDelta) * RESISTANCE
-                                scope.launch { peekOffset.snapTo(peekRaw) }
-                            }
+                        towards == AdjacentDirection.Previous &&
+                            atStartRef.value &&
+                            prevRef.value != null -> {
+                            accumulate(AdjacentDirection.Previous, axisDelta)
                             available
                         }
                         else -> Offset.Zero
@@ -156,21 +213,23 @@ fun BoundaryOverpull(
                     consumed: Velocity,
                     available: Velocity,
                 ): Velocity {
-                    val dir = peekDirection
-                    if (dir == null) return Velocity.Zero
+                    val dir = peekDirection ?: return Velocity.Zero
+                    val shouldOpen = peekRaw > openThreshold
+                    peekRaw = 0f
+                    peekDirection = null
+                    aboveThreshold = false
 
-                    if (peekRaw > openThreshold) {
+                    if (shouldOpen) {
                         peekOffset.snapTo(0f)
-                        peekRaw = 0f
-                        peekDirection = null
+                        activeDirection = null
                         onOpen(dir)
                     } else {
-                        peekOffset.animateTo(
-                            0f,
-                            spring(dampingRatio = 0.8f, stiffness = 300f),
-                        )
-                        peekRaw = 0f
-                        peekDirection = null
+                        if (reducedMotionRef.value) {
+                            peekOffset.snapTo(0f)
+                        } else {
+                            peekOffset.animateTo(0f, spring(dampingRatio = 0.8f, stiffness = 300f))
+                        }
+                        activeDirection = null
                     }
                     return Velocity.Zero
                 }
@@ -180,25 +239,31 @@ fun BoundaryOverpull(
     Box(modifier = modifier.fillMaxSize().nestedScroll(connection)) {
         content()
 
-        // Previous peek panel
         if (previousNeighbour != null) {
             PeekPanel(
                 neighbour = previousNeighbour,
                 direction = AdjacentDirection.Previous,
-                peekOffset = peekOffset.value,
+                peekOffset =
+                    if (activeDirection == AdjacentDirection.Previous) peekOffset.value else 0f,
                 panelSizePx = panelSizePx,
+                openThreshold = openThreshold,
+                isRtl = isRtl,
                 isVertical = isVertical,
+                reducedMotion = reducedMotion,
             )
         }
 
-        // Next peek panel
         if (nextNeighbour != null) {
             PeekPanel(
                 neighbour = nextNeighbour,
                 direction = AdjacentDirection.Next,
-                peekOffset = peekOffset.value,
+                peekOffset =
+                    if (activeDirection == AdjacentDirection.Next) peekOffset.value else 0f,
                 panelSizePx = panelSizePx,
+                openThreshold = openThreshold,
+                isRtl = isRtl,
                 isVertical = isVertical,
+                reducedMotion = reducedMotion,
             )
         }
     }
@@ -210,7 +275,10 @@ private fun PeekPanel(
     direction: AdjacentDirection,
     peekOffset: Float,
     panelSizePx: Float,
+    openThreshold: Float,
+    isRtl: Boolean,
     isVertical: Boolean,
+    reducedMotion: Boolean,
 ) {
     val eyebrow =
         stringResource(
@@ -221,35 +289,22 @@ private fun PeekPanel(
             },
         )
 
+    // Absolute (never mirrored) alignment: translationX below is in physical pixels, so the panel's
+    // resting edge must be physical too, whatever the system locale's layout direction is.
     val alignment =
         when {
             isVertical && direction == AdjacentDirection.Previous -> Alignment.TopCenter
-            isVertical && direction == AdjacentDirection.Next -> Alignment.BottomCenter
-            direction == AdjacentDirection.Previous -> Alignment.CenterStart
-            else -> Alignment.CenterEnd
+            isVertical -> Alignment.BottomCenter
+            overpullFromLeftEdge(direction, isRtl) -> AbsoluteAlignment.CenterLeft
+            else -> AbsoluteAlignment.CenterRight
         }
 
-    // Panel slides in as peekOffset grows; 0 = fully off-screen.
-    val translationX =
-        if (!isVertical) {
-            when (direction) {
-                AdjacentDirection.Previous -> peekOffset - panelSizePx // slides in from left
-                AdjacentDirection.Next -> panelSizePx - peekOffset // slides in from right
-            }
-        } else {
-            0f
-        }
-    val translationY =
-        if (isVertical) {
-            when (direction) {
-                AdjacentDirection.Previous -> peekOffset - panelSizePx // slides in from top
-                AdjacentDirection.Next -> panelSizePx - peekOffset // slides in from bottom
-            }
-        } else {
-            0f
-        }
-
-    val alpha = (peekOffset / panelSizePx).coerceIn(0f, 1f)
+    val translation =
+        overpullTranslation(direction, peekOffset, panelSizePx, isRtl, isVertical, reducedMotion)
+    // Under reduce motion the fade completes at the commit threshold, so the panel is fully
+    // visible exactly when a release would open it.
+    val fadeSpan = if (reducedMotion) openThreshold else panelSizePx
+    val alpha = if (fadeSpan > 0f) (peekOffset / fadeSpan).coerceIn(0f, 1f) else 0f
 
     Box(
         modifier = Modifier.fillMaxSize(),
@@ -266,8 +321,8 @@ private fun PeekPanel(
                             Modifier.width(PEEK_PANEL_SIZE_DP).fillMaxHeight()
                         },
                     ).graphicsLayer {
-                        this.translationX = translationX
-                        this.translationY = translationY
+                        this.translationX = translation.x
+                        this.translationY = translation.y
                         this.alpha = alpha
                     },
         ) {

@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -63,7 +65,14 @@ fun MatchDiffSheet(
     ) {
         when (diff) {
             is ComicDiffState.Loading -> MatchDiffLoading()
-            is ComicDiffState.Loaded -> MatchDiffFields(diff.fields)
+            is ComicDiffState.Loaded ->
+                MatchDiffFields(
+                    fields = diff.fields,
+                    modifier =
+                        Modifier
+                            .weight(1f, fill = false)
+                            .verticalScroll(rememberScrollState()),
+                )
         }
     }
 }
@@ -106,9 +115,15 @@ private fun DiffFieldRowSkeleton() {
 }
 
 @Composable
-private fun MatchDiffFields(fields: List<MetadataFieldDiff>) {
+private fun MatchDiffFields(
+    fields: List<MetadataFieldDiff>,
+    modifier: Modifier = Modifier,
+) {
     Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.xl, vertical = Spacing.lg),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(horizontal = Spacing.xl, vertical = Spacing.lg),
         verticalArrangement = Arrangement.spacedBy(Spacing.lg),
     ) {
         fields.forEach { diff -> DiffFieldRow(diff) }
