@@ -92,22 +92,36 @@ private fun DialogBody(
     onDismiss: () -> Unit,
     destructive: Boolean,
 ) {
-    Text(text = title, style = MaterialTheme.typography.titleMedium, color = GlassContentColor)
-    Column(modifier = Modifier.padding(vertical = Spacing.md)) {
-        Text(text = body, style = MaterialTheme.typography.bodyMedium, color = GlassMutedColor)
-    }
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-        YattaTextButton(text = dismissLabel, onClick = onDismiss, contentColor = GlassContentColor)
-        YattaTextButton(
-            text = confirmLabel,
-            onClick = onConfirm,
-            contentColor =
-                if (destructive) {
-                    MaterialTheme.colorScheme.error
-                } else {
-                    MaterialTheme.colorScheme.primary
-                },
+    Column {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            color = GlassContentColor,
         )
+        Column(modifier = Modifier.padding(vertical = Spacing.md)) {
+            Text(
+                text = body,
+                style = MaterialTheme.typography.bodyMedium,
+                color = GlassMutedColor,
+            )
+        }
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            YattaTextButton(
+                text = dismissLabel,
+                onClick = onDismiss,
+                contentColor = GlassContentColor,
+            )
+            YattaTextButton(
+                text = confirmLabel,
+                onClick = onConfirm,
+                contentColor =
+                    if (destructive) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.primary
+                    },
+            )
+        }
     }
 }
 

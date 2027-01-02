@@ -9,7 +9,6 @@
     <ID>ComposableParamOrder:AnchoredGlassSheet.kt:@Composable internal fun AnchoredGlassSheet</ID>
     <ID>ComposableParamOrder:GlassSheet.kt:@Composable private fun EdgeGlassSheet</ID>
     <ID>ComposableParamOrder:LoadedReader.kt:@Composable internal fun LoadedReader</ID>
-    <ID>ContentSlotReused:GlassModalHost.kt:content: @Composable () -&gt; Unit</ID>
     <ID>CyclomaticComplexMethod:AnchoredGlassSheet.kt:@Composable internal fun AnchoredGlassSheet</ID>
     <ID>CyclomaticComplexMethod:BoundaryOverpull.kt:@Composable private fun PeekPanel</ID>
     <ID>CyclomaticComplexMethod:ComicInfoParser.kt:ComicInfoParser$private fun parseDocument: ComicMetadata?</ID>
@@ -116,7 +115,6 @@
     <ID>MayBeConstant:SheetControlRow.kt:private val LabelWeight = 1f</ID>
     <ID>MayBeConstant:YattaField.kt:/** Placeholder text sits a step below the label rather than at full strength — it is a hint, not a value. */ private val PlaceholderAlpha = 0.55f</ID>
     <ID>MayBeConstant:YattaField.kt:private val DisabledAlpha = 0.38f</ID>
-    <ID>ModifierComposed:GlassModalController.kt:fun Modifier.modalAnchor: Modifier</ID>
     <ID>ModifierMissing:GlassChip.kt:@Composable fun GlassChip</ID>
     <ID>ModifierMissing:MatchDiffSheet.kt:@Composable fun MatchDiffSheet</ID>
     <ID>ModifierMissing:MetadataWriteBanner.kt:@Composable fun MetadataWriteBanner</ID>
@@ -124,8 +122,6 @@
     <ID>ModifierMissing:Theme.kt:@Composable fun YattaTheme</ID>
     <ID>ModifierMissing:YattaApp.kt:@Composable fun YattaApp</ID>
     <ID>ModifierMissing:YattaNavHost.kt:@OptIn(ExperimentalSharedTransitionApi::class) @Composable fun YattaNavHost</ID>
-    <ID>MultipleEmitters:MatchModeBar.kt:@Composable private fun MatchModeControls</ID>
-    <ID>MultipleEmitters:YattaDialog.kt:@Composable private fun DialogBody</ID>
     <ID>NestedBlockDepth:ArchiveToCbzConverter.kt:ArchiveToCbzConverter$fun convertRar: Boolean</ID>
     <ID>NestedBlockDepth:ArchiveToCbzConverter.kt:ArchiveToCbzConverter$fun convertSevenZip: Boolean</ID>
     <ID>NestedBlockDepth:ArchiveToCbzConverter.kt:ArchiveToCbzConverter$fun convertTar: Boolean</ID>

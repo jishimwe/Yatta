@@ -1,16 +1,19 @@
 package com.jpishimwe.yatta.ui.designsystem
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.composed
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
+import androidx.compose.ui.node.GlobalPositionAwareModifierNode
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.currentValueOf
+import androidx.compose.ui.platform.InspectorInfo
 import dev.chrisbanes.haze.HazeState
 
 /**
@@ -122,14 +125,64 @@ class GlassModalController internal constructor(
  * off-window) bounds, not ones already clamped to the visible viewport — [AnchoredPlacement.solve]
  * is what decides how to handle an off-screen anchor, not this modifier.
  */
-fun Modifier.modalAnchor(key: Any): Modifier =
-    composed {
-        val controller = requireGlassModalController()
-        DisposableEffect(controller, key) { onDispose { controller.clearAnchor(key) } }
-        onGloballyPositioned { coordinates ->
-            controller.reportAnchor(key, coordinates.boundsInWindow(clipBounds = false))
+fun Modifier.modalAnchor(key: Any): Modifier = this then ModalAnchorElement(key)
+
+private data class ModalAnchorElement(
+    val key: Any,
+) : ModifierNodeElement<ModalAnchorNode>() {
+    override fun create(): ModalAnchorNode = ModalAnchorNode(key)
+
+    override fun update(node: ModalAnchorNode) {
+        node.updateKey(key)
+    }
+
+    override fun InspectorInfo.inspectableProperties() {
+        name = "modalAnchor"
+        properties["key"] = key
+    }
+}
+
+private class ModalAnchorNode(
+    private var key: Any,
+) : Modifier.Node(),
+    GlobalPositionAwareModifierNode,
+    CompositionLocalConsumerModifierNode {
+    private var controller: GlassModalController? = null
+    private var lastBounds: Rect? = null
+
+    override fun onAttach() {
+        controller =
+            currentValueOf(LocalGlassModalController)
+                ?: error(
+                    "No GlassModalController in scope — GlassModalHost must wrap the app content",
+                )
+    }
+
+    override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
+        val bounds = coordinates.boundsInWindow(clipBounds = false)
+        lastBounds = bounds
+        controller?.reportAnchor(key, bounds)
+    }
+
+    fun updateKey(newKey: Any) {
+        if (key != newKey) {
+            controller?.clearAnchor(key)
+            key = newKey
+            lastBounds?.let { controller?.reportAnchor(newKey, it) }
         }
     }
+
+    override fun onReset() {
+        controller?.clearAnchor(key)
+        lastBounds = null
+    }
+
+    override fun onDetach() {
+        controller?.clearAnchor(key)
+        controller = null
+        lastBounds = null
+    }
+}
 
 val LocalGlassModalController = staticCompositionLocalOf<GlassModalController?> { null }
 

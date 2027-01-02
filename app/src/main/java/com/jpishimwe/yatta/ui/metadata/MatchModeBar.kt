@@ -80,86 +80,89 @@ private fun MatchModeControls(
     review: MetadataMatchUiState.Review,
     onEvent: (MetadataMatchEvent) -> Unit,
 ) {
-    review.editionLabel?.let { label ->
-        Text(
-            text = stringResource(R.string.metadata_match_edition_notice, label),
-            style = MaterialTheme.typography.bodySmall,
-        )
-    }
-
-    if (!review.isCountSane && review.providerCount > 0) {
-        Text(
-            text =
-                "Volume mismatch: local ${review.localCount} vs provider ${review.providerCount}",
-            style = MaterialTheme.typography.bodySmall,
-            color = GlassMutedColor,
-        )
-    }
-
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        review.editionLabel?.let { label ->
             Text(
-                text = stringResource(R.string.metadata_match_series_only),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            Text(
-                text = stringResource(R.string.metadata_match_series_only_detail),
+                text = stringResource(R.string.metadata_match_edition_notice, label),
                 style = MaterialTheme.typography.bodySmall,
             )
         }
-        Switch(
-            checked = review.seriesOnly,
-            onCheckedChange = { onEvent(MetadataMatchEvent.SetSeriesOnlyForAll(it)) },
-        )
-    }
 
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
+        if (!review.isCountSane && review.providerCount > 0) {
             Text(
                 text =
-                    pluralStringResource(
-                        R.plurals.metadata_match_selected_count,
-                        review.includedCount,
-                        review.includedCount,
-                        review.entries.size,
-                    ),
-                style = MaterialTheme.typography.bodyMedium,
+                    "Volume mismatch: local ${review.localCount} vs " +
+                        "provider ${review.providerCount}",
+                style = MaterialTheme.typography.bodySmall,
+                color = GlassMutedColor,
             )
-            if (review.unmatchedCount > 0 && !review.seriesOnly) {
-                Text(
-                    text =
-                        pluralStringResource(
-                            R.plurals.metadata_match_unmatched_count,
-                            review.unmatchedCount,
-                            review.unmatchedCount,
-                        ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                )
-            }
-            if (review.lockedCount > 0) {
-                Text(
-                    text =
-                        pluralStringResource(
-                            R.plurals.metadata_match_locked_count,
-                            review.lockedCount,
-                            review.lockedCount,
-                        ),
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
         }
-        YattaPrimaryButton(
-            text = stringResource(R.string.metadata_match_write_back),
-            onClick = { onEvent(MetadataMatchEvent.ConfirmWriteBack) },
-            enabled = review.includedCount > 0,
-        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.metadata_match_series_only),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Text(
+                    text = stringResource(R.string.metadata_match_series_only_detail),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            Switch(
+                checked = review.seriesOnly,
+                onCheckedChange = { onEvent(MetadataMatchEvent.SetSeriesOnlyForAll(it)) },
+            )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text =
+                        pluralStringResource(
+                            R.plurals.metadata_match_selected_count,
+                            review.includedCount,
+                            review.includedCount,
+                            review.entries.size,
+                        ),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                if (review.unmatchedCount > 0 && !review.seriesOnly) {
+                    Text(
+                        text =
+                            pluralStringResource(
+                                R.plurals.metadata_match_unmatched_count,
+                                review.unmatchedCount,
+                                review.unmatchedCount,
+                            ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+                if (review.lockedCount > 0) {
+                    Text(
+                        text =
+                            pluralStringResource(
+                                R.plurals.metadata_match_locked_count,
+                                review.lockedCount,
+                                review.lockedCount,
+                            ),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
+            YattaPrimaryButton(
+                text = stringResource(R.string.metadata_match_write_back),
+                onClick = { onEvent(MetadataMatchEvent.ConfirmWriteBack) },
+                enabled = review.includedCount > 0,
+            )
+        }
     }
 }
