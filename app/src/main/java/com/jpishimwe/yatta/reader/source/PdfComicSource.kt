@@ -21,6 +21,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
 
 /**
  * Reads a PDF using Android's `PdfRenderer` (API 21+; the API 34 version on our min SDK renders
@@ -68,11 +69,24 @@ class PdfComicSource(
                         orientation = ExifOrientation.Normal, // PDFs carry no EXIF
                     ),
                 )
-            } catch (e: Exception) {
-                Log.w(TAG, "Failed to render PDF page $index for comic $comicId", e)
+            } catch (e: IOException) {
+                logRenderFailure(index, e)
+                PageResult.Failed(index, PageError.Corrupt)
+            } catch (e: IllegalStateException) {
+                logRenderFailure(index, e)
+                PageResult.Failed(index, PageError.Corrupt)
+            } catch (e: IllegalArgumentException) {
+                logRenderFailure(index, e)
                 PageResult.Failed(index, PageError.Corrupt)
             }
         }
+    }
+
+    private fun logRenderFailure(
+        index: Int,
+        e: Exception,
+    ) {
+        Log.w(TAG, "Failed to render PDF page $index for comic $comicId", e)
     }
 
     override suspend fun prefetch(index: Int) {

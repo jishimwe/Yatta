@@ -140,9 +140,6 @@
     <ID>ParameterNaming:ReaderScreen.kt:onCoverOverlayFinished: () -&gt; Unit = {}</ID>
     <ID>ParameterNaming:ReaderScreenContent.kt:onCoverOverlayFinished: () -&gt; Unit = {}</ID>
     <ID>ParameterNaming:YattaSlidingPillToggle.kt:onOptionSelected: (T) -&gt; Unit</ID>
-    <ID>TooGenericExceptionCaught:PdfComicSource.kt:PdfComicSource$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:SeriesPageGridViewModel.kt:SeriesPageGridViewModel$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:SpreadCompositor.kt:SpreadCompositor$e: Exception</ID>
     <ID>TooManyFunctions:ComicDao.kt:ComicDao</ID>
     <ID>TooManyFunctions:ComicSheetViewModel.kt:ComicSheetViewModel : ViewModel</ID>
     <ID>TooManyFunctions:CrashLogStore.kt:CrashLogStore</ID>

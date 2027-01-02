@@ -12,6 +12,7 @@ import com.jpishimwe.yatta.reader.PageResult
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -75,15 +76,30 @@ class SpreadCompositor
                             orientation = ExifOrientation.Normal,
                         ),
                     )
-                } catch (e: Exception) {
-                    Log.w(
-                        TAG,
-                        "Failed to stitch spread ($leftIndex, $rightIndex) for comic $comicId",
-                        e,
-                    )
+                } catch (e: IOException) {
+                    logStitchFailure(comicId, leftIndex, rightIndex, e)
+                    PageResult.Failed(leftIndex.coerceAtLeast(0), PageError.Corrupt)
+                } catch (e: IllegalStateException) {
+                    logStitchFailure(comicId, leftIndex, rightIndex, e)
+                    PageResult.Failed(leftIndex.coerceAtLeast(0), PageError.Corrupt)
+                } catch (e: IllegalArgumentException) {
+                    logStitchFailure(comicId, leftIndex, rightIndex, e)
                     PageResult.Failed(leftIndex.coerceAtLeast(0), PageError.Corrupt)
                 }
             }
+        }
+
+        private fun logStitchFailure(
+            comicId: String,
+            leftIndex: Int,
+            rightIndex: Int,
+            e: Exception,
+        ) {
+            Log.w(
+                TAG,
+                "Failed to stitch spread ($leftIndex, $rightIndex) for comic $comicId",
+                e,
+            )
         }
 
         private fun stitchFiles(
