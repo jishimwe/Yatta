@@ -29,6 +29,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
@@ -137,6 +138,7 @@ fun ReaderScreenContent(
         }
     }
 
+    val currentOnCoverOverlayFinished by rememberUpdatedState(onCoverOverlayFinished)
     // Wait two frames after CoverOverlay leaves composition so SharedTransitionLayout detaches its
     // shared-element state before NavHost restores the grid card's visibility — otherwise flipping
     // both on the same frame triggers a reverse flight stamped on top of the live reader.
@@ -144,12 +146,12 @@ fun ReaderScreenContent(
         if (!showCoverOverlay) {
             withFrameNanos {}
             withFrameNanos {}
-            onCoverOverlayFinished()
+            currentOnCoverOverlayFinished()
         }
     }
 
     DisposableEffect(Unit) {
-        onDispose { onCoverOverlayFinished() }
+        onDispose { currentOnCoverOverlayFinished() }
     }
 
     // LoadedReader owns PredictiveBackHandler once open; cover Loading and Error here so a failed

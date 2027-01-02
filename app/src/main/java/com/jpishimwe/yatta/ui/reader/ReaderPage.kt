@@ -20,6 +20,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -73,15 +74,17 @@ fun ReaderPage(
     loadCropBounds: suspend (Int) -> CropBounds = { CropBounds.Full },
     isScrolling: () -> Boolean = { false },
 ) {
+    val currentLoadPage by rememberUpdatedState(loadPage)
+    val currentLoadCropBounds by rememberUpdatedState(loadCropBounds)
     var retryKey by remember(index) { mutableIntStateOf(0) }
     val result by produceState<PageResult?>(initialValue = null, index, retryKey) {
         value = null
-        value = loadPage(index)
+        value = currentLoadPage(index)
     }
     // Re-keyed on autoCrop so toggling it in the filter sheet re-resolves without a page turn. The
     // page renders un-cropped until this lands, then settles into the crop.
     val cropBounds by produceState(CropBounds.Full, index, filterSpec.autoCrop) {
-        value = if (filterSpec.autoCrop) loadCropBounds(index) else CropBounds.Full
+        value = if (filterSpec.autoCrop) currentLoadCropBounds(index) else CropBounds.Full
     }
 
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -124,10 +127,11 @@ fun SpreadPage(
     filterSpec: PageFilterSpec = PageFilterSpec.None,
     isScrolling: () -> Boolean = { false },
 ) {
+    val currentLoadSpread by rememberUpdatedState(loadSpread)
     var retryKey by remember(leftIndex, rightIndex) { mutableIntStateOf(0) }
     val result by produceState<PageResult?>(initialValue = null, leftIndex, rightIndex, retryKey) {
         value = null
-        value = loadSpread(leftIndex, rightIndex)
+        value = currentLoadSpread(leftIndex, rightIndex)
     }
 
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -163,13 +167,15 @@ fun WebtoonPage(
     loadCropBounds: suspend (Int) -> CropBounds = { CropBounds.Full },
     isScrolling: () -> Boolean = { false },
 ) {
+    val currentLoadPage by rememberUpdatedState(loadPage)
+    val currentLoadCropBounds by rememberUpdatedState(loadCropBounds)
     var retryKey by remember(index) { mutableIntStateOf(0) }
     val result by produceState<PageResult?>(initialValue = null, index, retryKey) {
         value = null
-        value = loadPage(index)
+        value = currentLoadPage(index)
     }
     val cropBounds by produceState(CropBounds.Full, index, filterSpec.autoCrop) {
-        value = if (filterSpec.autoCrop) loadCropBounds(index) else CropBounds.Full
+        value = if (filterSpec.autoCrop) currentLoadCropBounds(index) else CropBounds.Full
     }
 
     when (val current = result) {

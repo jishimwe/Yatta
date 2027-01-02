@@ -30,6 +30,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -169,8 +170,9 @@ fun PageThumbnailCell(
     seedColor: Color,
     focusRequester: FocusRequester? = null,
 ) {
+    val currentThumbnailFile by rememberUpdatedState(thumbnailFile)
     val file by produceState<File?>(initialValue = null, comicKey, index) {
-        value = thumbnailFile(index)
+        value = currentThumbnailFile(index)
     }
 
     // An explicit, always-on focus target — deliberately *not* the focus node `clickable` installs

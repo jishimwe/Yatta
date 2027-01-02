@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
@@ -235,8 +236,9 @@ private fun PageActionsThumbnail(
     comicKey: String,
     thumbnailFile: suspend (Int) -> File?,
 ) {
+    val currentThumbnailFile by rememberUpdatedState(thumbnailFile)
     val file by produceState<File?>(initialValue = null, comicKey, pageIndex) {
-        value = thumbnailFile(pageIndex)
+        value = currentThumbnailFile(pageIndex)
     }
     Box(
         modifier =

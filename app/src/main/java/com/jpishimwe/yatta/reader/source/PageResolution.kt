@@ -1,5 +1,6 @@
 package com.jpishimwe.yatta.reader.source
 
+import android.util.Log
 import androidx.compose.ui.unit.IntSize
 import com.jpishimwe.yatta.model.PageImage
 import com.jpishimwe.yatta.reader.PageError
@@ -11,6 +12,8 @@ import com.jpishimwe.yatta.reader.decode.PageExtractionCache
 import com.jpishimwe.yatta.reader.decode.SubSamplingSourceFactory
 import java.io.File
 import java.io.IOException
+
+private const val TAG = "PageResolution"
 
 /**
  * Shared tail for file-backed sources (ZIP, folder): extract one page to the disk cache via
@@ -36,8 +39,10 @@ internal suspend fun resolveCachedPage(
         try {
             cache.getOrPut(comicId, index, contentSignature, extract)
         } catch (e: IOException) {
+            Log.w(TAG, "Failed to extract page $index for comic $comicId", e)
             return PageResult.Failed(index, PageError.Corrupt)
         } catch (e: IllegalStateException) {
+            Log.w(TAG, "Failed to extract page $index for comic $comicId", e)
             return PageResult.Failed(index, PageError.Corrupt)
         }
 

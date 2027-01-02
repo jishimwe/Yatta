@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
+import android.util.Log
 import androidx.compose.ui.unit.IntSize
 import com.jpishimwe.yatta.model.ComicMetadata
 import com.jpishimwe.yatta.model.ExifOrientation
@@ -20,6 +21,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
 
 /**
  * Reads a PDF using Android's `PdfRenderer` (API 21+; the API 34 version on our min SDK renders
@@ -67,10 +69,24 @@ class PdfComicSource(
                         orientation = ExifOrientation.Normal, // PDFs carry no EXIF
                     ),
                 )
-            } catch (e: Exception) {
+            } catch (e: IOException) {
+                logRenderFailure(index, e)
+                PageResult.Failed(index, PageError.Corrupt)
+            } catch (e: IllegalStateException) {
+                logRenderFailure(index, e)
+                PageResult.Failed(index, PageError.Corrupt)
+            } catch (e: IllegalArgumentException) {
+                logRenderFailure(index, e)
                 PageResult.Failed(index, PageError.Corrupt)
             }
         }
+    }
+
+    private fun logRenderFailure(
+        index: Int,
+        e: Exception,
+    ) {
+        Log.w(TAG, "Failed to render PDF page $index for comic $comicId", e)
     }
 
     override suspend fun prefetch(index: Int) {
@@ -176,6 +192,8 @@ class PdfComicSource(
     }
 
     private companion object {
+        const val TAG = "PdfComicSource"
+
         // 3× PDF user-space units ≈ 216 DPI — sharp on modern tablet screens.
         const val PDF_RENDER_SCALE = 3.0f
     }

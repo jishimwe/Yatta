@@ -9,7 +9,6 @@
     <ID>ComposableParamOrder:AnchoredGlassSheet.kt:@Composable internal fun AnchoredGlassSheet</ID>
     <ID>ComposableParamOrder:GlassSheet.kt:@Composable private fun EdgeGlassSheet</ID>
     <ID>ComposableParamOrder:LoadedReader.kt:@Composable internal fun LoadedReader</ID>
-    <ID>ContentSlotReused:GlassModalHost.kt:content: @Composable () -&gt; Unit</ID>
     <ID>CyclomaticComplexMethod:AnchoredGlassSheet.kt:@Composable internal fun AnchoredGlassSheet</ID>
     <ID>CyclomaticComplexMethod:BoundaryOverpull.kt:@Composable private fun PeekPanel</ID>
     <ID>CyclomaticComplexMethod:ComicInfoParser.kt:ComicInfoParser$private fun parseDocument: ComicMetadata?</ID>
@@ -36,18 +35,6 @@
     <ID>CyclomaticComplexMethod:SettingsLibraryRow.kt:@Composable internal fun LibraryRow</ID>
     <ID>CyclomaticComplexMethod:SettingsViewModel.kt:SettingsViewModel$fun onEvent</ID>
     <ID>CyclomaticComplexMethod:VolumeMatcher.kt:VolumeMatcher$fun match: MatchPlan</ID>
-    <ID>LambdaParameterInRestartableEffect:HeroCarousel.kt:onPageChanged: (Int) -&gt; Unit = {}</ID>
-    <ID>LambdaParameterInRestartableEffect:LibraryScreen.kt:onComicTap: (com.jpishimwe.yatta.model.ComicWithProgress) -&gt; Unit</ID>
-    <ID>LambdaParameterInRestartableEffect:LibraryTopBar.kt:onSearchQuery: (String) -&gt; Unit</ID>
-    <ID>LambdaParameterInRestartableEffect:MatchMode.kt:onExit: () -&gt; Unit</ID>
-    <ID>LambdaParameterInRestartableEffect:PageActionsSheet.kt:thumbnailFile: suspend (Int) -&gt; File?</ID>
-    <ID>LambdaParameterInRestartableEffect:PageThumbnailGrid.kt:thumbnailFile: suspend (Int) -&gt; File?</ID>
-    <ID>LambdaParameterInRestartableEffect:ReaderEffects.kt:onEvent: (ReaderEvent) -&gt; Unit</ID>
-    <ID>LambdaParameterInRestartableEffect:ReaderPage.kt:loadCropBounds: suspend (Int) -&gt; CropBounds = { CropBounds.Full }</ID>
-    <ID>LambdaParameterInRestartableEffect:ReaderPage.kt:loadPage: suspend (Int) -&gt; PageResult</ID>
-    <ID>LambdaParameterInRestartableEffect:ReaderPage.kt:loadSpread: suspend (Int, Int) -&gt; PageResult</ID>
-    <ID>LambdaParameterInRestartableEffect:ReaderScreenContent.kt:onCoverOverlayFinished: () -&gt; Unit = {}</ID>
-    <ID>LambdaParameterInRestartableEffect:SinglePager.kt:onEvent: (ReaderEvent) -&gt; Unit</ID>
     <ID>LargeClass:ReaderViewModelTest.kt:ReaderViewModelTest</ID>
     <ID>LongMethod:AboutLicensesScreenContent.kt:@Composable fun AboutLicensesScreenContent</ID>
     <ID>LongMethod:AnchoredGlassSheet.kt:@Composable internal fun AnchoredGlassSheet</ID>
@@ -128,7 +115,6 @@
     <ID>MayBeConstant:SheetControlRow.kt:private val LabelWeight = 1f</ID>
     <ID>MayBeConstant:YattaField.kt:/** Placeholder text sits a step below the label rather than at full strength — it is a hint, not a value. */ private val PlaceholderAlpha = 0.55f</ID>
     <ID>MayBeConstant:YattaField.kt:private val DisabledAlpha = 0.38f</ID>
-    <ID>ModifierComposed:GlassModalController.kt:fun Modifier.modalAnchor: Modifier</ID>
     <ID>ModifierMissing:GlassChip.kt:@Composable fun GlassChip</ID>
     <ID>ModifierMissing:MatchDiffSheet.kt:@Composable fun MatchDiffSheet</ID>
     <ID>ModifierMissing:MetadataWriteBanner.kt:@Composable fun MetadataWriteBanner</ID>
@@ -136,8 +122,6 @@
     <ID>ModifierMissing:Theme.kt:@Composable fun YattaTheme</ID>
     <ID>ModifierMissing:YattaApp.kt:@Composable fun YattaApp</ID>
     <ID>ModifierMissing:YattaNavHost.kt:@OptIn(ExperimentalSharedTransitionApi::class) @Composable fun YattaNavHost</ID>
-    <ID>MultipleEmitters:MatchModeBar.kt:@Composable private fun MatchModeControls</ID>
-    <ID>MultipleEmitters:YattaDialog.kt:@Composable private fun DialogBody</ID>
     <ID>NestedBlockDepth:ArchiveToCbzConverter.kt:ArchiveToCbzConverter$fun convertRar: Boolean</ID>
     <ID>NestedBlockDepth:ArchiveToCbzConverter.kt:ArchiveToCbzConverter$fun convertSevenZip: Boolean</ID>
     <ID>NestedBlockDepth:ArchiveToCbzConverter.kt:ArchiveToCbzConverter$fun convertTar: Boolean</ID>
@@ -152,13 +136,6 @@
     <ID>ParameterNaming:ReaderScreen.kt:onCoverOverlayFinished: () -&gt; Unit = {}</ID>
     <ID>ParameterNaming:ReaderScreenContent.kt:onCoverOverlayFinished: () -&gt; Unit = {}</ID>
     <ID>ParameterNaming:YattaSlidingPillToggle.kt:onOptionSelected: (T) -&gt; Unit</ID>
-    <ID>SwallowedException:PageResolution.kt:e: IOException</ID>
-    <ID>SwallowedException:PageResolution.kt:e: IllegalStateException</ID>
-    <ID>SwallowedException:PdfComicSource.kt:PdfComicSource$e: Exception</ID>
-    <ID>SwallowedException:SpreadCompositor.kt:SpreadCompositor$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:PdfComicSource.kt:PdfComicSource$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:SeriesPageGridViewModel.kt:SeriesPageGridViewModel$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:SpreadCompositor.kt:SpreadCompositor$e: Exception</ID>
     <ID>TooManyFunctions:ComicDao.kt:ComicDao</ID>
     <ID>TooManyFunctions:ComicSheetViewModel.kt:ComicSheetViewModel : ViewModel</ID>
     <ID>TooManyFunctions:CrashLogStore.kt:CrashLogStore</ID>

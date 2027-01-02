@@ -10,6 +10,7 @@ import com.jpishimwe.yatta.model.Comic
 import com.jpishimwe.yatta.reader.ComicInput
 import com.jpishimwe.yatta.reader.ComicSource
 import com.jpishimwe.yatta.reader.ComicSourceFactory
+import com.jpishimwe.yatta.reader.UnsupportedComicFormatException
 import com.jpishimwe.yatta.reader.comicIdFor
 import com.jpishimwe.yatta.reader.decode.PageThumbnailStore
 import com.jpishimwe.yatta.reader.toComicInput
@@ -24,6 +25,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
 import javax.inject.Inject
 
 sealed interface SeriesPageGridUiState {
@@ -83,9 +85,20 @@ class SeriesPageGridViewModel
                             source = opened
                             comicInput = input
                             comicKey = comicIdFor(input.uri)
-                        } catch (e: Exception) {
-                            Log.e("SeriesPageGridViewModel", "Failed to open comic", e)
-                            _uiState.value = SeriesPageGridUiState.Error
+                        } catch (e: UnsupportedComicFormatException) {
+                            handleOpenFailure(e)
+                            return@collect
+                        } catch (e: IOException) {
+                            handleOpenFailure(e)
+                            return@collect
+                        } catch (e: SecurityException) {
+                            handleOpenFailure(e)
+                            return@collect
+                        } catch (e: IllegalStateException) {
+                            handleOpenFailure(e)
+                            return@collect
+                        } catch (e: IllegalArgumentException) {
+                            handleOpenFailure(e)
                             return@collect
                         }
                     }
@@ -97,6 +110,11 @@ class SeriesPageGridViewModel
                         )
                 }
             }
+        }
+
+        private fun handleOpenFailure(e: Exception) {
+            Log.e("SeriesPageGridViewModel", "Failed to open comic", e)
+            _uiState.value = SeriesPageGridUiState.Error
         }
 
         suspend fun thumbnailFile(index: Int): File? {

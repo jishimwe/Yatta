@@ -70,10 +70,11 @@ internal fun SinglePager(
         }
     val scope = rememberCoroutineScope()
     val gestureState = LocalReaderGestureState.current
+    val currentOnEvent by rememberUpdatedState(onEvent)
 
     LaunchedEffect(pagerState) {
         snapshotFlow { pagerState.settledPage }
-            .collect { onEvent(ReaderEvent.PageChanged(it)) }
+            .collect { currentOnEvent(ReaderEvent.PageChanged(it)) }
     }
 
     val isAtStart by remember(pagerState) { derivedStateOf { pagerState.settledPage == 0 } }
@@ -164,6 +165,7 @@ internal fun SpreadPager(
     val scope = rememberCoroutineScope()
     val gestureState = LocalReaderGestureState.current
     val currentPage by rememberUpdatedState(state.currentPage)
+    val currentOnEvent by rememberUpdatedState(onEvent)
 
     // A seek names a content page, but the pager only understands slots. Remember the page the
     // seek asked for so the settle it triggers reports that page rather than the slot's lead (#42).
@@ -183,7 +185,7 @@ internal fun SpreadPager(
                 // intent from this seek must never leak into a later, unrelated page turn.
                 val intent = seekTarget
                 seekTarget = null
-                onEvent(
+                currentOnEvent(
                     ReaderEvent.PageChanged(
                         layout.resolveSettledPage(slotIdx, intent, currentPage),
                     ),
@@ -291,12 +293,13 @@ internal fun WebtoonReader(
         }
     val scope = rememberCoroutineScope()
     val gestureState = LocalReaderGestureState.current
+    val currentOnEvent by rememberUpdatedState(onEvent)
 
     // Emit PageChanged for the selector and boundary condition
     LaunchedEffect(lazyListState) {
         snapshotFlow { lazyListState.firstVisibleItemIndex }
             .distinctUntilChanged()
-            .collect { onEvent(ReaderEvent.PageChanged(it)) }
+            .collect { currentOnEvent(ReaderEvent.PageChanged(it)) }
     }
 
     val isAtStart by remember(lazyListState) {
@@ -403,11 +406,12 @@ internal fun ContinuousHorizontalReader(
         key(state.comicKey) {
             rememberLazyListState(initialFirstVisibleItemIndex = state.currentPage)
         }
+    val currentOnEvent by rememberUpdatedState(onEvent)
 
     LaunchedEffect(lazyListState) {
         snapshotFlow { lazyListState.firstVisibleItemIndex }
             .distinctUntilChanged()
-            .collect { onEvent(ReaderEvent.PageChanged(it)) }
+            .collect { currentOnEvent(ReaderEvent.PageChanged(it)) }
     }
 
     val isAtStart by remember(lazyListState) {

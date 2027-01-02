@@ -3,6 +3,7 @@ package com.jpishimwe.yatta.reader.decode
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.util.Log
 import com.jpishimwe.yatta.di.IoDispatcher
 import com.jpishimwe.yatta.model.ExifOrientation
 import com.jpishimwe.yatta.model.PageImage
@@ -11,8 +12,11 @@ import com.jpishimwe.yatta.reader.PageResult
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
+
+private const val TAG = "SpreadCompositor"
 
 /**
  * Stitches two adjacent page cache files into a single landscape PNG that telephoto tile-decodes as
@@ -72,10 +76,30 @@ class SpreadCompositor
                             orientation = ExifOrientation.Normal,
                         ),
                     )
-                } catch (e: Exception) {
+                } catch (e: IOException) {
+                    logStitchFailure(comicId, leftIndex, rightIndex, e)
+                    PageResult.Failed(leftIndex.coerceAtLeast(0), PageError.Corrupt)
+                } catch (e: IllegalStateException) {
+                    logStitchFailure(comicId, leftIndex, rightIndex, e)
+                    PageResult.Failed(leftIndex.coerceAtLeast(0), PageError.Corrupt)
+                } catch (e: IllegalArgumentException) {
+                    logStitchFailure(comicId, leftIndex, rightIndex, e)
                     PageResult.Failed(leftIndex.coerceAtLeast(0), PageError.Corrupt)
                 }
             }
+        }
+
+        private fun logStitchFailure(
+            comicId: String,
+            leftIndex: Int,
+            rightIndex: Int,
+            e: Exception,
+        ) {
+            Log.w(
+                TAG,
+                "Failed to stitch spread ($leftIndex, $rightIndex) for comic $comicId",
+                e,
+            )
         }
 
         private fun stitchFiles(
